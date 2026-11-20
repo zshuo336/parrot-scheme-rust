@@ -1,0 +1,7 @@
+(define (sum n total)
+  (if (= n 0) total (sum (- n 1) (+ total n))))
+(sum 100000 0)
+(display "Hello World\n")
+(display (sum 100000 0))
+(newline)
+(exit)

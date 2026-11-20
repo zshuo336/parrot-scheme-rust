@@ -1,0 +1,4423 @@
+{
+  "schema_version": 1,
+  "java_root": "../languages/parrot-scheme-jvm",
+  "jar": "../languages/parrot-scheme-jvm/cli/target/parrot-scheme-jvm-cli-0.1.0-SNAPSHOT.jar",
+  "legacy_jar_sha256": "68eec0a50e41b2366386a201bd8ab54e582ee73e62b3a961298fa0b0cb793e28",
+  "oracle": "isolated-source-build",
+  "dependencies": {
+    "~/.m2/repository/com/ibm/icu/icu4j/74.2/icu4j-74.2.jar": "95c055080e14c093ebeeba5b733e1a1be7a4af5854668c774cedf070d4240e43",
+    "~/.m2/repository/org/apache/commons/commons-numbers-complex/1.2/commons-numbers-complex-1.2.jar": "4935b29a7fc604b0dd6fc1785a54907b726c72f403fa30d153db381fcfc66102"
+  },
+  "source_files": {
+    "cli/src/main/java/parrot/lang/scheme/cli/Interrupts.java": "5067f06b56395201e9c3c81cd5cc7d165d56ff97d918e3f462b0c1c1ab8f2e44",
+    "cli/src/main/java/parrot/lang/scheme/cli/Main.java": "f7c22a099e27332126e68e8031c1e3a5c344270964354149bf3582bdced43c70",
+    "cli/src/main/java/parrot/lang/scheme/cli/Repl.java": "ffb9d5d880c085f90631f1c8f9b5d572182c3b72283d40e437b50605eec20d02",
+    "cli/src/test/java/parrot/lang/scheme/cli/MainTest.java": "093e6ec699d86b8e34caecd6102f2c84f8a7da5e35568130479057eaeba2050e",
+    "cli/src/test/java/parrot/lang/scheme/cli/PackagedCliIT.java": "898c9163d0095bc806d6915b1b7b513ef54c2ddb906c5c687cf5bf4eb2c45ebc",
+    "cli/src/test/java/parrot/lang/scheme/cli/ReplInterruptIT.java": "f55e7aca384f255ae29134abf492ace2c81b0a2ff0e0772447e93930791dd505",
+    "cli/src/test/java/parrot/lang/scheme/cli/ReplTest.java": "ee300aebc1a0d3124e046a3b8d923ad9a6ee9d942a6d60aad63caaba849db53e",
+    "core/src/main/java/parrot/lang/scheme/Binding.java": "ce3898247da3c77a5460ea7a9ce6df250c9f21b14a96f139ee69c67fecf7bd88",
+    "core/src/main/java/parrot/lang/scheme/Bootstrap.java": "920ea99f703a00d42df68b76f420229cc3d84e40ddd6cc8275bcc4740cd5572b",
+    "core/src/main/java/parrot/lang/scheme/BytevectorLibrary.java": "2fd2375b1476823ba7e2640a68a19817e862aa85dbbf54a610b14a32049fc81c",
+    "core/src/main/java/parrot/lang/scheme/CallbackDatumReader.java": "86f14dfb68ab3cfc1c329426d1d05ebe90018ed9228271f1d653b1c6cff1c84f",
+    "core/src/main/java/parrot/lang/scheme/CallbackTranscoded.java": "0bd0f1caf3dca115d7f4bd35d302705ce53cb5807ace89ab784d0f4a752f3c78",
+    "core/src/main/java/parrot/lang/scheme/Compiler.java": "6225384d53b0f5b71726f7d1e680d159905bd0512756554adf76c7b1437082f1",
+    "core/src/main/java/parrot/lang/scheme/ComplexNumbers.java": "3beb9b0dffe0eb91b98416d74deee68fa1e203a5e2fbf2b1aac0019d35c58512",
+    "core/src/main/java/parrot/lang/scheme/Conditions.java": "d99698ac430aaa11929ce8d23c68674a53f14c13ae4a4dc25e560d8ae4537420",
+    "core/src/main/java/parrot/lang/scheme/CustomPorts.java": "498a19b034fb2e80b7f466d77e9cf0421b2debae366c57f4f0bcb232869ffb23",
+    "core/src/main/java/parrot/lang/scheme/Datum.java": "d43483d97fa69555112c5f8eeb849bb4b2af1b6e7c81530997aee975373096f0",
+    "core/src/main/java/parrot/lang/scheme/DebugPreview.java": "9afd02122d14aa7892ede638675d2cec63290286acaac33ec8291a1235767123",
+    "core/src/main/java/parrot/lang/scheme/Debugger.java": "87771718e17b9b2e9d01407002bc21d9b455508951e8e48b1e9d1475d82dc606",
+    "core/src/main/java/parrot/lang/scheme/DynamicEval.java": "bfd79c5c091f88bb9886ce1c975cfedbb3172800f9f9b63fc4f90bfb0a729965",
+    "core/src/main/java/parrot/lang/scheme/Engine.java": "645e091fe7c0dd49f6b06832b11493f6a6a34f0b05d21d95452f345e9b5cb753",
+    "core/src/main/java/parrot/lang/scheme/Enumerations.java": "ea0b09ef454d4e0a27ef439522b7f8117ad4bec01473fc9466a8ec885f3019ac",
+    "core/src/main/java/parrot/lang/scheme/FilePorts.java": "08ba9fdc6d2abcc782b03181babccd0c76de2539f7e8a1d00a888799ac54108e",
+    "core/src/main/java/parrot/lang/scheme/Fixnums.java": "4434e952019153538ae1ee15e3ba327acf40aaf79554f3a8bf60ecb7800c6abe",
+    "core/src/main/java/parrot/lang/scheme/Flonums.java": "7297bedf403f401f6bd202f566206f3034ef806673a602780c5a92627d133e02",
+    "core/src/main/java/parrot/lang/scheme/Hashtables.java": "7fbcedef0b49a692bcc8badd62aefd577750779e236f13c658b0d08f633735ee",
+    "core/src/main/java/parrot/lang/scheme/HostCallContext.java": "2abee36e8d05f48770cb0d2b88517e299dfd2d92a676a6e1e05935ea487f1729",
+    "core/src/main/java/parrot/lang/scheme/HostIO.java": "68c147c9236eb6cab377e4e5ee2ddaa0acaa70330164807d74156a9107ed3c90",
+    "core/src/main/java/parrot/lang/scheme/HostOutcome.java": "507816a69cd57a2054ee0d68a40eabd53236fd30df90ee58dbd47233995cff05",
+    "core/src/main/java/parrot/lang/scheme/IdentifierSyntax.java": "e63192b93dde1190207657849dd144b948de90a378192e4ec738669f02e9da29",
+    "core/src/main/java/parrot/lang/scheme/ImportScope.java": "09c3eb2a1a1aad52e6465a936befda0293c4cd4eb7f1c3c79da4c2992c12d762",
+    "core/src/main/java/parrot/lang/scheme/Inspector.java": "9242011c21de3368dcee60fc450e936381d8e45fed6e8a4d68bb71aa3b476c0e",
+    "core/src/main/java/parrot/lang/scheme/LazyPromises.java": "7a573e6323225ccaabfb24f95fa0d7377f42ac83cecbddf15f42db732d7aa0b9",
+    "core/src/main/java/parrot/lang/scheme/Libraries.java": "faac41ec45cb6d7778e760b1b1c30dcf295c28e0b8284651dae4a683e1717a43",
+    "core/src/main/java/parrot/lang/scheme/NativeLibrary.java": "ed3588c70120d54f8bafd18432646010cabd9966c24782fc0c95ab808a8fee65",
+    "core/src/main/java/parrot/lang/scheme/NativeSteps.java": "5890a49e0563cb0df762477b0a0e27b9cc58ca46be51530847db1dc1db84ab32",
+    "core/src/main/java/parrot/lang/scheme/NumberSyntax.java": "af27b1c53555994e220a6da5ead1d5f2b963c366a9e6c654e2bfb7aafef6d7a9",
+    "core/src/main/java/parrot/lang/scheme/NumericLibrary.java": "0d063bd6bacd0ddd41900579822a977c84e66cfa26196c4f756531933633de34",
+    "core/src/main/java/parrot/lang/scheme/PendingToken.java": "ff1b461cd108a9443b54c76dc18f1acffb87e7cdc27c3f18f1325c256abf66cd",
+    "core/src/main/java/parrot/lang/scheme/PortOperations.java": "e0543ebdfb578d9f8e7908a819b254ae585bacb0ebc480387b971c2a2b9a83c8",
+    "core/src/main/java/parrot/lang/scheme/Ports.java": "91869585c797cc9de1f3b52975484c536553f4bbf1ebe8246e84c8571894627f",
+    "core/src/main/java/parrot/lang/scheme/Primitives.java": "833bcde96bad8820ee402803f48ffc43676b6d35d0ae59b43fa50b663beaa53c",
+    "core/src/main/java/parrot/lang/scheme/Printer.java": "097a060caf942b3f1a9f8d0f4786cec8d97556518222f3ea493562d790f83db7",
+    "core/src/main/java/parrot/lang/scheme/ProceduralTransformer.java": "dd072f2a61428802c44155722e13cf184f3c43c121d862871c44f3b41ce19a04",
+    "core/src/main/java/parrot/lang/scheme/Reader.java": "393142ca86dcde925ba096340fbb889c290548721482dc8914ee6ceff9ac26b1",
+    "core/src/main/java/parrot/lang/scheme/RecordSyntax.java": "1f4addb9dfca8989728f9523ba6058b73f0f5cf336fea2d23fd6c41b6c3c8194",
+    "core/src/main/java/parrot/lang/scheme/Records.java": "c87e25e9829ddb7d06d35dd493479bcb78d98f81222857c26045b8503339976a",
+    "core/src/main/java/parrot/lang/scheme/SchemeExecutor.java": "fd58be1cb4a22180444d443bca15522ed941f1528418d6bd8c9d6ff52315fbfe",
+    "core/src/main/java/parrot/lang/scheme/Source.java": "7eeb0fd54a932e32ace650786e963c1ddd348fe323cc6cfe32aff8f5f21693ab",
+    "core/src/main/java/parrot/lang/scheme/StandardLibraries.java": "a803f9b498ef62b6de74ae6228ea0be789880e585318670bb12befe4329a2207",
+    "core/src/main/java/parrot/lang/scheme/StreamPorts.java": "e42261ce1bfeb31697964c07cf05512cba702f35bb8801639eb5db3508c148f4",
+    "core/src/main/java/parrot/lang/scheme/SyntaxObjects.java": "cbe24a8fc2d89c3b1e059eb616001c1ffd400630b2c9b9860bb13ee53f0c4af1",
+    "core/src/main/java/parrot/lang/scheme/SyntaxPattern.java": "9a79229a092056a0ceba34231bd90403a9690e9ba832ded2f81ecfdbea8ba3a5",
+    "core/src/main/java/parrot/lang/scheme/SyntaxRules.java": "5ce55091e000bb496c71d57baece60d4a70bca344a44e441ee5db363b4ef447a",
+    "core/src/main/java/parrot/lang/scheme/SyntaxTemplate.java": "c3926bbc2d06e478fff7f22f54533f6a3e16cc884914781173ca3a2629e4ee35",
+    "core/src/main/java/parrot/lang/scheme/TextCodecs.java": "62e2a2c088286353a2dd90565396315a2a14b19b6a773a883bf41936c680e984",
+    "core/src/main/java/parrot/lang/scheme/Transformer.java": "ecdea6b0e3a406232b6df8a6ab09d6036af66e57867fc2ab23cac9879f8118d5",
+    "core/src/main/java/parrot/lang/scheme/UnicodeLibrary.java": "15f5021b4ec5d8026138becc751217f27499a3451447fdc266616fb2d633e966",
+    "core/src/main/java/parrot/lang/scheme/Value.java": "b59869f88c71fafcc212775229f26e57f7f7ec895ecf690f958797f4579c5936",
+    "core/src/main/java/parrot/lang/scheme/Verifier.java": "46953c4b807abb550af214a9a8d68b3f06c013bb433c7f68e70f0e206645b452",
+    "core/src/main/resources/parrot/lang/scheme/bootstrap.scm": "61c729f3ed8af858994ccfc24ae156902fb28483bc3459de428f22396387b9fc",
+    "core/src/main/resources/parrot/lang/scheme/libraries.properties": "1e9275303f52a90ac93c0623ddbd90c100f607dc9633d2ad214db31fc02cc6a6",
+    "core/src/test/java/parrot/lang/scheme/BytevectorLibraryTest.java": "b43ee80af9cb934d27d35b0ed037b59f1a8a385bb418251bf6cfe60364ae360d",
+    "core/src/test/java/parrot/lang/scheme/CallbackDatumReaderTest.java": "6ec6df665951b3723d9139b167a7a1367f67a9f87ae10d81647c9a9b188c7243",
+    "core/src/test/java/parrot/lang/scheme/CompilationCancellationTest.java": "ac2509414b8415fe002f484c2399a829854c55f8d66609937f67c804c57a1bf9",
+    "core/src/test/java/parrot/lang/scheme/ComplexNumberTest.java": "cc0d2a12cc60e3c998ca56feb090439681da1f45f04878b1cce4b0e8bc14d83a",
+    "core/src/test/java/parrot/lang/scheme/CustomPortTest.java": "14772226a9307d6009696d72cfd6f1e60f88890df1b7e8baa96f864b3b984d8e",
+    "core/src/test/java/parrot/lang/scheme/DerivedSyntaxTest.java": "51e1680c4b06f753029768493db43f3ce6e6bf732a6e579cd76ce016f0529e83",
+    "core/src/test/java/parrot/lang/scheme/DynamicControlTest.java": "9ee4941619846827594220d8d052c9b21fd9f124c07bb9f30480e7aa03cb1905",
+    "core/src/test/java/parrot/lang/scheme/EngineTest.java": "8f49e5555631a1d58f8e2c8bdb6d49298282f115a62d1d298f98038b3629ec67",
+    "core/src/test/java/parrot/lang/scheme/EnumerationTest.java": "b93a01381bb2ba6d6205aed171ee5bc4053b44a6d0edf90bdf41dc2f26f0553c",
+    "core/src/test/java/parrot/lang/scheme/EvalTest.java": "57d39babc96a72e9d7a6e3586056aaac356e713262f56aef3409a640afd016df",
+    "core/src/test/java/parrot/lang/scheme/ExactAxisExponentiationTest.java": "946d9629537cdd14e31a721304ee1884d861d10f418a91b0e08cc653044307dc",
+    "core/src/test/java/parrot/lang/scheme/ExactComplexRangeTest.java": "861207ac37eab30fb01f60bd03a9b852ea02baa390db0ea517346eff485e825e",
+    "core/src/test/java/parrot/lang/scheme/ExactExponentiationTest.java": "eb280e4b0a9aae6c336da1bb22a23357ecb6b76e33afbb7388b0e970f9a81774",
+    "core/src/test/java/parrot/lang/scheme/ExactTranscendentalTest.java": "60f423c386e58c6417b6fc5a0df47748a10baed83736cfcdae0bd506a1d55d38",
+    "core/src/test/java/parrot/lang/scheme/ExceptionTest.java": "b2c90b8ecddd4bc71a5b7d0197edad0fc8b8920c3cdc69142e0e32580049d8e2",
+    "core/src/test/java/parrot/lang/scheme/ExecutorScopeTest.java": "3c3778e21272c17cbc350a95d27ac17d223df66850e18ef1d61611bbfc8eb9e6",
+    "core/src/test/java/parrot/lang/scheme/ExpansionReentryTest.java": "ddb5ede8ef475921b806fa37ff44f5e6722b10cde9328f90ac7038a1ada96901",
+    "core/src/test/java/parrot/lang/scheme/ExpansionVmTest.java": "fc6090742494be37653833880383f68765251413c077d5e0febd95aa5208ed1b",
+    "core/src/test/java/parrot/lang/scheme/ExternalR6rsRegressionTest.java": "d1abb7b6a9370472923d204679fd6fe5b3bb33c191faa7104f88839ddb07794b",
+    "core/src/test/java/parrot/lang/scheme/FiberTest.java": "16c4f0d3757d57f597df80e2700bb3daf60e60f5df897f7a9b07b45c5bfc3d21",
+    "core/src/test/java/parrot/lang/scheme/FilePortTest.java": "6702386ba2cdffeabedf460a209e17ec0995b68d2fc93f04ddf443e8cd2520f6",
+    "core/src/test/java/parrot/lang/scheme/FixnumTest.java": "c98641712e2c646042905452320a0c62823913a0ecf157a519270b0b30555545",
+    "core/src/test/java/parrot/lang/scheme/FlonumTest.java": "a9c44292841937cd87f246fd274fe74593e72d3c53e63e8415dc092b0a59da93",
+    "core/src/test/java/parrot/lang/scheme/HashtableTest.java": "65a98f5951ec5d36351ee355a78d52def66949348d4a5a30b72dcedc24a5585e",
+    "core/src/test/java/parrot/lang/scheme/HostIOTest.java": "7f64cdfb4eb9f2930436841a31a15798e9c88c77f6c9c079cd5024198a8c375e",
+    "core/src/test/java/parrot/lang/scheme/HostReferenceTest.java": "e4d436803801634f3654991a34dd2210d99d1c522e8c2c38c1359b46914bf34a",
+    "core/src/test/java/parrot/lang/scheme/IdentifierSyntaxTest.java": "a037c8403a42348c3889b0bbd82a5ee3008e652811d6c2a635e3bacad654d984",
+    "core/src/test/java/parrot/lang/scheme/InteractionTest.java": "69c57b0a1b9b7a19adc406d8aabf9eccce7b27969954bfbb721a95bb1405b94d",
+    "core/src/test/java/parrot/lang/scheme/LanguageFoundationTest.java": "d5caef6f8e568aa2bc9048c3d5aabf973c4958dbaabeda398c8b82a860ad9a4f",
+    "core/src/test/java/parrot/lang/scheme/LazyPromiseTest.java": "a2b46eae7ba8e225a0fff5f3d7e01167fe2f2e60cda30d6e0a061549c41161c5",
+    "core/src/test/java/parrot/lang/scheme/LibraryPhaseTest.java": "e1ad8b90cfacb1453b15713d2a5495241f67fa59f5f892c8b3a5081e0c909604",
+    "core/src/test/java/parrot/lang/scheme/LibraryTest.java": "4775e81f59d6fa7d5c6cd8914f917eb7ddece7a3eb7512e59867ecbb336405cd",
+    "core/src/test/java/parrot/lang/scheme/LogarithmBaseTest.java": "4da7932a6e325570c1aa1eb5f516dab851438a46b27a3d8de212185d7736e603",
+    "core/src/test/java/parrot/lang/scheme/LogarithmZeroTest.java": "cede361b3e93969402d60325b5f999a57a1a7e408a05e6efc8e96c3918b3e7c5",
+    "core/src/test/java/parrot/lang/scheme/MinMaxCheckingTest.java": "0788bb8167fffd34179c02041595b87c65b60ddd810b2d826a7b508a3fc9ec0b",
+    "core/src/test/java/parrot/lang/scheme/NativeLibraryTest.java": "541a19c6379daafcc7298d6a6e9c7e663b4f90576ef1609513510dd9cb3cfbb0",
+    "core/src/test/java/parrot/lang/scheme/NumericLibraryTest.java": "b88dbec22540c6a9352790f8d4932bc852c2a944e37c5dddc0c8a330f231a4ed",
+    "core/src/test/java/parrot/lang/scheme/PortTest.java": "a2712d0b23040a2f964da386c640bbd5d60befb6f35811e572dd2d43465430c7",
+    "core/src/test/java/parrot/lang/scheme/ProceduralTransformerTest.java": "9bbfccd425f711e5acf7e0855053f16a3ebac9cd9dac02c063e5b1cf9acaccb0",
+    "core/src/test/java/parrot/lang/scheme/ProgramContextTest.java": "59134fcf9c2b47e8cecc247a09ecceaf49d69514746578463e535ba03455c058",
+    "core/src/test/java/parrot/lang/scheme/QuasiquoteLiteralTest.java": "f45780fddc7c603731986584cee8d6424aab8d50ff18fec26a2a678ead38f1d5",
+    "core/src/test/java/parrot/lang/scheme/ReaderTest.java": "7242458a1ef33975f1c357af70df6f76b32bc69e2cc88f1da98fcd6f716a39fe",
+    "core/src/test/java/parrot/lang/scheme/RecordTest.java": "9d019e449928924963c870c8de537753a49dacf23ac3ed57a53ef9f6a4b02a7f",
+    "core/src/test/java/parrot/lang/scheme/SchemeExecutorTest.java": "04d58bd32384cbd3a70bfb2f68d497814cb6036a22c1f646b68f2a37a1b52b6f",
+    "core/src/test/java/parrot/lang/scheme/SourceIdentityTest.java": "f6d1237da23496157f2bc4e4cf8789294488ff6ce199e5745ba62094e8b4566e",
+    "core/src/test/java/parrot/lang/scheme/StandardExportTest.java": "3c4ab6118aaed6766a93264e70a447c1e5e5bfef30d02086a9c308015380c316",
+    "core/src/test/java/parrot/lang/scheme/StandardListTest.java": "4e4ffef641ac013157dc4e4164b8dd3cfd243efd8008bcdab180a4ecfbd1c701",
+    "core/src/test/java/parrot/lang/scheme/SyntaxBodyTest.java": "48fb52c77bb4f19b978c4d3f5d0a7a8a6d9a994cedf0d342e204881e4c548838",
+    "core/src/test/java/parrot/lang/scheme/SyntaxCaseTest.java": "6513152779d467df96833ec6262448a4d3a8fae4a325b602d017bbc7e0a347ca",
+    "core/src/test/java/parrot/lang/scheme/SyntaxObjectTest.java": "95197765c8bc4042bf816182232a1aae38ecec9d980d9e86aa065404575f7793",
+    "core/src/test/java/parrot/lang/scheme/SyntaxRulesTest.java": "ce88d88b8a2fc372699b2efd2b5691c1713c6b994dff319daccd07c9ec8a245f",
+    "core/src/test/java/parrot/lang/scheme/UnicodeLibraryTest.java": "a202d24f4986095d1ad5eda0aac180e108c67ffe65398fdba172fb97c315f151",
+    "core/src/test/java/parrot/lang/scheme/VerifierTest.java": "393ba2cf55733c8e3be8f3d1c7430598296df392646edfe3c3228169f410bf78",
+    "core/src/test/java/parrot/lang/scheme/ZeroExponentiationTest.java": "972e7c410ef094fb57c87740687c5e2655a812915ff40c60cd7b33324a919261",
+    "testkit/r6rs/differential.json": "eb17d388da99e439d8a8e7e6dff481fc59f8fecfe7a21ce76a6440a5e4b6eddd",
+    "testkit/r6rs/exact-axis-phase.json": "7f6d5c41d8191f48a80c4f157d08b480ea4a59b87dbf9cb0a7f81af16629078c",
+    "testkit/r6rs/exact-complex-range.json": "1bd5ad720a3ffb4cb519d6a07ae273a77a171c9a84313501fcb963ad3466de89",
+    "testkit/r6rs/exact-negative-log-base.json": "9932b6863318f48598c57d7067e986017cb144d12a804f6b68b76065ef489c59",
+    "testkit/r6rs/exact-transcendentals.json": "83d5ee71d77f8316ac45a276f14e9eda38df692adb267dfb9cdfa548ef913146",
+    "testkit/r6rs/exact-zero-logarithm.json": "73e518d6f2a67daf1e092c8b5d05f1ceca8bd088c20e0984c2386f93946010e4",
+    "testkit/r6rs/identifier-context.json": "0130632f557d8f0bd8caf8303dd096be8efc7aeb5b923c8508156bcd2e547d33",
+    "testkit/r6rs/nonzero-expt-range.json": "813c74922c04b280271a814ba7fbc21dcb0b9ea7ce435e88a8d1c3ce402dc689",
+    "testkit/r6rs/quasiquote-literals.json": "3b78108d6ec66e9e2c290eca8b26c41a744163af44422b6275003ce816f4ff59",
+    "testkit/r6rs/retained-syntax-output.json": "461310a2be737f157cdf00c79c6ea385a46c0e3e821c3d217f0c5454bc68544f",
+    "testkit/r6rs/zero-base-exponentiation.json": "3cbd777a9f5839d0dc2878cd0afaaa80cc3985624f493bc37be9f7dad8230d9d",
+    "pom.xml": "f93a196a30ed5f7bb58590465a1bfa0cb0b3fdae8f782056648ad6e26f6d3295",
+    "core/pom.xml": "86e276f532563fb8fa8f74ff64a6426c9abc8d255ab160ac327a1ce0193306ba",
+    "cli/pom.xml": "45e98bbdf12c875e199efa57bde41e3efa4d22d275b4c1882971b5de8178480a"
+  },
+  "exports": [
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "*",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "+",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "-",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "/",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "<",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "<=",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "=",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": ">",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": ">=",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "abs",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "acos",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "angle",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "append",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "apply",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "asin",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "assertion-violation",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "atan",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "boolean=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "boolean?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "caaaar",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "caaadr",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "caaar",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "caadar",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "caaddr",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "caadr",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "caar",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cadaar",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cadadr",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cadar",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "caddar",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cadddr",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "caddr",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cadr",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "call-with-current-continuation",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "call-with-values",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "call/cc",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "car",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cdaaar",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cdaadr",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cdaar",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cdadar",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cdaddr",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cdadr",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cdar",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cddaar",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cddadr",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cddar",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cdddar",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cddddr",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cdddr",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cddr",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cdr",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "ceiling",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "char->integer",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "char<=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "char<?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "char=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "char>=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "char>?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "char?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "complex?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cons",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "cos",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "denominator",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "div",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "div-and-mod",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "div0",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "div0-and-mod0",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "dynamic-wind",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "eq?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "equal?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "eqv?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "error",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "even?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "exact",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "exact-integer-sqrt",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "exact?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "exp",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "expt",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "finite?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "floor",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "for-each",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "gcd",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "imag-part",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "inexact",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "inexact?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "infinite?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "integer->char",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "integer-valued?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "integer?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "lcm",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "length",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "list",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "list->string",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "list->vector",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "list-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "list-tail",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "list?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "log",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "magnitude",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "make-polar",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "make-rectangular",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "make-string",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "make-vector",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "map",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "max",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "min",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "mod",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "mod0",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "nan?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "negative?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "not",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "null?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "number->string",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "number?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "numerator",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "odd?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "pair?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "positive?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "procedure?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "rational-valued?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "rational?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "rationalize",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "real-part",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "real-valued?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "real?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "reverse",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "round",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "sin",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "sqrt",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "string",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "string->list",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "string->number",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "string->symbol",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "string-append",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "string-copy",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "string-for-each",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "string-length",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "string-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "string<=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "string<?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "string=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "string>=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "string>?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "string?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "substring",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "symbol->string",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "symbol=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "symbol?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "tan",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "truncate",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "values",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "vector",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "vector->list",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "vector-fill!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "vector-for-each",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "vector-length",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "vector-map",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "vector-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "vector-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "vector?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "values",
+      "name": "zero?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "...",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "=>",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "_",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "and",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "assert",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "begin",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "case",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "cond",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "define",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "define-syntax",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "else",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "identifier-syntax",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "if",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "lambda",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "let",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "let*",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "let*-values",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "let-syntax",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "let-values",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "letrec",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "letrec*",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "letrec-syntax",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "or",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "quasiquote",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "quote",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "syntax-rules",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "unquote",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "base",
+      "kind": "syntax",
+      "name": "unquote-splicing",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "char-alphabetic?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "char-ci<=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "char-ci<?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "char-ci=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "char-ci>=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "char-ci>?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "char-downcase",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "char-foldcase",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "char-general-category",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "char-lower-case?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "char-numeric?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "char-title-case?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "char-titlecase",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "char-upcase",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "char-upper-case?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "char-whitespace?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "string-ci<=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "string-ci<?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "string-ci=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "string-ci>=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "string-ci>?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "string-downcase",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "string-foldcase",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "string-normalize-nfc",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "string-normalize-nfd",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "string-normalize-nfkc",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "string-normalize-nfkd",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "string-titlecase",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "unicode",
+      "kind": "values",
+      "name": "string-upcase",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector->sint-list",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector->u8-list",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector->uint-list",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-copy",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-copy!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-fill!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-ieee-double-native-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-ieee-double-native-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-ieee-double-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-ieee-double-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-ieee-single-native-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-ieee-single-native-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-ieee-single-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-ieee-single-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-length",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-s16-native-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-s16-native-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-s16-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-s16-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-s32-native-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-s32-native-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-s32-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-s32-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-s64-native-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-s64-native-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-s64-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-s64-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-s8-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-s8-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-sint-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-sint-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-u16-native-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-u16-native-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-u16-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-u16-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-u32-native-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-u32-native-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-u32-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-u32-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-u64-native-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-u64-native-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-u64-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-u64-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-u8-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-u8-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-uint-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector-uint-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "bytevector?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "make-bytevector",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "native-endianness",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "sint-list->bytevector",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "string->utf16",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "string->utf32",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "string->utf8",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "u8-list->bytevector",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "uint-list->bytevector",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "utf16->string",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "utf32->string",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "values",
+      "name": "utf8->string",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "bytevectors",
+      "kind": "syntax",
+      "name": "endianness",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "assoc",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "assp",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "assq",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "assv",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "cons*",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "exists",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "filter",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "find",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "fold-left",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "fold-right",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "for-all",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "member",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "memp",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "memq",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "memv",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "partition",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "remove",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "remp",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "remq",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "lists",
+      "kind": "values",
+      "name": "remv",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "sorting",
+      "kind": "values",
+      "name": "list-sort",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "sorting",
+      "kind": "values",
+      "name": "vector-sort",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "sorting",
+      "kind": "values",
+      "name": "vector-sort!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "control",
+      "kind": "syntax",
+      "name": "case-lambda",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "control",
+      "kind": "syntax",
+      "name": "do",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "control",
+      "kind": "syntax",
+      "name": "unless",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "control",
+      "kind": "syntax",
+      "name": "when",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.syntactic",
+      "kind": "syntax",
+      "name": "define-record-type",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.syntactic",
+      "kind": "syntax",
+      "name": "fields",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.syntactic",
+      "kind": "syntax",
+      "name": "immutable",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.syntactic",
+      "kind": "syntax",
+      "name": "mutable",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.syntactic",
+      "kind": "syntax",
+      "name": "nongenerative",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.syntactic",
+      "kind": "syntax",
+      "name": "opaque",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.syntactic",
+      "kind": "syntax",
+      "name": "parent",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.syntactic",
+      "kind": "syntax",
+      "name": "parent-rtd",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.syntactic",
+      "kind": "syntax",
+      "name": "protocol",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.syntactic",
+      "kind": "syntax",
+      "name": "record-constructor-descriptor",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.syntactic",
+      "kind": "syntax",
+      "name": "record-type-descriptor",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.syntactic",
+      "kind": "syntax",
+      "name": "sealed",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.procedural",
+      "kind": "values",
+      "name": "make-record-constructor-descriptor",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.procedural",
+      "kind": "values",
+      "name": "make-record-type-descriptor",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.procedural",
+      "kind": "values",
+      "name": "record-accessor",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.procedural",
+      "kind": "values",
+      "name": "record-constructor",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.procedural",
+      "kind": "values",
+      "name": "record-mutator",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.procedural",
+      "kind": "values",
+      "name": "record-predicate",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.procedural",
+      "kind": "values",
+      "name": "record-type-descriptor?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.inspection",
+      "kind": "values",
+      "name": "record-field-mutable?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.inspection",
+      "kind": "values",
+      "name": "record-rtd",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.inspection",
+      "kind": "values",
+      "name": "record-type-field-names",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.inspection",
+      "kind": "values",
+      "name": "record-type-generative?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.inspection",
+      "kind": "values",
+      "name": "record-type-name",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.inspection",
+      "kind": "values",
+      "name": "record-type-opaque?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.inspection",
+      "kind": "values",
+      "name": "record-type-parent",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.inspection",
+      "kind": "values",
+      "name": "record-type-sealed?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.inspection",
+      "kind": "values",
+      "name": "record-type-uid",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "records.inspection",
+      "kind": "values",
+      "name": "record?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "exceptions",
+      "kind": "values",
+      "name": "raise",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "exceptions",
+      "kind": "values",
+      "name": "raise-continuable",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "exceptions",
+      "kind": "values",
+      "name": "with-exception-handler",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "exceptions",
+      "kind": "syntax",
+      "name": "=>",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "exceptions",
+      "kind": "syntax",
+      "name": "else",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "exceptions",
+      "kind": "syntax",
+      "name": "guard",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "assertion-violation?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "condition",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "condition-accessor",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "condition-irritants",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "condition-message",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "condition-predicate",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "condition-who",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "condition?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "error?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "implementation-restriction-violation?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "irritants-condition?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "lexical-violation?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "make-assertion-violation",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "make-error",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "make-implementation-restriction-violation",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "make-irritants-condition",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "make-lexical-violation",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "make-message-condition",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "make-non-continuable-violation",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "make-serious-condition",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "make-syntax-violation",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "make-undefined-violation",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "make-violation",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "make-warning",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "make-who-condition",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "message-condition?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "non-continuable-violation?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "serious-condition?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "simple-conditions",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "syntax-violation-form",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "syntax-violation-subform",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "syntax-violation?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "undefined-violation?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "violation?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "warning?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "values",
+      "name": "who-condition?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "syntax",
+      "name": "&assertion",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "syntax",
+      "name": "&condition",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "syntax",
+      "name": "&error",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "syntax",
+      "name": "&implementation-restriction",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "syntax",
+      "name": "&irritants",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "syntax",
+      "name": "&lexical",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "syntax",
+      "name": "&message",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "syntax",
+      "name": "&non-continuable",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "syntax",
+      "name": "&serious",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "syntax",
+      "name": "&syntax",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "syntax",
+      "name": "&undefined",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "syntax",
+      "name": "&violation",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "syntax",
+      "name": "&warning",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "syntax",
+      "name": "&who",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "conditions",
+      "kind": "syntax",
+      "name": "define-condition-type",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "binary-port?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "buffer-mode?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "bytevector->string",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "call-with-bytevector-output-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "call-with-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "call-with-string-output-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "close-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "current-error-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "current-input-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "current-output-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "eof-object",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "eof-object?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "flush-output-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "get-bytevector-all",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "get-bytevector-n",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "get-bytevector-n!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "get-bytevector-some",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "get-char",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "get-datum",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "get-line",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "get-string-all",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "get-string-n",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "get-string-n!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "get-u8",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "i/o-decoding-error?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "i/o-encoding-error-char",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "i/o-encoding-error?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "i/o-error-filename",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "i/o-error-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "i/o-error-position",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "i/o-error?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "i/o-file-already-exists-error?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "i/o-file-does-not-exist-error?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "i/o-file-is-read-only-error?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "i/o-file-protection-error?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "i/o-filename-error?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "i/o-invalid-position-error?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "i/o-port-error?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "i/o-read-error?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "i/o-write-error?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "input-port?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "latin-1-codec",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "lookahead-char",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "lookahead-u8",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "make-custom-binary-input-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "make-custom-binary-input/output-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "make-custom-binary-output-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "make-custom-textual-input-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "make-custom-textual-input/output-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "make-custom-textual-output-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "make-i/o-decoding-error",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "make-i/o-encoding-error",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "make-i/o-error",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "make-i/o-file-already-exists-error",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "make-i/o-file-does-not-exist-error",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "make-i/o-file-is-read-only-error",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "make-i/o-file-protection-error",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "make-i/o-filename-error",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "make-i/o-invalid-position-error",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "make-i/o-port-error",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "make-i/o-read-error",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "make-i/o-write-error",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "make-transcoder",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "native-eol-style",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "native-transcoder",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "open-bytevector-input-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "open-bytevector-output-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "open-file-input-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "open-file-input/output-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "open-file-output-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "open-string-input-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "open-string-output-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "output-port-buffer-mode",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "output-port?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "port-eof?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "port-has-port-position?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "port-has-set-port-position!?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "port-position",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "port-transcoder",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "port?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "put-bytevector",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "put-char",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "put-datum",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "put-string",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "put-u8",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "set-port-position!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "standard-error-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "standard-input-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "standard-output-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "string->bytevector",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "textual-port?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "transcoded-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "transcoder-codec",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "transcoder-eol-style",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "transcoder-error-handling-mode",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "utf-16-codec",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "values",
+      "name": "utf-8-codec",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "syntax",
+      "name": "&i/o",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "syntax",
+      "name": "&i/o-decoding",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "syntax",
+      "name": "&i/o-encoding",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "syntax",
+      "name": "&i/o-file-already-exists",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "syntax",
+      "name": "&i/o-file-does-not-exist",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "syntax",
+      "name": "&i/o-file-is-read-only",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "syntax",
+      "name": "&i/o-file-protection",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "syntax",
+      "name": "&i/o-filename",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "syntax",
+      "name": "&i/o-invalid-position",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "syntax",
+      "name": "&i/o-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "syntax",
+      "name": "&i/o-read",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "syntax",
+      "name": "&i/o-write",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "syntax",
+      "name": "buffer-mode",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "syntax",
+      "name": "eol-style",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "syntax",
+      "name": "error-handling-mode",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.ports",
+      "kind": "syntax",
+      "name": "file-options",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "call-with-input-file",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "call-with-output-file",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "close-input-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "close-output-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "current-error-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "current-input-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "current-output-port",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "display",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "eof-object",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "eof-object?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "input-port?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "newline",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "open-input-file",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "open-output-file",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "output-port?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "peek-char",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "read",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "read-char",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "with-input-from-file",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "with-output-to-file",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "write",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "io.simple",
+      "kind": "values",
+      "name": "write-char",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "files",
+      "kind": "values",
+      "name": "delete-file",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "files",
+      "kind": "values",
+      "name": "file-exists?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "programs",
+      "kind": "values",
+      "name": "command-line",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "programs",
+      "kind": "values",
+      "name": "exit",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fixnum-width",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fixnum?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fx*",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fx*/carry",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fx+",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fx+/carry",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fx-",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fx-/carry",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fx<=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fx<?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fx=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fx>=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fx>?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxand",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxarithmetic-shift",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxarithmetic-shift-left",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxarithmetic-shift-right",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxbit-count",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxbit-field",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxbit-set?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxcopy-bit",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxcopy-bit-field",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxdiv",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxdiv-and-mod",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxdiv0",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxdiv0-and-mod0",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxeven?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxfirst-bit-set",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxif",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxior",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxlength",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxmax",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxmin",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxmod",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxmod0",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxnegative?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxnot",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxodd?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxpositive?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxreverse-bit-field",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxrotate-bit-field",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxxor",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "fxzero?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "greatest-fixnum",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.fixnums",
+      "kind": "values",
+      "name": "least-fixnum",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "fixnum->flonum",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "fl*",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "fl+",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "fl-",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "fl/",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "fl<=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "fl<?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "fl=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "fl>=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "fl>?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flabs",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flacos",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flasin",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flatan",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flceiling",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flcos",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "fldenominator",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "fldiv",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "fldiv-and-mod",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "fldiv0",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "fldiv0-and-mod0",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "fleven?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flexp",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flexpt",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flfinite?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flfloor",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flinfinite?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flinteger?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "fllog",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flmax",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flmin",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flmod",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flmod0",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flnan?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flnegative?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flnumerator",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flodd?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flonum?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flpositive?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flround",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flsin",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flsqrt",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "fltan",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "fltruncate",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "flzero?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "make-no-infinities-violation",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "make-no-nans-violation",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "no-infinities-violation?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "no-nans-violation?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "values",
+      "name": "real->flonum",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "syntax",
+      "name": "&no-infinities",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.flonums",
+      "kind": "syntax",
+      "name": "&no-nans",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.bitwise",
+      "kind": "values",
+      "name": "bitwise-and",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.bitwise",
+      "kind": "values",
+      "name": "bitwise-arithmetic-shift",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.bitwise",
+      "kind": "values",
+      "name": "bitwise-arithmetic-shift-left",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.bitwise",
+      "kind": "values",
+      "name": "bitwise-arithmetic-shift-right",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.bitwise",
+      "kind": "values",
+      "name": "bitwise-bit-count",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.bitwise",
+      "kind": "values",
+      "name": "bitwise-bit-field",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.bitwise",
+      "kind": "values",
+      "name": "bitwise-bit-set?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.bitwise",
+      "kind": "values",
+      "name": "bitwise-copy-bit",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.bitwise",
+      "kind": "values",
+      "name": "bitwise-copy-bit-field",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.bitwise",
+      "kind": "values",
+      "name": "bitwise-first-bit-set",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.bitwise",
+      "kind": "values",
+      "name": "bitwise-if",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.bitwise",
+      "kind": "values",
+      "name": "bitwise-ior",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.bitwise",
+      "kind": "values",
+      "name": "bitwise-length",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.bitwise",
+      "kind": "values",
+      "name": "bitwise-not",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.bitwise",
+      "kind": "values",
+      "name": "bitwise-reverse-bit-field",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.bitwise",
+      "kind": "values",
+      "name": "bitwise-rotate-bit-field",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "arithmetic.bitwise",
+      "kind": "values",
+      "name": "bitwise-xor",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "syntax-case",
+      "kind": "values",
+      "name": "bound-identifier=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "syntax-case",
+      "kind": "values",
+      "name": "datum->syntax",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "syntax-case",
+      "kind": "values",
+      "name": "free-identifier=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "syntax-case",
+      "kind": "values",
+      "name": "generate-temporaries",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "syntax-case",
+      "kind": "values",
+      "name": "identifier?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "syntax-case",
+      "kind": "values",
+      "name": "make-variable-transformer",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "syntax-case",
+      "kind": "values",
+      "name": "syntax->datum",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "syntax-case",
+      "kind": "values",
+      "name": "syntax-violation",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "syntax-case",
+      "kind": "syntax",
+      "name": "...",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "syntax-case",
+      "kind": "syntax",
+      "name": "_",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "syntax-case",
+      "kind": "syntax",
+      "name": "quasisyntax",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "syntax-case",
+      "kind": "syntax",
+      "name": "syntax",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "syntax-case",
+      "kind": "syntax",
+      "name": "syntax-case",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "syntax-case",
+      "kind": "syntax",
+      "name": "unsyntax",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "syntax-case",
+      "kind": "syntax",
+      "name": "unsyntax-splicing",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "syntax-case",
+      "kind": "syntax",
+      "name": "with-syntax",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "equal-hash",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "hashtable-clear!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "hashtable-contains?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "hashtable-copy",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "hashtable-delete!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "hashtable-entries",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "hashtable-equivalence-function",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "hashtable-hash-function",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "hashtable-keys",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "hashtable-mutable?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "hashtable-ref",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "hashtable-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "hashtable-size",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "hashtable-update!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "hashtable?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "make-eq-hashtable",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "make-eqv-hashtable",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "make-hashtable",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "string-ci-hash",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "string-hash",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "hashtables",
+      "kind": "values",
+      "name": "symbol-hash",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "enums",
+      "kind": "values",
+      "name": "enum-set->list",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "enums",
+      "kind": "values",
+      "name": "enum-set-complement",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "enums",
+      "kind": "values",
+      "name": "enum-set-constructor",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "enums",
+      "kind": "values",
+      "name": "enum-set-difference",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "enums",
+      "kind": "values",
+      "name": "enum-set-indexer",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "enums",
+      "kind": "values",
+      "name": "enum-set-intersection",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "enums",
+      "kind": "values",
+      "name": "enum-set-member?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "enums",
+      "kind": "values",
+      "name": "enum-set-projection",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "enums",
+      "kind": "values",
+      "name": "enum-set-subset?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "enums",
+      "kind": "values",
+      "name": "enum-set-union",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "enums",
+      "kind": "values",
+      "name": "enum-set-universe",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "enums",
+      "kind": "values",
+      "name": "enum-set=?",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "enums",
+      "kind": "values",
+      "name": "make-enumeration",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "enums",
+      "kind": "syntax",
+      "name": "define-enumeration",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "eval",
+      "kind": "values",
+      "name": "environment",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "eval",
+      "kind": "values",
+      "name": "eval",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "mutable-pairs",
+      "kind": "values",
+      "name": "set-car!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "mutable-pairs",
+      "kind": "values",
+      "name": "set-cdr!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "mutable-strings",
+      "kind": "values",
+      "name": "string-fill!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "mutable-strings",
+      "kind": "values",
+      "name": "string-set!",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "r5rs",
+      "kind": "values",
+      "name": "exact->inexact",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "r5rs",
+      "kind": "values",
+      "name": "force",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "r5rs",
+      "kind": "values",
+      "name": "inexact->exact",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "r5rs",
+      "kind": "values",
+      "name": "modulo",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "r5rs",
+      "kind": "values",
+      "name": "null-environment",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "r5rs",
+      "kind": "values",
+      "name": "quotient",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "r5rs",
+      "kind": "values",
+      "name": "remainder",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "r5rs",
+      "kind": "values",
+      "name": "scheme-report-environment",
+      "status": "待逐项差分验收"
+    },
+    {
+      "library": "r5rs",
+      "kind": "syntax",
+      "name": "delay",
+      "status": "待逐项差分验收"
+    }
+  ]
+}

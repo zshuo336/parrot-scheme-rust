@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"ExpansionVmTest#compilerOwnedVmKeepsPortsOpenBetweenApplicationsAndClosesThemAtTheEnd","assertions":[1,2,3,4],"rust_test":"unit::compiler::expansion::tests::expansion_port_identity_persists_and_owner_close_retires_handle"},
+    {"method":"ExpansionVmTest#closingCompiledCodeReleasesAllRegisteredExpansionVmResources","assertions":[1,2,3],"rust_test":"unit::compiler::expansion::tests::compiled_owner_closes_registered_expansion_resources"},
+    {"method":"CompilationCancellationTest#cancelledTransformerResourcesAreClosedBeforeFailureIsObserved","assertions":[1,2,3,4,5],"rust_test":"unit::compiler::expansion::tests::cancelled_transformer_retires_captured_port_before_start_returns"},
+    {"method":"LibraryPhaseTest#sharedExpansionRealmClosesHelperFileHandlesOnSuccessAndCompilationFailure","assertions":[1,2,3,4,5,6,7,8],"rust_test":"unit::compiler::expansion::tests::helper_ports_are_closed_on_success_and_compilation_failure"},
+    {"method":"SourceIdentityTest#exportedMacroErrorsIdentifyTheirDefiningLibraryText","assertions":[2,3],"rust_test":"java_source::exported_macro_error_retains_its_defining_library_identity"}
+  ]
+}

@@ -1,0 +1,106 @@
+use crate::{Error, ErrorKind, NativeContext, Result, Root, Vm, heap::Object};
+use alloc::{format, string::String, sync::Arc};
+use core::{any::Any, fmt, marker::PhantomData};
+
+pub struct HostType<T: Send + Sync + 'static> {
+    identity: Arc<String>,
+    payload: PhantomData<fn() -> T>,
+}
+impl<T: Send + Sync + 'static> Clone for HostType<T> {
+    fn clone(&self) -> Self {
+        Self {
+            identity: self.identity.clone(),
+            payload: PhantomData,
+        }
+    }
+}
+impl<T: Send + Sync + 'static> HostType<T> {
+    pub fn new(name: &str) -> Result<Self> {
+        if name.is_empty()
+            || name.len() > 64
+            || !name.as_bytes()[0].is_ascii_lowercase()
+            || !name
+                .bytes()
+                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'.' || b == b'-')
+        {
+            return Err(Error::new(
+                ErrorKind::Range,
+                "Invalid host reference type name",
+            ));
+        }
+        Ok(Self {
+            identity: Arc::new(name.into()),
+            payload: PhantomData,
+        })
+    }
+    pub fn wrap(&self, payload: T) -> HostReference {
+        HostReference(Arc::new(Reference {
+            identity: self.identity.clone(),
+            payload: Arc::new(payload),
+        }))
+    }
+    pub fn accepts(&self, value: &HostReference) -> bool {
+        Arc::ptr_eq(&self.identity, &value.0.identity)
+    }
+    pub fn unwrap<'a>(&self, value: &'a HostReference) -> Result<&'a T> {
+        if !self.accepts(value) {
+            return Err(Error::new(
+                ErrorKind::Type,
+                "Wrong host reference type token",
+            ));
+        }
+        value
+            .0
+            .payload
+            .downcast_ref()
+            .ok_or_else(|| Error::new(ErrorKind::State, "Invalid host payload"))
+    }
+}
+struct Reference {
+    identity: Arc<String>,
+    payload: Arc<dyn Any + Send + Sync>,
+}
+#[derive(Clone)]
+pub struct HostReference(Arc<Reference>);
+impl HostReference {
+    pub fn type_name(&self) -> &str {
+        &self.0.identity
+    }
+    pub(crate) fn identity(&self) -> usize {
+        Arc::as_ptr(&self.0) as usize
+    }
+}
+impl PartialEq for HostReference {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+impl Eq for HostReference {}
+impl fmt::Debug for HostReference {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "#<host:{}>", self.type_name())
+    }
+}
+impl Vm {
+    pub fn import_reference(&mut self, reference: HostReference) -> Result<Root> {
+        let value = self.heap.alloc(Object::HostReference(reference))?;
+        Ok(self.roots.keep(value))
+    }
+    pub fn export_reference(&self, value: &Root) -> Result<HostReference> {
+        match self.heap.get(&self.roots.get(value)?)? {
+            Object::HostReference(reference) => Ok(reference.clone()),
+            _ => Err(Error::new(ErrorKind::Type, "Expected host reference")),
+        }
+    }
+}
+impl NativeContext<'_> {
+    pub fn import_reference(&mut self, reference: HostReference) -> Result<Root> {
+        self.vm.import_reference(reference)
+    }
+    pub fn export_reference(&self, value: &Root) -> Result<HostReference> {
+        self.vm.export_reference(value)
+    }
+}
+pub(crate) fn marker(reference: &HostReference) -> String {
+    format!("#<host:{}>", reference.type_name())
+}

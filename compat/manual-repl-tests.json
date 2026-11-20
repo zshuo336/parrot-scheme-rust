@@ -1,0 +1,14 @@
+{
+  "schema_version":1,
+  "groups":[
+    {"method":"ReplTest#multilineDefinitionsUnicodeValuesAndReadShareOneInputPort","assertions":[1,2,3],"rust_test":"cli::repl::multiline_unicode_multiple_values_and_read_share_input"},
+    {"method":"ReplTest#colonInsideMultilineStringRemainsSourceAndAbortCanDiscardInput","assertions":[1,2,3],"rust_test":"cli::repl::colon_in_multiline_string_and_abort"},
+    {"method":"ReplTest#errorsRecoverAndBatchExitIndicatesFailure","assertions":[1,2,3,4,5],"rust_test":"cli::repl::errors_recover_and_batch_status_indicates_failure"},
+    {"method":"ReplTest#debuggingInspectsLocalsAndCanContinueAfterInvalidFrameSelection","assertions":[1,2,3,4,5,6],"rust_test":"cli::repl::debugger_inspects_locals_and_recovers_bad_frame"},
+    {"method":"ReplTest#resetDiscardsDefinitionsAndExitReturnsRequestedStatus","assertions":[1,2,3],"rust_test":"cli::repl::reset_discards_definitions_and_exit_preserves_status"},
+    {"method":"ReplTest#incompleteEofIsFailureAndExplicitCancelAllowsFurtherEvaluation","assertions":[1,2,3,4],"rust_test":"cli::repl::incomplete_eof_and_explicit_cancel_recover"},
+    {"method":"PackagedCliIT#packagedReplKeepsStateRecoversErrorsAndSharesSchemeInput","assertions":[1,2,3,4,5],"rust_test":"cli::repl::packaged_repl_keeps_state_recovers_and_shares_scheme_input"},
+    {"method":"PackagedCliIT#packagedReplDebuggerRunsTheActualClosureAndPrintsInternalState","assertions":[1,2,3,4,5,6,7],"rust_test":"cli::repl::packaged_repl_debugger_runs_actual_closure"},
+    {"method":"ReplInterruptIT#sigintCancelsRunningCodeAndTheSameProcessAcceptsAnotherExpression","assertions":[1,2,3,4,5,6,7,8,9,10],"rust_test":"cli::repl::sigint_cancels_code_and_same_process_accepts_next_expression"}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {"id":"pending/java11-float-shortest","program":"(list 1e23 5e-324)"},
+    {"id":"pending/scoped-import","program":"(import (only (rnrs) +)) (+ 20 22)"},
+    {"id":"pending/versioned-import","program":"(import (rnrs (6))) (+ 20 22)"},
+    {"id":"pending/normalized-string-lines","program":"(char->integer (string-ref \"a\u2028b\" 1))"},
+    {"id":"pending/reader-unicode-category","program":"(let ((á 42)) á)"},
+    {"id":"pending/symbol-empty","program":"(symbol->string (string->symbol \"\"))"},
+    {"id":"pending/inexact-numeric-prefix","program":"(list #e.25 #e-.25 #i#x1f)"}
+  ]
+}

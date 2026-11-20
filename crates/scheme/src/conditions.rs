@@ -1,0 +1,365 @@
+use crate::{
+    Error, ErrorKind, Result,
+    heap::{Object, Value},
+    vm::{Bundle, Vm},
+};
+use alloc::{string::ToString, vec, vec::Vec};
+
+pub(crate) struct Definition {
+    pub name: &'static str,
+    parent: &'static str,
+    constructor: &'static str,
+    predicate: &'static str,
+    accessors: &'static [&'static str],
+}
+pub(crate) const DEFINITIONS: &[Definition] = &[
+    Definition {
+        name: "&condition",
+        parent: "",
+        constructor: "%make-condition",
+        predicate: "condition?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&message",
+        parent: "&condition",
+        constructor: "make-message-condition",
+        predicate: "message-condition?",
+        accessors: &["condition-message"],
+    },
+    Definition {
+        name: "&warning",
+        parent: "&condition",
+        constructor: "make-warning",
+        predicate: "warning?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&serious",
+        parent: "&condition",
+        constructor: "make-serious-condition",
+        predicate: "serious-condition?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&error",
+        parent: "&serious",
+        constructor: "make-error",
+        predicate: "error?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&violation",
+        parent: "&serious",
+        constructor: "make-violation",
+        predicate: "violation?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&assertion",
+        parent: "&violation",
+        constructor: "make-assertion-violation",
+        predicate: "assertion-violation?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&irritants",
+        parent: "&condition",
+        constructor: "make-irritants-condition",
+        predicate: "irritants-condition?",
+        accessors: &["condition-irritants"],
+    },
+    Definition {
+        name: "&who",
+        parent: "&condition",
+        constructor: "make-who-condition",
+        predicate: "who-condition?",
+        accessors: &["condition-who"],
+    },
+    Definition {
+        name: "&non-continuable",
+        parent: "&violation",
+        constructor: "make-non-continuable-violation",
+        predicate: "non-continuable-violation?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&implementation-restriction",
+        parent: "&violation",
+        constructor: "make-implementation-restriction-violation",
+        predicate: "implementation-restriction-violation?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&lexical",
+        parent: "&violation",
+        constructor: "make-lexical-violation",
+        predicate: "lexical-violation?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&no-infinities",
+        parent: "&implementation-restriction",
+        constructor: "make-no-infinities-violation",
+        predicate: "no-infinities-violation?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&no-nans",
+        parent: "&implementation-restriction",
+        constructor: "make-no-nans-violation",
+        predicate: "no-nans-violation?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&syntax",
+        parent: "&violation",
+        constructor: "make-syntax-violation",
+        predicate: "syntax-violation?",
+        accessors: &["syntax-violation-form", "syntax-violation-subform"],
+    },
+    Definition {
+        name: "&undefined",
+        parent: "&violation",
+        constructor: "make-undefined-violation",
+        predicate: "undefined-violation?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&i/o",
+        parent: "&error",
+        constructor: "make-i/o-error",
+        predicate: "i/o-error?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&i/o-read",
+        parent: "&i/o",
+        constructor: "make-i/o-read-error",
+        predicate: "i/o-read-error?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&i/o-write",
+        parent: "&i/o",
+        constructor: "make-i/o-write-error",
+        predicate: "i/o-write-error?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&i/o-invalid-position",
+        parent: "&i/o",
+        constructor: "make-i/o-invalid-position-error",
+        predicate: "i/o-invalid-position-error?",
+        accessors: &["i/o-error-position"],
+    },
+    Definition {
+        name: "&i/o-filename",
+        parent: "&i/o",
+        constructor: "make-i/o-filename-error",
+        predicate: "i/o-filename-error?",
+        accessors: &["i/o-error-filename"],
+    },
+    Definition {
+        name: "&i/o-file-protection",
+        parent: "&i/o-filename",
+        constructor: "make-i/o-file-protection-error",
+        predicate: "i/o-file-protection-error?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&i/o-file-is-read-only",
+        parent: "&i/o-file-protection",
+        constructor: "make-i/o-file-is-read-only-error",
+        predicate: "i/o-file-is-read-only-error?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&i/o-file-already-exists",
+        parent: "&i/o-filename",
+        constructor: "make-i/o-file-already-exists-error",
+        predicate: "i/o-file-already-exists-error?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&i/o-file-does-not-exist",
+        parent: "&i/o-filename",
+        constructor: "make-i/o-file-does-not-exist-error",
+        predicate: "i/o-file-does-not-exist-error?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&i/o-port",
+        parent: "&i/o",
+        constructor: "make-i/o-port-error",
+        predicate: "i/o-port-error?",
+        accessors: &["i/o-error-port"],
+    },
+    Definition {
+        name: "&i/o-decoding",
+        parent: "&i/o-port",
+        constructor: "make-i/o-decoding-error",
+        predicate: "i/o-decoding-error?",
+        accessors: &[],
+    },
+    Definition {
+        name: "&i/o-encoding",
+        parent: "&i/o-port",
+        constructor: "make-i/o-encoding-error",
+        predicate: "i/o-encoding-error?",
+        accessors: &["i/o-encoding-error-char"],
+    },
+];
+fn definition(name: &str) -> &'static Definition {
+    DEFINITIONS
+        .iter()
+        .find(|d| d.name == name)
+        .expect("standard condition type")
+}
+pub(crate) fn names() -> impl Iterator<Item = &'static str> {
+    ["condition", "simple-conditions"]
+        .into_iter()
+        .chain(DEFINITIONS.iter().flat_map(|d| {
+            [d.constructor, d.predicate]
+                .into_iter()
+                .chain(d.accessors.iter().copied())
+        }))
+}
+fn field_count(name: &str) -> usize {
+    let d = definition(name);
+    d.accessors.len()
+        + if d.parent.is_empty() {
+            0
+        } else {
+            field_count(d.parent)
+        }
+}
+fn components(vm: &Vm, value: &Value) -> Result<Vec<Value>> {
+    crate::records::condition_parts(vm, value)
+}
+pub(crate) fn initialize(vm: &mut Vm) -> Result<()> {
+    for d in DEFINITIONS {
+        let parent = if d.parent.is_empty() {
+            None
+        } else {
+            Some(vm.condition_types[d.parent].clone())
+        };
+        let fields = d
+            .accessors
+            .iter()
+            .map(|name| (name.rsplit('-').next().unwrap().to_string(), false))
+            .collect();
+        let rtd = crate::records::make_type(
+            vm,
+            crate::records::RecordType {
+                name: d.name.to_string(),
+                parent,
+                uid: Some(alloc::format!("parrot:r6rs:{}", d.name)),
+                sealed: false,
+                opaque: false,
+                fields,
+                offset: 0,
+            },
+        )?;
+        vm.condition_types.insert(d.name.to_string(), rtd.clone());
+        vm.bind(&vm.global.clone(), d.name.to_string(), Some(rtd), false)?;
+    }
+    Ok(())
+}
+pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Value> {
+    if name == "condition" {
+        let mut parts = Vec::new();
+        for value in args {
+            parts.extend(components(vm, value)?);
+        }
+        if parts.len() > vm.limits.stack_values {
+            return Err(Error::new(
+                ErrorKind::Resource,
+                "Compound condition limit exceeded",
+            ));
+        }
+        return vm.heap.alloc(Object::Condition(parts));
+    }
+    if name == "simple-conditions" {
+        check_count(args, 1)?;
+        let parts = components(vm, &args[0])?;
+        return vm.list(&parts, Value::Nil, false);
+    }
+    for d in DEFINITIONS {
+        if name == d.constructor {
+            check_count(args, field_count(d.name))?;
+            return vm.condition(d.name, args.clone());
+        }
+        if name == d.predicate {
+            check_count(args, 1)?;
+            let rtd = &vm.condition_types[d.name];
+            let yes = components(vm, &args[0]).unwrap_or_default().iter().any(|p| matches!(vm.heap.get(p), Ok(Object::Record(actual, _)) if crate::records::accepts(vm, rtd, actual)));
+            return Ok(Value::Boolean(yes));
+        }
+        if let Some(index) = d.accessors.iter().position(|a| *a == name) {
+            check_count(args, 1)?;
+            for part in components(vm, &args[0])? {
+                if let Object::Record(actual, fields) = vm.heap.get(&part)? {
+                    if crate::records::accepts(vm, &vm.condition_types[d.name], actual) {
+                        return Ok(fields[field_count(d.name) - d.accessors.len() + index].clone());
+                    }
+                }
+            }
+            return Err(Error::new(
+                ErrorKind::Assertion,
+                "Condition has no matching component",
+            ));
+        }
+    }
+    Err(Error::new(
+        ErrorKind::Unsupported,
+        "Unknown condition procedure",
+    ))
+}
+fn check_count(args: &[Value], count: usize) -> Result<()> {
+    if args.len() == count {
+        Ok(())
+    } else {
+        Err(Error::new(
+            ErrorKind::Arity,
+            "Condition procedure arity mismatch",
+        ))
+    }
+}
+impl Vm {
+    pub(crate) fn condition(&mut self, kind: &str, fields: Vec<Value>) -> Result<Value> {
+        let rtd = self
+            .condition_types
+            .get(kind)
+            .ok_or_else(|| Error::new(ErrorKind::State, "Unknown condition type"))?
+            .clone();
+        self.heap.alloc(Object::Record(rtd, fields))
+    }
+    pub(crate) fn failure_condition(
+        &mut self,
+        kind: &str,
+        message: &str,
+        who: Option<Value>,
+        irritants: Bundle,
+    ) -> Result<Value> {
+        let category = self.condition(
+            kind,
+            if kind == "&syntax" {
+                vec![Value::Boolean(false), Value::Boolean(false)]
+            } else {
+                Vec::new()
+            },
+        )?;
+        let text = self
+            .heap
+            .alloc(Object::String(message.chars().collect(), false))?;
+        let text = self.condition("&message", vec![text])?;
+        let irritants = self.list(&irritants, Value::Nil, false)?;
+        let irritants = self.condition("&irritants", vec![irritants])?;
+        let mut parts = vec![category, text, irritants];
+        if let Some(who) = who {
+            parts.push(self.condition("&who", vec![who])?);
+        }
+        self.heap.alloc(Object::Condition(parts))
+    }
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {"id":"valid_contracts"},
+    {"id":"engine_thread", "error":"E0277"},
+    {"id":"fiber_thread", "error":"E0277"},
+    {"id":"native_context_escape", "error":"E0521"},
+    {"id":"native_context_thread", "error":"E0521"},
+    {"id":"null_payload", "error":"E0308"},
+    {"id":"null_host_result", "error":"E0308"},
+    {"id":"null_async_outcome", "error":"E0308"},
+    {"id":"null_pending_value", "error":"E0308"},
+    {"id":"null_scope", "error":"E0308"},
+    {"id":"negative_duration", "error":"E0600"},
+    {"id":"immutable_native_arguments", "error":"E0599"},
+    {"id":"null_native_bundle", "error":"E0308"},
+    {"id":"null_datum", "error":"E0308"},
+    {"id":"foreign_object", "error":"E0308"},
+    {"id":"null_host_type", "error":"E0308"},
+    {"id":"raw_bytecode_constant", "error":"E0308", "internal_op":true},
+    {"id":"invalid_lexical_address", "error":"E0308", "internal_op":true}
+  ]
+}

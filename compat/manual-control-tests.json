@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"EngineTest#displayAndExitAreScopedToEvaluation","assertions":[1,2,3,4,5,6],"rust_test":"java_control::display_exit_and_unspecified_are_scoped_to_each_evaluation"},
+    {"method":"EngineTest#deepTailCallsDoNotGrowFrames","assertions":[2],"rust_test":"java_control::direct_and_mutual_tail_calls_keep_one_frame"},
+    {"method":"EngineTest#mutuallyRecursiveTailCallsAlsoUseBoundedFrames","assertions":[2],"rust_test":"java_control::direct_and_mutual_tail_calls_keep_one_frame"},
+    {"method":"EngineTest#infiniteLoopExhaustsBudgetAndEngineCanBeUsedAgain","assertions":[1,2],"rust_test":"java_control::budget_exhaustion_and_precancellation_leave_engine_reusable"},
+    {"method":"EngineTest#cancellationIsCheckedByDispatch","assertions":[1,2],"rust_test":"java_control::budget_exhaustion_and_precancellation_leave_engine_reusable"},
+    {"method":"EngineTest#failuresHaveCategoriesAndSourceNames","assertions":[3],"rust_test":"java_control::budget_exhaustion_and_precancellation_leave_engine_reusable"},
+    {"method":"EvalTest#evalInitializesNewDependenciesOnceAndSharesExistingLibraryCells","assertions":[1,2,3,4],"rust_test":"java_control::eval_initializes_once_and_shares_library_cells"},
+    {"method":"EvalTest#evalCannotEscapeTheInstructionBudgetOrCancellation","assertions":[1,2,4,5,6],"rust_test":"java_control::dynamic_eval_shares_dispatch_budget_cancellation_and_bounded_frames"},
+    {"method":"EvalTest#compatibilityEvaluationSharesCurrentPortsAndTheVmBudget","assertions":[1,2,3],"rust_test":"java_control::r5rs_dynamic_eval_shares_output_and_budget"},
+    {"method":"DerivedSyntaxTest#definitionsWithoutInitializersCreateAnAssignableLocation","assertions":[3],"rust_test":"java_control::derived_syntax_preserves_unspecified_multiple_values_and_tail_frames"},
+    {"method":"DerivedSyntaxTest#logicalFormsShortCircuitPreserveValuesAndTailCalls","assertions":[3,4,5],"rust_test":"java_control::derived_syntax_preserves_unspecified_multiple_values_and_tail_frames"},
+    {"method":"LanguageFoundationTest#applyIsATailTransferAndChecksProperLists","assertions":[4],"rust_test":"java_control::derived_syntax_preserves_unspecified_multiple_values_and_tail_frames"},
+    {"method":"LogarithmZeroTest#everyExactZeroRepresentationRaisesAnAssertion","assertions":[1],"rust_test":"java_numeric::logarithm_zero_checks_all_original_representations_and_both_operands"},
+    {"method":"LogarithmZeroTest#bothArgumentsAreCheckedBeforeRealOrComplexDispatch","assertions":[1,2],"rust_test":"java_numeric::logarithm_zero_checks_all_original_representations_and_both_operands"},
+    {"method":"LogarithmBaseTest#negativeExactBasesKeepTheirSignAcrossTheDoubleRange","assertions":[1],"rust_test":"java_numeric::negative_log_bases_preserve_sign_across_original_extremes"},
+    {"method":"LogarithmBaseTest#rationalBasesAndExtremeNumeratorsUseFinitePrincipalLogarithms","assertions":[1],"rust_test":"java_numeric::rational_and_negative_numerators_keep_principal_logs"},
+    {"method":"LogarithmBaseTest#negativeNumeratorsContinueToUseBothPrincipalArguments","assertions":[1],"rust_test":"java_numeric::rational_and_negative_numerators_keep_principal_logs"},
+    {"method":"LogarithmBaseTest#explicitComplexBasesRetainTheDirectionOfTheirSignedZero","assertions":[1,2],"rust_test":"java_numeric::explicit_complex_log_base_signed_zero_keeps_branch_direction"}
+  ]
+}

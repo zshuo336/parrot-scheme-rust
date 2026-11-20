@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"MainTest#loadsExplicitLibrariesAndPrintsEachResultValue","assertions":[1,2,3],"rust_test":"cli::loads_libraries_and_prints_every_value"},
+    {"method":"MainTest#reportsUsageMissingSourcesAndMalformedUtf8","assertions":[1,2,3,4,5,6],"rust_test":"cli::usage_missing_sources_and_strict_utf8"},
+    {"method":"MainTest#boundsInputAndRejectsDuplicateLibraryFiles","assertions":[1,2],"rust_test":"cli::source_bounds_and_duplicate_library_files"},
+    {"method":"MainTest#exitStatusStopsEvaluationAndLibraryErrorsAreVisible","assertions":[1,2,3,4],"rust_test":"cli::exit_status_and_missing_library"},
+    {"method":"MainTest#forwardsAllArgumentsAfterProgramWithoutParsingThemAsCliOptions","assertions":[1,2,3],"rust_test":"cli::arguments_after_program_are_literal"},
+    {"method":"MainTest#readsInjectedStdinAndWritesExplicitErrorPortSeparately","assertions":[1,2,3],"rust_test":"cli::stdin_stdout_stderr_are_independent"},
+    {"method":"MainTest#printStreamFailuresNeverBecomeSuccessfulProcessStatuses","assertions":[1],"rust_test":"cli::broken_output_never_reports_success"}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"FlonumTest#conversionsRoundExactlyAtHalfwayValuesAndSubnormalBoundaries","assertions":[2,3,4,5,6,7,8],"rust_test":"java_numeric::rational_halfway_subnormal_and_overflow_conversions"},
+    {"method":"FlonumTest#exactBinaryConversionsRoundTripRandomFiniteDoubleValues","assertions":[1],"rust_test":"java_numeric::exact_binary_roundtrips_original_java_random_sequence"},
+    {"method":"FixnumTest#randomArithmeticAgreesWithExactIntegerOperations","assertions":[1],"rust_test":"java_numeric::fixnum_random_arithmetic_matches_exact_integer_oracle"},
+    {"method":"ExactTranscendentalTest#scaledRationalRootsAgreeWithAnIndependentDecimalOracle","assertions":[1,2],"rust_test":"java_numeric::scaled_rational_roots_match_independent_integer_oracle"},
+    {"method":"ExactTranscendentalTest#negativeExactRootsKeepThePrincipalImaginaryPart","assertions":[1,2,3],"rust_test":"java_numeric::negative_exact_roots_keep_principal_imaginary_part"},
+    {"method":"ExactAxisExponentiationTest#exactOffsetsSurviveLargePhaseReduction","assertions":[3],"rust_test":"java_numeric::exact_offsets_survive_large_phase_reduction"},
+    {"method":"ExactExponentiationTest#invalidInputsRetainSourceAndEngineReuse","assertions":[3,4],"rust_test":"java_numeric::numeric_failures_keep_named_source_lines_and_engine_reuse"},
+    {"method":"ZeroExponentiationTest#typeFailuresAndUnhandledRestrictionsKeepTheirSourceAndEngineReuse","assertions":[2,3,4],"rust_test":"java_numeric::numeric_failures_keep_named_source_lines_and_engine_reuse"},
+    {"method":"LogarithmZeroTest#unhandledAssertionsRetainSourceLocationsAndDoNotPoisonTheEngine","assertions":[3,4,5],"rust_test":"java_numeric::numeric_failures_keep_named_source_lines_and_engine_reuse"},
+    {"method":"MinMaxCheckingTest#minChecksEveryArgumentEvenAfterNaN","assertions":[1,2,3],"rust_test":"java_numeric::min_checks_every_invalid_argument_even_after_nan"},
+    {"method":"MinMaxCheckingTest#maxChecksEveryArgumentEvenAfterNaN","assertions":[1,2,3],"rust_test":"java_numeric::max_checks_every_invalid_argument_even_after_nan"},
+    {"method":"MinMaxCheckingTest#signedZeroChoiceAndArityRemainConsistent","assertions":[2,3],"rust_test":"java_numeric::minmax_and_flonum_arity_and_full_checks"},
+    {"method":"MinMaxCheckingTest#dynamicEvaluationAndFlonumVariantsAlsoKeepFullChecks","assertions":[2,3],"rust_test":"java_numeric::minmax_and_flonum_arity_and_full_checks"}
+  ]
+}

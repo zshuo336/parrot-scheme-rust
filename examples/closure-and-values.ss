@@ -1,0 +1,6 @@
+(import (rnrs))
+(define (counter n)
+  (lambda () (set! n (+ n 1)) n))
+(define next (counter 40))
+(let-values (((x y) (values (next) (next))))
+  (list x y))

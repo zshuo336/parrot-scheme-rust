@@ -1,0 +1,207 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {
+      "method": "PackagedCliIT#minMaxNaNCheckingSurvivesImportsAndEval",
+      "assertions": [
+        1,
+        2
+      ],
+      "rust_test": "cli::packaged::java_packaged_00"
+    },
+    {
+      "method": "PackagedCliIT#quasiquoteLiteralsSurviveLibraryMacrosAndEval",
+      "assertions": [
+        1,
+        2
+      ],
+      "rust_test": "cli::packaged::java_packaged_01"
+    },
+    {
+      "method": "PackagedCliIT#textAndNonfiniteDivisionRegressionsSurvivePackaging",
+      "assertions": [
+        1,
+        2
+      ],
+      "rust_test": "cli::packaged::java_packaged_02"
+    },
+    {
+      "method": "PackagedCliIT#externalR6rsRegressionsSurviveLibraryExportsAndDynamicEvaluation",
+      "assertions": [
+        1,
+        2
+      ],
+      "rust_test": "cli::packaged::java_packaged_03"
+    },
+    {
+      "method": "PackagedCliIT#finalJarIncludesBootstrapUnicodeDataAndHashtables",
+      "assertions": [
+        1,
+        2
+      ],
+      "rust_test": "cli::packaged::java_packaged_04"
+    },
+    {
+      "method": "PackagedCliIT#finalJarLoadsLibrariesAndExpandsExportedMacrosFromAnotherDirectory",
+      "assertions": [
+        1,
+        2
+      ],
+      "rust_test": "cli::packaged::java_packaged_05"
+    },
+    {
+      "method": "PackagedCliIT#packagedExpansionLibrariesShareStateAndExposePrivateReferencesAtRuntime",
+      "assertions": [
+        1,
+        2
+      ],
+      "rust_test": "cli::packaged::java_packaged_06"
+    },
+    {
+      "method": "PackagedCliIT#packagedNestedExpansionVisitsExternalLibrariesAndEscapesToItsOuterContinuation",
+      "assertions": [
+        1,
+        2
+      ],
+      "rust_test": "cli::packaged::java_packaged_07"
+    },
+    {
+      "method": "PackagedCliIT#packagedLocalSyntaxSplicesExportDefinitionsAndSurviveDynamicEvaluation",
+      "assertions": [
+        1,
+        2
+      ],
+      "rust_test": "cli::packaged::java_packaged_08"
+    },
+    {
+      "method": "PackagedCliIT#callbackContinuationsAndConditionsCrossTheLibraryAndProcessBoundaries",
+      "assertions": [
+        1,
+        2
+      ],
+      "rust_test": "cli::packaged::java_packaged_09"
+    },
+    {
+      "method": "PackagedCliIT#malformedInputAndUnknownLibrariesProduceNonzeroExitStatuses",
+      "assertions": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "rust_test": "cli::packaged::java_packaged_10"
+    },
+    {
+      "method": "PackagedCliIT#exactZeroLogarithmsRaiseThroughThePackagedCli",
+      "assertions": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "rust_test": "cli::packaged::java_packaged_11"
+    },
+    {
+      "method": "PackagedCliIT#zeroBaseExponentiationUsesItsDomainRulesThroughThePackagedCli",
+      "assertions": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "rust_test": "cli::packaged::java_packaged_12"
+    },
+    {
+      "method": "PackagedCliIT#exactBaseExponentiationRetainsRangeAndSmallOffsetsThroughThePackagedCli",
+      "assertions": [
+        1,
+        2
+      ],
+      "rust_test": "cli::packaged::java_packaged_13"
+    },
+    {
+      "method": "PackagedCliIT#exactAxisExponentiationRetainsPeriodicPhasesAndFiniteComponentsThroughThePackagedCli",
+      "assertions": [
+        1,
+        2
+      ],
+      "rust_test": "cli::packaged::java_packaged_14"
+    },
+    {
+      "method": "PackagedCliIT#unboundedCallbacksExhaustTheVmBudgetAndExitTheProcess",
+      "assertions": [
+        1,
+        2,
+        3
+      ],
+      "rust_test": "cli::packaged::java_packaged_15"
+    },
+    {
+      "method": "PackagedCliIT#finalJarRoundTripsComplexDataThroughTranscodedPorts",
+      "assertions": [
+        1,
+        2
+      ],
+      "rust_test": "cli::packaged::java_packaged_16"
+    },
+    {
+      "method": "PackagedCliIT#dynamicEvaluationLoadsAnExplicitExternalLibraryThroughTheSameVm",
+      "assertions": [
+        1,
+        2
+      ],
+      "rust_test": "cli::packaged::java_packaged_17"
+    },
+    {
+      "method": "PackagedCliIT#reportEnvironmentsAndProgramArgumentsSurvivePackaging",
+      "assertions": [
+        1,
+        2
+      ],
+      "rust_test": "cli::packaged::java_packaged_18"
+    },
+    {
+      "method": "PackagedCliIT#packagedFileIoSupportsDynamicRedirectionAndExclusiveCreation",
+      "assertions": [
+        1,
+        2,
+        3
+      ],
+      "rust_test": "cli::packaged::java_packaged_19"
+    },
+    {
+      "method": "PackagedCliIT#packagedStdinStdoutAndStderrRemainIndependent",
+      "assertions": [
+        1,
+        2
+      ],
+      "rust_test": "cli::packaged::java_packaged_20"
+    },
+    {
+      "method": "PackagedCliIT#packagedIdentifierTemplatesCrossLibraryAndDynamicEvaluationBoundaries",
+      "assertions": [
+        1,
+        2
+      ],
+      "rust_test": "cli::packaged::java_packaged_21"
+    },
+    {
+      "method": "PackagedCliIT#packagedCustomPortCallbacksCrossLibraryEvalAndCodecBoundaries",
+      "assertions": [
+        1,
+        2
+      ],
+      "rust_test": "cli::packaged::java_packaged_22"
+    },
+    {
+      "method": "PackagedCliIT#packagedProceduralMacrosKeepTheirVmAcrossLibraryAndDynamicEvalCalls",
+      "assertions": [
+        1,
+        2
+      ],
+      "rust_test": "cli::packaged::java_packaged_23"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"CompilationCancellationTest#preCancelledInputIsRejectedBeforeParsingOrMacroSideEffects","assertions":[1,2,3,4,5],"rust_test":"java_cancellation::pre_cancelled_input_precedes_parsing_and_macro_effects"},
+    {"method":"CompilationCancellationTest#cancellationDuringTransformerInitializationStopsItsVm","assertions":[1,2,3,4],"rust_test":"java_cancellation::cancellation_during_transformer_initialization_stops_vm"},
+    {"method":"CompilationCancellationTest#cancellationDuringTransformerApplicationStopsItsVm","assertions":[1,2,3],"rust_test":"java_cancellation::cancellation_during_transformer_application_stops_vm"},
+    {"method":"CompilationCancellationTest#runtimeEnvironmentCompilationCannotContinueAfterCancellationOrCatchIt","assertions":[1,2,3],"rust_test":"java_cancellation::runtime_environment_cannot_catch_or_continue_cancelled_compilation"},
+    {"method":"CompilationCancellationTest#nestedExpansionEvalCannotCatchOrLoseTheCallersCancellation","assertions":[1,2,3,4],"rust_test":"java_cancellation::nested_expansion_eval_inherits_uncatchable_cancellation"},
+    {"method":"CompilationCancellationTest#preCancelledReaderRejectsEvenEmptyOrMalformedInput","assertions":[1,2,3],"rust_test":"java_cancellation::pre_cancelled_reader_rejects_empty_invalid_utf8_and_incomplete_input"},
+    {"method":"CallbackDatumReaderTest#sourceOffsetsCountUtf8AndPreserveStreamLineEndingsWithoutAFalseDigest","assertions":[3,4,5,6],"rust_test":"callback_reader_utf8_offsets_line_endings_and_stream_identity"}
+  ]
+}

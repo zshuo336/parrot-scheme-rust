@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"SourceIdentityTest#identityUsesTheOriginalUtf8BytesIncludingCommentsAndLineEndings","assertions":[1,2,3,4],"rust_test":"java_source::identity_preserves_original_utf8"},
+    {"method":"SourceIdentityTest#samePathRevisionsAndSameContentsAtDifferentPathsHaveDistinctIdentities","assertions":[1,2,3,4,5],"rust_test":"java_source::identity_versions_names_and_hashes"},
+    {"method":"SourceIdentityTest#allNestedSpansShareOneImmutableIdentityAndKeepTheirByteOffsets","assertions":[1,2,3,4,5,6],"rust_test":"java_source::nested_spans_share_immutable_identity"},
+    {"method":"SourceIdentityTest#readerCompileAndVmErrorsRetainTheSourceRevisionAfterLaterReads","assertions":[1,4],"rust_test":"java_source::reader_error_keeps_revision_after_later_reads"},
+    {"method":"SourceIdentityTest#readerCompileAndVmErrorsRetainTheSourceRevisionAfterLaterReads","assertions":[5,6,7,8],"rust_test":"java_source::compilation_and_runtime_errors_keep_named_revision"},
+    {"method":"SourceIdentityTest#syntheticAndStreamingSpansDoNotInventAContentDigest","assertions":[1,3,4],"rust_test":"java_source::invalid_utf8_and_synthetic_spans_have_no_digest"},
+    {"method":"ReaderTest#spansUseUtf8BytesAndScalarColumns","assertions":[1,2,3,4,5,6],"rust_test":"java_source::utf8_byte_offsets_and_scalar_columns"},
+    {"method":"ReaderTest#nestedCommentsAndQuoteAreRead","assertions":[1],"rust_test":"java_source::comments_do_not_appear_in_location_tree"},
+    {"method":"ReaderTest#malformedInputDoesNotGetSilentlyAccepted","assertions":[1],"rust_test":"java_source::malformed_input_is_rejected"},
+    {"method":"ReaderTest#rejectsUnpairedSurrogates","assertions":[1,2],"rust_test":"java_source::invalid_utf8_and_synthetic_spans_have_no_digest"},
+    {"method":"ReaderTest#limitsDepthAndSourceBytesBeforeStackOverflow","assertions":[1,2,3,4],"rust_test":"java_source::reader_limits_before_stack_overflow_and_linear_token_work"},
+    {"method":"ReaderTest#readNextPreservesPositionsBetweenDatumsAndReportsEof","assertions":[1,2,3,4,5,6],"rust_test":"java_source::incremental_positions_and_repeated_eof"},
+    {"method":"ReaderTest#repeatedNumericPrefixesHaveBoundedLinearTokenWork","assertions":[1,2,3],"rust_test":"java_source::reader_limits_before_stack_overflow_and_linear_token_work"},
+    {"method":"InteractionTest#readerClassifiesIncompleteInputWithoutGuessingErrorText","assertions":[1,2,3,4],"rust_test":"java_source::incomplete_classification_is_explicit"}
+  ]
+}

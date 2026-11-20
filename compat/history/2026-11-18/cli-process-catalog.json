@@ -1,0 +1,551 @@
+{
+  "methods": [
+    {
+      "method": "PackagedCliIT#minMaxNaNCheckingSurvivesImportsAndEval",
+      "files": {
+        "minmax.ss": "(import (rnrs) (rnrs eval)) (write (list (guard (c ((assertion-violation? c) #t) (else #f)) (min +nan.0 #f) #f) (guard (c ((assertion-violation? c) #t) (else #f)) (eval '(max 1 +nan.0 'bad) (environment '(rnrs))) #f) (nan? (max 1 +nan.0 2)))) (newline)"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "(#t #t #t)\n",
+          "arguments": [
+            "$file:minmax.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#quasiquoteLiteralsSurviveLibraryMacrosAndEval",
+      "files": {
+        "literal.sls": "(library (literal) (export q) (import (rnrs)) (define-syntax q (syntax-rules () ((_ x) `((1 2) ,x 4)))))",
+        "literal.ss": "(import (rnrs) (rnrs mutable-pairs) (rnrs eval) (literal)) (define (protected? p) (guard (c ((assertion-violation? c) #t) (else #f)) (set-car! p 9) #f)) (write (list (q 3) (protected? (car (q 3))) (protected? (cddr (q 3))) (protected? (eval '(car `((1 2) ,3)) (environment '(rnrs)))))) (newline)"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "(((1 2) 3 4) #t #t #t)\n",
+          "arguments": [
+            "--library",
+            "$file:literal.sls",
+            "$file:literal.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#textAndNonfiniteDivisionRegressionsSurvivePackaging",
+      "files": {
+        "text.ss": "(import (rnrs)) (write (char->integer (string-ref (utf16->string #vu8(254 255) 'little #t) 0))) (newline) (write (let ((p (make-custom-textual-input-port \"p\" (lambda args 0) (lambda () 'private) #f #f))) (call-with-string-output-port (lambda (out) (write (port-position p) out))))) (newline) (write (call-with-values (lambda () (div-and-mod 17 +inf.0)) (lambda (q r) (and (nan? q) (nan? r) (eqv? (+ -0.0 -0.0) -0.0) (eqv? (- 0.0) -0.0))))) (newline)"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "65534\n\"#<custom-port-position>\"\n#t\n",
+          "arguments": [
+            "$file:text.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#externalR6rsRegressionsSurviveLibraryExportsAndDynamicEvaluation",
+      "files": {
+        "external.sls": "(library (external) (export run) (import (rnrs)) (define (run) (let ((v (make-bytevector 2))) (bytevector-fill! v -1) (list `((unquote 1 2) (unquote-splicing '(3) '(4))) v (bitwise-arithmetic-shift-right -42 (expt 2 1000)) (guard (c ((implementation-restriction-violation? c) #t)) (fx- (least-fixnum)))))))",
+        "external.ss": "(import (rnrs) (rnrs eval) (external)) (write (run)) (newline) (write (eval '`#((unquote) (unquote 5 6) (unquote-splicing '(7) '(8))) (environment '(rnrs)))) (newline)"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "((1 2 3 4) #vu8(255 255) -1 #t)\n#(5 6 7 8)\n",
+          "arguments": [
+            "--library",
+            "$file:external.sls",
+            "$file:external.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#finalJarIncludesBootstrapUnicodeDataAndHashtables",
+      "files": {
+        "unicode-table.ss": "(import (rnrs)) (define h (make-hashtable string-ci-hash string-ci=?)) (hashtable-set! h \"Stra\\xDF;e\" 1) (hashtable-update! h \"STRASSE\" (lambda (n) (fx+ n 1)) 0) (values (hashtable-ref h \"strasse\" #f) (flsqrt 4.0) (string-titlecase \"who's there?\"))"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "2\n2.0\n\"Who's There?\"\n",
+          "arguments": [
+            "$file:unicode-table.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#finalJarLoadsLibrariesAndExpandsExportedMacrosFromAnotherDirectory",
+      "files": {
+        "counter.sls": "(library (counter (1)) (export next!) (import (rnrs)) (define h (make-eq-hashtable)) (define-syntax next! (syntax-rules () ((_ key) (begin (hashtable-update! h key (lambda (n) (+ n 1)) 0) (hashtable-ref h key 0))))))",
+        "counter.ss": "(import (rnrs) (counter (1))) (list (next! 'a) (next! 'a) (next! 'b))"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "(1 2 1)\n",
+          "arguments": [
+            "--library",
+            "$file:counter.sls",
+            "$file:counter.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#packagedExpansionLibrariesShareStateAndExposePrivateReferencesAtRuntime",
+      "files": {
+        "helper.sls": "(library (helper) (export next) (import (rnrs)) (define n 40) (define (next) (set! n (+ n 1)) n))",
+        "macros.sls": "(library (macros) (export a b) (import (rnrs) (for (helper) expand)) (define hidden 99) (define-syntax a (lambda (stx) (with-syntax ((n (datum->syntax #'a (next)))) #'(list n hidden)))) (define-syntax b (lambda (stx) (datum->syntax #'b (next)))))",
+        "phases.ss": "(import (rnrs) (rnrs eval) (macros)) (define e (environment '(rnrs) '(macros))) (write (list (a) (b))) (newline) (write (eval '(a) e)) (newline)"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "((41 99) 42)\n(43 99)\n",
+          "arguments": [
+            "--library",
+            "$file:helper.sls",
+            "--library",
+            "$file:macros.sls",
+            "$file:phases.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#packagedNestedExpansionVisitsExternalLibrariesAndEscapesToItsOuterContinuation",
+      "files": {
+        "shared.sls": "(library (shared) (export box) (import (rnrs)) (define box (vector #f)))",
+        "inner.sls": "(library (inner) (export inner) (import (rnrs) (for (shared) expand)) (define-syntax inner (lambda (stx) ((vector-ref box 0) #'42))))",
+        "nested.ss": "(import (rnrs) (for (rnrs eval) expand) (for (shared) expand)) (define-syntax outer (lambda (stx) (call/cc (lambda (leave) (vector-set! box 0 leave) (eval '(inner) (environment '(rnrs) '(inner))) #'0)))) (outer)"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "42\n",
+          "arguments": [
+            "--library",
+            "$file:shared.sls",
+            "--library",
+            "$file:inner.sls",
+            "$file:nested.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#packagedLocalSyntaxSplicesExportDefinitionsAndSurviveDynamicEvaluation",
+      "files": {
+        "spliced.sls": "(library (spliced) (export answer get retained) (import (rnrs)) (let-syntax ((def (syntax-rules () ((_ name value) (define name value)))) (defmacro (syntax-rules () ((_ name value) (define-syntax name (syntax-rules () ((_) value))))))) (def answer 42) (defmacro get 43)) (let-syntax ((private (syntax-rules () ((_) 44)))) (define-syntax retained (syntax-rules () ((_) (private))))))",
+        "spliced.ss": "(import (rnrs) (rnrs eval) (spliced)) (define env (environment '(rnrs) '(spliced))) (list answer (get) (retained) (eval '(list answer (get) (retained)) env) (eval '(let () (let-syntax ((def (syntax-rules () ((_ n v) (define n v))))) (def n 45)) n) env))"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "(42 43 44 (42 43 44) 45)\n",
+          "arguments": [
+            "--library",
+            "$file:spliced.sls",
+            "$file:spliced.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#callbackContinuationsAndConditionsCrossTheLibraryAndProcessBoundaries",
+      "files": {
+        "callback.ss": "(import (rnrs)) (define h (make-eq-hashtable)) (define saved #f) (define phase 0) (let ((answer (guard (c ((assertion-violation? c) 'rejected)) (hashtable-update! h 'a (lambda (n) (call/cc (lambda (k) (set! saved k) 7))) 0) 'written))) (if (= phase 0) (begin (set! phase 1) (saved 99)) (list answer (hashtable-ref h 'a #f))))"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "(rejected 7)\n",
+          "arguments": [
+            "$file:callback.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#malformedInputAndUnknownLibrariesProduceNonzeroExitStatuses",
+      "files": {
+        "malformed.ss": "(import (rnrs)) (list 1",
+        "missing.ss": "(import (does not exist))"
+      },
+      "runs": [
+        {
+          "status": 1,
+          "input": "",
+          "errors": "",
+          "output": "",
+          "arguments": [
+            "$file:malformed.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        },
+        {
+          "status": 1,
+          "input": "",
+          "errors": "",
+          "output": "",
+          "arguments": [
+            "$file:missing.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#exactZeroLogarithmsRaiseThroughThePackagedCli",
+      "files": {
+        "log-zero-handled.ss": "(import (rnrs)) (write (list (guard (c ((assertion-violation? c) #t) (else #f)) (log 0 1+i) #f) (eqv? (log 0.0) -inf.0))) (newline)",
+        "log-zero-unhandled.ss": "(import (rnrs)) (log 1+i 0)"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "(#t #t)\n",
+          "arguments": [
+            "$file:log-zero-handled.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        },
+        {
+          "status": 1,
+          "input": "",
+          "errors": "",
+          "output": "",
+          "arguments": [
+            "$file:log-zero-unhandled.ss"
+          ],
+          "stderr_contains": [
+            "[assertion]"
+          ],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#zeroBaseExponentiationUsesItsDomainRulesThroughThePackagedCli",
+      "files": {
+        "zero-expt-handled.ss": "(import (rnrs)) (write (list (= (expt 0 1+i) 0) (= (expt 0.0 1-i) 0.0) (expt 0 0) (guard (c ((implementation-restriction-violation? c) #t) (else #f)) (expt 0 +i) #f))) (newline)",
+        "zero-expt-unhandled.ss": "(import (rnrs)) (expt 0 -1)"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "(#t #t 1 #t)\n",
+          "arguments": [
+            "$file:zero-expt-handled.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        },
+        {
+          "status": 1,
+          "input": "",
+          "errors": "",
+          "output": "",
+          "arguments": [
+            "$file:zero-expt-unhandled.ss"
+          ],
+          "stderr_contains": [
+            "[unsupported]"
+          ],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#exactBaseExponentiationRetainsRangeAndSmallOffsetsThroughThePackagedCli",
+      "files": {
+        "exact-expt-range.ss": "(import (rnrs)) (define n (expt 10 400)) (define probe-third (/ 1.0 3.0)) (write (list (< (abs (- (/ (expt (* n n) 1/4) 1e200) 1)) 1e-12) (< (abs (- (expt (/ (+ n 1) n) (/ n 3)) (exp probe-third))) 1e-12) (< (magnitude (- (expt (make-rectangular 1 (/ 1 n)) (/ n 3)) (make-rectangular (cos probe-third) (sin probe-third)))) 1e-12))) (newline)"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "(#t #t #t)\n",
+          "arguments": [
+            "$file:exact-expt-range.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#exactAxisExponentiationRetainsPeriodicPhasesAndFiniteComponentsThroughThePackagedCli",
+      "files": {
+        "axis-expt.ss": "(import (rnrs) (rnrs eval) (rename (only (rnrs base) expt) (expt power))) (define n (expt 10 400)) (define z (power +i (/ n 3))) (define w (power (- (* n n)) (+ 1/2 (/ 1 n)))) (write (list (and (< (abs (+ (real-part z) 0.5)) 1e-12) (< (abs (- (imag-part z) (/ (sqrt 3.0) 2))) 1e-12)) (and (< (abs (+ (real-part w) (angle -1))) 1e-11) (eqv? (imag-part w) +inf.0)) (eval '(< (abs (- (imag-part (expt +i (/ (+ (expt 10 400) 1) 3))) 0.5)) 1e-12) (environment '(rnrs))))) (newline)"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "(#t #t #t)\n",
+          "arguments": [
+            "$file:axis-expt.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#unboundedCallbacksExhaustTheVmBudgetAndExitTheProcess",
+      "files": {
+        "budget.ss": "(import (rnrs)) (hashtable-ref (make-hashtable (lambda (key) (let loop () (loop))) eq?) 'key #f)"
+      },
+      "runs": [
+        {
+          "status": 1,
+          "input": "",
+          "errors": "",
+          "output": "",
+          "arguments": [
+            "$file:budget.ss"
+          ],
+          "stderr_contains": [
+            "Instruction budget exhausted"
+          ],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#finalJarRoundTripsComplexDataThroughTranscodedPorts",
+      "files": {
+        "ports.ss": "(import (rnrs)) (define bytes (call-with-bytevector-output-port (lambda (p) (put-datum p '(1+2i \"中文\" #vu8(0 255)))) (make-transcoder (utf-16-codec) (eol-style none)))) (define p (open-bytevector-input-port bytes (make-transcoder (utf-16-codec)))) (list (get-datum p) (eof-object? (get-datum p)))"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "((1+2i \"中文\" #vu8(0 255)) #t)\n",
+          "arguments": [
+            "$file:ports.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#dynamicEvaluationLoadsAnExplicitExternalLibraryThroughTheSameVm",
+      "files": {
+        "dynamic.sls": "(library (dynamic) (export next) (import (rnrs)) (define n 40) (define (next) (set! n (+ n 1)) n))",
+        "dynamic.ss": "(import (rnrs) (rnrs eval)) (define a (environment '(rnrs) '(dynamic))) (define b (environment '(dynamic))) (list (eval '(next) a) (eval '(next) b))"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "(41 42)\n",
+          "arguments": [
+            "--library",
+            "$file:dynamic.sls",
+            "$file:dynamic.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#reportEnvironmentsAndProgramArgumentsSurvivePackaging",
+      "files": {
+        "report.ss": "(import (rnrs) (rnrs eval) (rnrs r5rs)) (list (cdr (command-line)) (eval '(force (delay (+ 40 2))) (scheme-report-environment 5)))"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "((\"\" \"--flag\" \"中文\") 42)\n",
+          "arguments": [
+            "$file:report.ss",
+            "",
+            "--flag",
+            "中文"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#packagedFileIoSupportsDynamicRedirectionAndExclusiveCreation",
+      "files": {
+        "files.ss": "(import (rnrs)) (with-output-to-file \"data.txt\" (lambda () (write '(\"中文\" 1+2i)) (newline))) (let ((result (with-input-from-file \"data.txt\" (lambda () (list (read) (eof-object? (read))))))) (list result (guard (c ((i/o-file-already-exists-error? c) 'protected)) (open-output-file \"data.txt\")) (begin (delete-file \"data.txt\") (file-exists? \"data.txt\"))))"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "(((\"中文\" 1+2i) #t) protected #f)\n",
+          "arguments": [
+            "$file:files.ss"
+          ],
+          "stderr_contains": [],
+          "absent": [
+            "data.txt"
+          ]
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#packagedStdinStdoutAndStderrRemainIndependent",
+      "files": {
+        "streams.ss": "(import (rnrs)) (display \"warn\" (current-error-port)) (put-u8 (standard-output-port) 65) (list (get-line (current-input-port)) (read) (eof-object? (read)))"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "中文\n9",
+          "errors": "warn",
+          "output": "A(\"中文\" 9 #t)\n",
+          "arguments": [
+            "$file:streams.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#packagedIdentifierTemplatesCrossLibraryAndDynamicEvaluationBoundaries",
+      "files": {
+        "property.sls": "(library (property) (export view) (import (rnrs)) (define state (vector 1)) (define-syntax view (identifier-syntax (_ (vector-ref state 0)) ((set! _ e) (vector-set! state 0 e)))))",
+        "property.ss": "(import (rnrs) (rnrs eval) (rename (property) (view v))) (define env (environment '(rnrs) '(property))) (set! v 7) (list v (eval '(set! view 8) env) (eval 'view env) v)"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "(7 #<unspecified> 8 8)\n",
+          "arguments": [
+            "--library",
+            "$file:property.sls",
+            "$file:property.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#packagedCustomPortCallbacksCrossLibraryEvalAndCodecBoundaries",
+      "files": {
+        "custom.sls": "(library (custom) (export connect) (import (rnrs)) (define (connect bytes) (let ((source (open-bytevector-input-port bytes))) (transcoded-port (make-custom-binary-input-port \"fixture\" (lambda (buffer start count) (let ((n (get-bytevector-n! source buffer start count))) (if (eof-object? n) 0 n))) #f #f #f) (make-transcoder (utf-16-codec))))))",
+        "custom.ss": "(import (rnrs) (rnrs eval) (custom)) (define p (connect (string->bytevector \"(1 \\\"中文\\\")\\r\\n\" (make-transcoder (utf-16-codec) (eol-style none))))) (list (get-datum p) (get-char p) (port-eof? p) (eval '(let ((p (make-custom-textual-input-port \"eof\" (lambda args 0) #f #f #f))) (port-eof? p)) (environment '(rnrs))))"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "((1 \"中文\") #\\xa #t #t)\n",
+          "arguments": [
+            "--library",
+            "$file:custom.sls",
+            "$file:custom.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    },
+    {
+      "method": "PackagedCliIT#packagedProceduralMacrosKeepTheirVmAcrossLibraryAndDynamicEvalCalls",
+      "files": {
+        "procedural.sls": "(library (procedural) (export next get) (import (for (rnrs) run expand)) (define secret 42) (define-syntax get (lambda (s) #'secret)) (define-syntax next (let ((n 0)) (lambda (s) (set! n (+ n 1)) (syntax-case s () ((k) (datum->syntax #'k n)))))))",
+        "procedural.ss": "(import (rnrs) (rnrs eval) (procedural)) (define env (environment '(rnrs) '(procedural))) (list (get) (next) (eval '(next) env) (eval '(next) env) (with-syntax (((x ...) #'(a b))) (syntax->datum #`#(start x ... #,@(list #'end)))))"
+      },
+      "runs": [
+        {
+          "status": 0,
+          "input": "",
+          "errors": "",
+          "output": "(42 1 2 3 #(start a b end))\n",
+          "arguments": [
+            "--library",
+            "$file:procedural.sls",
+            "$file:procedural.ss"
+          ],
+          "stderr_contains": [],
+          "absent": []
+        }
+      ]
+    }
+  ],
+  "unported": [
+    "packagedReplKeepsStateRecoversErrorsAndSharesSchemeInput: Unknown constant: executeWithInput(1, input, \"\", \"--no-prompt\")",
+    "packagedReplDebuggerRunsTheActualClosureAndPrintsInternalState: Unknown constant: executeWithInput(0, \"(define (f x) (+ x 1))\\n:break f\\n(f 41)\\n:args\\n:istep\\n:locals\\n:bt\\n:bytecode f\\n:state\\n:continue\\n\", \"\", \"--no-prompt\")",
+    "publicFiberEmbeddingProbeRunsAgainstTheFinalJarInAnIndependentProcess: Unknown assertion: embeddingProbe(\"FiberProbe\", \"fiber-probe: 6 passed\\n\")",
+    "publicExecutorProbeRunsAgainstTheFinalJarInAnIndependentProcess: Unknown assertion: embeddingProbe(\"ExecutorProbe\", \"executor-probe: 5 passed\\n\")",
+    "publicCompilationCancellationProbeRunsAgainstTheFinalJarInAnIndependentProcess: Unknown assertion: embeddingProbe(\"CompilationCancellationProbe\", \"compilation-cancellation-probe: 7 passed\\n\")"
+  ],
+  "source_sha256": "898c9163d0095bc806d6915b1b7b513ef54c2ddb906c5c687cf5bf4eb2c45ebc"
+}

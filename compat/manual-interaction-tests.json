@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"InteractionTest#cellsClosuresMutableObjectsAndMacrosPersistWithoutReplay","assertions":[1,2,3,4,5,6],"rust_test":"java_interaction::cells_closures_mutable_objects_and_macros_persist_without_replay"},
+    {"method":"InteractionTest#importedLibraryInitializesOnceAndExportsKeepTheirIdentity","assertions":[1,2,3],"rust_test":"java_interaction::imported_library_initializes_once_and_exports_keep_identity"},
+    {"method":"InteractionTest#errorsBudgetsAndCancellationPermitNewExpressionsAndKeepEarlierEffects","assertions":[1,4,5,6,7,8,9,10,11,12],"rust_test":"java_interaction::errors_budgets_cancellation_keep_effects_and_permit_new_expressions"},
+    {"method":"InteractionTest#continuationAndPortRemainLiveAcrossSubmissions","assertions":[1,2,3],"rust_test":"java_interaction::continuation_and_port_remain_live_across_submissions"},
+    {"method":"InteractionTest#sessionsAreIsolatedAndClosedWithTheirEngine","assertions":[1,2],"rust_test":"java_interaction::sessions_are_isolated_and_closed_with_engine"},
+    {"method":"InteractionTest#interactiveRedefinitionAndMixedTopLevelFormsDoNotRelaxFileBodies","assertions":[1,2,3,4],"rust_test":"java_interaction::mixed_top_level_forms_do_not_relax_file_or_local_bodies"},
+    {"method":"InteractionTest#errorsBudgetsAndCancellationPermitNewExpressionsAndKeepEarlierEffects","assertions":[2,3],"rust_test":"java_interaction::failures_and_cyclic_values_have_bounded_snapshots"},
+    {"method":"InteractionTest#procedureBreakpointAndInstructionStepPreserveLocalsAndSideEffects","assertions":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"rust_test":"java_interaction::procedure_breakpoint_and_instruction_step_preserve_locals_and_side_effects"},
+    {"method":"InteractionTest#sourceBreakpointsNextFinishAndTraceAreBounded","assertions":[1,2,3,4,5,6,7,8,9,10,11],"rust_test":"java_interaction::source_breakpoints_next_and_bounded_trace"},
+    {"method":"InteractionTest#cyclicInspectionDoesNotCallUserCodeOrLoop","assertions":[1,2],"rust_test":"java_interaction::failures_and_cyclic_values_have_bounded_snapshots"},
+    {"method":"InteractionTest#aliasBreakpointsArgumentsCapturedClosuresAndHashtableEntriesAreInspectable","assertions":[1,2,3,4,5,6,7,8],"rust_test":"java_interaction::alias_arguments_captured_closures_and_hashtables_are_inspectable"},
+    {"method":"InteractionTest#importedRenamesAreVisibleInSnapshotsAndInspection","assertions":[1,2,3],"rust_test":"java_interaction::imported_renames_are_visible_in_snapshots_and_inspection"},
+    {"method":"InteractionTest#previewsBoundHugeAndCyclicValuesBeforeTraversingThem","assertions":[1,2,3,4],"rust_test":"java_interaction::previews_bound_huge_cyclic_vectors_strings_and_numbers"},
+    {"method":"InteractionTest#nextSkipsTheCalleeAndFinishReturnsToItsCallerWithoutDuplicateFrames","assertions":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],"rust_test":"java_interaction::next_and_finish_preserve_actual_frames"},
+    {"method":"InteractionTest#recursiveBreakpointsStopOncePerCallAndTailNextDoesNotEnterTheReplacementFrame","assertions":[1,2,3,4,5,6,7,8],"rust_test":"java_interaction::recursive_breakpoints_and_tail_next_do_not_repeat_stops"},
+    {"method":"InteractionTest#pendingHostOperationIsRetiredOnceWhenTheReplIsClosed","assertions":[1,2,3,4,5,6],"rust_test":"java_interaction::pending_host_operation_is_retired_once_when_interaction_closes"}
+  ]
+}

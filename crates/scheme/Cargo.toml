@@ -1,0 +1,21 @@
+[package]
+name = "parrot-scheme-rust"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "可嵌入、可分片调度的 Scheme 字节码虚拟机"
+
+[features]
+default = ["std"]
+std = ["num-bigint/std", "num-rational/std", "num-traits/std"]
+
+[dependencies]
+num-bigint.workspace = true
+num-rational.workspace = true
+num-traits.workspace = true
+libm = "=0.2.16"
+sha2 = { version = "=0.10.9", default-features = false }
+
+[dev-dependencies]
+proptest = { version = "=1.10.0", default-features = false, features = ["std"] }

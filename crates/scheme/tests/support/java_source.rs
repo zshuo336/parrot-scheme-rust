@@ -1,0 +1,344 @@
+use parrot_scheme_rust::{
+    Cancellation, Datum, DatumReader, ErrorKind, Limits, SourceIdentity, SourceSpan, SourceText,
+};
+use std::{
+    collections::hash_map::DefaultHasher,
+    hash::{Hash, Hasher},
+    sync::Arc,
+};
+
+struct StreamInput {
+    chars: Vec<char>,
+    taken: Arc<std::sync::atomic::AtomicUsize>,
+    cancellation: Cancellation,
+    cancel_at: usize,
+}
+impl parrot_scheme_rust::DatumInput for StreamInput {
+    fn peek(&mut self, ahead: usize) -> parrot_scheme_rust::Result<Option<char>> {
+        Ok(self
+            .chars
+            .get(self.taken.load(std::sync::atomic::Ordering::SeqCst) + ahead)
+            .copied())
+    }
+    fn take(&mut self) -> parrot_scheme_rust::Result<Option<char>> {
+        let value = self.peek(0)?;
+        if value.is_some() {
+            let count = self.taken.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1;
+            if count == self.cancel_at {
+                self.cancellation.cancel();
+            }
+        }
+        Ok(value)
+    }
+}
+#[test]
+fn incremental_input_cancels_inside_tokens_and_after_the_last_character() {
+    for source in ["abc", "abcdef"] {
+        let token = Cancellation::default();
+        let taken = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let input = StreamInput {
+            chars: source.chars().collect(),
+            taken: taken.clone(),
+            cancellation: token.clone(),
+            cancel_at: 3,
+        };
+        let mut reader = parrot_scheme_rust::StreamDatumReader::new(
+            "stream.ss",
+            input,
+            Limits::default(),
+            token,
+        )
+        .unwrap();
+        let error = reader.read_next().unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Cancelled);
+        assert_eq!(taken.load(std::sync::atomic::Ordering::SeqCst), 3);
+        let span = error.span.unwrap();
+        assert_eq!(span.start_byte, 3);
+        assert_eq!(span.name, "stream.ss");
+        assert!(span.source.is_none());
+    }
+}
+#[test]
+fn streamed_datums_match_text_reader_and_keep_synthetic_source_spans() {
+    let source = "1\r\n#;(ignored) '(a . b) \"中😀\" #vu8(1 2) #|nested #|a|# end|# #`(a #,b)";
+    let input = StreamInput {
+        chars: source.chars().collect(),
+        taken: Arc::default(),
+        cancellation: Cancellation::default(),
+        cancel_at: usize::MAX,
+    };
+    let mut stream = parrot_scheme_rust::StreamDatumReader::new(
+        "stream",
+        input,
+        Limits::default(),
+        Cancellation::default(),
+    )
+    .unwrap();
+    let expected = reader("stream", source).read_all().unwrap();
+    fn check(
+        actual: &parrot_scheme_rust::LocatedDatum,
+        expected: &parrot_scheme_rust::LocatedDatum,
+    ) {
+        assert_eq!(actual.value, expected.value);
+        let mut span = expected.span.clone();
+        span.source = None;
+        assert_eq!(actual.span, span);
+        assert_eq!(actual.children.len(), expected.children.len());
+        for (a, b) in actual.children.iter().zip(&expected.children) {
+            check(a, b);
+        }
+    }
+    for node in expected {
+        check(&stream.read_next().unwrap().unwrap(), &node);
+    }
+    assert!(stream.read_next().unwrap().is_none());
+    assert!(stream.read_next().unwrap().is_none());
+}
+fn reader(name: &str, text: &str) -> DatumReader {
+    DatumReader::new(name, text, Limits::default()).unwrap()
+}
+
+#[test]
+fn identity_preserves_original_utf8() {
+    let identity = SourceIdentity::text("program.ss", "; 中文😀\r\n42");
+    assert_eq!(
+        identity.sha256,
+        "9900fe0b2a4f7e26954b2e3509980bfc9a5dcb64eea54154558f12adc8b8032c"
+    );
+    assert_eq!(identity.utf8_bytes, "; 中文😀\r\n42".len());
+    assert_eq!(identity.name, "program.ss");
+    assert_ne!(identity, SourceIdentity::text("program.ss", "; 中文😀\n42"));
+    assert_eq!(
+        SourceIdentity::text("42.ss", "42").sha256,
+        "73475cb40a568e8da8a045ced110137e159f890ac4da883b6b17dc651b3a8049"
+    );
+    assert_ne!(identity, SourceIdentity::text("program.ss", "42"));
+}
+#[test]
+fn identity_versions_names_and_hashes() {
+    let a = SourceIdentity::text("same.ss", "42");
+    let b = SourceIdentity::text("same.ss", "42");
+    assert_eq!(a, b);
+    let hash = |value: &SourceIdentity| {
+        let mut h = DefaultHasher::new();
+        value.hash(&mut h);
+        h.finish()
+    };
+    assert_eq!(hash(&a), hash(&b));
+    assert_ne!(a, SourceIdentity::text("same.ss", "43"));
+    assert_ne!(a, SourceIdentity::text("other.ss", "42"));
+    assert!(a.to_string().contains(&a.sha256));
+}
+#[test]
+fn nested_spans_share_immutable_identity() {
+    let source = "(a '\"😀\" #(1))";
+    let root = reader("nested.ss", source).read_next().unwrap().unwrap();
+    let identity = root.span.source.as_ref().unwrap();
+    for node in [
+        &root.children[0],
+        &root.children[1].children[0],
+        &root.children[1].children[1],
+        &root.children[2].children[0],
+    ] {
+        assert!(Arc::ptr_eq(identity, node.span.source.as_ref().unwrap()));
+    }
+    assert_eq!(root.children[0].span.start_byte, 1);
+    assert_eq!(root.children[0].span.end_byte, 2);
+    assert_eq!(root.span.end_byte, source.len());
+}
+#[test]
+fn utf8_byte_offsets_and_scalar_columns() {
+    let forms = reader("unicode.scm", "\"中😀\" name\r\n42")
+        .read_all()
+        .unwrap();
+    assert_eq!(forms[0].span.end_byte, 9);
+    assert_eq!(forms[1].span.start_byte, 10);
+    assert_eq!(forms[1].span.column, 6);
+    assert_eq!(forms[2].span.line, 2);
+    assert_eq!(forms[2].span.column, 1);
+    assert_eq!(forms[2].value.write(), "42");
+}
+#[test]
+fn incremental_positions_and_repeated_eof() {
+    let mut r = reader("stream.ss", "1\r\n\"中\" #;ignored 2");
+    assert_eq!(r.read_next().unwrap().unwrap().value.write(), "1");
+    let text = r.read_next().unwrap().unwrap();
+    assert_eq!(text.span.line, 2);
+    assert_eq!(text.span.start_byte, 3);
+    assert_eq!(r.read_next().unwrap().unwrap().value.write(), "2");
+    assert!(r.read_next().unwrap().is_none());
+    assert!(r.read_next().unwrap().is_none());
+}
+#[test]
+fn incomplete_classification_is_explicit() {
+    for source in ["(", "'", "#| comment", "\"abc", "(a .", "#;", "#\\"] {
+        assert!(
+            reader("read.ss", source).read_all().unwrap_err().incomplete,
+            "{source}"
+        );
+    }
+    for source in [")", "(a]", "\\z", "\"\\q\""] {
+        assert!(
+            !reader("read.ss", source).read_all().unwrap_err().incomplete,
+            "{source}"
+        );
+    }
+}
+#[test]
+fn reader_error_keeps_revision_after_later_reads() {
+    let failure = reader("errors.ss", "(").read_all().unwrap_err();
+    assert_eq!(
+        failure.span.as_ref().unwrap().source.as_deref().unwrap(),
+        &SourceIdentity::text("errors.ss", "(")
+    );
+    reader("errors.ss", "99").read_all().unwrap();
+    assert_eq!(
+        failure.span.as_ref().unwrap().source.as_deref().unwrap(),
+        &SourceIdentity::text("errors.ss", "(")
+    );
+}
+#[test]
+fn compilation_and_runtime_errors_keep_named_revision() {
+    let mut vm = parrot_scheme_rust::Vm::default();
+    let compile = vm.eval_named("errors.ss", "(if)").unwrap_err();
+    let runtime = vm.eval_named("errors.ss", "(car 1)").unwrap_err();
+    assert_eq!(
+        compile.span.as_ref().unwrap().source.as_deref().unwrap(),
+        &SourceIdentity::text("errors.ss", "(if)")
+    );
+    assert_eq!(
+        runtime.span.as_ref().unwrap().source.as_deref().unwrap(),
+        &SourceIdentity::text("errors.ss", "(car 1)")
+    );
+    reader("errors.ss", "99").read_all().unwrap();
+    assert_eq!(
+        runtime.span.as_ref().unwrap().source.as_deref().unwrap(),
+        &SourceIdentity::text("errors.ss", "(car 1)")
+    );
+    assert_eq!(runtime.span.as_ref().unwrap().to_string(), "errors.ss:1:1");
+    assert_eq!(vm.eval_named("errors.ss", "42").unwrap().values, ["42"]);
+}
+#[test]
+fn invalid_utf8_and_synthetic_spans_have_no_digest() {
+    assert!(SourceSpan::synthetic("host", 0, 0, 1, 1).source.is_none());
+    let failure = DatumReader::from_utf8("invalid", &[0xed, 0xa0, 0x80], Limits::default())
+        .err()
+        .unwrap();
+    assert_eq!(failure.kind, ErrorKind::Reader);
+    assert!(failure.span.unwrap().source.is_none());
+}
+#[cfg(feature = "std")]
+#[test]
+fn exported_macro_error_retains_its_defining_library_identity() {
+    use parrot_scheme_rust::{Engine, EngineConfig};
+    let library = "(library (bad) (export fail) (import (rnrs)) (define-syntax fail (identifier-syntax (car 1))))";
+    let mut engine = Engine::new(EngineConfig {
+        named_library_sources: vec![("bad.sls".into(), library.into())],
+        ..Default::default()
+    });
+    let error = engine
+        .evaluate_named("client.ss", "(import (rnrs) (bad)) fail")
+        .unwrap_err();
+    let span = error.span.unwrap();
+    assert_eq!(span.name, "bad.sls");
+    assert_eq!(
+        span.source.as_deref().unwrap(),
+        &SourceIdentity::text("bad.sls", library)
+    );
+}
+#[test]
+fn comments_do_not_appear_in_location_tree() {
+    let forms = reader(
+        "comments.scm",
+        ";line\n#| outer #| inner |# |# '(1 #;ignored #t)",
+    )
+    .read_all()
+    .unwrap();
+    assert_eq!(forms.len(), 1);
+    assert_eq!(forms[0].children.len(), 2);
+    assert_eq!(forms[0].children[1].children.len(), 2);
+    assert_eq!(forms[0].value.write(), "(quote (1 #t))");
+}
+#[test]
+fn malformed_input_is_rejected() {
+    for source in [
+        "(",
+        ")",
+        "\"oops",
+        "#|oops",
+        "(1 . 2 3)",
+        "\"\\q\"",
+        "#unknown",
+    ] {
+        assert_eq!(
+            reader("bad.scm", source).read_all().unwrap_err().kind,
+            ErrorKind::Reader
+        );
+    }
+}
+#[test]
+fn reader_uses_bounded_native_stack() {
+    std::thread::Builder::new()
+        .stack_size(256 * 1024)
+        .spawn(|| {
+            let source = format!("{}0{}", "(".repeat(120), ")".repeat(120));
+            let root = reader("deep.ss", &source).read_next().unwrap().unwrap();
+            assert_eq!(root.span.end_byte, source.len());
+        })
+        .unwrap()
+        .join()
+        .unwrap();
+}
+#[test]
+fn cancelled_reader_rejects_empty_malformed_and_last_datum() {
+    for source in ["", "(", "42"] {
+        let token = Cancellation::default();
+        token.cancel();
+        assert_eq!(
+            DatumReader::with_cancellation("reader.ss", source, Limits::default(), token)
+                .err()
+                .unwrap()
+                .kind,
+            ErrorKind::Cancelled
+        );
+    }
+    let token = Cancellation::default();
+    let mut r = DatumReader::with_cancellation("reader.ss", "42", Limits::default(), token.clone())
+        .unwrap();
+    token.cancel();
+    assert_eq!(r.read_next().unwrap_err().kind, ErrorKind::Cancelled);
+}
+#[test]
+fn line_endings_remain_distinct_bytes() {
+    let source = SourceText::new("lines.ss", "中\r\n😀\r\u{85}x\u{2028}y\u{2029}z");
+    for (needle, line) in [("😀", 2), ("x", 3), ("y", 4), ("z", 5)] {
+        let offset = source.text().find(needle).unwrap();
+        let span = source.span(offset, offset + needle.len());
+        assert_eq!(span.line, line);
+        assert_eq!(span.column, 1);
+    }
+    assert_eq!(source.identity().utf8_bytes, source.text().len());
+}
+#[test]
+fn reader_limits_before_stack_overflow_and_linear_token_work() {
+    let started = std::time::Instant::now();
+    for source in [
+        format!("{}0{}", "(".repeat(140), ")".repeat(140)),
+        "中".repeat(400_000),
+        format!("{}1", "#e".repeat(40_000)),
+    ] {
+        let error = DatumReader::new("limit.ss", &source, Limits::default())
+            .and_then(|mut r| r.read_all())
+            .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+    }
+    assert!(started.elapsed() < std::time::Duration::from_secs(2));
+    assert!(matches!(
+        reader("scalar.ss", "#t")
+            .read_next()
+            .unwrap()
+            .unwrap()
+            .value,
+        Datum::Boolean(true)
+    ));
+}

@@ -1,0 +1,20 @@
+[package]
+name = "parrot-scheme-rust-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "parrot-scheme-rust"
+path = "src/main.rs"
+
+[[bin]]
+name = "scheme-probe"
+path = "src/probe.rs"
+
+[dependencies]
+parrot-scheme-rust = { path = "../scheme" }
+
+[target.'cfg(unix)'.dependencies]
+signal-hook = "=0.3.18"

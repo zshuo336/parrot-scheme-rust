@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"LibraryPhaseTest#standardExceptionsAndAliasLevelsDoNotChangeBindingIdentity","assertions":[1,2,3,4,5,6,7],"rust_test":"unit::compiler::tests::standard_alias_phase_sets_preserve_binding_identity"},
+    {"method":"LibraryPhaseTest#reexportsAddAllExactIntegerLevelsThroughNestedImportTransforms","assertions":[1],"rust_test":"unit::compiler::tests::reexports_add_huge_exact_integer_phase_levels"},
+    {"method":"LibraryPhaseTest#zeroImportLevelsAreValidAndHaveAnEmptyEffectiveLevelSet","assertions":[1],"rust_test":"unit::compiler::tests::empty_import_levels_keep_bindings_with_empty_phase_sets"},
+    {"method":"SyntaxBodyTest#syntaxOnlyScopesDoNotCreateExtraRuntimeFramesOrConsumeMultipleValues","assertions":[1,2],"rust_test":"java_control::macro_forms_preserve_multivalues_and_tail_frame_bounds"}
+  ]
+}
