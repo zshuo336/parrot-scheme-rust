@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T23:15:50.163642+00:00",
-  "scope_change": "新增小步 T04-04.229、T04-04.230、T04-04.231。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "四个取整过程通过跨架构、跨分片和逐分配验收",
-  "current_task_id": "T04-04",
-  "current_detail": "精确分数取整改为一次可暂停的整数除法。785 组输入的四种取整结果在 JVM、x86_64、仿真 AArch64 与独立有理数预期一致。旧库 std/no_std 各有 160/160 次进程中止，修正版覆盖 11 个原语、29 组输入、共 418 个实际进程，全部通过。宽除法跨片支持 GC、取消与原 VM 重试。",
+  "updated": "2026-12-07T23:16:41.064665+00:00",
+  "scope_change": "新增小步 T06-04.222。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "四个取整过程与跨分片故障探针合批完成一次全量验收",
+  "current_task_id": "T06-04",
+  "current_detail": "四个取整过程与跨分片故障探针合批完成一次全量验收。上一批四件归档封存后，依次核验迁移、差分、规范索引、双配置、源码 SDK、安装、固件和压力。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-plan",
+      "title": "四个取整过程与跨分片故障探针合批完成一次全量验收",
+      "detail": "四个取整过程与跨分片故障探针合批完成一次全量验收。上一批四件归档封存后，依次核验迁移、差分、规范索引、双配置、源码 SDK、安装、固件和压力。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-plan/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "64c233de6d687c5b22a1afaeba2c8a42ac5efcc5fd1b6a47cefc3ea1c51cc645"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-mcu-full-internal",
+      "title": "0.2.3 宽极坐标、数值入口及混合比较修订版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3bcd084591d02e9a544c64447f2f51d3738a11ed8a89ad224dab1145a962abda"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-mcu-full",
+      "title": "0.2.3 宽极坐标、数值入口及混合比较修订版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "46fd9edf20b3ada372d7c17278526a876c4b61faed3792be9105b7af9ba9f855"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-cortex-m7-qemu",
+      "title": "0.2.3 宽极坐标、数值入口及混合比较修订版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5daaadc3c2e6d9188b856b5867167bdf85ac315954f075a476d56be547bc9c7c"
+    },
     {
       "id": "jvm-nan-ccae001-r01-rounding-review",
       "title": "复验四种取整的准确性、取消和资源恢复",
