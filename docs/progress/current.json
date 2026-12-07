@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T10:17:18.755870+00:00",
-  "scope_change": "新增小步 T03-03.22、T06-01.07。更新小步 T03-03.21。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-07T10:21:52.543997+00:00",
+  "scope_change": "新增小步 T04-01.09、T06-01.08、T03-20.01。更新小步 0。移除 0，父任务新增及移除均为 0。",
   "headline": "核对 JVM 0.2.0 发行实现与 Rust",
-  "current_task_id": "T03-03",
-  "current_detail": "完整固定工具差分 1,282/1,282，空缓存 SDK 包外嵌入 40/40。准备按当前共享语料重放目标平台。",
+  "current_task_id": "T03-05",
+  "current_detail": "T04-01、T06-01 和 T03-20 达到退出条件。已验证父任务从 33 个增加至 36 个。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,51 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-4f32b89-r01-polar-exit",
+      "title": "极坐标分量与有符号零",
+      "detail": "三个极端极坐标输入逐一运行正式 JVM、确定性参考与解包 SDK 的 release CLI，9/9。两处原断言和双配置专项均有具名回执。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-polar-exit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-20"
+      ],
+      "verified_task_ids": [
+        "T03-20"
+      ],
+      "sha256": "63d466b88ee0c948d41035d36cc4a4af83e23d6fbd05a81a7c5ba32bdec6659a"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-guide-exit",
+      "title": "中文手册与独立消费者验收",
+      "detail": "当前快照的中文手册已入 SDK。两个手册程序以正式 JVM 及归档重建的 Rust CLI 重放，19 个共享示例场景及 40 个包外嵌入检查关联同一 SDK。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-guide-exit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-01"
+      ],
+      "verified_task_ids": [
+        "T06-01"
+      ],
+      "sha256": "601e325c1f77c7fe184ec73525e151dcb5dc4c321927014ddade16170a7085f7"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-standard-exit",
+      "title": "标准声明及现行勘误逐项核验",
+      "detail": "748 个声明均具备已执行的正反例。核对 404 项现行义务、相对历史改变措辞的 8 项和新增 assert 条款、40 项历史修复凭据及随包实现限制。索引公开有限行为与限制。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-standard-exit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [
+        "T04-01"
+      ],
+      "sha256": "c50f1a5931f7e5abf26365f4760de8b90448804e0fa431808305b62702dcd317"
+    },
     {
       "id": "jvm-release-4f32b89-r01-embedding",
       "title": "当前 SDK 包外消费者及宿主合同",
