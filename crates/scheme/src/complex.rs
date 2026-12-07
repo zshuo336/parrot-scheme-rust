@@ -701,6 +701,12 @@ pub(crate) fn polar(
                 }
                 approximation_product(direction, exact_radius)
             }
+            // JVM polar multiplication selects the direction's quiet NaN
+            // first. Spell out invalid products to keep ARM and x86 bits equal.
+            _ if direction.is_nan() => direction,
+            _ if r.is_nan() || (r.is_infinite() && direction == 0.0) => {
+                crate::strict_math::nonfinite_nan(r)
+            }
             _ => r * direction,
         }
     };
@@ -1353,4 +1359,46 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         _ => return Err(Error::new(ErrorKind::State, "Unknown complex operation")),
     };
     Action::return_values([vm.num(n)?])
+}
+
+#[cfg(test)]
+mod polar_nonfinite_tests {
+    use super::*;
+
+    #[test]
+    fn polar_products_preserve_reference_nan_selection_across_targets() {
+        let invalid = 0xfff8_0000_0000_0000;
+        for (radius, angle, expected_real, expected_imag) in [
+            (f64::INFINITY.to_bits(), 0, f64::INFINITY.to_bits(), invalid),
+            (
+                f64::NEG_INFINITY.to_bits(),
+                (-0.0f64).to_bits(),
+                f64::NEG_INFINITY.to_bits(),
+                invalid,
+            ),
+            (
+                0x7ff0_0000_0000_0007,
+                f64::INFINITY.to_bits(),
+                invalid,
+                invalid,
+            ),
+            (
+                0xfff0_0000_0000_0009,
+                0x7ff8_0000_0000_0015,
+                0x7ff8_0000_0000_0015,
+                0x7ff8_0000_0000_0015,
+            ),
+        ] {
+            let z = polar(
+                Number::Inexact(f64::from_bits(radius)),
+                Number::Inexact(f64::from_bits(angle)),
+                None,
+                None,
+            )
+            .unwrap();
+            let (re, im) = z.parts();
+            assert_eq!(re.as_f64().to_bits(), expected_real);
+            assert_eq!(im.as_f64().to_bits(), expected_imag);
+        }
+    }
 }

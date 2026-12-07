@@ -295,7 +295,8 @@ fn reduce(x: f64) -> (i32, f64, f64) {
 
 // Match the raw binary64 result of the reference StrictMath functions. A NaN
 // operand keeps its sign and payload and gains the quiet bit.
-fn nonfinite_trig(x: f64) -> f64 {
+pub(crate) fn nonfinite_nan(x: f64) -> f64 {
+    debug_assert!(!x.is_finite());
     if x.is_infinite() {
         f64::from_bits(0xfff8_0000_0000_0000)
     } else {
@@ -305,7 +306,7 @@ fn nonfinite_trig(x: f64) -> f64 {
 
 pub(crate) fn sin(x: f64) -> f64 {
     if !x.is_finite() {
-        return nonfinite_trig(x);
+        return nonfinite_nan(x);
     }
     if high(x) <= 0x3fe921fb {
         return kernel_sin(x, 0.0, false);
@@ -320,7 +321,7 @@ pub(crate) fn sin(x: f64) -> f64 {
 }
 pub(crate) fn cos(x: f64) -> f64 {
     if !x.is_finite() {
-        return nonfinite_trig(x);
+        return nonfinite_nan(x);
     }
     if high(x) <= 0x3fe921fb {
         return kernel_cos(x, 0.0);

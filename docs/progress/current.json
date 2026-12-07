@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T21:14:04.035583+00:00",
-  "scope_change": "新增小步 T06-04.163、T04-04.183、T04-04.184。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "0.2.3 库选择、长复数与浮点修订版 Cortex-M7 离线固件包重放",
+  "updated": "2026-12-07T21:17:44.462653+00:00",
+  "scope_change": "更新小步 T06-04.15。移除尚未运行的旧排期，合入双架构修订。父任务新增及移除均为 0。",
+  "headline": "字段读写与双架构极坐标合批",
   "current_task_id": "T06-04",
-  "current_detail": "两个堆配置各完成 1,311 项，含 1,284 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
+  "current_detail": "依据 1,382 个 JVM 结果在 x86_64 和 AArch64 的逐项回放，选定已修正极坐标乘积 NaN 位模式的源码。将尚未执行的字段读写与极坐标独立排期合并为一次全量和交付物回归。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-product-queue",
+      "title": "核实双架构结果和最终候选摘要",
+      "detail": "依据 1,382 个 JVM 结果在 x86_64 和 AArch64 的逐项回放，选定已修正极坐标乘积 NaN 位模式的源码。将尚未执行的字段读写与极坐标独立排期合并为一次全量和交付物回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9a35d114e64041bba32d76f91f9b1d07c99d36b0cab8fa84192fb7a85d612146"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-polar-product-checked",
+      "title": "AArch64 跨架构重放宽字段、极坐标及 NaN 位模式",
+      "detail": "x86_64 宿主和 AArch64 Cortex-A72 仿真各逐项重放 1,382 个 JVM 结果，包括 100 个极径与极角组合。上一次 AArch64 实际有 6 个极坐标输入的虚部 NaN 符号不同，扩大到 100 个特殊值组合后旧版有 14 个结果不同。修正版两个架构全部匹配。双配置库测试分别通过 814/747 项，Clippy 与 M7 交叉检查通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-polar-product-checked/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1a962a4659fce0839978a09baa691b1cc623a2ddc57176bc9c61d8a5278b1cb6"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-ratio-mcu-full-internal",
       "title": "0.2.3 库选择、长复数与浮点修订版 M7 内部堆运行完整语料",
