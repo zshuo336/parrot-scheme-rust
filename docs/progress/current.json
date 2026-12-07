@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T23:40:02.739621+00:00",
-  "scope_change": "新增小步 T05-01.16。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "复验当前 SDK 的独立宿主消费者",
-  "current_task_id": "T05-01",
-  "current_detail": "精确取整修订版 SDK 通过 3 个 JVM 与 Rust 包外程序逐字节对照、36 个 Rust 宿主合同及 1 个编译器生存期反例。",
+  "updated": "2026-12-07T23:42:34.994899+00:00",
+  "scope_change": "新增小步 T04-04.239、T04-04.240。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "修复读取已完成宿主结果时的八种分配中止",
+  "current_task_id": "T04-04",
+  "current_detail": "原实现的四个宿主读取入口在单次和持续拒绝下出现 8 次 SIGABRT。修订后，12 组实测共 84 次逐序号分配拒绝全部可恢复。std 通过 819 个库测试和 69 个分配测试，no_std 通过 753 和 67 个，两种 Clippy 与 Cortex-M7 交叉检查均通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-e49b54a-r01-host-results-review",
+      "title": "逐项核验宿主结果和求值快照的可恢复复制",
+      "detail": "原实现的四个宿主读取入口在单次和持续拒绝下出现 8 次 SIGABRT。修订后，12 组实测共 84 次逐序号分配拒绝全部可恢复。std 通过 819 个库测试和 69 个分配测试，no_std 通过 753 和 67 个，两种 Clippy 与 Cortex-M7 交叉检查均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-e49b54a-r01-host-results-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7d9c9d0d8fec0daac7395e845dddbdfaa67ba0eafeecfb4d6390eb7e82047793"
+    },
+    {
+      "id": "jvm-release-e49b54a-r01-host-results-before",
+      "title": "复现四个读取入口在内存拒绝时中止",
+      "detail": "四个宿主结果读取入口各出现两种分配中止。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-e49b54a-r01-host-results-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "13987b150e942dfdd6adb7c6cd6027c997bd51db86872767b143d805f2770640"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-product-soak",
+      "title": "从0.2.3 字段读写与双架构极坐标修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b557addd10dfd16f9b6c99ae990054423f39b7a5288a69f3bdeb68f710fc80a0"
+    },
     {
       "id": "jvm-nan-ccae001-r01-rounding-host",
       "title": "复验当前 SDK 的独立宿主消费者",
