@@ -1,5 +1,9 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-07 上游提交 eaec4c7，固定版本复建清单
+
+这次提交将 README 的依赖坐标和检出标签改为 0.2.1，并在复建清单中固定标签所指的提交、1,403 个测试和两个 Maven JAR 的 SHA-256。新旧快照各有 566 个文件，564 个内容相同，全部文件权限相同。语言实现、测试方法和 Scheme 共享程序的内容逐字节一致。远端重新运行了新快照的原版 JUnit，1,403 项全部通过。按新清单核对了先前从标签提交实际构建的 core 与 CLI 归档，两件摘要均匹配。[逐文件核验](progress/evidence/jvm-rebuild-eaec4c7-r01-snapshot/report.json) · [原版 JUnit](progress/evidence/jvm-rebuild-eaec4c7-r01-original/report.json)
+
 ## 2026-12-07 上游提交 c1eed15，发行版 0.2.1
 
 本次从 `../languages/parrot-scheme-jvm` 采集 566 个文件，核对内容与权限。相对 `4f32b89` 有 11 个文件变更。根项目、核心库、CLI 和嵌入示例四份 POM 改用 0.2.1，启动器与三份文档同步更新。其余三处分别涉及复数除法、JUnit 数值合同和 R6RS 的共享程序。语言执行入口位于 `core/src/main/java/parrot/lang/scheme/Engine.java`。[源码清单核验](progress/evidence/jvm-quotient-c1eed15-r01-snapshot/report.json)

@@ -1,8 +1,8 @@
 {
   "upstream": "../languages/parrot-scheme-jvm",
-  "snapshot": ".runtime/jvm-quotient-c1eed15-r01/input.json",
-  "archive_sha256": "b5e7b8aa2457635675217e5b1e1fafbd29f1523b2c0233d81f92c60c2a09e709",
-  "manifest_sha256": "10029f5282d9b693c1cb4c685979463735b35d1b2b6af8953b08dff4a052efef",
+  "snapshot": ".runtime/jvm-rebuild-eaec4c7-r01/input.json",
+  "archive_sha256": "311b49106f09ebe3689b638c0da0ea96ffc2ec892f33dafa88ae51759eb0f630",
+  "manifest_sha256": "e58505897b10fcb06a1d3f0f8743336599857a3effa0a2355dab0b93f922b8f7",
   "regression_corpus": "compat/regression-corpus.json",
   "regression_corpus_sha256": "3817c4646b7b6d3d16bfb05aa9d5a6568d1c26e82e3eb5bcd1ccd50b197feb6f"
 }

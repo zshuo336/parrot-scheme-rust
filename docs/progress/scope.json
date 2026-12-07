@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-quotient-c1eed15-r01-mixed-sdk",
+  "revision": "jvm-rebuild-eaec4c7-r01-snapshot",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "b5e7b8aa2457635675217e5b1e1fafbd29f1523b2c0233d81f92c60c2a09e709"
+  "current_jvm_archive_sha256": "311b49106f09ebe3689b638c0da0ea96ffc2ec892f33dafa88ae51759eb0f630"
 }

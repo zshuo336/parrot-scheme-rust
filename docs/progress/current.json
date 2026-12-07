@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T14:33:15.751359+00:00",
-  "scope_change": "新增小步 T06-04.59。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "混合数值修复版 SDK 两次制包相同，包外验收通过",
-  "current_task_id": "T06-04",
-  "current_detail": "独立制包两次得到相同的 9,290,102 字节归档。解包后默认特性 3,352 项、无默认特性 2,796 项逐名通过。归档 SHA-256 为 bcdf10ac3c579510e8441e96ea8efd213c80f101d9efa73526828424a4145ede。 此前启动的两小时压力运行仍按其实际使用的归档单独记录。",
+  "updated": "2026-12-07T14:37:37.212194+00:00",
+  "scope_change": "新增小步 T00-04.105、T00-04.106。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "已对齐最新 JVM 复建清单，原版 1,403 项通过",
+  "current_task_id": "T00-04",
+  "current_detail": "eaec4c7 的 566 个文件中，564 个内容相同，全部权限相同。两处改动将发行说明与复建清单更新到 0.2.1。已核对官方标签提交和两个真实 Maven JAR 的 SHA-256，原版 JUnit 1,403 项通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rebuild-eaec4c7-r01-original",
+      "title": "最新工作区原版 JUnit 全量运行",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rebuild-eaec4c7-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fb24d9fddfd1ebce87721e8d338648b8199d8da56dee9cf9c4576bd0d3da69ea"
+    },
+    {
+      "id": "jvm-rebuild-eaec4c7-r01-snapshot",
+      "title": "逐文件核对 0.2.1 复建清单及官方标签",
+      "detail": "逐件核对新归档的内容和权限，按复建清单复核已从标签对应提交生成的两份 Maven JAR。新快照原版 JUnit 完整运行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rebuild-eaec4c7-r01-snapshot/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dbba773513bd389f41b4560589c27a492d5d65a92a6f8118c690f8a74a560929"
+    },
     {
       "id": "jvm-quotient-c1eed15-r01-mixed-sdk",
       "title": "混合数值修复版 SDK 可重复制包与空缓存回归",
