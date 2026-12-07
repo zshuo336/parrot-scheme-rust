@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T17:45:09.529874+00:00",
-  "scope_change": "新增小步 T06-02.97。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "精度舍入版 Linux 双构建逐字节核对",
-  "current_task_id": "T06-02",
-  "current_detail": "两份隔离的 Linux release 构建生成完全相同的 CLI 和两份 rlib。两个 CLI 均在工作区外返回 42。",
+  "updated": "2026-12-07T17:51:10.223822+00:00",
+  "scope_change": "新增小步 T06-04.94、T06-04.95、T06-02.96。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "按当前 JVM 核验十进制舍入版全部迁移断言",
+  "current_task_id": "T06-04",
+  "current_detail": "十进制舍入版工作区通过全部 4,542 个迁移断言和 1,284 个共享程序，当前 56 个依赖的许可原文已经核对。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-precision-license",
+      "title": "十进制舍入版重放数值依赖补丁及许可清单",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-precision-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9d1b47f8422fe8fcc0bd5656e579bdf22f478605afcbfb865e22e390bceaa44b"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-precision-differential",
+      "title": "十进制舍入版重放全部共享程序",
+      "detail": "差分 1284/1284 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-precision-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "01b8970636624e3e152cfb8b8f68b5ea98b4dc8426cf9c463e8735b7f6a558e8"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-precision-migration",
+      "title": "按当前 JVM 核验十进制舍入版全部迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-precision-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "98c6300dbc6e5bd5bfbe52ae74b594b4863ef64416eb12818477b05dbec2b275"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-precision-linux-repeat",
       "title": "精度舍入版 Linux 双构建逐字节核对",
