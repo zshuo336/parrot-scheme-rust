@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T20:22:16.150480+00:00",
-  "scope_change": "新增小步 T04-01.31。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "更新0.2.3 浮点零与复数 Reader 修订版 R6RS 双向索引",
-  "current_task_id": "T04-01",
-  "current_detail": "当前公开索引关联 748 个声明、404 项规范义务、1,156 个 Rust 测试入口。",
+  "updated": "2026-12-07T20:28:51.364233+00:00",
+  "scope_change": "新增小步 T06-04.142。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "交付0.2.3 浮点零与复数 Reader 修订版的可复建源码 SDK",
+  "current_task_id": "T06-04",
+  "current_detail": "源码 SDK 已双次制包逐字节核对，空缓存重建再次逐名通过 3,370/2,814 项。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-combined-sdk",
+      "title": "交付0.2.3 浮点零与复数 Reader 修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-combined-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f364e080eb3806687c112cc9da2772d08f650bccd07b7997c923f867eafac13b"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-combined-index",
       "title": "更新0.2.3 浮点零与复数 Reader 修订版 R6RS 双向索引",
