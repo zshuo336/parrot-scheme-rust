@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T19:28:30.604688+00:00",
-  "scope_change": "新增小步 0。更新小步 T04-03.19、T04-04.08、T04-04.09。移除 0，父任务新增及移除均为 0。",
-  "headline": "宽列表及长标记的 Reader 边界",
-  "current_task_id": "T04-03",
-  "current_detail": "已将长精确小数的精度后缀分片。16,000 位样本的最长切片中位数 13.6 微秒，完整读取中位数 12.37 毫秒。极坐标与混合数值的其余同步段继续审查，设备最坏时延仍待板测。",
+  "updated": "2026-12-07T19:36:13.992456+00:00",
+  "scope_change": "新增小步 T06-04.127。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "精确零比较与宽精度输入版正式工作区双配置逐名验收",
+  "current_task_id": "T06-04",
+  "current_detail": "默认配置 3,366 项、排除 CLI 的无默认特性配置 2,810 项，两个工作区都逐名通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-unicode-manual-63d8808-r01-combined-workspace",
+      "title": "精确零比较与宽精度输入版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,366 项、排除 CLI 的无默认特性配置 2,810 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-unicode-manual-63d8808-r01-combined-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4fb14d7d33a4b31ca0b095fc99c8b129d38939abfb1fed8fc809287632d80585"
+    },
+    {
+      "id": "jvm-unicode-manual-63d8808-r01-combined-license",
+      "title": "精确零比较与宽精度输入版重放数值依赖补丁及许可清单",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-unicode-manual-63d8808-r01-combined-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "284fad380604e6fc5252750564435b80cca83c9d69d4d18a04b87163d73dafe8"
+    },
+    {
+      "id": "jvm-unicode-manual-63d8808-r01-combined-differential",
+      "title": "精确零比较与宽精度输入版重放全部共享程序",
+      "detail": "差分 1284/1284 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-unicode-manual-63d8808-r01-combined-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9626f6f6678278907ff5265453e2540db83e2991216d1265837364d4d5afacf5"
+    },
+    {
+      "id": "jvm-unicode-manual-63d8808-r01-combined-migration",
+      "title": "按当前 JVM 核验精确零比较与宽精度输入版全部迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-unicode-manual-63d8808-r01-combined-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "57593b40f8c39d62aeffc948fee25cb1fc810cee8db84e9b7657432681fe9d0a"
+    },
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-original",
+      "title": "采集 6439c68 并运行全部原版 JUnit",
+      "detail": "JVM原始JUnit 1406项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7cd5b8275bde82def1e442bd56e362574d404e2f0e723027f53aeff3006febe6"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-ratio-soak",
       "title": "从宽分数版 SDK 执行两小时压力验收",
