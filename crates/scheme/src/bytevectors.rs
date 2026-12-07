@@ -217,7 +217,7 @@ impl BytevectorEqual {
     }
 }
 
-pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
+pub(crate) fn call(vm: &mut Vm, name: &str, mut args: Bundle) -> Result<Action> {
     if name.contains("utf") {
         return UtfConversion::start(vm, name, args);
     }
@@ -245,12 +245,21 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
             args[0].clone(),
         );
     }
-    Action::return_values([value(vm, name, args)?])
+    let result = value(vm, name, &args)?;
+    // Every writer has arguments. Reuse their storage so that returning after a
+    // successful mutation cannot fail while constructing the result bundle.
+    if let Some(first) = args.first_mut() {
+        *first = result;
+        args.truncate(1);
+        Ok(Action::Return(args))
+    } else {
+        Action::return_values([result])
+    }
 }
 
-fn value(vm: &mut Vm, name: &str, args: Bundle) -> Result<Value> {
+fn value(vm: &mut Vm, name: &str, args: &[Value]) -> Result<Value> {
     if name == "native-endianness" {
-        arity(&args, 0, 0)?;
+        arity(args, 0, 0)?;
         return Ok(Value::Symbol(
             if cfg!(target_endian = "little") {
                 "little"
@@ -261,7 +270,7 @@ fn value(vm: &mut Vm, name: &str, args: Bundle) -> Result<Value> {
         ));
     }
     if name == "bytevector-copy!" {
-        arity(&args, 5, 5)?;
+        arity(args, 5, 5)?;
         let source = bytevector(vm, &args[0])?;
         let target = bytevector(vm, &args[2])?;
         let from = collection_index(vm, &args[1])?;
@@ -301,7 +310,7 @@ fn value(vm: &mut Vm, name: &str, args: Bundle) -> Result<Value> {
     } else {
         3
     };
-    arity(&args, base + usize::from(write), base + usize::from(write))?;
+    arity(args, base + usize::from(write), base + usize::from(write))?;
     // Generic fields take the bytevector first. Fixed-width fields check
     // their offset and native alignment before inspecting the object.
     if generic {

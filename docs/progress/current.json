@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T20:47:01.518877+00:00",
-  "scope_change": "新增小步 T06-04.143、T06-04.144。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "0.2.3 浮点零与复数 Reader 修订版 AArch64 仿真全部共享语料",
+  "updated": "2026-12-07T20:48:39.782588+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.15。移除 0，父任务新增及移除均为 0。",
+  "headline": "字节向量修订排入下一轮整体验收",
   "current_task_id": "T06-04",
-  "current_detail": "AArch64 双配置仿真合计 6,991 项通过，含 1,284 个共享程序，板测包已重新构建校验。",
+  "current_detail": "字节向量写入的两文件修订已通过实际 CALL 分配拒绝与同一 VM 重试。当前长复数及浮点舍入批次继续使用其冻结源码。等待其四份制品、包外宿主、分配索引及独立压力环境完成交接后，下一批统一核对所有迁移断言和共享程序。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-field-queue",
+      "title": "核对最新修订与两批验收交接",
+      "detail": "字节向量写入的两文件修订已通过实际 CALL 分配拒绝与同一 VM 重试。当前长复数及浮点舍入批次继续使用其冻结源码。等待其四份制品、包外宿主、分配索引及独立压力环境完成交接后，下一批统一核对所有迁移断言和共享程序。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-field-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0672c6a9aef2e8937fd6b2969d90db11664866d055aa0faea8f524acb58032f5"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-ratio-source",
+      "title": "最新宽有理数修订进入正式合批",
+      "detail": "前序制品与独立 SDK 已封存。当前完整工作区已逐文件匹配通过专项验收的候选，开始全量双配置、差分及嵌入式仿真。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-ratio-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b995533a771e442c4719cdc230bbef8bf3ceb6814f46576e881e609b3ff07291"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-combined-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-combined-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d36a2303f5c9d90370cc27275670c528b0847fe2ef73fc5c9839ca00d1185d20"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-combined-rk3576",
       "title": "生成可独立执行的0.2.3 浮点零与复数 Reader 修订版 RK3576 板测包",

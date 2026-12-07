@@ -3386,7 +3386,7 @@ fn numeric_projection_and_exactness_recover_at_each_call_allocation() {
     let program = format!("(set! saved ({op} {operands}))");
     let init = format!("(define input {literal}) (define saved 'original)");
     let check = format!("(and (exact? saved) (= saved {expected}) (= input {literal}))");
-    check_numeric_call_recovery(op, &init, &program, &check);
+    check_call_recovery(op, &init, &program, "(eq? saved 'original)", &check);
 }
 
 #[test]
@@ -3425,10 +3425,16 @@ fn exact_zero_ordering_recovers_at_each_call_allocation() {
     };
     let init = format!("(define left {left}) (define right {right}) (define saved 'original)");
     let check = format!("(and (eq? saved {expected}) (= left {left}) (= right {right}))");
-    check_numeric_call_recovery("<", &init, "(set! saved (< left right))", &check);
+    check_call_recovery(
+        "<",
+        &init,
+        "(set! saved (< left right))",
+        "(eq? saved 'original)",
+        &check,
+    );
 }
 
-fn check_numeric_call_recovery(op: &str, init: &str, program: &str, check: &str) {
+fn check_call_recovery(op: &str, init: &str, program: &str, unchanged: &str, check: &str) {
     use parrot_scheme_rust::RunState;
 
     let call = format!("CALL {op}");
@@ -3458,7 +3464,7 @@ fn check_numeric_call_recovery(op: &str, init: &str, program: &str, check: &str)
         } else {
             assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
             assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
-            assert_eq!(vm.eval("saved").unwrap().values, ["original"]);
+            assert_eq!(vm.eval(unchanged).unwrap().values, ["#t"]);
             vm.try_collect_garbage().unwrap();
             vm.eval(program).unwrap();
         }
@@ -3527,4 +3533,45 @@ fn exact_quotients_round_without_allocator_access() {
         assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
         assert_eq!(actual, expected);
     }
+}
+
+#[test]
+fn failed_bytevector_calls_leave_the_destination_unchanged() {
+    const NAME: &str = "failed_bytevector_calls_leave_the_destination_unchanged";
+    const CHILD: &str = "PARROT_SCHEME_BYTEVECTOR_WRITE";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["single", "double", "unsigned", "copy"]);
+        return;
+    };
+    let (op, expr, expected) = match allocation_mode(&mode) {
+        "single" => (
+            "bytevector-ieee-single-native-set!",
+            "buf 0 q",
+            "(= (bytevector-u32-native-ref buf 0) 1065353216)",
+        ),
+        "double" => (
+            "bytevector-ieee-double-set!",
+            "buf 0 q (endianness big)",
+            "(= (bytevector-u64-ref buf 0 (endianness big)) 4607182418800017408)",
+        ),
+        "unsigned" => (
+            "bytevector-u32-native-set!",
+            "buf 0 17",
+            "(= (bytevector-u32-native-ref buf 0) 17)",
+        ),
+        "copy" => (
+            "bytevector-copy!",
+            "src 0 buf 0 8",
+            "(bytevector=? buf src)",
+        ),
+        _ => unreachable!(),
+    };
+    let init = "(define buf (make-bytevector 8 42)) (define src (make-bytevector 8 17)) (define q (/ (+ (expt 2 128) 1) (expt 2 128)))";
+    check_call_recovery(
+        op,
+        init,
+        &format!("(begin ({op} {expr}) #t)"),
+        "(bytevector=? buf (make-bytevector 8 42))",
+        expected,
+    );
 }
