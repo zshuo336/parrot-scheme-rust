@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T19:05:50.623319+00:00",
-  "scope_change": "新增小步 T05-01.06。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "复验当前 SDK 的独立宿主消费者",
-  "current_task_id": "T05-01",
-  "current_detail": "宽分量与复平方根版 SDK 通过 3 个 JVM 与 Rust 包外程序逐字节对照、36 个 Rust 宿主合同及 1 个编译器生存期反例。",
+  "updated": "2026-12-07T19:16:31.816115+00:00",
+  "scope_change": "新增小步 T06-04.120、T04-04.152、T04-04.153。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "宽分量与复平方根版 Cortex-M7 离线固件包重放",
+  "current_task_id": "T06-04",
+  "current_detail": "两个堆配置各完成 1,311 项，含 1,284 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-combined-mcu-full-internal",
+      "title": "宽分量与复平方根版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-combined-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eb7bed988635d77069c1502629e6f83fb755bc949077695f5d6603008060a44b"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-combined-mcu-full",
+      "title": "宽分量与复平方根版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-combined-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b74d6bdba215438185aa238d5a6e81b2975ee56dfd0e79b1f638e0f162601f54"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-combined-cortex-m7-qemu",
+      "title": "宽分量与复平方根版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-combined-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7edb71658da11f2a6a021fbdaf3f351ce54cafd5128187bbee3af4ff85679830"
+    },
+    {
+      "id": "jvm-unicode-manual-63d8808-r01-compound-reader-latency",
+      "title": "对照 9 类标记的单片峰值与端到端耗时",
+      "detail": "在同一颗远端 CPU 上，对 9 类标记、3 种长度各测 11 次，共 297 次。16,000 位输入中，最长切片耗时中位数最高的三类为指定位宽的精确小数 9341.3 微秒、极径 55.5 微秒、直角坐标复数 34.5 微秒。目标板时延仍待板测。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-unicode-manual-63d8808-r01-compound-reader-latency/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3b608ec2cc400672d3d0e5ccaec9b53dc23361078f2af1d97e80c131db076c94"
+    },
+    {
+      "id": "jvm-unicode-manual-63d8808-r01-numeric-order-checked",
+      "title": "逐点复验两个操作数顺序的低内存比较",
+      "detail": "精确零在左侧时，旧版两种配置各有 12/32 次进程退出。修订后每种配置的 20 次基线及逐点拒绝均通过，原 VM 可回收并重试。当前 JVM 与 Rust 核对 350 项有序比较，双配置库与分配回归、Clippy 和 Cortex-M7 交叉检查通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-unicode-manual-63d8808-r01-numeric-order-checked/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0ce3761a52b4d0b8d34311b97b8c483ce8836c9df7a77176e286ec613b851540"
+    },
+    {
+      "id": "jvm-unicode-manual-63d8808-r01-numeric-order-reference",
+      "title": "复现零在左侧时的分配拒绝故障",
+      "detail": "比较准确的零与正负宽有理数，两个操作数顺序均逐分配序号单次及持续拒绝，检查旧绑定、回收及同一 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-unicode-manual-63d8808-r01-numeric-order-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e54cb731140ae044091a2a403a87210f643a02e4e1b7e805a9434914c31f2bea"
+    },
     {
       "id": "jvm-release-tag-b25c9e2-r01-combined-host",
       "title": "复验当前 SDK 的独立宿主消费者",
