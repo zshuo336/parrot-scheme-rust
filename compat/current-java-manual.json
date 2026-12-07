@@ -49,7 +49,7 @@
     "core/src/test/java/parrot/lang/scheme/FixnumTest.java": "7dc99f6288c2c687f32be10c09dd2e7296af53114a6c6e52922a4789ef816737",
     "core/src/test/java/parrot/lang/scheme/FlonumTest.java": "c80d84c8c4f2a728c8e1e4804de1dffc9f93489b72d23c64158d9cf7ddef5c88",
     "core/src/test/java/parrot/lang/scheme/GeneralSemanticsTest.java": "b4e978b734e9ef2f87727ab24a0e47e9159f899ffab34a6e64ea993ee58c4d99",
-    "core/src/test/java/parrot/lang/scheme/HashtableContractTest.java": "f0e5c012ef75583f71a8c5389b46ce7045fdb80c9e05a16ee31470680cb31f99",
+    "core/src/test/java/parrot/lang/scheme/HashtableContractTest.java": "0c34c376cb7df7a5bb2a8dd0f2a913dd0bdc1a36e744285ea3fc6f6a784d83bf",
     "core/src/test/java/parrot/lang/scheme/HashtableTest.java": "65a98f5951ec5d36351ee355a78d52def66949348d4a5a30b72dcedc24a5585e",
     "core/src/test/java/parrot/lang/scheme/HostIOTest.java": "09aa5daf6a2f1ad428df31061dc7f274ebeca2a97f5368a3967c25a568fec34f",
     "core/src/test/java/parrot/lang/scheme/HostReferenceTest.java": "e4d436803801634f3654991a34dd2210d99d1c522e8c2c38c1359b46914bf34a",
@@ -60,7 +60,7 @@
     "core/src/test/java/parrot/lang/scheme/InteractionBoundaryTest.java": "69f00109bf21b93fc507c8795bfdb83c6b4e919103233ff5b32134264c190160",
     "core/src/test/java/parrot/lang/scheme/InteractionCancellationTest.java": "c81868303bb659b5ba8f25d5d738a1690659e3f127313c1ae0ba57f9bae0b828",
     "core/src/test/java/parrot/lang/scheme/InteractionTest.java": "5eaa0a17b3e179e937bb3a1b6598923d4da32605c450b2b83d117b51ed985a3d",
-    "core/src/test/java/parrot/lang/scheme/IntrinsicLimitTest.java": "612475a5f51da92e3890b14caa4cfe4111ba0b6d0240b8d0d9b948524e484337",
+    "core/src/test/java/parrot/lang/scheme/IntrinsicLimitTest.java": "4708b88d9d6d1d98457fc0850530623958f8eabfd6670e858eeab6c38665333b",
     "core/src/test/java/parrot/lang/scheme/LanguageFoundationTest.java": "5d6495c976897e900824dc0ca45bf239185b3d8c4e67a9d3f9731449b06b4e64",
     "core/src/test/java/parrot/lang/scheme/LazyPromiseTest.java": "a2b46eae7ba8e225a0fff5f3d7e01167fe2f2e60cda30d6e0a061549c41161c5",
     "core/src/test/java/parrot/lang/scheme/LibraryImportIdentityTest.java": "01ebf57dcd98a3e13f2825b529e32435a1f1dfc09b2db195f5e9471b9d44eae6",
@@ -4617,10 +4617,10 @@
     },
     {
       "rust_tests": [
-        "java_intrinsic_limits::structural_hash_condition_and_record_depth_limits_are_catchable"
+        "java_intrinsic_limits::compound_condition_and_record_depth_limits_are_catchable"
       ],
       "assertions": [
-        "IntrinsicLimitTest#structuralHashCompoundConditionAndRecordDepthLimitsAreCatchable/1"
+        "IntrinsicLimitTest#compoundConditionAndRecordDepthLimitsAreCatchable/1"
       ]
     },
     {

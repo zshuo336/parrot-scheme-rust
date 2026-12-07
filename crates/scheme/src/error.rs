@@ -190,32 +190,32 @@ impl Error {
         }
     }
     pub(crate) fn diagnostic_copy(&self) -> Self {
-        // Host errors can contain nested suppressed errors. Traverse them off the native stack.
-        let copied = (|| {
-            let mut parents = alloc::vec::Vec::new();
-            let mut copy = self.copy_details()?;
-            let mut children = self.suppressed.iter();
-            loop {
-                if let Some(next) = children.next() {
-                    parents.try_reserve(1).ok()?;
-                    parents.push((children, copy));
-                    copy = next.copy_details()?;
-                    children = next.suppressed.iter();
-                } else if let Some((siblings, mut parent)) = parents.pop() {
-                    parent.suppressed.push(copy);
-                    children = siblings;
-                    copy = parent;
-                } else {
-                    return Some(copy);
-                }
-            }
-        })();
-        copied.unwrap_or_else(|| {
+        self.try_diagnostic_copy().unwrap_or_else(|| {
             let mut copy = self.copy_header();
             copy.diagnostic_allocation_failed = true;
             copy.suppressed_truncated |= !self.suppressed.is_empty();
             copy
         })
+    }
+    pub(crate) fn try_diagnostic_copy(&self) -> Option<Self> {
+        // Keep nested suppressed errors off the native stack.
+        let mut parents = alloc::vec::Vec::new();
+        let mut copy = self.copy_details()?;
+        let mut children = self.suppressed.iter();
+        loop {
+            if let Some(next) = children.next() {
+                parents.try_reserve(1).ok()?;
+                parents.push((children, copy));
+                copy = next.copy_details()?;
+                children = next.suppressed.iter();
+            } else if let Some((siblings, mut parent)) = parents.pop() {
+                parent.suppressed.push(copy);
+                children = siblings;
+                copy = parent;
+            } else {
+                return Some(copy);
+            }
+        }
     }
     fn copy_header(&self) -> Self {
         let mut copy = Self::from_message(self.kind, String::new());

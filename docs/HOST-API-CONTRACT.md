@@ -224,6 +224,8 @@ Evaluation.output是显式标准输出，values为缓存的write摘要，objects
 取得外部文本时使用printed_values处理每个值的打印失败。类型化结果成功与某个
 循环值不可打印分别处理。Scheme的exit返回宿主退出状态，CLI才将其转为进程退出码。
 
+宿主可以调用 `Evaluation::try_clone()` 复制一次求值的类型化根、文本、输出和诊断。复制成功时根仍指向同一批 Scheme 对象。分配失败时返回 `ErrorKind::Resource`，恢复内存后可从原结果重新读取。`Fiber::result()` 和 `Execution::wait()` 在读取成功结果时使用相同的可恢复复制。对已失败执行的重复读取和 `SchemeExecutor::termination_failure()` 在内存不足时仍保留原错误类别和共享 cause。远端逐次拒绝了 12 组读取操作中的 84 次实际分配。[故障注入记录](progress/evidence/jvm-release-e49b54a-r01-host-results-review/report.json)
+
 Error.kind用于类别判断，span及call_trace用于诊断；cause可能含宿主私有信息，
 不得直接将其发送到不受信任客户端。suppressed保留额外清理失败。打印消息和
 内部指令数量不能替代对标准条件、值束、身份及副作用的兼容验证。

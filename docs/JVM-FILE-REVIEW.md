@@ -1,5 +1,11 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 宽结构哈希键
+
+唯一 JVM 来源为 Rust 仓库旁的 `../languages/parrot-scheme-jvm`。提交 `577bb6f4e08578182307752bc2dfaa95cbfe3ef9` 包含 569 个文件，比 `e49b54a` 修改了 15 个。新增两个哈希表测试方法，并从原有的限制测试中删除宽字节向量应报错的预期。原 JVM 与确定性参考各通过 1,409 个 JUnit 方法，当前迁移清单覆盖 4,552 个断言。[来源和变更清单](progress/evidence/jvm-wide-577bb6f-r01-scope/report.json)
+
+Rust 按上游的深度 32 和访问预算 4,096 计算结构哈希。长向量、字节向量和字符串均匀取样，字符串按 Unicode 标量取样、按 UTF-16 编码单元累计。分别构造的宽键能交叉更新和查询，循环键的共享方式不影响结果。39 个边界程序的 78 个确定性哈希值在 JVM、x86_64 和 AArch64 仿真均与整数模型一致。[哈希表合同](progress/evidence/jvm-wide-577bb6f-r01-wide-review/report.json) · [跨架构数值对照](progress/evidence/jvm-wide-577bb6f-r01-hash-matrix/report.json)
+
 ## 2026-12-08 上游提交 ccae001，NaN 外部表示与标准库导入
 
 本批冻结唯一来源 `../languages/parrot-scheme-jvm` 的 568 个文件及权限。源码归档 SHA-256 为 `1b8f6b4b04a22ef065f4c836ed6435c03653ecb7bb299480d35a4760dc54de9e`。JVM 原版与沿用的独立数学修订参考各通过 1,407 个 JUnit 方法。新增断言覆盖标准正负 NaN、不可往返的载荷及复数分量。上游将零除零、负数平方根的两个断言改为 `flnan?`，早期快照的失败原件和固定算术 NaN 符号的实验已归档。

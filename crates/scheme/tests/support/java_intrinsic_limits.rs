@@ -93,9 +93,8 @@ fn eval_datum_and_compiler_limits_use_calling_handler() {
     ]);
 }
 #[test]
-fn structural_hash_condition_and_record_depth_limits_are_catchable() {
+fn compound_condition_and_record_depth_limits_are_catchable() {
     restricted(&[
-        "(equal-hash (make-bytevector 262145))",
         "(apply condition (vector->list (make-vector 65537 (make-warning))))",
         "(let loop ((n 130) (parent #f)) (if (zero? n) parent (loop (- n 1) (make-record-type-descriptor 'node parent #f #f #f '#()))))",
     ]);

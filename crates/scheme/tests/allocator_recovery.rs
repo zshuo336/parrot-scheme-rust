@@ -3651,3 +3651,154 @@ fn reading_cached_print_failure_recovers_when_copying_the_diagnostic_is_refused(
     );
     assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
 }
+
+#[cfg(feature = "std")]
+#[test]
+fn completed_host_result_reads_recover_at_each_allocation() {
+    use parrot_scheme_rust::{AwaitError, Engine, EngineConfig, Error, Evaluation, SchemeExecutor};
+    use std::time::Duration;
+
+    const CHILD: &str = "PARROT_SCHEME_HOST_RESULT_READ";
+    const NAME: &str = "completed_host_result_reads_recover_at_each_allocation";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["fiber", "wait", "failure", "termination"]);
+        return;
+    };
+    let kind = allocation_mode(&mode);
+    let timeout = Duration::from_secs(15);
+    let source = "(begin (display \"out\") (display \"err\" (current-error-port)) (values 7 (string->symbol \"\") 9))";
+    let mut engine = Engine::new(EngineConfig::default());
+    let fiber = engine.start(source).unwrap();
+    while !fiber.is_terminal() {
+        fiber.run_slice(128).unwrap();
+    }
+    let executor = SchemeExecutor::new(EngineConfig::default(), 1, 1, 128).unwrap();
+    let ok = executor.submit(source).unwrap();
+    ok.wait(timeout).unwrap();
+    let failing = executor
+        .submit_with(
+            "42",
+            10000,
+            vec!["host.ss".into()],
+            Some(Box::new(|_| {
+                Ok(Box::new(|_| {
+                    panic!("terminal error for allocation recovery")
+                }))
+            })),
+        )
+        .unwrap();
+    assert!(executor.await_termination(timeout).unwrap());
+    let terminal = executor.termination_failure().unwrap();
+    assert_eq!(terminal.kind, ErrorKind::Fatal);
+    let expected_cause = terminal.cause.unwrap();
+    let read = || -> Result<Evaluation, Error> {
+        match kind {
+            "fiber" => fiber.result(),
+            "wait" | "failure" => {
+                let result = if kind == "wait" { &ok } else { &failing };
+                result.wait(timeout).map_err(|err| match err {
+                    AwaitError::Failure(e) => e,
+                    _ => panic!("unexpected wait outcome"),
+                })
+            }
+            "termination" => Err(executor.termination_failure().unwrap()),
+            _ => unreachable!(),
+        }
+    };
+    let check = |result: Result<Evaluation, Error>| {
+        if kind == "wait" || kind == "fiber" {
+            let value = result.unwrap();
+            assert_eq!(value.objects.len(), 3);
+            let mut printed = value.printed_values();
+            assert_eq!(printed.next().unwrap().unwrap(), "7");
+            assert_eq!(
+                printed.next().unwrap().unwrap_err().kind,
+                ErrorKind::Assertion
+            );
+            assert_eq!(printed.next().unwrap().unwrap(), "9");
+            assert!(printed.next().is_none());
+            assert_eq!(value.output, "out");
+            assert_eq!(value.error_output, "err");
+        } else {
+            let e = result.unwrap_err();
+            assert_eq!(e.kind, ErrorKind::Fatal);
+            assert!(parrot_scheme_rust::ErrorCause::ptr_eq(
+                e.cause.as_ref().unwrap(),
+                &expected_cause
+            ));
+        }
+    };
+    check(read());
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let calibrated = read();
+    ACTIVE.store(false, Ordering::Relaxed);
+    let count = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    assert!(count > 0);
+    check(calibrated);
+    for ordinal in 1..=count {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let refused = read();
+        ACTIVE.store(false, Ordering::Relaxed);
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        if matches!(kind, "wait" | "fiber") {
+            assert_eq!(refused.unwrap_err().kind, ErrorKind::Resource);
+        } else {
+            check(refused);
+        }
+        check(read());
+    }
+    println!("{} allocations {}", kind, count);
+}
+
+#[test]
+fn evaluation_snapshot_retries_after_each_real_allocation() {
+    const CHILD: &str = "PARROT_SCHEME_EVALUATION_SNAPSHOT";
+    const NAME: &str = "evaluation_snapshot_retries_after_each_real_allocation";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["snapshot"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "snapshot");
+    let mut vm = Vm::default();
+    let value = vm.eval("(begin (display \"out\") (display \"err\" (current-error-port)) (values (vector 42) (string->symbol \"\") 9))").unwrap();
+    let check = |copy: parrot_scheme_rust::Evaluation| {
+        assert_eq!(copy.values, value.values);
+        assert_eq!(copy.objects, value.objects);
+        assert_eq!(copy.resources, value.resources);
+        assert_eq!(copy.exit_status, value.exit_status);
+        assert_eq!(copy.statistics.instructions, value.statistics.instructions);
+        assert_eq!(copy.output, "out");
+        assert_eq!(copy.error_output, "err");
+        assert_eq!(
+            copy.printed_values().collect::<Vec<_>>(),
+            value.printed_values().collect::<Vec<_>>()
+        );
+    };
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let measured = value.try_clone();
+    ACTIVE.store(false, Ordering::Relaxed);
+    check(measured.unwrap());
+    let calls = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    assert!(calls > 0);
+    for ordinal in 1..=calls {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let refused = value.try_clone();
+        ACTIVE.store(false, Ordering::Relaxed);
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        assert_eq!(refused.unwrap_err().kind, ErrorKind::Resource);
+        vm.try_collect_garbage().unwrap();
+        check(value.try_clone().unwrap());
+    }
+    assert_eq!(vm.eval("(+ 14 28)").unwrap().values, ["42"]);
+    println!("snapshot allocations {}", calls);
+}

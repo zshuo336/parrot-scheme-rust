@@ -3,7 +3,7 @@ use crate::{
     heap::{Object, Value},
     vm::Vm,
 };
-use alloc::{collections::BTreeMap, vec, vec::Vec};
+use alloc::{vec, vec::Vec};
 use num_traits::ToPrimitive;
 
 mod text;
@@ -193,68 +193,77 @@ fn number_hash(vm: &Vm, number: &Number) -> Result<u32> {
     })
 }
 
-// Bounded unfolding makes the hash independent of graph sharing and cycle length.
-fn structural(
-    vm: &Vm,
-    v: &Value,
-    depth: u8,
-    memo: &mut BTreeMap<(usize, u8), u32>,
-    fuel: &mut usize,
-) -> Result<u32> {
-    vm.charge_work(1)?;
-    if *fuel == 0 {
-        return Err(Error::new(
-            ErrorKind::Restriction,
-            "Structural hash traversal limit exceeded",
-        ));
+// Sample the same positions as the JVM, including both ends of a wide collection.
+fn sample_index(position: usize, count: usize, length: usize) -> usize {
+    if count <= 1 || count == length {
+        return position;
     }
-    *fuel -= 1;
+    // Scheme collection limits fit in u32. Use u64 for 32-bit targets.
+    ((position as u64 * (length - 1) as u64) / (count - 1) as u64) as usize
+}
+
+const STRUCTURAL_HASH_BUDGET: usize = 4096;
+
+// Count visits to the unfolded value so equal cycles and shared subgraphs hash alike.
+fn structural(vm: &Vm, v: &Value, depth: u8, remaining: &mut usize) -> Result<u32> {
+    vm.charge_work(1)?;
+    if *remaining == 0 {
+        return Ok(1);
+    }
+    *remaining -= 1;
     if depth == 0 {
         return Ok(1);
     }
     if let Value::Object(id) = v {
-        if let Some(hash) = memo.get(&(*id, depth)) {
-            return Ok(*hash);
-        }
         let hash = match vm.heap.get(v)? {
             Object::Number(n) => number_hash(vm, n)?,
             Object::HostReference(reference) => reference.identity() as u32,
-            Object::String(s, _) => text_hash(vm, s.iter().copied())?,
-            Object::Bytevector(b, _) => {
-                if b.len() > *fuel {
-                    return Err(Error::new(
-                        ErrorKind::Restriction,
-                        "Structural hash traversal limit exceeded",
-                    ));
+            Object::String(chars, _) => {
+                let count = chars.len().min(*remaining);
+                *remaining -= count;
+                let mut hash = 0;
+                for i in 0..count {
+                    add_scalar(vm, &mut hash, chars[sample_index(i, count, chars.len())])?;
                 }
-                *fuel -= b.len();
-                let mut hash = b.len() as u32;
-                for b in b {
+                hash
+            }
+            Object::Bytevector(bytes, _) => {
+                let count = bytes.len().min(*remaining);
+                *remaining -= count;
+                let mut hash = bytes.len() as u32;
+                for i in 0..count {
                     vm.charge_work(1)?;
-                    hash = hash.wrapping_mul(31).wrapping_add(u32::from(*b));
+                    let byte = bytes[sample_index(i, count, bytes.len())];
+                    hash = hash.wrapping_mul(31).wrapping_add(u32::from(byte));
                 }
                 hash
             }
             Object::Pair(..) | Object::PagedPair => {
-                let (a, b, _) = vm.heap.pair_fields(v).expect("pair fields");
-                structural(vm, a, depth - 1, memo, fuel)?
+                let (car, cdr, _) = vm.heap.pair_fields(v).expect("pair fields");
+                structural(vm, car, depth - 1, remaining)?
                     .wrapping_mul(31)
-                    .wrapping_add(structural(vm, &b, depth - 1, memo, fuel)?)
+                    .wrapping_add(structural(vm, &cdr, depth - 1, remaining)?)
                     .wrapping_add(7)
             }
-            Object::Vector(xs, _) => {
-                let mut h = xs.len() as u32;
-                for x in xs {
-                    h = h
-                        .wrapping_mul(31)
-                        .wrapping_add(structural(vm, x, depth - 1, memo, fuel)?);
+            Object::Vector(items, _) => {
+                let count = items.len().min(*remaining);
+                let mut hash = items.len() as u32;
+                for i in 0..count {
+                    if *remaining == 0 {
+                        break;
+                    }
+                    let item = &items[sample_index(i, count, items.len())];
+                    hash = hash.wrapping_mul(31).wrapping_add(structural(
+                        vm,
+                        item,
+                        depth - 1,
+                        remaining,
+                    )?);
                 }
-                h
+                hash
             }
             _ => *id as u32,
         };
-        crate::runtime_costs::reserve(vm, 1, 64)?;
-        memo.insert((*id, depth), hash);
         Ok(hash)
     } else {
         Ok(match v {
@@ -312,7 +321,8 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
         return Ok(args[0].clone());
     }
     if name == "equal-hash" {
-        let h = structural(vm, &args[0], 32, &mut BTreeMap::new(), &mut 262144)?;
+        let mut remaining = STRUCTURAL_HASH_BUDGET;
+        let h = structural(vm, &args[0], 32, &mut remaining)?;
         return vm.num(Number::integer(i64::from(h)));
     }
     if matches!(name, "%make-table" | "%make-custom-table") {
@@ -522,16 +532,14 @@ mod tests {
         assert_eq!(table_ref(&vm, &value).unwrap().entries.len(), 256);
     }
     #[test]
-    fn ownership_structural_hash_reserves_memo_entries() {
+    fn structural_hash_needs_no_memo_allocation() {
         let mut vm = Vm::default();
         let value = vm
             .heap
             .alloc(Object::Pair(Value::Boolean(true), Value::Nil, true))
             .unwrap();
         ownership_budget(&mut vm, 1, 1_000_000);
-        let error = structural(&vm, &value, 32, &mut BTreeMap::new(), &mut 1000).unwrap_err();
-        assert_eq!(error.kind, ErrorKind::Resource);
-        assert!(error.message.contains("Allocation"));
+        assert_eq!(structural(&vm, &value, 32, &mut 1000).unwrap(), 69);
     }
     #[test]
     fn ownership_string_ci_hash_reserves_case_fold_workspace() {
@@ -719,25 +727,27 @@ mod tests {
     fn hash_depth_boundary_and_shared_cycle_unfolding_are_consistent() {
         let mut vm = Vm::default();
         assert_eq!(
-            structural(&vm, &Value::Character('x'), 0, &mut BTreeMap::new(), &mut 1).unwrap(),
+            structural(&vm, &Value::Character('x'), 0, &mut 1).unwrap(),
             1
         );
         assert_eq!(vm.eval("(let ((a (cons 7 0)) (b (cons 7 0)) (c (cons 7 0))) (set-cdr! a a) (set-cdr! b c) (set-cdr! c b) (= (equal-hash a) (equal-hash b)))").unwrap().values, ["#t"]);
     }
 
     #[test]
-    fn structural_hash_work_limit_counts_bytevector_elements() {
+    fn structural_hash_budget_samples_first_and_last_byte() {
         let mut vm = Vm::default();
-        let value = vm
-            .heap
-            .alloc(Object::Bytevector(vec![0; 262144], false))
-            .unwrap();
+        let mut bytes = vec![0; 262144];
+        bytes[0] = 5;
+        bytes[1] = 17;
+        bytes[262143] = 9;
+        let value = vm.heap.alloc(Object::Bytevector(bytes, false)).unwrap();
+        let mut remaining = 3;
         assert_eq!(
-            structural(&vm, &value, 32, &mut BTreeMap::new(), &mut 262144)
-                .unwrap_err()
-                .kind,
-            ErrorKind::Restriction
+            structural(&vm, &value, 32, &mut remaining).unwrap(),
+            (262144u32 * 31 + 5) * 31 + 9
         );
+        assert_eq!(remaining, 0);
+        assert_eq!(structural(&vm, &value, 32, &mut remaining).unwrap(), 1);
     }
 
     #[test]

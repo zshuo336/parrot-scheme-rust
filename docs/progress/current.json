@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T23:42:34.994899+00:00",
-  "scope_change": "新增小步 T04-04.239、T04-04.240。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "修复读取已完成宿主结果时的八种分配中止",
-  "current_task_id": "T04-04",
-  "current_detail": "原实现的四个宿主读取入口在单次和持续拒绝下出现 8 次 SIGABRT。修订后，12 组实测共 84 次逐序号分配拒绝全部可恢复。std 通过 819 个库测试和 69 个分配测试，no_std 通过 753 和 67 个，两种 Clippy 与 Cortex-M7 交叉检查均通过。",
+  "updated": "2026-12-07T23:48:10.429190+00:00",
+  "scope_change": "新增小步 T01-04.76。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "核验三种架构执行环境的结构哈希数值",
+  "current_task_id": "T01-04",
+  "current_detail": "39 个跨阈值程序产生 78 个哈希值，分别在 JVM、x86_64 和 AArch64 上与独立整数模型逐值相等。长度从 0 到 262,145，包含 UTF-16 代理对、末尾采样和嵌套结构。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-wide-577bb6f-r01-hash-matrix",
+      "title": "核验三种架构执行环境的结构哈希数值",
+      "detail": "39 个跨阈值程序产生 78 个哈希值，分别在 JVM、x86_64 和 AArch64 上与独立整数模型逐值相等。长度从 0 到 262,145，包含 UTF-16 代理对、末尾采样和嵌套结构。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-hash-matrix/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T01-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a110334a5564d4f96c95c3d8a8d9b48a7d6d5cb786ec9ca8ea80225dffd81b82"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-review",
+      "title": "验证宽结构键和循环键的哈希表合同",
+      "detail": "宽向量和字节向量可用两个独立分配的键交叉查找、更新，循环及共享结构保持等价。Rust std/no_std 各通过 12 个哈希表合同和 819/753 个库测试。逐条核对 4,552 个 JVM 断言的映射，正式全量执行另行登记。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T01-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "40a6983b93b92e5961ed8d7d32cf1de3aa084ddfe8ed35c9732c3703d39c111b"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-before",
+      "title": "复现旧版拒绝宽键的行为",
+      "detail": "旧运行时执行新方法，11 项通过，宽结构键用例触发旧限制。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T01-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7ed1ff5a8b1e04ba51afc0aa827cfd251b7a139f42e2678a7568df312c677133"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-reference",
+      "title": "运行同快照的确定性 JVM 参考",
+      "detail": "JVM原始JUnit 1409项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "db231158235635a5d54067d57b7e1039b2bbac435114bf3b9bedd42ee3e0404f"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-original",
+      "title": "运行 577bb6f 原始 JUnit",
+      "detail": "JVM原始JUnit 1409项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d3e629a1365b48b18ce5ff01aa3602c3da1eaf6a4fdcf818d1349d30663ed04f"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-scope",
+      "title": "核对宽哈希键候选的来源、行为与迁移范围",
+      "detail": "指定上游 577bb6f 的 569 个文件有 15 个内容变更。两种 JVM 各通过 1,409 项；清单含 4,552 个断言。新增宽键和循环键两项，旧限制方法改名并删除原有的宽字节向量必报错要求。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-scope/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "20abf1c59b5a9eb29f1c8af102a806f6f98dea0030e404600056d39890e73ac8"
+    },
     {
       "id": "jvm-release-e49b54a-r01-host-results-review",
       "title": "逐项核验宿主结果和求值快照的可恢复复制",

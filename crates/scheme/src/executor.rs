@@ -233,7 +233,17 @@ impl Execution {
         let mut state = lock(&self.0.state);
         loop {
             if let Some(outcome) = &state.outcome {
-                return outcome.clone();
+                return match outcome {
+                    Ok(value) => value.try_clone().map_err(AwaitError::Failure),
+                    Err(AwaitError::Failure(failure)) => {
+                        Err(AwaitError::Failure(failure.diagnostic_copy()))
+                    }
+                    Err(AwaitError::State(failure)) => {
+                        Err(AwaitError::State(failure.diagnostic_copy()))
+                    }
+                    Err(AwaitError::Timeout) => Err(AwaitError::Timeout),
+                    Err(AwaitError::Cancelled) => Err(AwaitError::Cancelled),
+                };
             }
             let remaining = maximum.saturating_sub(started.elapsed());
             if remaining.is_zero() {
@@ -373,7 +383,10 @@ impl SchemeExecutor {
         self.control.stop(None);
     }
     pub fn termination_failure(&self) -> Option<Error> {
-        lock(&self.control.state).failure.clone()
+        lock(&self.control.state)
+            .failure
+            .as_ref()
+            .map(Error::diagnostic_copy)
     }
     pub fn await_termination(&self, maximum: Duration) -> Result<bool> {
         self.control.check_wait()?;
@@ -426,9 +439,9 @@ fn publish(task: &Task, outcome: core::result::Result<Evaluation, AwaitError>) {
         admission
             .pauses
             .retain(|(receipt, _)| !core::ptr::eq(receipt.task.as_ref(), task));
-        if let Err(AwaitError::Failure(error)) = &outcome {
-            if error.kind == ErrorKind::Fatal {
-                admission.stop(Some(error.clone()));
+        if let Err(AwaitError::Failure(failure)) = &outcome {
+            if failure.kind == ErrorKind::Fatal {
+                admission.stop(Some(failure.diagnostic_copy()));
             }
         }
         control.notify();
@@ -460,12 +473,12 @@ fn dispatch(
     let mut active: Vec<Active> = Vec::new();
     let outcome =
         protected(|| dispatch_loop(&control, &mut engine, &mut active, parallelism, slice));
-    if let Err(error) = outcome {
-        control.stop(Some(error.clone()));
+    if let Err(failure) = outcome {
+        control.stop(Some(failure.diagnostic_copy()));
         for item in active.drain(..) {
             let _ = protected(|| item.fiber.close());
             let _ = protected(|| {
-                complete(item, Err(error.clone()));
+                complete(item, Err(failure.diagnostic_copy()));
                 Ok(())
             });
         }
@@ -476,13 +489,17 @@ fn dispatch(
         let mut state = lock(&control.state);
         // Every queued task also belongs to the outstanding registry until publication.
         state.queue.clear();
-        (core::mem::take(&mut state.tasks), state.failure.clone())
+        (
+            core::mem::take(&mut state.tasks),
+            state.failure.as_ref().map(Error::diagnostic_copy),
+        )
     };
     for task in tasks {
         publish(
             &task,
             Err(failure
-                .clone()
+                .as_ref()
+                .map(Error::diagnostic_copy)
                 .map_or(AwaitError::Cancelled, AwaitError::Failure)),
         );
     }
@@ -513,7 +530,10 @@ fn dispatch_loop(
                 control.stop(Some(error));
             }
             for task in queue {
-                let failure = lock(&control.state).failure.clone();
+                let failure = lock(&control.state)
+                    .failure
+                    .as_ref()
+                    .map(Error::diagnostic_copy);
                 publish(
                     &task,
                     Err(failure.map_or(AwaitError::Cancelled, AwaitError::Failure)),

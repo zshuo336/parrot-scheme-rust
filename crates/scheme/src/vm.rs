@@ -141,6 +141,49 @@ pub struct Evaluation {
     pub statistics: Statistics,
 }
 impl Evaluation {
+    /// 尝试复制宿主可见的完整结果。已导出的对象保持身份。
+    /// 存储不足时返回资源错误，调用方可在释放内存后重试。
+    pub fn try_clone(&self) -> Result<Self> {
+        let storage = || Error::allocation_failed("Result snapshot allocation failed");
+        let mut values = Vec::new();
+        values
+            .try_reserve_exact(self.values.len())
+            .map_err(|_| storage())?;
+        for value in &self.values {
+            values.push(Vm::copy_result_output(value)?);
+        }
+        let print_failures = match &self.print_failures {
+            Some(errors) => {
+                let mut copy = Vec::new();
+                copy.try_reserve_exact(errors.len())
+                    .map_err(|_| storage())?;
+                for (index, error) in errors.iter() {
+                    copy.push((*index, error.try_diagnostic_copy().ok_or_else(storage)?));
+                }
+                Some(
+                    <Box<_> as fallible_collections::FallibleBox<_>>::try_new(copy)
+                        .map_err(|_| storage())?,
+                )
+            }
+            None => None,
+        };
+        let mut objects = Vec::new();
+        objects
+            .try_reserve_exact(self.objects.len())
+            .map_err(|_| storage())?;
+        objects.extend_from_slice(&self.objects);
+        Ok(Self {
+            values,
+            print_failures,
+            objects,
+            resources: self.resources,
+            output: Vm::copy_result_output(&self.output)?,
+            error_output: Vm::copy_result_output(&self.error_output)?,
+            exit_status: self.exit_status,
+            statistics: self.statistics.clone(),
+        })
+    }
+
     /// 依次请求结果的外部表示，不将打印失败变成求值失败。
     pub fn printed_values(&self) -> impl Iterator<Item = Result<&str>> {
         self.values.iter().enumerate().map(|(index, value)| {

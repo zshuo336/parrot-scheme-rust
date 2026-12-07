@@ -110,7 +110,7 @@ impl Execution {
     }
     fn result(&self, unavailable: &'static str) -> Result<Evaluation> {
         match &self.outcome {
-            Some(Ok(result)) => Ok(result.clone()),
+            Some(Ok(result)) => result.try_clone(),
             Some(Err(failure)) => Err(failure.diagnostic_copy()),
             None => Err(Error::try_message(ErrorKind::State, unavailable)),
         }

@@ -21946,3 +21946,25 @@ fn java_1534_numericrepresentationtest_numbertostringpreservesnansignandreportsu
         "#t",
     );
 }
+
+#[test]
+fn java_1535_hashtablecontracttest_wideequalkeyscanbeinsertedupdatedandretrievedusingseparateallocations_1()
+ {
+    check(
+        "HashtableContractTest#wideEqualKeysCanBeInsertedUpdatedAndRetrievedUsingSeparateAllocations/1",
+        "(import (rnrs) (rnrs mutable-pairs)) (define (exercise make change) (let ((a (make)) (b (make)) (other (make)) (h (make-hashtable equal-hash equal?))) (change other) (hashtable-set! h a 16) (hashtable-update! h b (lambda (n) (+ n 1)) 0) (hashtable-set! h other 23) (list (= (equal-hash a) (equal-hash b)) (hashtable-size h) (hashtable-ref h b #f) (hashtable-ref h other #f)))) (list (exercise (lambda () (make-bytevector 262144 37)) (lambda (v) (bytevector-u8-set! v 1 42))) (exercise (lambda () (make-vector 262144 #t)) (lambda (v) (vector-set! v 1 #f))))",
+        "write",
+        "((#t 2 17 23) (#t 2 17 23))",
+    );
+}
+
+#[test]
+fn java_1536_hashtablecontracttest_sharingandcyclelengthdonotaffectkeyswhoseunfoldingexceedsthehashbudget_1()
+ {
+    check(
+        "HashtableContractTest#sharingAndCycleLengthDoNotAffectKeysWhoseUnfoldingExceedsTheHashBudget/1",
+        "(import (rnrs) (rnrs mutable-pairs)) (define (cycle n) (let ((v (make-vector 16 #f))) (let loop ((i n) (x v)) (let ((next (if (= i 1) v (make-vector 16 #f)))) (vector-fill! x next) (unless (= i 1) (loop (- i 1) next)))) v)) (define a (cycle 1)) (define b (cycle 3)) (define h (make-hashtable equal-hash equal?)) (hashtable-set! h a 'found) (list (equal? a b) (= (equal-hash a) (equal-hash b)) (hashtable-ref h b 'missing))",
+        "write",
+        "(#t #t found)",
+    );
+}

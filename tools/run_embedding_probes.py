@@ -29,7 +29,7 @@ PROBES = {
         'java_intrinsic_limits::string_and_unicode_expansion_limits_are_catchable',
         'java_intrinsic_limits::ordinary_and_callback_readers_raise_restrictions_for_legal_deep_data',
         'java_intrinsic_limits::eval_datum_and_compiler_limits_use_calling_handler',
-        'java_intrinsic_limits::structural_hash_condition_and_record_depth_limits_are_catchable',
+        'java_intrinsic_limits::compound_condition_and_record_depth_limits_are_catchable',
         'java_intrinsic_limits::explicit_allocation_work_and_instruction_limits_remain_host_failures',
         'java_intrinsic_limits::cancellation_remains_host_failure_with_a_language_handler',
     ],
