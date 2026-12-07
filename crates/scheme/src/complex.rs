@@ -668,7 +668,7 @@ pub(crate) fn polar(
     }
     let r = radius.as_f64();
     let reduced = crate::reduced_angle::ReducedAngle::new(&angle, budget, cancel)?;
-    let component = |cosine| {
+    let component = |cosine| -> Result<f64> {
         let direction = reduced.component(cosine);
         if let Some((tiny, negative)) = reduced.tiny_component(cosine) {
             if !radius.is_zero() && (radius.is_exact() || r.is_finite()) {
@@ -684,20 +684,51 @@ pub(crate) fn polar(
                             rounded
                         }
                     }
-                    Number::Exact(exact_radius) => Number::Exact(exact_radius * tiny).as_f64(),
+                    Number::Exact(exact_radius)
+                        if exact_radius.numer().magnitude() == tiny.denom().magnitude()
+                            && exact_radius.denom().magnitude() == tiny.numer().magnitude() =>
+                    {
+                        if exact_radius.is_negative() == tiny.is_negative() {
+                            1.0
+                        } else {
+                            -1.0
+                        }
+                    }
+                    Number::Exact(radius) => {
+                        let numerator = crate::checked_magnitude::product(
+                            radius.numer().magnitude(),
+                            tiny.numer().magnitude(),
+                            cancel,
+                        )?;
+                        let denominator = crate::checked_magnitude::product(
+                            radius.denom().magnitude(),
+                            tiny.denom().magnitude(),
+                            cancel,
+                        )?;
+                        let sign = if radius.is_negative() ^ tiny.is_negative() {
+                            num_bigint::Sign::Minus
+                        } else {
+                            num_bigint::Sign::Plus
+                        };
+                        let ratio = BigRational::new_raw(
+                            num_bigint::BigInt::from_biguint(sign, numerator),
+                            denominator.into(),
+                        );
+                        crate::binary_float::binary64(&ratio)
+                    }
                     _ => approximation_product(r, tiny),
                 };
-                return if negative { -product } else { product };
+                return Ok(if negative { -product } else { product });
             }
         }
-        match &radius {
+        Ok(match &radius {
             Number::Exact(exact_radius) if r.is_infinite() && direction.is_finite() => {
                 if direction == 0.0 {
-                    return if r.is_sign_negative() {
+                    return Ok(if r.is_sign_negative() {
                         -direction
                     } else {
                         direction
-                    };
+                    });
                 }
                 approximation_product(direction, exact_radius)
             }
@@ -708,11 +739,11 @@ pub(crate) fn polar(
                 crate::strict_math::nonfinite_nan(r)
             }
             _ => r * direction,
-        }
+        })
     };
     Approx {
-        re: component(true),
-        im: component(false),
+        re: component(true)?,
+        im: component(false)?,
     }
     .number()
 }
@@ -842,7 +873,7 @@ fn unrounded_product(approximation: f64, exact: &BigRational) -> BigRational {
     BigRational::from_float(approximation).expect("finite approximation") * exact
 }
 fn approximation_product(approximation: f64, exact: &BigRational) -> f64 {
-    Number::Exact(unrounded_product(approximation, exact)).as_f64()
+    crate::binary_float::finite_product(exact, approximation)
 }
 fn unrounded_log_product(positive: &BigRational, multiplier: &BigRational) -> BigRational {
     if positive.numer() << 1usize >= *positive.denom()

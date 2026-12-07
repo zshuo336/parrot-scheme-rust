@@ -33,10 +33,16 @@ fn product_words(value: &BigUint, multiplier: u64, shift: u32) -> impl Iterator<
     }))
 }
 
-// Compare n/d with multiplier * 2^shift, retaining only the highest unequal limb.
-fn compare_dyadic(n: &BigUint, d: &BigUint, multiplier: u64, shift: i32) -> Ordering {
-    let mut left = product_words(n, 1, (-shift).max(0) as u32);
-    let mut right = product_words(d, multiplier, shift.max(0) as u32);
+// Compare n * left_factor with d * right_factor * 2^shift, retaining only the highest unequal limb.
+fn compare_products(
+    n: &BigUint,
+    left_factor: u64,
+    d: &BigUint,
+    right_factor: u64,
+    shift: i32,
+) -> Ordering {
+    let mut left = product_words(n, left_factor, (-shift).max(0) as u32);
+    let mut right = product_words(d, right_factor, shift.max(0) as u32);
     let mut result = Ordering::Equal;
     loop {
         let (a, b) = (left.next(), right.next());
@@ -67,7 +73,7 @@ fn magnitude_bits(n: &BigUint, d: &BigUint, fraction: u32, max_exponent: i32) ->
     let delta = delta as i32;
     let a = leading_word(n);
     let b = leading_word(d);
-    let normalized = a.cmp(&b).then_with(|| compare_dyadic(n, d, 1, delta));
+    let normalized = a.cmp(&b).then_with(|| compare_products(n, 1, d, 1, delta));
     let exponent = delta - i32::from(normalized.is_lt());
     if exponent > max_exponent {
         return infinity;
@@ -84,7 +90,7 @@ fn magnitude_bits(n: &BigUint, d: &BigUint, fraction: u32, max_exponent: i32) ->
     // and midpoint respectively. The quotient error is far below half a ULP
     // (scale <= 54 and b >= 2^63), so rounding selects lower or lower + 1.
     let comparison = if scaled.abs_diff(threshold) < (1u128 << scale).max(u128::from(midpoint)) {
-        compare_dyadic(n, d, midpoint, spacing - 1)
+        compare_products(n, 1, d, midpoint, spacing - 1)
     } else {
         scaled.cmp(&threshold)
     };
@@ -106,6 +112,78 @@ pub(crate) fn binary64(value: &BigRational) -> f64 {
     f64::from_bits((u64::from(sign) << 63) | bits)
 }
 
+/// Round the exact product of a rational and a finite binary64 only once.
+/// A zero input corresponds to exact zero, as in the rational product.
+pub(crate) fn finite_product(value: &BigRational, factor: f64) -> f64 {
+    debug_assert!(factor.is_finite());
+    if value.is_zero() || factor == 0.0 {
+        return 0.0;
+    }
+    if factor.abs() == 1.0 {
+        let rounded = binary64(value);
+        return if factor.is_sign_negative() {
+            -rounded
+        } else {
+            rounded
+        };
+    }
+    const FRACTION: u64 = (1 << 52) - 1;
+    const INFINITY: u64 = 0x7ff0_0000_0000_0000;
+    let negative = (value.numer().sign() != value.denom().sign()) ^ factor.is_sign_negative();
+    let n = value.numer().magnitude();
+    let d = value.denom().magnitude();
+    let raw = factor.abs().to_bits();
+    let field = (raw >> 52) as i32;
+    let significand = (raw & FRACTION) | if field == 0 { 0 } else { 1 << 52 };
+    let exponent = field.max(1) - 1075;
+    let top_bit = significand.ilog2();
+    let scale =
+        i128::from(n.bits()) - i128::from(d.bits()) + i128::from(top_bit) + i128::from(exponent);
+    // With normalized leading words, the coefficient is between 1/2 and 4.
+    let magnitude = if scale > 1024 {
+        INFINITY
+    } else if scale < -1077 {
+        0
+    } else {
+        let coefficient = leading_word(n) as f64 / leading_word(d) as f64
+            * (significand as f64 / (1u64 << top_bit) as f64);
+        let mut bits = libm::scalbn(coefficient, scale as i32).to_bits();
+        // At the boundary above each lower value, compare the complete
+        // integer operands with the exact halfway point. This also covers
+        // zero, subnormals, powers of two and the overflow boundary.
+        let midpoint = |lower: u64| {
+            let field = (lower >> 52) as i32;
+            let mantissa = (lower & FRACTION) | if field == 0 { 0 } else { 1 << 52 };
+            compare_products(
+                n,
+                significand,
+                d,
+                2 * mantissa + 1,
+                field.max(1) - 1076 - exponent,
+            )
+        };
+        loop {
+            let odd = bits & 1 != 0;
+            if bits > 0 {
+                let low = midpoint(bits - 1);
+                if low.is_lt() || (low.is_eq() && odd) {
+                    bits -= 1;
+                    continue;
+                }
+            }
+            if bits < INFINITY {
+                let high = midpoint(bits);
+                if high.is_gt() || (high.is_eq() && odd) {
+                    bits += 1;
+                    continue;
+                }
+            }
+            break bits;
+        }
+    };
+    f64::from_bits(magnitude | (u64::from(negative) << 63))
+}
+
 pub(crate) fn exact_single_bits(value: &BigRational) -> u32 {
     let sign = (value.numer().sign() == Sign::Minus) ^ (value.denom().sign() == Sign::Minus);
     let bits = magnitude_bits(
@@ -115,4 +193,42 @@ pub(crate) fn exact_single_bits(value: &BigRational) -> u32 {
         127,
     );
     (u32::from(sign) << 31) | bits as u32
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use num_bigint::BigInt;
+
+    #[test]
+    fn finite_products_match_exact_rational_rounding() {
+        let two = BigInt::from(2);
+        for width in [1, 52, 53, 64, 127, 1022, 1023, 1074, 2048] {
+            let large = two.pow(width);
+            for offset in [-1, 0, 1] {
+                let integer: BigInt = &large + offset;
+                let ratios = [
+                    BigRational::new(integer.clone(), BigInt::from(3)),
+                    BigRational::new(BigInt::from(-3), integer.clone()),
+                    BigRational::new(integer, &large + 1),
+                ];
+                for value in ratios {
+                    for exponent in [0, 1, 2, 971, 1022, 1023, 1024, 2045, 2046] {
+                        for fraction in [0, 1, (1 << 51) + 3, (1 << 52) - 1] {
+                            for sign in [0, 1u64 << 63] {
+                                let f = f64::from_bits(sign | (exponent << 52) | fraction);
+                                let oracle = BigRational::from_float(f).unwrap() * &value;
+                                assert_eq!(
+                                    finite_product(&value, f).to_bits(),
+                                    binary64(&oracle).to_bits(),
+                                    "width={width} offset={offset} factor={:016x}",
+                                    f.to_bits()
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

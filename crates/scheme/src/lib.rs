@@ -16,6 +16,7 @@ mod cancellation;
 mod codecs;
 pub use codecs::HOST_LINE_SEPARATOR;
 mod binary_float;
+mod checked_magnitude;
 mod compilation_inspector;
 mod compiler;
 mod complex;

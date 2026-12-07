@@ -198,7 +198,7 @@ impl LiteralReduction {
     }
 }
 
-fn reduced_literal(numerator: BigInt, denominator: BigInt) -> Result<BigRational> {
+pub(crate) fn reduced_literal(numerator: BigInt, denominator: BigInt) -> Result<BigRational> {
     match Reduction::new(numerator, denominator)? {
         Reduction::Ready(value) => Ok(value),
         Reduction::Pending(mut state) => loop {

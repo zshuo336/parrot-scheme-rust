@@ -1,6 +1,6 @@
+use crate::checked_magnitude::{allocation, product, sum};
 use crate::{Cancellation, Error, ErrorKind, Number, Result, resources::ResourceBudget};
-use num_bigint::{BigInt, Sign};
-use num_integer::Integer;
+use num_bigint::{BigInt, MagnitudeDivision, Sign};
 use num_rational::BigRational;
 use num_traits::{One, Signed, Zero};
 
@@ -51,32 +51,66 @@ impl ReducedAngle {
                 n.bits() - u64::from(n.is_negative() && n.trailing_zeros() == Some(n.bits() - 1));
             crate::runtime_costs::integer_bits(n_width.max(d.bits()) + bits + 2, budget, cancel)?;
             let octets = bits.div_ceil(8) as usize;
-            let prefix = BigInt::from_bytes_be(Sign::Plus, &HALF_PI[..=octets])
-                >> (octets * 8 - bits as usize);
-            let unit = d * prefix;
-            let (mut quotient, mut upper) = (n.abs() << bits).div_rem(&unit);
-            if (&upper << 1) > unit {
-                quotient += 1;
-                upper -= unit;
+            let (_, prefix) =
+                crate::integer_input::binary_field(&HALF_PI[..=octets], false, false)?.into_parts();
+            let prefix = prefix
+                .try_shift_magnitude(bits as i64 - (octets * 8) as i64)
+                .map_err(allocation)?;
+            let unit = product(d.magnitude(), &prefix, cancel)?;
+            let scaled = n
+                .magnitude()
+                .try_shift_magnitude(bits as i64)
+                .map_err(allocation)?;
+            let mut division = MagnitudeDivision::new(scaled, &unit).map_err(allocation)?;
+            let (mut quotient, mut upper) = loop {
+                if let core::task::Poll::Ready(parts) = division.advance() {
+                    break parts;
+                }
+                if let Some(token) = cancel {
+                    token.check()?;
+                }
+            };
+            let upper_negative = upper.try_shift_magnitude(1).map_err(allocation)? > unit;
+            if upper_negative {
+                quotient = quotient.try_mul_add_u32(1, 1).map_err(allocation)?;
+                upper = unit - &upper;
             }
-            // The true scaled remainder lies between upper-error and upper.
-            let error = &quotient * d;
+            // The true scaled remainder lies between signed_upper-error and signed_upper.
+            let error = product(&quotient, d.magnitude(), cancel)?;
             if error.is_zero() || upper.bits() > error.bits() + 72 {
-                let center: BigInt = (upper << 1) - error;
-                let remainder = BigRational::new(
-                    if n.is_negative() { -center } else { center },
-                    d << (bits + 1),
+                let twice = upper.try_shift_magnitude(1).map_err(allocation)?;
+                let (negative, magnitude) = if upper_negative {
+                    (true, sum(&twice, &error)?)
+                } else if twice < error {
+                    (true, error - &twice)
+                } else {
+                    (false, twice - &error)
+                };
+                let sign = if negative ^ n.is_negative() {
+                    Sign::Minus
+                } else {
+                    Sign::Plus
+                };
+                let denominator = d
+                    .magnitude()
+                    .try_shift_magnitude(bits as i64 + 1)
+                    .map_err(allocation)?;
+                let remainder = BigRational::new_raw(
+                    BigInt::from_biguint(sign, magnitude),
+                    BigInt::from(denominator),
                 );
-                let rem = Number::Exact(remainder);
-                let radians = rem.as_f64();
+                let radians = crate::binary_float::binary64(&remainder);
                 let q = u8::from(quotient.bit(0)) | (u8::from(quotient.bit(1)) << 1);
-                let Number::Exact(remainder) = rem else {
-                    unreachable!()
+                let tiny = if radians.abs() < f64::MIN_POSITIVE {
+                    let (numerator, denominator) = remainder.into_raw();
+                    Some(crate::number::reduced_literal(numerator, denominator)?)
+                } else {
+                    None
                 };
                 return Ok(Self {
                     radians,
                     quadrant: if n.is_negative() { (4 - q) & 3 } else { q },
-                    tiny: (radians.abs() < f64::MIN_POSITIVE).then_some(remainder),
+                    tiny,
                 });
             }
             if bits == BITS {
