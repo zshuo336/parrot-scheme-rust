@@ -12,6 +12,7 @@ enum AtomPhase {
     Prefix,
     Hex(HexScalar),
     Diagnostic(usize),
+    Decimal(DecimalInteger),
 }
 
 #[derive(Default)]
@@ -21,6 +22,7 @@ pub(super) struct Atom {
     phase: AtomPhase,
     decoded: String,
     invalid_subsequent: bool,
+    non_decimal: bool,
 }
 
 impl Atom {
@@ -29,6 +31,9 @@ impl Atom {
             match &mut self.phase {
                 AtomPhase::Diagnostic(offset) => {
                     return copy_diagnostic(reader, start, &mut self.decoded, offset);
+                }
+                AtomPhase::Decimal(integer) => {
+                    return integer.read(reader, &reader.source[start..reader.at]);
                 }
                 AtomPhase::Plain => {
                     let first = self.units == 0;
@@ -40,6 +45,7 @@ impl Atom {
                         return self.finish(reader, start);
                     };
                     reader.take()?;
+                    self.non_decimal |= !(c.is_ascii_digit() || first && matches!(c, '+' | '-'));
                     self.units += c.len_utf16();
                     self.numeric_prefix = if first {
                         c == '#'
@@ -110,6 +116,20 @@ impl Atom {
         if raw.eq_ignore_ascii_case("#f") {
             return Ok(Poll::Ready(Datum::Boolean(false)));
         }
+        if !self.non_decimal && raw.len() > 256 {
+            let sign_len = usize::from(raw.starts_with(['+', '-']));
+            Number::charge_parse(raw, reader.budget, reader.cancellation)?;
+            crate::runtime_costs::integer_bits(
+                (raw.len() - sign_len) as u64 * 4,
+                reader.budget,
+                reader.cancellation,
+            )?;
+            self.phase = AtomPhase::Decimal(DecimalInteger {
+                offset: sign_len,
+                magnitude: num_bigint::BigUint::ZERO,
+            });
+            return Ok(Poll::Pending);
+        }
         if let Some(n) = Number::parse_radix_with_resources(
             raw,
             reader.limits.number_bits,
@@ -134,6 +154,54 @@ impl Atom {
         Ok(Poll::Ready(Datum::Symbol(core::mem::take(
             &mut self.decoded,
         ))))
+    }
+}
+
+/// The scanner has already checked every digit. Keep the magnitude between reader steps.
+struct DecimalInteger {
+    offset: usize,
+    magnitude: num_bigint::BigUint,
+}
+
+impl DecimalInteger {
+    fn read(&mut self, reader: &Reader<'_>, raw: &str) -> Result<Poll<Datum>> {
+        if let Some(token) = reader.cancellation {
+            token.check()?;
+        }
+        // At most 216 input digits per step. Limit wide multiply-adds to roughly
+        // 2048 limb visits, with one complete pass for an exceptionally wide magnitude.
+        let mut work = 0;
+        for _ in 0..24 {
+            let end = (self.offset + 9).min(raw.len());
+            let group = &raw.as_bytes()[self.offset..end];
+            let mut addend = 0;
+            for digit in group {
+                addend = addend * 10 + u32::from(digit - b'0');
+            }
+            let factor = 10u32.pow(group.len() as u32);
+            work += self.magnitude.bits().div_ceil(32);
+            self.magnitude = core::mem::take(&mut self.magnitude)
+                .try_mul_add_u32(factor, addend)
+                .map_err(|_| Error::allocation_failed("Exact number storage allocation failed"))?;
+            self.offset = end;
+            if end == raw.len() {
+                let sign = if raw.starts_with('-') {
+                    num_bigint::Sign::Minus
+                } else {
+                    num_bigint::Sign::Plus
+                };
+                let integer =
+                    num_bigint::BigInt::from_biguint(sign, core::mem::take(&mut self.magnitude));
+                let number = Number::Exact(num_rational::BigRational::from_integer(integer));
+                return Ok(Poll::Ready(Datum::Number(
+                    number.bounded(reader.limits.number_bits)?,
+                )));
+            }
+            if work >= 2048 {
+                break;
+            }
+        }
+        Ok(Poll::Pending)
     }
 }
 

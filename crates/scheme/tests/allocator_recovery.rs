@@ -3172,3 +3172,39 @@ fn numeric_reader_diagnostic_denial_preserves_the_host_vm() {
     vm.try_collect_garbage().unwrap();
     assert_eq!(vm.eval("(+ retained 1)").unwrap().values, ["42"]);
 }
+
+#[test]
+fn decimal_conversion_recovers_from_rejected_magnitude_growth() {
+    use std::num::NonZeroUsize;
+    const NAME: &str = "decimal_conversion_recovers_from_rejected_magnitude_growth";
+    const CHILD: &str = "PARROT_SCHEME_DECIMAL_INPUT_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["first", "growth"]);
+        return;
+    };
+    let words = match allocation_mode(&mode) {
+        "first" => 2,
+        "growth" => 8,
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    vm.eval("(define retained 41)").unwrap();
+    let source = "9".repeat(2048);
+    let mut sub = vm.prepare_named("decimal.ss", &source).unwrap();
+    for _ in 0..9 {
+        assert!(sub.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+    }
+    let bytes = words * size_of::<usize>();
+    EXACT_BYTES.store(bytes, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(std::mem::align_of::<usize>(), Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let read = sub.read_slice(NonZeroUsize::MAX);
+    ACTIVE.store(false, Ordering::Relaxed);
+    let err = read.unwrap_err();
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), bytes);
+    assert_eq!(err.kind, ErrorKind::Resource);
+    check_diagnostic(&err, Some("Exact number storage allocation failed"));
+    drop(sub);
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("(+ retained 1)").unwrap().values, ["42"]);
+}

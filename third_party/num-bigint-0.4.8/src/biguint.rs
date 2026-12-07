@@ -552,6 +552,40 @@ pub(crate) fn biguint_from_vec(digits: Vec<BigDigit>) -> BigUint {
 }
 
 impl BigUint {
+    /// Multiplies by a small factor and adds a digit, reporting allocation failure.
+    pub fn try_mul_add_u32(
+        mut self,
+        factor: u32,
+        addend: u32,
+    ) -> Result<Self, alloc::collections::TryReserveError> {
+        use big_digit::DoubleBigDigit;
+        if factor == 0 || self.data.is_empty() {
+            return Ok(Self::from(addend));
+        }
+        let mut carry = DoubleBigDigit::from(addend);
+        for word in self.data.iter_mut() {
+            let value = DoubleBigDigit::from(*word) * DoubleBigDigit::from(factor) + carry;
+            *word = value as BigDigit;
+            carry = value >> BigDigit::BITS;
+        }
+        if carry != 0 {
+            let high = carry as BigDigit;
+            match &mut self.data {
+                BigDigits::Inline(low) => {
+                    let mut words = Vec::new();
+                    words.try_reserve_exact(2)?;
+                    words.extend_from_slice(&[low.expect("nonempty magnitude"), high]);
+                    self.data = BigDigits::from_vec(words);
+                }
+                BigDigits::Heap(words) => {
+                    words.try_reserve(1)?;
+                    words.push(high);
+                }
+            }
+        }
+        Ok(self)
+    }
+
     /// Copies the magnitude, reporting a heap allocation failure to the caller.
     pub fn try_clone_magnitude(&self) -> Result<Self, alloc::collections::TryReserveError> {
         let data = match &*self.data {

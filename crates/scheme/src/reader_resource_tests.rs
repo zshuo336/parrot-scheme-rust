@@ -2,6 +2,35 @@ use crate::{Cancellation, DatumReader, ErrorKind, Limits, ResourceLimits};
 use core::{num::NonZeroUsize, task::Poll};
 
 #[test]
+fn decimal_conversion_can_be_cancelled_after_scan_and_vm_reused() {
+    let mut vm = crate::Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.eval("(define retained 42)").unwrap();
+    let token = Cancellation::default();
+    vm.set_cancellation(token.clone()).unwrap();
+    let text = "123456789".repeat(256);
+    let mut submission = vm.prepare_named("decimal.ss", &text).unwrap();
+    // 2304 characters take nine scanner steps. Conversion must still be pending.
+    for _ in 0..15 {
+        assert!(
+            submission
+                .read_slice(NonZeroUsize::MIN)
+                .unwrap()
+                .is_pending()
+        );
+    }
+    token.cancel();
+    assert_eq!(
+        submission.read_slice(NonZeroUsize::MIN).unwrap_err().kind,
+        ErrorKind::Cancelled
+    );
+    while submission.discard_slice(NonZeroUsize::MIN).is_pending() {}
+    drop(submission);
+    vm.set_cancellation(Cancellation::default()).unwrap();
+    assert_eq!(vm.eval("retained").unwrap().values, ["42"]);
+}
+
+#[test]
 fn discard_slice_retains_malformed_container_until_host_reclaims_it() {
     let mut vm = crate::Vm::default();
     let source = alloc::format!("(1 2 {}]", "name ".repeat(512));

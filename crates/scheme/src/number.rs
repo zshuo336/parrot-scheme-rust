@@ -107,7 +107,7 @@ impl Number {
         }
         if let Self::Exact(v) = &self {
             if v.numer().bits() > bits || v.denom().bits() > bits {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Restriction,
                     "Exact number size limit exceeded",
                 ));
@@ -288,6 +288,20 @@ impl Number {
     pub(crate) fn parse_radix(token: &str, bits: u64, default_radix: u32) -> Result<Option<Self>> {
         Self::parse_radix_with_resources(token, bits, default_radix, None, None)
     }
+    pub(crate) fn charge_parse(
+        token: &str,
+        budget: Option<&crate::resources::ResourceBudget>,
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<()> {
+        if let Some(token) = cancellation {
+            token.check()?;
+        }
+        if let Some(budget) = budget {
+            budget.allocate(64u64.saturating_add((token.len() as u64).saturating_mul(6)))?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn parse_radix_with_resources(
         token: &str,
         bits: u64,
@@ -295,12 +309,7 @@ impl Number {
         budget: Option<&crate::resources::ResourceBudget>,
         cancellation: Option<&crate::Cancellation>,
     ) -> Result<Option<Self>> {
-        if let Some(token) = cancellation {
-            token.check()?;
-        }
-        if let Some(budget) = budget {
-            budget.allocate(64u64.saturating_add((token.len() as u64).saturating_mul(6)))?;
-        }
+        Self::charge_parse(token, budget, cancellation)?;
         let mut t = token;
         let mut radix = default_radix;
         let mut exact = None;

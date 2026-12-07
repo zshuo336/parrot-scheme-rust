@@ -265,7 +265,7 @@ impl DatumReader {
     }
 
     /// 最多执行指定次数的语法树解析循环。Pending 后可再次调用，也可用 read_next 读完。
-    /// 空白、注释、标记扫描和容器位置值的复制均按步推进。长数字转换及部分复制和释放仍可同步占用线程。
+    /// 空白、注释、标记扫描和容器位置值的复制均按步推进。普通长十进制整数转换按步推进。含进制前缀、分数、复数等数字的转换及部分复制和释放仍可同步占用线程。
     pub fn read_slice(&mut self, steps: NonZeroUsize) -> Result<Poll<Option<LocatedDatum>>> {
         self.read_with_budget(&mut steps.get(), false)
     }
@@ -1684,6 +1684,84 @@ impl Reader<'_> {
 #[cfg(test)]
 mod stream_tests {
     use super::*;
+
+    #[test]
+    fn decimal_conversion_matches_numeric_parser_costs_limits_and_error_priority() {
+        let negative = format!("-{}", "9".repeat(2049));
+        let oversized = format!("1{}", "0".repeat(300));
+        let zero = "0".repeat(2050);
+        let invalid = format!("{}z", "8".repeat(1500));
+        for (text, bits) in [
+            (&negative, 9000),
+            (&oversized, 16),
+            (&zero, 1),
+            (&invalid, 0),
+        ] {
+            let limits = Limits {
+                number_bits: bits,
+                ..Limits::default()
+            };
+            let reference_budget = crate::resources::ResourceBudget::new(limits.resources).unwrap();
+            let expected =
+                Number::parse_radix_with_resources(text, bits, 10, Some(&reference_budget), None);
+            let budget = crate::resources::ResourceBudget::new(limits.resources).unwrap();
+            let mut parser = Reader {
+                budget: Some(&budget),
+                source: Cow::Borrowed(text),
+                at: 0,
+                nodes: 0,
+                limits: &limits,
+                cancellation: None,
+                located: false,
+                source_text: None,
+                stream: None,
+                input: None,
+            };
+            let mut atom = atom::Atom::default();
+            let result = loop {
+                match atom.read(&mut parser, 0) {
+                    Ok(Poll::Pending) => continue,
+                    Ok(Poll::Ready(value)) => break Ok(value),
+                    Err(err) => break Err(err),
+                }
+            };
+            match (expected, result) {
+                (Ok(Some(number)), Ok(Datum::Number(read))) => assert_eq!(read, number),
+                (Err(reference), Err(observed)) => {
+                    assert_eq!(observed.kind, reference.kind);
+                    assert_eq!(observed.message, reference.message);
+                }
+                other => panic!("unexpected numeric result {other:?}"),
+            }
+            assert_eq!(budget.usage(), reference_budget.usage());
+        }
+    }
+
+    #[test]
+    fn decimal_conversion_yields_after_scanning_and_preserves_value_and_span() {
+        for sign in ["", "+", "-"] {
+            for digits in ["987654321".repeat(512), "0".repeat(4096) + "42"] {
+                let text = format!("{sign}{digits}");
+                let expected = Number::parse_radix(&text, Limits::default().number_bits, 10)
+                    .unwrap()
+                    .unwrap();
+                let mut reader = DatumReader::new("decimal.ss", &text, Limits::default()).unwrap();
+                while reader.at < text.len() {
+                    assert!(reader.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+                }
+                for _ in 0..4 {
+                    assert!(reader.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+                }
+                let value = reader.read_next().unwrap().unwrap();
+                assert_eq!(value.value, Datum::Number(expected));
+                assert_eq!(
+                    (value.span.start_byte, value.span.end_byte),
+                    (0, text.len())
+                );
+                assert!(reader.read_next().unwrap().is_none());
+            }
+        }
+    }
 
     #[test]
     fn sliced_atom_builds_long_diagnostics_in_cancellable_utf8_chunks() {

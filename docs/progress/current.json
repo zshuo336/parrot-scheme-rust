@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T12:54:53.728237+00:00",
-  "scope_change": "新增小步 T04-04.99。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "数值诊断修复已接入，推进长整数分片转换",
+  "updated": "2026-12-07T13:12:50.311070+00:00",
+  "scope_change": "新增小步 T04-03.47、T04-03.48、T04-03.49、T06-02.51、T06-02.52、T04-03.50、T04-04.100、T04-04.101。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "十进制整数可分片读入，1,283 项 JVM 共享程序一致",
   "current_task_id": "T04-03",
-  "current_detail": "六类非法数值的诊断修复已接入正式源码。逐文件摘要与候选一致，远端默认特性分配回归 58/58，无默认特性 57/57。 当前上游 0.2.1。下一步核对转换阶段的暂停、取消、资源计费和长输入实测。",
+  "current_detail": "无进制前缀的长十进制整数已接入。16,000 位样本的最长单步中位数降至 6.4 微秒，整体读取中位数为 0.697 毫秒。两种特性的库与分配故障回归、Cortex-M7 交叉检查、语言和 MCU 依赖许可已通过。其余数值形式、目标板时延及最终发行仍有待验收。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,110 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-quotient-c1eed15-r01-decimal-input-arm32",
+      "title": "Cortex-M7 基础库实跑长整数四例",
+      "detail": "Cortex-M7 QEMU 基础固件 1 MiB 堆。用独立生成的十六进制值核对 1,800 位十进制正负数进位，并核对 4,096 个前导零及负零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-decimal-input-arm32/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "91d1530fa55fc036edd8fcbfc7a2311ec6bfd715a317e18792b33a41364d92ae"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-decimal-input-arm-setup",
+      "title": "区分 1 MiB 固件的完整库与基础库启动条件",
+      "detail": "首次在 1 MiB 基础固件的共享测试入口中调用 Vm::default() 加载完整库。分配失败发生于 VM 初始化，四个输入均尚未执行。已另批验证使用基础库初始化的配置。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-decimal-input-arm-setup/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "43a2c850bf787e7856637bb35a4f0352777eb9c3114b8f68e9f5236b14f435a8"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-decimal-input-diff",
+      "title": "整数转换接入后对照当前 JVM 全部共享程序",
+      "detail": "差分 1283/1283 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-decimal-input-diff/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c95b6f05267106ccc02f9526f5e11a8810b8bac6dda21d9d09a682476dfdf7d9"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-decimal-input-license-mcu",
+      "title": "复核 MCU 数值依赖及许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-decimal-input-license-mcu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d881c6f399cc3fdfe1ad4d4ee2b2d9f2aefc8abdbbba4a8530ca6e525c135e19"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-decimal-input-license-language",
+      "title": "重放数值补丁并复核语言依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-decimal-input-license-language/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "615005758a187e74bf5d32113e1fba402e1d153f6fdf01cb67d06e658eabe201"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-decimal-slice-timing",
+      "title": "对照最长单步及读完整数的耗时",
+      "detail": "远端 x86_64 release。同一程序在新旧实现上各读四类输入，每类 11 次，去掉首轮后取中位数。16,000 位十进制的最长单步从 196.0 降至 6.4 微秒，读完整数的耗时从 0.467 升至 0.697 毫秒。数字仅代表本机采样。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-decimal-slice-timing/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6fb3f6b5acc82a8ca6f5d1d72d60b511d9698a7d015176d811517e3ade896508"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-decimal-slice-runtime",
+      "title": "长十进制整数转换可暂停并重用原 VM",
+      "detail": "默认特性语言库 796 项、分配故障 59 项。无默认特性语言库 729 项、分配故障 58 项。验证普通带符号十进制长整数在扫描完成后可暂停、取消，原 VM 可重用。对照原数值解析入口的值、限制、错误顺序、位置和计费。两种配置验证新增大数分配的单次和持续拒绝。Cortex-M7 交叉检查及 Clippy 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-decimal-slice-runtime/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5e6e17e7162d7b0a9ac947e45fb043f2fc7d23a382c210889f4696c81061bfe2"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-decimal-slice-before",
+      "title": "复现扫描结束后的同步十进制转换",
+      "detail": "旧版在词法扫描结束后同步完成长十进制整数转换，两项暂停与取消测试失败。更改前使用的生产源码与数值诊断候选一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-decimal-slice-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f9b91d6929ab8a79d5e40b26a4ff9727ff58def2a9a66b17327a7fb68a439081"
+    },
     {
       "id": "jvm-quotient-c1eed15-r01-number-denial-integrated",
       "title": "正式源码通过非法数值诊断的分配回归",
