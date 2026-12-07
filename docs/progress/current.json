@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T17:43:33.023649+00:00",
-  "scope_change": "新增小步 T06-04.91。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "宽分数版 SDK 两小时长测的 15 分钟检查点",
-  "current_task_id": "T06-04",
-  "current_detail": "同一离线 SDK 运行 905.1 秒，累计 8,153 轮、150,209 次求值。原始事件前缀、程序和归档摘要已核验。",
+  "updated": "2026-12-07T17:45:09.529874+00:00",
+  "scope_change": "新增小步 T06-02.97。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "精度舍入版 Linux 双构建逐字节核对",
+  "current_task_id": "T06-02",
+  "current_detail": "两份隔离的 Linux release 构建生成完全相同的 CLI 和两份 rlib。两个 CLI 均在工作区外返回 42。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-precision-linux-repeat",
+      "title": "精度舍入版 Linux 双构建逐字节核对",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-precision-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9d9d669cd81da4ff64037efdb380d2ebd6731c5b061670f6bc79d7a8ca859132"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-ratio-soak-15m",
       "title": "宽分数版 SDK 两小时长测的 15 分钟检查点",
