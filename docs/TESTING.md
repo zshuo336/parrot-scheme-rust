@@ -29,7 +29,7 @@ bash tools/remote.sh run python3 tools/run_external_language_suite.py --portable
 
 报告中的 `completed` 表示全部入口运行完毕且输入摘要稳定，`success` 表示每个入口都通过。两个缺少上游依赖的入口也会执行，退出码及诊断保存在各自的 `results` 中。直接聚合、经 eval 聚合和独立入口分别计数。
 
-## 四个数值过程的内存不足恢复测试
+## 数值过程的内存不足恢复测试
 
 在开发机配置好远端连接后运行以下命令。每次使用新的批次名。要比较某个隔离候选，在命令末尾加上 `--candidate 候选目录名`。
 
@@ -37,7 +37,7 @@ bash tools/remote.sh run python3 tools/run_external_language_suite.py --portable
 bash tools/remote.sh run python3 tools/run_numeric_call_allocation.py --batch numeric-call-repeat-01
 ```
 
-探针在 `std` 和 `no_std` 两种库配置下执行相同的十组输入，覆盖 `odd?`、`even?`、`numerator` 和 `denominator`。对每个输入先测量一条 CALL 指令的实际分配次数，再按序号分别拒绝一次分配或此后所有分配。遇到拒绝时须返回资源错误，保留先前绑定，并能在同一 VM 上重新执行。报告保存在 `docs/evidence/<批次名>.json`，包含每个子进程的退出码、拒绝次数和构建输入摘要。总场景数会随实现的实际分配次数变化。
+探针在 `std` 和 `no_std` 两种库配置下执行相同的十八组输入，覆盖 `odd?`、`even?`、`numerator`、`denominator`、`zero?`、`positive?` 和 `negative?`。浮点数输入包括最小正非正规数和最大有限数。对每个输入先测量一条 CALL 指令的实际分配次数，再按序号分别拒绝一次分配或此后所有分配。遇到拒绝时须返回资源错误，保留先前绑定，并能在同一 VM 上重新执行。报告保存在 `docs/evidence/<批次名>.json`，包含每个子进程的退出码、拒绝次数和构建输入摘要。总场景数会随实现的实际分配次数变化。
 
 ## 候选源码与构建目录
 

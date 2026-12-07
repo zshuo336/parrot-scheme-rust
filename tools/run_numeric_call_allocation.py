@@ -18,6 +18,10 @@ CASES = [
     ('odd?', 'last', '#t'), ('numerator', 'q', 'p'), ('denominator', 'q', 'd'),
     ('numerator', 'tiny', '1.0'), ('denominator', 'tiny', '+inf.0'),
     ('numerator', 'fraction', '-5.0'), ('denominator', 'fraction', '4.0'),
+    ('positive?', 'maximum', '#t'), ('negative?', 'last', '#t'),
+    ('negative?', 'fraction', '#t'), ('positive?', 'tiny', '#t'),
+    ('zero?', 'tiny', '#f'), ('zero?', 'q', '#f'),
+    ('positive?', 'q', '#t'), ('negative?', 'ne', '#t'),
 ]
 
 
@@ -75,7 +79,7 @@ def main():
     before = source_digests(workspace)
     report = dict(success=False, tests=0, source_digests=before, probe_sha256=digest(PROBE),
                   driver_sha256=digest(Path(__file__)), profiles={}, execution=context(),
-                  scope='逐分配测试四个数值原语及同 VM 重试。')
+                  scope='逐分配测试整数奇偶、有理数分子分母及符号谓词，在同 VM 复验恢复。')
     try:
         for profile in ('std', 'no_std'):
             binary, library = build(command, profile, directory)

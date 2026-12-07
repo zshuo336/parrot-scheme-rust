@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T22:46:47.949445+00:00",
-  "scope_change": "更新 T06-04.221；移除尚未运行的旧候选发行安排，保留此前小步和全部原始证据。父任务增删均为 0。",
-  "headline": "合并宽极坐标、四个数值入口及混合比较的发行验收",
-  "current_task_id": "T06-04",
-  "current_detail": "在发行编译开始前将混合比较修订并入已有数值修订。以同一份候选重新运行迁移、差分、双配置、SDK、固件和两小时压力。SDK 包外测试和分配索引已绑定本批归档。",
+  "updated": "2026-12-07T22:49:49.564044+00:00",
+  "scope_change": "新增小步 T04-04.217。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "合并修订进入正式远端验收",
+  "current_task_id": "T04-04",
+  "current_detail": "极坐标、数值入口和混合比较的验收源码已固定为同一份摘要。迁移、差分、设备包和发行正式启动。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-parts-source",
+      "title": "合并修订进入正式远端验收",
+      "detail": "极坐标、数值入口和混合比较的验收源码已固定为同一份摘要。迁移、差分、设备包和发行正式启动。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ddaf5f0e8e7386a9f321ffbe90f55f0dcaddbe4a9e9a60515afeee12d9bd842e"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-nan-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ec578041823a67dfd159dcbeed1e06e539c1ab33ae5e35e0cdcf16d140c382ac"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-nan-cortex-m7-qemu",
+      "title": "从文件系统修正版 M7 交付包重放三种固件",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0f6f5bdcfc30536605fc49d53a8be93b9edbcec3a0b276808e555e14db3dfc96"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-mixed-order-ci",
+      "title": "将二进制浮点符号边界加入数值 CI",
+      "detail": "持续集成的逐分配测试覆盖 7 个数值过程、18 组输入。修正版 std/no_std 各 72/72 个进程通过。相同驱动在旧版各 80 个进程中捕获 8 个 SIGABRT。拒绝解除后在原 VM 重试并核对已有绑定。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-mixed-order-ci/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ade58839c61cabb5a32ed653ac5c44669d74ee0772a88df83624de782c27fa5f"
+    },
     {
       "id": "jvm-nan-ccae001-r01-parts-final-plan",
       "title": "合并宽极坐标、四个数值入口及混合比较的发行验收",
