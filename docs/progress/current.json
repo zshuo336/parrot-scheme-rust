@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T17:57:38.878866+00:00",
-  "scope_change": "新增小步 T06-04.97。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "交付十进制舍入版的可复建源码 SDK",
-  "current_task_id": "T06-04",
-  "current_detail": "源码 SDK 已双次制包逐字节核对，空缓存重建再次逐名通过 3,359/2,803 项。",
+  "updated": "2026-12-07T17:58:30.797178+00:00",
+  "scope_change": "新增小步 T05-01.04。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "复验当前 SDK 的独立宿主消费者",
+  "current_task_id": "T05-01",
+  "current_detail": "精度舍入版 SDK 通过 3 个 JVM 与 Rust 包外程序逐字节对照、36 个 Rust 宿主合同及 1 个编译器生存期反例。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-precision-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-precision-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d81534c0b22dd1d1b3c0824ba0d4462819cd2d59350658e08b50b0a05390b506"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-projection-before",
+      "title": "复数分量和精确转换在内存拒绝时终止宿主",
+      "detail": "当前精度版在 11 组实际原语调用的 159 个基线及逐点拒绝子进程中，56 个因分配被拒绝而收到 SIGABRT。逐次记录了输入、分配序号、拒绝模式和原始输出。修复候选正在独立工作区复验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-projection-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5bf35d5e41b883ccf8297753131553467ae7c3a465ca2ebacbd2e4223a9a5722"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-precision-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 33,126 / 30,026 条 MIR 调用。42 项源码位置检查通过，另对 5 个十进制缩放与舍入入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-precision-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6817fe0f88535aa1e9bfd8feb2f0a39b817d1d948b31c179a34250dabb473dc6"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-precision-sdk",
       "title": "交付十进制舍入版的可复建源码 SDK",
