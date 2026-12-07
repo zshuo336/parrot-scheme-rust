@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T16:41:17.139809+00:00",
-  "scope_change": "新增小步 T00-04.117、T00-04.118。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "对标 JVM 切换到 0.2.2 的 a3ff159，原版 1,404 项通过",
+  "updated": "2026-12-07T16:47:48.796363+00:00",
+  "scope_change": "新增小步 T00-04.120。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "上游 0.2.2 正式坐标的固定提交复建",
   "current_task_id": "T00-04",
-  "current_detail": "指定上游的工作区为 a3ff159。567 个文件中 557 个逐字节及模式相同。10 处变更涉及 Maven 0.2.2 坐标、CLI 路径、文档和标签前按固定提交复建的工作流。原版 JVM 通过全部 1,404 项。",
+  "current_detail": "从发行清单固定的 12bb17c 提交复建两个 0.2.2 JAR，与上游公布摘要逐字节相符。中文路径中的独立 Maven 业务从空缓存启动，两个 Java 示例通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-pinned-release",
+      "title": "上游 0.2.2 正式坐标的固定提交复建",
+      "detail": "按标签前模式检出清单固定提交，在含中文和空格的目录重建并校验两个 JAR。从空消费缓存和 Central 镜像编译 Maven 业务，执行两个仓外 Java 入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-pinned-release/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7c1a5afe7647db314c4400bb4106b99876e018cf66232b06bd82f6f8ecf38153"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-original",
       "title": "在正式版坐标下运行原版 JVM 方法",
