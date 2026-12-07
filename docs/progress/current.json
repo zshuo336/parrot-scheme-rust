@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T18:58:25.919287+00:00",
-  "scope_change": "新增小步 T04-01.26。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "宽分量与复平方根版 R6RS 规范义务复核",
+  "updated": "2026-12-07T18:58:40.441671+00:00",
+  "scope_change": "新增小步 T04-01.27。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "更新宽分量与复平方根版 R6RS 双向索引",
   "current_task_id": "T04-01",
-  "current_detail": "按当前 0.2.2 快照核验 404 项 R6RS 规范义务，并与本次实际通过的 Rust 迁移断言关联。",
+  "current_detail": "当前公开索引关联 748 个声明、404 项规范义务、1,156 个 Rust 测试入口。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-combined-index",
+      "title": "更新宽分量与复平方根版 R6RS 双向索引",
+      "detail": "当前公开索引关联 748 个声明、404 项规范义务、1,156 个 Rust 测试入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-combined-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9ab6f31f175c6716ce82bd9c57cc31f01efa1ce2d6e2c02c214e767cb4f917e0"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-combined-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-combined-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "443512765248bf0a2e8227e2ceb9719a49a6f98c8fae2a61d88f4a6a0cf1b77e"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-combined-install",
+      "title": "宽分量与复平方根版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-combined-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a440f8c589598ecdb3c296cf9a87f0901df36131359a44e39fc13773e34f2ed4"
+    },
     {
       "id": "jvm-release-tag-b25c9e2-r01-combined-standard",
       "title": "宽分量与复平方根版 R6RS 规范义务复核",
