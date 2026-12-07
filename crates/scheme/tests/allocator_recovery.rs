@@ -3575,3 +3575,44 @@ fn failed_bytevector_calls_leave_the_destination_unchanged() {
         expected,
     );
 }
+
+#[test]
+fn integer_field_reads_recover_at_each_allocation() {
+    const NAME: &str = "integer_field_reads_recover_at_each_allocation";
+    const CHILD: &str = "PARROT_SCHEME_BYTEVECTOR_READ";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["unsigned", "signed", "list", "ieee"]);
+        return;
+    };
+    let (op, args, expected) = match allocation_mode(&mode) {
+        "unsigned" => (
+            "bytevector-uint-ref",
+            "buf 1 (endianness little) 65",
+            "(= saved (magnitude 65))",
+        ),
+        "signed" => (
+            "bytevector-sint-ref",
+            "buf 1 (endianness big) 65",
+            "(= saved (- (magnitude 65) (expt 256 65)))",
+        ),
+        "list" => (
+            "bytevector->sint-list",
+            "buf (endianness little) 33",
+            "(let ((n (- (magnitude 33) (expt 256 33)))) (equal? saved (list n n)))",
+        ),
+        "ieee" => (
+            "bytevector-ieee-double-native-ref",
+            "buf 0",
+            "(let ((out (make-bytevector 8))) (bytevector-ieee-double-native-set! out 0 saved) (= (bytevector-u64-native-ref out 0) (magnitude 8)))",
+        ),
+        _ => unreachable!(),
+    };
+    let init = "(define saved 'old) (define buf (make-bytevector 66 170)) (define (magnitude n) (* 170 (/ (- (expt 256 n) 1) 255)))";
+    check_call_recovery(
+        op,
+        init,
+        &format!("(set! saved ({op} {args}))"),
+        "(and (eq? saved 'old) (bytevector=? buf (make-bytevector 66 170)))",
+        expected,
+    );
+}

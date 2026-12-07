@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T20:59:08.348808+00:00",
-  "scope_change": "新增小步 T04-03.82。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "测量极坐标整数和分数的跨片边界",
-  "current_task_id": "T04-03",
-  "current_detail": "对 7 类输入、3 种长度各测 7 次，共 147 次。16,000 位输入的最长单片中位数最高的三类为十六进制带符号分数极角 16331.8 微秒、分数极角 8214.8 微秒、宽整数极径 518.2 微秒。设备实测仍待提供硬件。",
+  "updated": "2026-12-07T21:01:30.345027+00:00",
+  "scope_change": "新增小步 T04-04.194。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "宽整数与 IEEE 字段读写的 JVM 和端序对照",
+  "current_task_id": "T04-04",
+  "current_detail": "宽整数与 IEEE 字段覆盖 1 至 8192 字节，含冗余符号扩展、跨字进位、非对齐偏移、混合端序、次正规数及带符号零。710 个 Scheme 用例与当前 JVM 和独立整数期望核对。两配置库与故障恢复套件分别通过 811+66 与 744+65 项，Cortex-M7 交叉检查和 Clippy 通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-binary-field-checked",
+      "title": "宽整数与 IEEE 字段读写的 JVM 和端序对照",
+      "detail": "宽整数与 IEEE 字段覆盖 1 至 8192 字节，含冗余符号扩展、跨字进位、非对齐偏移、混合端序、次正规数及带符号零。710 个 Scheme 用例与当前 JVM 和独立整数期望核对。两配置库与故障恢复套件分别通过 811+66 与 744+65 项，Cortex-M7 交叉检查和 Clippy 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-binary-field-checked/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "86d5519f661d7b587cfa36dbbb3284dcc97822515d5b41757c241ad5d9122a39"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-polar-reader-baseline",
       "title": "极坐标分量的宿主单片与完整读入耗时",

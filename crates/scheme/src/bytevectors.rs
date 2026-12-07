@@ -131,13 +131,7 @@ pub(crate) fn integer(
     signed: bool,
 ) -> Result<BigInt> {
     range(bytes, offset, size)?;
-    let bytes = &bytes[offset..offset + size];
-    Ok(match (little, signed) {
-        (true, true) => BigInt::from_signed_bytes_le(bytes),
-        (false, true) => BigInt::from_signed_bytes_be(bytes),
-        (true, false) => BigInt::from_bytes_le(Sign::Plus, bytes),
-        (false, false) => BigInt::from_bytes_be(Sign::Plus, bytes),
-    })
+    crate::integer_input::binary_field(&bytes[offset..offset + size], little, signed)
 }
 fn check_integer(number: &BigInt, size: usize, signed: bool) -> Result<()> {
     let bits = (size * 8 - usize::from(signed)) as u64;
@@ -349,30 +343,47 @@ fn value(vm: &mut Vm, name: &str, args: &[Value]) -> Result<Value> {
     };
     let signed = stem.starts_with('s');
     if write {
-        let n = if let Some(bits) = float_bits {
-            BigInt::from(bits)
-        } else {
-            vm.number(&args[2])?.into_integer()?
+        enum Field {
+            Bits(u64),
+            Integer(BigInt),
+        }
+        let field = match float_bits {
+            Some(bits) => Field::Bits(bits),
+            None => Field::Integer(vm.number(&args[2])?.into_integer()?),
         };
         range(source, offset, count)?;
-        check_integer(&n, count, signed)?;
+        if let Field::Integer(n) = &field {
+            check_integer(n, count, signed)?;
+        }
         vm.heap.writable_bytes(&args[0])?;
         vm.charge_work(count as u64)?;
-        let target = vm.heap.writable_bytes(&args[0])?;
-        put_integer(&mut target[offset..offset + count], le, &n);
+        let dest = &mut vm.heap.writable_bytes(&args[0])?[offset..offset + count];
+        match field {
+            Field::Bits(bits) if le => dest.copy_from_slice(&bits.to_le_bytes()[..count]),
+            Field::Bits(bits) => dest.copy_from_slice(&bits.to_be_bytes()[8 - count..]),
+            Field::Integer(n) => put_integer(dest, le, &n),
+        }
         Ok(Value::Unspecified)
     } else {
         range(source, offset, count)?;
         vm.charge_work(count as u64)?;
-        let n = integer(source, offset, count, le, signed)?;
         let n = if ieee {
-            let bits = n.to_u64().unwrap();
+            let field = &source[offset..offset + count];
+            let mut raw = [0u8; 8];
+            let bits = if le {
+                raw[..count].copy_from_slice(field);
+                u64::from_le_bytes(raw)
+            } else {
+                raw[8 - count..].copy_from_slice(field);
+                u64::from_be_bytes(raw)
+            };
             Number::Inexact(if count == 4 {
                 f32::from_bits(bits as u32) as f64
             } else {
                 f64::from_bits(bits)
             })
         } else {
+            let n = integer(source, offset, count, le, signed)?;
             Number::Exact(num_rational::BigRational::from_integer(n))
         };
         vm.num(n)

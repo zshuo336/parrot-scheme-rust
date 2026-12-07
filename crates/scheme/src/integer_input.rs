@@ -7,6 +7,52 @@ type NativeWord = u64;
 #[cfg(not(target_pointer_width = "64"))]
 type NativeWord = u32;
 
+/// Decode a two's-complement or unsigned field using the native magnitude words.
+/// A field that fits in one word uses the inline representation, including
+/// arbitrarily long zero or sign extension.
+pub(crate) fn binary_field(bytes: &[u8], little: bool, signed: bool) -> Result<num_bigint::BigInt> {
+    use num_bigint::{BigInt, BigUint, Sign};
+
+    let byte = |i: usize| bytes[if little { i } else { bytes.len() - 1 - i }];
+    let negative = signed && !bytes.is_empty() && byte(bytes.len() - 1) >= 0x80;
+    let extension = if negative { 0xff } else { 0 };
+    let mut len = bytes.len();
+    while len > 0 && byte(len - 1) == extension {
+        len -= 1;
+    }
+    // The extra sign byte absorbs the carry for inputs such as ff 00 00.
+    if negative && len < bytes.len() {
+        len += 1;
+    }
+
+    let mut carry = negative;
+    let word_bytes = size_of::<NativeWord>();
+    let mut words = (0..len).step_by(word_bytes).map(|start| {
+        let mut word = 0;
+        for i in start..(start + word_bytes).min(len) {
+            let mut digit = byte(i);
+            if negative {
+                (digit, carry) = (!digit).overflowing_add(u8::from(carry));
+            }
+            word |= NativeWord::from(digit) << (8 * (i - start));
+        }
+        word
+    });
+    let magnitude = if len <= word_bytes {
+        BigUint::from(words.next().unwrap_or(0))
+    } else {
+        let mut raw = alloc::vec::Vec::new();
+        raw.try_reserve_exact(len.div_ceil(word_bytes))
+            .map_err(|_| Error::allocation_failed("Integer field storage allocation failed"))?;
+        raw.extend(words);
+        BigUint::from_native_words(raw)
+    };
+    Ok(BigInt::from_biguint(
+        if negative { Sign::Minus } else { Sign::Plus },
+        magnitude,
+    ))
+}
+
 #[derive(Default)]
 pub(crate) struct PackedInteger {
     words: alloc::vec::Vec<NativeWord>,
