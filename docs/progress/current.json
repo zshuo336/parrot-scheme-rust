@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T20:48:39.782588+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.15。移除 0，父任务新增及移除均为 0。",
-  "headline": "字节向量修订排入下一轮整体验收",
-  "current_task_id": "T06-04",
-  "current_detail": "字节向量写入的两文件修订已通过实际 CALL 分配拒绝与同一 VM 重试。当前长复数及浮点舍入批次继续使用其冻结源码。等待其四份制品、包外宿主、分配索引及独立压力环境完成交接后，下一批统一核对所有迁移断言和共享程序。",
+  "updated": "2026-12-07T20:49:34.802893+00:00",
+  "scope_change": "新增小步 0。更新小步 T04-03.19、T04-04.08、T04-04.09。移除 0，父任务新增及移除均为 0。",
+  "headline": "按现有专项证据更新 Reader 与分配故障清单",
+  "current_task_id": "T04-03",
+  "current_detail": "默认精确的宽分母虚部已在 Linux 宿主分片，16,000 位虚部分母的最长单片中位数从 459.19 降到 11.78 微秒。545 个正常及异常输入通过。剩余长标记路径与目标板最坏时延继续审查。本轮新增真实 CALL 的精确转非精确、别名与四种 IEEE 字节向量写入。原错误后目标字节已被修改，修正后单次、持续拒绝及同 VM 重试在两种配置各 42 个进程中通过。尚需逐项复核其余分配入口。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-ratio-linux-repeat",
+      "title": "0.2.3 库选择、长复数与浮点修订版 Linux 双构建逐字节核对",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-ratio-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "25e4d1cf752b5588415e6f9545b1f49520abef810dcf617604786b91dd195d57"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-field-queue",
       "title": "核对最新修订与两批验收交接",
