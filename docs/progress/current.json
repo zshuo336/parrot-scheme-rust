@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T19:39:44.158930+00:00",
-  "scope_change": "新增小步 T06-04.129、T00-04.135。更新小步 T06-04.128。移除 0，父任务新增及移除均为 0。",
-  "headline": "采用 6439c68 并启动正式语言回归",
-  "current_task_id": "T06-04",
-  "current_detail": "6439c68 已作为远端的默认 JVM 参考。Rust 修复了精确复数反三角函数的宽分量与分支点，以及负横坐标的大纵横比舍入。380 个输入的 2,280 个分量逐位相同。双配置各 5 个定向测试通过，Clippy 和 Cortex-M7 交叉检查通过。全量语言与目标交付另行合批验收。",
+  "updated": "2026-12-07T19:42:30.370884+00:00",
+  "scope_change": "新增小步 T06-02.110。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "精确复数反三角函数版 Linux 双构建逐字节核对",
+  "current_task_id": "T06-02",
+  "current_detail": "两份隔离的 Linux release 构建生成完全相同的 CLI 和两份 rlib。两个 CLI 均在工作区外返回 42。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-combined-linux-repeat",
+      "title": "精确复数反三角函数版 Linux 双构建逐字节核对",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-combined-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a497e51ce4cebd4e641b1aad1409e7088f154cb62bacdbd79e626438664eefc7"
+    },
     {
       "id": "jvm-inverse-circular-6439c68-r01-inverse-source",
       "title": "采用 6439c68 并合并已核验的 Rust 数值修正",
