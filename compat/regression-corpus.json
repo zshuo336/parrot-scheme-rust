@@ -2787,19 +2787,19 @@
       "java": {
         "output": "",
         "values": [
-          "((#t #t #t) (#t #t #t) (#t #t #t))"
+          "((#t #t #t) (#t #t #t) (#t #f #f))"
         ],
         "error": null,
         "exit_status": null
       }
     },
     {
-      "id": "abs-retains-negative-zero",
+      "id": "abs-clears-negative-zero",
       "program": "(import (rnrs)) (eqv? (abs -0.0) -0.0)",
       "java": {
         "output": "",
         "values": [
-          "#t"
+          "#f"
         ],
         "error": null,
         "exit_status": null

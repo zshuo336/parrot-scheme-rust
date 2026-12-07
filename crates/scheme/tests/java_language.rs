@@ -21924,3 +21924,14 @@ fn java_1532_mixedarithmeticcontracttest_complexquotientspreservesignedzerosandn
         "(#t #t #t #t)",
     );
 }
+
+#[test]
+fn java_1533_basenumericcontracttest_absolutevalueclearsthebinary64signandpreservesexactnumbers_1()
+{
+    check(
+        "BaseNumericContractTest#absoluteValueClearsTheBinary64SignAndPreservesExactNumbers/1",
+        "(import (rnrs)) (define tiny (inexact (/ 1 (expt 2 1074)))) (list (/ 1.0 (abs -0.0)) (/ 1.0 (abs 0.0)) (eqv? (abs (- tiny)) tiny) (eqv? (abs -inf.0) +inf.0) (nan? (abs +nan.0)) (eqv? (abs -3/5) 3/5) (eqv? (abs (- (expt 2 200))) (expt 2 200)) (eqv? (abs 0) 0))",
+        "write",
+        "(+inf.0 +inf.0 #t #t #t #t #t #t)",
+    );
+}

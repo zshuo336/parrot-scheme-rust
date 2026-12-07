@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T14:59:03.446521+00:00",
-  "scope_change": "新增小步 T04-03.57–59、T04-04.108–110，记录首次耗尽内存及两种配置修复复验。移除 0。",
-  "headline": "长分数和复数分片已接入，Cortex-M7 两种配置各通过 24 项",
-  "current_task_id": "T04-03",
-  "current_detail": "双配置库及分配回归通过。新 JVM 4e7a882 的 abs 改动已冻结，正在重新对标。",
+  "updated": "2026-12-07T15:06:47.871355+00:00",
+  "scope_change": "新增小步 T04-01.12。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "R6RS 规范义务已按新版 abs 合同重新核对",
+  "current_task_id": "T04-01",
+  "current_detail": "已重放当前上游的标准核验程序，逐项绑定原版 JUnit 和 Rust 迁移通过记录。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-abs-4e7a882-r01-standard",
+      "title": "重新核验 0.2.2-rc.1 的规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "188ac96fb0c1a6e3c4af930b880970bd8542ac927c558d0f02482c17e90e2e64"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-maven",
+      "title": "独立复建 0.2.2-rc.1 的 Maven 产物",
+      "detail": "使用独立离线 Maven 缓存复建 RC 的两个 JAR，逐一核对摘要和 1,404 个具名方法。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-maven/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "059d288a599c78c9dcacd7453169f0315558b84f6ae1fb615bfe003c13b23c30"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-migration",
+      "title": "复验 4e7a882 的每一个 JVM 测试断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a0d8f2f29d5ca0822feee3c49e87554e94d13bc22fb27ff2b5c42058d95d1c40"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-abs",
+      "title": "迁移绝对值负零和非精确数对象身份",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-abs/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b14321609c6ac9351ca184ebbf7433f7fdad32b2f05524c303f5ae35c34c5d66"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-reference",
+      "title": "复验 4e7a882 确定性参考",
+      "detail": "JVM原始JUnit 1404项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "95a397b9699e6998dd7a680354cf0abac4e3b488aaf31eeafe2208ff3850beb4"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-original",
+      "title": "复验 4e7a882 原版 JVM",
+      "detail": "JVM原始JUnit 1404项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8a6b19915f6c940a7a1394b6ba6d8d630c037c746f37ebcc572fa6204a368632"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-review",
+      "title": "逐文件审查 0.2.2-rc.1 的新源码与测试",
+      "detail": "核对 566 个文件和全部权限。JVM 原版复现 abs 的负零和非精确数对象身份变化。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9fcae72f09a52c65d418c875b141f973d5ac295dbabe1747e887d877c9c09463"
+    },
     {
       "id": "jvm-rebuild-eaec4c7-r01-component-adoption",
       "title": "正式源码接入分量分片",

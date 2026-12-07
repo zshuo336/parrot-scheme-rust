@@ -457,11 +457,13 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         "abs" => {
             arity(&a, 1, 1)?;
             let n = vm.number(&a[0])?;
-            n.real()?;
-            if crate::runtime_costs::compare(vm, &n, &Number::integer(0))? == Some(Ordering::Less) {
-                vm.num(n.negated())?
-            } else {
-                a[0].clone()
+            match &n {
+                Number::Inexact(x) => vm.num(Number::Inexact(x.abs()))?,
+                Number::Exact(x) if x.is_negative() => vm.num(n.negated())?,
+                Number::Exact(_) => a[0].clone(),
+                Number::Complex(_) => {
+                    return Err(err(ErrorKind::Assertion, "Expected real number"));
+                }
             }
         }
         "min" => return extrema::start(vm, "min", a),

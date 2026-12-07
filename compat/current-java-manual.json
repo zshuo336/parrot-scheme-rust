@@ -4,7 +4,7 @@
   "previous_coverage_sha256": "48d3a136018ed5522b95297478443280d869d993a368b67bdad89b7bade323b9",
   "java_files": {
     "core/src/test/java/parrot/lang/scheme/AsyncHostIOTest.java": "28bca1efeb19e8b96425d55a23c341addc775b22fb38bd4a89312277c60c4a80",
-    "core/src/test/java/parrot/lang/scheme/BaseNumericContractTest.java": "8c8810a7c669c3eb06cc42712705d1f16bd6452f620ae3b693f569413d635907",
+    "core/src/test/java/parrot/lang/scheme/BaseNumericContractTest.java": "2d901dad1516c3b96b44ff2580556557bde8bbf0943bb6f851fa1975cf782a79",
     "core/src/test/java/parrot/lang/scheme/BaseObjectContractTest.java": "5352d59419a9bb77c013a8c95a3b43e72480bfd551c2b2c808e6f0ae78952d8c",
     "core/src/test/java/parrot/lang/scheme/BindingContextIdentityTest.java": "b65629bb8b3d6bea59f15213363e9eb590144e0a2225d58860348d4c99a6cd1e",
     "core/src/test/java/parrot/lang/scheme/BitwiseContractTest.java": "b9d022362442f0b3c59563c44bfc78e13dafabcae0c405da224cd33ec90868a7",

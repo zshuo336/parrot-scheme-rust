@@ -1,8 +1,8 @@
 {
   "standard": "R6RS",
   "complete_conformance": false,
-  "jvm_commit": "eaec4c7f5b628c467bc5c5c288f8f0a2726a6e04",
-  "jvm_archive_sha256": "311b49106f09ebe3689b638c0da0ea96ffc2ec892f33dafa88ae51759eb0f630",
+  "jvm_commit": "4e7a8823316e31713abc0fd282d3bc6fc6e6aba2",
+  "jvm_archive_sha256": "12b6b0155006e048bab0ce1074cc7fd36ddfe84708e8e3c3c91a2c1fdaf1e61e",
   "declarations": {
     "declaration-ca9907d525037e00baaf": {
       "signature": "<number> syntax",
@@ -1208,7 +1208,8 @@
         {
           "bundle": "r6rs-base-numeric-obligations.json",
           "positive": [
-            "BaseNumericContractTest#signsParityExtremaAndAbsoluteValuesKeepExactnessAndFiniteClassification"
+            "BaseNumericContractTest#signsParityExtremaAndAbsoluteValuesKeepExactnessAndFiniteClassification",
+            "BaseNumericContractTest#absoluteValueClearsTheBinary64SignAndPreservesExactNumbers"
           ],
           "negative": [
             "BaseNumericContractTest#everyBaseNumericCallShapeChecksArityAndEveryArgument"
@@ -19344,6 +19345,11 @@
     }
   },
   "method_assertions": {
+    "BaseNumericContractTest#absoluteValueClearsTheBinary64SignAndPreservesExactNumbers": {
+      "1": [
+        "java_1533_basenumericcontracttest_absolutevalueclearsthebinary64signandpreservesexactnumbers_1"
+      ]
+    },
     "BaseNumericContractTest#comparisonsKeepExactOrderingNaNsAndValidateAfterAnEarlyFalse": {
       "1": [
         "java_0001_basenumericcontracttest_comparisonskeepexactorderingnansandvalidateafteranearlyfalse_1"
@@ -33817,6 +33823,9 @@
       "SYN-RULES",
       "declaration-9993dd00b9beb07175a3"
     ],
+    "java_1533_basenumericcontracttest_absolutevalueclearsthebinary64signandpreservesexactnumbers_1": [
+      "declaration-30f3c007815c56c2af8a"
+    ],
     "java_alignment_contracts::identifier_setters_accept_vector_dotted_and_nested_patterns_in_both_paths": [
       "ITP-001",
       "ITP-004"
@@ -36058,6 +36067,6 @@
       "declaration-ee3db47ba37fbc24ed78"
     ]
   },
-  "standard_report_sha256": "a4a1fcb8a4e21fa260d8e770621f863b5df9f69191a1bd57a218987a65e9d04d",
-  "migration_report_sha256": "a93980243efa26fa96f0842bbc4a5692689f2bdc535e41ad95a3766662fff306"
+  "standard_report_sha256": "fbb843e1d3ee4e676849763ef208d71cb034751a20b1f6cc2fb9afa7e1d7e278",
+  "migration_report_sha256": "a1493e4bb91a15054101caa414e62aa20c95ef042666f360183ebee1d87e9406"
 }

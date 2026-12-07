@@ -248,7 +248,7 @@
     {"id":"import-phase-nested-rename-rejected","program":"(import (rename (for (rnrs) run) (+ plus))) (display 99)"},
     {"id":"import-phase-nested-empty-rejected","program":"(import (only (for (rnrs)))) (display 99)"},
     {"id":"unary-arithmetic-retained-identities","program":"(import (rnrs)) (let ((x 42) (y 42.0) (z -0.0)) (map (lambda (f) (list (eq? x (f x)) (eq? y (f y)) (eq? z (f z)))) (list + * abs)))"},
-    {"id":"abs-retains-negative-zero","program":"(import (rnrs)) (eqv? (abs -0.0) -0.0)"},
+    {"id":"abs-clears-negative-zero","program":"(import (rnrs)) (eqv? (abs -0.0) -0.0)"},
     {"id":"strict-program-definition-reentry-rejected","program":"(import (rnrs)) (define resume #f) (define passes 0) (define answer (call/cc (lambda (k) (set! resume k) 1))) (set! passes (+ passes 1)) (if (= passes 1) (resume 2) answer)"},
     {"id":"implicit-program-definition-reentry-compatible","program":"(define resume #f) (define passes 0) (define answer (call/cc (lambda (k) (set! resume k) 1))) (set! passes (+ passes 1)) (if (= passes 1) (resume 2) answer)"}
   ]

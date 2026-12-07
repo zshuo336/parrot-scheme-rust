@@ -610,7 +610,7 @@ fn complex_extremes_preserve_finite_values_and_small_nonzero_components() {
 }
 
 #[test]
-fn unary_arithmetic_preserves_retained_numbers_and_abs_negative_zero() {
+fn unary_arithmetic_and_absolute_value_match_number_identity() {
     let mut vm = Vm::default();
     for operation in ["+", "*"] {
         for number in ["42", "42.0", "-0.0", "1/3", "2+3i", "+inf.0", "+nan.0"] {
@@ -623,11 +623,18 @@ fn unary_arithmetic_preserves_retained_numbers_and_abs_negative_zero() {
         );
         assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
     }
-    for number in ["42", "42.0", "-0.0", "1/3", "+inf.0", "+nan.0"] {
+    for (number, same) in [
+        ("42", "#t"),
+        ("1/3", "#t"),
+        ("42.0", "#f"),
+        ("-0.0", "#f"),
+        ("+inf.0", "#f"),
+        ("+nan.0", "#f"),
+    ] {
         let source = format!("(let ((x {number})) (eq? x (abs x)))");
-        assert_eq!(vm.eval(&source).unwrap().values, ["#t"], "{source}");
+        assert_eq!(vm.eval(&source).unwrap().values, [same], "{source}");
     }
-    assert_eq!(vm.eval("(eqv? (abs -0.0) -0.0)").unwrap().values, ["#t"]);
+    assert_eq!(vm.eval("(eqv? (abs -0.0) 0.0)").unwrap().values, ["#t"]);
     assert_eq!(
         vm.eval("(list (abs -42) (abs -1/3) (abs -inf.0))")
             .unwrap()
