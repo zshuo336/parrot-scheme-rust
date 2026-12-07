@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T22:35:32.046367+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.17。移除 0，父任务新增及移除均为 0。",
-  "headline": "核对合并候选各项软件退出条件与遗留问题",
+  "updated": "2026-12-07T22:46:47.949445+00:00",
+  "scope_change": "更新 T06-04.221；移除尚未运行的旧候选发行安排，保留此前小步和全部原始证据。父任务增删均为 0。",
+  "headline": "合并宽极坐标、四个数值入口及混合比较的发行验收",
   "current_task_id": "T06-04",
-  "current_detail": "逐项核对 61 个父任务及关闭记录。合并候选的 19 道软件发行检查当前已有 0 道同源码通过报告。该 JVM 批次登记的 5 份失败报告中，5 份已关联专项复验，0 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。",
+  "current_detail": "在发行编译开始前将混合比较修订并入已有数值修订。以同一份候选重新运行迁移、差分、双配置、SDK、固件和两小时压力。SDK 包外测试和分配索引已绑定本批归档。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-parts-final-plan",
+      "title": "合并宽极坐标、四个数值入口及混合比较的发行验收",
+      "detail": "在发行编译开始前将混合比较修订并入已有数值修订。以同一份候选重新运行迁移、差分、双配置、SDK、固件和两小时压力。SDK 包外测试和分配索引已绑定本批归档。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-final-plan/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c72da2e9b75ebfc9ea74a5c9552588fb97bd2de9c06b1f0c964cac73050020d4"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-mixed-order-review",
+      "title": "核对精确数和 binary64 的跨架构有序比较",
+      "detail": "精确数与 binary64 按整数位比较。旧库在两种配置各有 8 个分配失败进程被中止，修正库共通过 68 个针对 8 组符号输入的进程。1024 组混合比较在 JVM、x86_64 和仿真 AArch64 与独立有理数预期逐字节一致。两配置库测试 817/750 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-mixed-order-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3bc4fae7b22b562753bcdce6bd0011c47356fdc1d4a2cb43458f85b060f5ce8b"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-nan-mcu-internal-fs",
+      "title": "M7 外部与片内堆完整重放文件库及全部语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-mcu-internal-fs/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "41b72e96b111ae4441ad42d2923ee7cc61cee6ff5a4216bcdfc01cd00d7e25ef"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-real-sign-recovery",
+      "title": "重放运行时符号谓词的每个分配故障",
+      "detail": "逐分配测试三个符号谓词及同 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-real-sign-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "be73bf7be1db1373b9b7365337fc639ababb41a1f94a260d84fe704c0e5218e9"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-real-sign-baseline",
+      "title": "保留精确零与浮点数比较时的分配失败",
+      "detail": "逐分配测试三个符号谓词及同 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-real-sign-baseline/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "87f082c3f7149905b95ea9936d947bfcbcf6bddfaef682d6eb0523078a982cda"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-nan-mcu-external-fs",
+      "title": "M7 外部堆完整重放文件库及全部语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-mcu-external-fs/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ce313d97d9cc0d60ed9b3a18417b71f6b2bbba5351c3c5543e9a76847007045b"
+    },
     {
       "id": "jvm-nan-ccae001-r01-software-exit-initial",
       "title": "软件退出与遗留问题逐条裁定",

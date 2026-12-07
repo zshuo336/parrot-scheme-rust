@@ -498,7 +498,7 @@ impl Number {
                 } else if *b == f64::NEG_INFINITY {
                     Some(Ordering::Greater)
                 } else {
-                    BigRational::from_float(*b).map(|b| a.cmp(&b))
+                    Some(crate::binary_float::compare_finite(a, *b))
                 }
             }
             (Self::Inexact(_), Self::Exact(_)) => rhs.compare(self).map(Ordering::reverse),

@@ -98,6 +98,47 @@ fn magnitude_bits(n: &BigUint, d: &BigUint, fraction: u32, max_exponent: i32) ->
     (((binade - min_exponent) as u64) << fraction) + lower + u64::from(up)
 }
 
+/// Compare an exact rational with a finite, nonzero binary64 directly on its limbs.
+pub(crate) fn compare_finite(value: &BigRational, other: f64) -> Ordering {
+    debug_assert!(other.is_finite() && other != 0.0);
+    let numerator = value.numer().magnitude();
+    let denominator = value.denom().magnitude();
+    if numerator.is_zero() {
+        return if other.is_sign_negative() {
+            Ordering::Greater
+        } else {
+            Ordering::Less
+        };
+    }
+    let negative = (value.numer().sign() == Sign::Minus) != (value.denom().sign() == Sign::Minus);
+    if negative != other.is_sign_negative() {
+        return if negative {
+            Ordering::Less
+        } else {
+            Ordering::Greater
+        };
+    }
+    let bits = other.abs().to_bits();
+    let field = (bits >> 52) as i32;
+    let significand = (bits & ((1 << 52) - 1)) | if field == 0 { 0 } else { 1 << 52 };
+    let exponent = field.max(1) - 1075;
+    let float_binade = i128::from(exponent) + i128::from(significand.ilog2());
+    // The exact ratio lies strictly between 2^(delta-1) and 2^(delta+1).
+    let delta = i128::from(numerator.bits()) - i128::from(denominator.bits());
+    let magnitude = if delta < float_binade {
+        Ordering::Less
+    } else if delta > float_binade + 1 {
+        Ordering::Greater
+    } else {
+        compare_products(numerator, 1, denominator, significand, exponent)
+    };
+    if negative {
+        magnitude.reverse()
+    } else {
+        magnitude
+    }
+}
+
 pub(crate) fn binary64(value: &BigRational) -> f64 {
     if value.numer().bits() <= 53 && value.denom().bits() <= 53 {
         return value.numer().to_i64().unwrap() as f64 / value.denom().to_i64().unwrap() as f64;
@@ -219,6 +260,31 @@ pub(crate) fn exact_single_bits(value: &BigRational) -> u32 {
 mod tests {
     use super::*;
     use num_bigint::BigInt;
+
+    #[test]
+    fn mixed_order_preserves_exact_neighbors_across_binary64_exponents() {
+        for field in 0..0x7ffu64 {
+            for fraction in [1, (1u64 << 52) - 1] {
+                for sign in [0, 1u64 << 63] {
+                    let float = f64::from_bits(sign | (field << 52) | fraction);
+                    let exact = BigRational::from_float(float).unwrap();
+                    assert_eq!(compare_finite(&exact, float), Ordering::Equal);
+                    // Perturb one low bit beyond f64 precision while retaining the sign.
+                    let numerator = exact.numer() << 80usize;
+                    let denominator = exact.denom() << 80usize;
+                    let lower = BigRational::new_raw(&numerator - 1u8, denominator.clone());
+                    let upper = BigRational::new_raw(numerator + 1u8, denominator);
+                    assert_eq!(compare_finite(&lower, float), Ordering::Less);
+                    assert_eq!(compare_finite(&upper, float), Ordering::Greater);
+                    assert_eq!(compare_finite(&lower, -float), lower.cmp(&-exact.clone()));
+                    assert_eq!(
+                        compare_finite(&BigRational::ZERO, float),
+                        BigRational::ZERO.cmp(&exact)
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn finite_fraction_parts_match_reduced_big_rationals() {
