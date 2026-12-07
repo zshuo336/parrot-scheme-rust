@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T16:52:56.627310+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.79。移除 0，父任务新增及移除均为 0。",
-  "headline": "校正后的主机双配置工作区回归",
+  "updated": "2026-12-07T16:59:36.693084+00:00",
+  "scope_change": "新增小步 T06-04.80。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "从真正无默认特性配置交叉核对源码 SDK",
   "current_task_id": "T06-04",
-  "current_detail": "正式源码默认配置 3,355 项、无默认特性 2,799 项逐名通过。前一批的命令包含 CLI，引入了 std，已保留原件并撤回其无默认特性结论。",
+  "current_detail": "精确十进制分片版独立制包两次一致，SDK 摘要 6dd93f5b437442139fd9558ca18b6551ce27902a40a5fa476ad091656d720d4b。空缓存重建逐名通过 3,355/2,799 项。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-sdk-r02",
+      "title": "从真正无默认特性配置交叉核对源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-sdk-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8f39e1b2834c3df53b9e3d3b0f8370627a59da7c7fe6318ae80edc9a592ddd5a"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-strict-workspace",
       "title": "校正后的主机双配置工作区回归",
