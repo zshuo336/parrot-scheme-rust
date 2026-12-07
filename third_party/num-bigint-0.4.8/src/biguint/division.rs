@@ -410,55 +410,141 @@ fn normalized_words(
     Ok(words)
 }
 
+/// Resumable division with fallibly allocated scratch buffers.
+pub struct MagnitudeDivision(DivisionState);
+
+enum DivisionState {
+    Ready(BigUint, BigUint),
+    Word {
+        words: alloc::vec::Vec<BigDigit>,
+        digit: BigDigit,
+        next: usize,
+        remainder: BigDigit,
+    },
+    Long {
+        words: alloc::vec::Vec<BigDigit>,
+        divisor: alloc::vec::Vec<BigDigit>,
+        quotient: alloc::vec::Vec<BigDigit>,
+        next: usize,
+        high: BigDigit,
+        shift: u32,
+    },
+}
+
+impl MagnitudeDivision {
+    /// Prepares division by a nonzero magnitude.
+    pub fn new(
+        value: BigUint,
+        divisor: &BigUint,
+    ) -> Result<Self, alloc::collections::TryReserveError> {
+        assert!(!divisor.is_zero(), "attempt to divide by zero");
+        match value.cmp(divisor) {
+            Less => return Ok(Self(DivisionState::Ready(BigUint::ZERO, value))),
+            Equal => return Ok(Self(DivisionState::Ready(BigUint::ONE, BigUint::ZERO))),
+            Greater => {}
+        }
+        if divisor == &BigUint::ONE {
+            return Ok(Self(DivisionState::Ready(value, BigUint::ZERO)));
+        }
+        if let [digit] = divisor.data[..] {
+            let words = normalized_words(&value, 0)?;
+            let next = words.len();
+            return Ok(Self(DivisionState::Word {
+                words,
+                digit,
+                next,
+                remainder: 0,
+            }));
+        }
+        let shift = divisor.data.last().unwrap().leading_zeros();
+        let words = normalized_words(&value, shift)?;
+        let divisor = normalized_words(divisor, shift)?;
+        let next = words.len() - divisor.len() + 1;
+        let mut quotient = alloc::vec::Vec::new();
+        quotient.try_reserve_exact(next)?;
+        quotient.resize(next, 0);
+        Ok(Self(DivisionState::Long {
+            words,
+            divisor,
+            quotient,
+            next,
+            high: 0,
+            shift,
+        }))
+    }
+
+    /// Advances by a bounded group of quotient digits. Stop polling after Ready.
+    pub fn advance(&mut self) -> core::task::Poll<(BigUint, BigUint)> {
+        use core::task::Poll;
+        match &mut self.0 {
+            DivisionState::Ready(q, r) => Poll::Ready((mem::take(q), mem::take(r))),
+            DivisionState::Word {
+                words,
+                digit,
+                next,
+                remainder,
+            } => {
+                let end = next.saturating_sub(512);
+                for word in words[end..*next].iter_mut().rev() {
+                    (*word, *remainder) = div_wide(*remainder, *word, *digit);
+                }
+                *next = end;
+                if end != 0 {
+                    return Poll::Pending;
+                }
+                Poll::Ready((
+                    BigUint::from_native_words(mem::take(words)),
+                    BigUint::from(*remainder),
+                ))
+            }
+            DivisionState::Long {
+                words,
+                divisor,
+                quotient,
+                next,
+                high,
+                shift,
+            } => {
+                let end = next.saturating_sub((512 / divisor.len()).max(1));
+                for j in (end..*next).rev() {
+                    let window = &mut words[j..j + divisor.len()];
+                    quotient[j] = quotient_digit(window, divisor, *high);
+                    *high = *window.last().unwrap();
+                }
+                *next = end;
+                if end != 0 {
+                    return Poll::Pending;
+                }
+                words.truncate(divisor.len());
+                if *shift != 0 {
+                    let mut carry = 0;
+                    for word in words.iter_mut().rev() {
+                        let next = *word << (BigDigit::BITS - *shift);
+                        *word = (*word >> *shift) | carry;
+                        carry = next;
+                    }
+                }
+                Poll::Ready((
+                    BigUint::from_native_words(mem::take(quotient)),
+                    BigUint::from_native_words(mem::take(words)),
+                ))
+            }
+        }
+    }
+}
+
 impl BigUint {
     /// Divides by a nonzero magnitude, reporting scratch allocation failure.
     pub fn try_div_rem_magnitude(
         self,
         divisor: &Self,
     ) -> Result<(Self, Self), alloc::collections::TryReserveError> {
-        assert!(!divisor.is_zero(), "attempt to divide by zero");
-        match self.cmp(divisor) {
-            Less => return Ok((Self::ZERO, self)),
-            Equal => return Ok((Self::ONE, Self::ZERO)),
-            Greater => {}
-        }
-        if divisor == &Self::ONE {
-            return Ok((self, Self::ZERO));
-        }
-        let shift = divisor.data.last().unwrap().leading_zeros();
-        if let [digit] = divisor.data[..] {
-            let mut words = normalized_words(&self, 0)?;
-            let mut remainder = 0;
-            for word in words.iter_mut().rev() {
-                (*word, remainder) = div_wide(remainder, *word, digit);
-            }
-            return Ok((Self::from_native_words(words), Self::from(remainder)));
-        }
-        let mut words = normalized_words(&self, shift)?;
-        let divisor = normalized_words(divisor, shift)?;
-        let len = words.len() - divisor.len() + 1;
-        let mut quotient = alloc::vec::Vec::new();
-        quotient.try_reserve_exact(len)?;
-        quotient.resize(len, 0);
-        let mut high = 0;
-        for (j, q) in quotient.iter_mut().enumerate().rev() {
-            let window = &mut words[j..j + divisor.len()];
-            *q = quotient_digit(window, &divisor, high);
-            high = *window.last().unwrap();
-        }
-        words.truncate(divisor.len());
-        if shift != 0 {
-            let mut carry = 0;
-            for word in words.iter_mut().rev() {
-                let next = *word << (BigDigit::BITS - shift);
-                *word = (*word >> shift) | carry;
-                carry = next;
+        let mut division = MagnitudeDivision::new(self, divisor)?;
+        loop {
+            if let core::task::Poll::Ready(result) = division.advance() {
+                return Ok(result);
             }
         }
-        Ok((
-            Self::from_native_words(quotient),
-            Self::from_native_words(words),
-        ))
     }
 }
 

@@ -2,8 +2,8 @@
   "upstream": "num-bigint 0.4.8",
   "original_registry": "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367",
   "base_file": "b2a37538d35c0e7683ce3d311109a7dd59cf498635855598c42b2267c0ce5384",
-  "patched_file": "847f20aef730bdb4d82b1a70d3d8743cdd4c4c29309215216169755aeca1206a",
-  "patch_sha256": "86cd08b3ef38e1c435b04f040fcbd510a3b59e8dc2f142d36bd4bfc97828a801",
+  "patched_file": "0c3ab3247947a501f96a51dd5f3dbc1d789e8da0b78407c8f6f9eb0d8de1891a",
+  "patch_sha256": "4d5541bdd89dcd47ae95d91bb863a97546208bc3a14be59376aa4b4bdb61aaff",
   "licenses": {
     "LICENSE-MIT": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb",
     "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
@@ -11,7 +11,11 @@
   "additional_files": {
     "src/biguint/division.rs": [
       "ded96527f0c3f3172ddd8dacfb98d27b32545ea4c64fe7a59af2c5c209324f5a",
-      "a91b34fec4607f04f72b00d7fffc9eb98daa7e28ecb61ffa939e4ec64653bc17"
+      "b1c008e05e84a46ba508b59ce5311aaff8bef1d79220132e72765bd5c4ab0d7c"
+    ],
+    "src/lib.rs": [
+      "b84dc7141ad821273b49cfa2608d40d520143dcd66f23c2f056af077d0391c43",
+      "5090279709b57da78028ac63c0a4d1c2ca8020414bdb330fc5cecadffbb2dc4e"
     ]
   }
 }

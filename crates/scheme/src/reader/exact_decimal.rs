@@ -1,5 +1,10 @@
 use super::{Number, Reader, Result};
-use crate::{integer_input::read_decimal, number::NumericPrefix, runtime_costs};
+use crate::{
+    integer_input::read_decimal,
+    number::{LiteralReduction, NumericPrefix, Reduction},
+    runtime_costs,
+};
+use alloc::boxed::Box;
 use core::task::Poll;
 use num_bigint::{BigInt, BigUint, Sign};
 use num_rational::BigRational;
@@ -8,6 +13,7 @@ enum Phase {
     Scan,
     Numerator,
     Denominator(BigInt),
+    Reduction(Box<LiteralReduction>),
 }
 
 pub(super) struct ExactDecimal {
@@ -36,6 +42,19 @@ impl ExactDecimal {
         let body_start = raw.len() - prefix.body.len();
         let digits = prefix.body.strip_prefix(['+', '-']).unwrap_or(prefix.body);
         if !digits.starts_with(|c: char| c.is_ascii_digit() || c == '.') {
+            return None;
+        }
+        // Compact exponent notation can expand to thousands of digits.
+        if raw.len() <= 256
+            && !digits
+                .split_once(['e', 'E', 's', 'S', 'f', 'F', 'd', 'D', 'l', 'L'])
+                .is_some_and(|(_, exp)| {
+                    exp.trim_start_matches(['+', '-'])
+                        .trim_start_matches('0')
+                        .len()
+                        >= 3
+                })
+        {
             return None;
         }
         let digits_start = raw.len() - digits.len();
@@ -140,7 +159,11 @@ impl ExactDecimal {
         if let Some(cancel) = reader.cancellation {
             cancel.check()?;
         }
-        let rational = match &self.phase {
+        let rational = match &mut self.phase {
+            Phase::Reduction(state) => match state.advance()? {
+                Poll::Pending => return Ok(Poll::Pending),
+                Poll::Ready(value) => value,
+            },
             Phase::Scan => return self.scan(raw, reader),
             Phase::Numerator => {
                 let significant = self.digits - self.leading_zeros;
@@ -194,7 +217,13 @@ impl ExactDecimal {
                 let Phase::Denominator(n) = core::mem::replace(&mut self.phase, Phase::Scan) else {
                     unreachable!()
                 };
-                crate::number::reduced_literal(n, BigInt::from(denominator))?
+                match Reduction::new(n, BigInt::from(denominator))? {
+                    Reduction::Ready(r) => r,
+                    Reduction::Pending(state) => {
+                        self.phase = Phase::Reduction(state);
+                        return Ok(Poll::Pending);
+                    }
+                }
             }
         };
         Ok(Poll::Ready(Some(

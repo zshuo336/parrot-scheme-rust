@@ -303,3 +303,33 @@ fn fallible_division_reconstructs_dividend_at_word_boundaries() {
         }
     }
 }
+
+#[test]
+fn magnitude_slices_reconstruct_word_and_multiword_quotients() {
+    use core::task::Poll;
+    use num_bigint::{BigUint, MagnitudeDivision, MagnitudeGcd};
+    use num_traits::{One, Zero};
+
+    let q = (BigUint::one() << 33001usize) + 7u32;
+    for divisor in [BigUint::from(5u32), (BigUint::one() << 129usize) - 1u32] {
+        let remainder = &divisor - 1u32;
+        let n = &q * &divisor + &remainder;
+        let mut division = MagnitudeDivision::new(n, &divisor).unwrap();
+        assert!(division.advance().is_pending());
+        let (actual, rest) = loop {
+            if let Poll::Ready(pair) = division.advance() {
+                break pair;
+            }
+        };
+        assert_eq!((actual, rest), (q.clone(), remainder));
+    }
+    for (left, right) in [
+        (BigUint::ZERO, q.clone()),
+        (q.clone(), BigUint::ZERO),
+        (BigUint::ZERO, BigUint::ZERO),
+    ] {
+        let mut gcd = MagnitudeGcd::new(&left, &right).unwrap();
+        let expected = if left.is_zero() { right } else { left };
+        assert_eq!(gcd.advance(), Poll::Ready(expected));
+    }
+}

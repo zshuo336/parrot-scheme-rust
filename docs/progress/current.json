@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T17:11:35.554325+00:00",
-  "scope_change": "新增小步 T06-04.82、T06-04.83。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "0.2.2 共享语料与 AArch64 双配置全量仿真",
-  "current_task_id": "T06-04",
-  "current_detail": "AArch64 仿真通过 6,965 项，包含 1,284 个共享程序。RK3576 板测包已核对独立构建及归档摘要，真机等待设备。",
+  "updated": "2026-12-07T17:13:05.625719+00:00",
+  "scope_change": "新增小步 T04-03.66、T04-03.67、T04-04.128、T04-04.129。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "核对新约分器及紧凑指数的数学结果",
+  "current_task_id": "T04-03",
+  "current_detail": "528 次固定同核交错测量。相邻宽整数分数的最长单片中位数 201.0→9.6 微秒，总时间 351.5→540.7 微秒。短正指数 #e1e16000 的最长单片 67.3→1.5 微秒，总时间 67.4→488.2 微秒。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-ratio-source",
+      "title": "正式源码接入可中断约分及短指数读取",
+      "detail": "远端正式源码与通过验证的候选逐文件一致。库测试 803/736、分配拒绝 60/59。包括短指数正负尺度、宽分母、单次及持续拒绝后的同 VM 恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-ratio-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e3fa402b9aab7a1826178a19125cb8c8080eebbdf4b48243747d4c3407a19d79"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-ratio-arm-base",
+      "title": "M7 基础固件重放 452 个数值边界",
+      "detail": "Cortex-M7 QEMU 验证452 个宽分数、长精确小数及短指数的独立数学预期。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-ratio-arm-base/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f909cb1cb1a3af99c5952be2a5ffaedf65a5788797fe8473496ccde83de3dd8f"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-ratio-timing",
+      "title": "记录约分和短指数读取的单片与总耗时",
+      "detail": "6 组输入各 44 次，两个版本固定同核交错。逐项记录单步上限和总时间。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-ratio-timing/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b06c49dc3befd0020175387a1fcc1e9bfba1afd97493172fe8f6163b9ad7d2c0"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-ratio-model",
+      "title": "核对新约分器及紧凑指数的数学结果",
+      "detail": "224 个一般宽分数、180 个长精确小数和 48 个短拼写大指数均在 Rust、当前 JVM 及独立数学预期之间一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-ratio-model/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5a20b7005a0b328487bd1948e57f7c8bd0fffccbe63e3aa73c01a79adbcba4af"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-rk3576",
       "title": "0.2.2 对标版 RK3576 离线板测包",

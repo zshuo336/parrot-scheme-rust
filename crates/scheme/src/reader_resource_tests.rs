@@ -516,3 +516,59 @@ fn tool_reader_rejects_source_before_copy_and_cancellation_precedes_invalid_limi
         matches!(DatumReader::with_resources("cancel.ss", "123", limits, cancellation), Err(error) if error.kind == ErrorKind::Cancelled)
     );
 }
+
+#[test]
+fn short_exact_exponents_yield_while_building_the_magnitude() {
+    let mut vm = crate::Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.eval("(define retained 42)").unwrap();
+    for source in ["#e1e16000", "#D#E-25s-16000", "#e+.5L+16000"] {
+        let token = Cancellation::default();
+        vm.set_cancellation(token.clone()).unwrap();
+        let mut input = vm.prepare_named("exp.ss", source).unwrap();
+        assert!(
+            input
+                .read_slice(NonZeroUsize::new(20).unwrap())
+                .unwrap()
+                .is_pending(),
+            "{source}"
+        );
+        token.cancel();
+        assert_eq!(
+            input.read_slice(NonZeroUsize::MIN).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
+        drop(input);
+        vm.set_cancellation(Cancellation::default()).unwrap();
+        assert_eq!(vm.eval("retained").unwrap().values, ["42"]);
+    }
+}
+
+#[test]
+fn wide_fraction_yields_during_reduction_after_both_hex_components() {
+    // The two magnitudes differ by two. Binary GCD successively removes low bits.
+    let n = "f".repeat(2048);
+    let d = alloc::format!("{}d", "f".repeat(2047));
+    let source = alloc::format!("#x-{n}/{d}");
+    let token = Cancellation::default();
+    let mut vm = crate::Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.eval("(define retained 42)").unwrap();
+    vm.set_cancellation(token.clone()).unwrap();
+    let mut input = vm.prepare_named("gcd.ss", &source).unwrap();
+    // The scanner and radix packer each consume 256 characters per step.
+    assert!(
+        input
+            .read_slice(NonZeroUsize::new(80).unwrap())
+            .unwrap()
+            .is_pending()
+    );
+    token.cancel();
+    assert_eq!(
+        input.read_slice(NonZeroUsize::MIN).unwrap_err().kind,
+        ErrorKind::Cancelled
+    );
+    drop(input);
+    vm.set_cancellation(Cancellation::default()).unwrap();
+    assert_eq!(vm.eval("retained").unwrap().values, ["42"]);
+}

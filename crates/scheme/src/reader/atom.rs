@@ -4,6 +4,8 @@ use super::{
     subsequent, symbol_literal,
 };
 use crate::integer_input::IntegerDigits;
+use crate::number::{LiteralReduction, Reduction};
+use alloc::boxed::Box;
 use alloc::string::String;
 use core::task::Poll;
 
@@ -151,7 +153,7 @@ impl Atom {
                 return Ok(Poll::Pending);
             }
         }
-        if raw.len() > 256 {
+        if raw.starts_with('#') {
             if let Some(decimal) = ExactDecimal::new(raw) {
                 self.phase = AtomPhase::ExactDecimal(decimal);
                 return Ok(Poll::Pending);
@@ -194,6 +196,7 @@ enum ComponentStage {
     PureImaginary,
     Numerator,
     Denominator(num_bigint::BigInt),
+    Reduction(Box<LiteralReduction>),
     RealPart,
     ImaginaryPart(Number),
 }
@@ -266,6 +269,17 @@ impl NumberInput {
         if let Some(token) = reader.cancellation {
             token.check()?;
         }
+        if let ComponentStage::Reduction(state) = &mut self.stage {
+            return Ok(match state.advance()? {
+                Poll::Pending => Poll::Pending,
+                Poll::Ready(r) => Poll::Ready(Datum::Number(Number::finish_real(
+                    r,
+                    reader.limits.number_bits,
+                    self.exact,
+                    self.negative,
+                )?)),
+            });
+        }
         let Poll::Ready(magnitude) = self.digits.read(&raw.as_bytes()[self.start..self.end])?
         else {
             return Ok(Poll::Pending);
@@ -307,11 +321,15 @@ impl NumberInput {
                         "Invalid number syntax",
                     ));
                 }
-                finish(
-                    crate::number::reduced_literal(numerator, integer)?,
-                    self.negative,
-                )?
+                match Reduction::new(numerator, integer)? {
+                    Reduction::Ready(r) => finish(r, self.negative)?,
+                    Reduction::Pending(state) => {
+                        self.stage = ComponentStage::Reduction(state);
+                        return Ok(Poll::Pending);
+                    }
+                }
             }
+            ComponentStage::Reduction(_) => unreachable!(),
             ComponentStage::PureImaginary => Number::rectangular(
                 Number::integer(0),
                 finish(BigRational::from_integer(integer), self.negative)?,

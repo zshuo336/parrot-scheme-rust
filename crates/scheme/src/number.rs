@@ -1,7 +1,8 @@
 use crate::{Error, ErrorKind, Result};
 use alloc::{borrow::Cow, boxed::Box, string::String};
 use core::cmp::Ordering;
-use num_bigint::BigInt;
+use core::task::Poll;
+use num_bigint::{BigInt, BigUint, MagnitudeDivision, MagnitudeGcd, Sign};
 use num_rational::BigRational;
 use num_traits::{One, Signed, ToPrimitive, Zero};
 
@@ -93,40 +94,115 @@ fn reduce_by_word(magnitude: num_bigint::BigUint, word: u32) -> (num_bigint::Big
     }
 }
 
-pub(crate) fn reduced_literal(numerator: BigInt, denominator: BigInt) -> Result<BigRational> {
-    if numerator.is_zero() {
-        return Ok(BigRational::from_integer(BigInt::ZERO));
+/// Storage for a general (both components wider than u32) literal reduction.
+pub(crate) struct LiteralReduction {
+    sign: Sign,
+    numerator: BigUint,
+    denominator: BigUint,
+    phase: ReductionPhase,
+}
+
+enum ReductionPhase {
+    Gcd(MagnitudeGcd),
+    Numerator {
+        gcd: BigUint,
+        division: MagnitudeDivision,
+    },
+    Denominator(MagnitudeDivision),
+}
+
+fn number_allocation<T>(_: T) -> Error {
+    Error::allocation_failed("Exact number storage allocation failed")
+}
+
+pub(crate) enum Reduction {
+    Ready(BigRational),
+    Pending(Box<LiteralReduction>),
+}
+
+impl Reduction {
+    pub(crate) fn new(numerator: BigInt, denominator: BigInt) -> Result<Self> {
+        if numerator.is_zero() {
+            return Ok(Self::Ready(BigRational::from_integer(BigInt::ZERO)));
+        }
+        if let Some(small) = denominator.to_u32() {
+            let (sign, magnitude) = numerator.into_parts();
+            let (n, d) = reduce_by_word(magnitude, small);
+            return Ok(Self::Ready(BigRational::new_raw(
+                BigInt::from_biguint(sign, n),
+                d.into(),
+            )));
+        }
+        if let Some(small) = numerator.magnitude().to_u32() {
+            let sign = numerator.sign();
+            let (_, magnitude) = denominator.into_parts();
+            let (d, n) = reduce_by_word(magnitude, small);
+            return Ok(Self::Ready(BigRational::new_raw(
+                BigInt::from_biguint(sign, n.into()),
+                BigInt::from(d),
+            )));
+        }
+        if numerator.magnitude() == denominator.magnitude() {
+            return Ok(Self::Ready(BigRational::from_integer(numerator.signum())));
+        }
+        let (sign, numerator) = numerator.into_parts();
+        let (_, denominator) = denominator.into_parts();
+        let gcd = MagnitudeGcd::new(&numerator, &denominator).map_err(number_allocation)?;
+        let state = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(LiteralReduction {
+            sign,
+            numerator,
+            denominator,
+            phase: ReductionPhase::Gcd(gcd),
+        })
+        .map_err(number_allocation)?;
+        Ok(Self::Pending(state))
     }
-    if let Some(small) = denominator.to_u32() {
-        let (sign, magnitude) = numerator.into_parts();
-        let (n, d) = reduce_by_word(magnitude, small);
-        return Ok(BigRational::new_raw(
-            BigInt::from_biguint(sign, n),
-            d.into(),
-        ));
+}
+
+impl LiteralReduction {
+    pub(crate) fn advance(&mut self) -> Result<Poll<BigRational>> {
+        match &mut self.phase {
+            ReductionPhase::Gcd(state) => {
+                if let Poll::Ready(gcd) = state.advance() {
+                    let n = core::mem::take(&mut self.numerator);
+                    let division = MagnitudeDivision::new(n, &gcd).map_err(number_allocation)?;
+                    self.phase = ReductionPhase::Numerator { gcd, division };
+                }
+            }
+            ReductionPhase::Numerator { gcd, division } => {
+                if let Poll::Ready((n, rest)) = division.advance() {
+                    debug_assert!(rest.is_zero());
+                    self.numerator = n;
+                    let d = core::mem::take(&mut self.denominator);
+                    self.phase = ReductionPhase::Denominator(
+                        MagnitudeDivision::new(d, gcd).map_err(number_allocation)?,
+                    );
+                }
+            }
+            ReductionPhase::Denominator(division) => {
+                if let Poll::Ready((d, rest)) = division.advance() {
+                    debug_assert!(rest.is_zero());
+                    let n = core::mem::take(&mut self.numerator);
+                    return Ok(Poll::Ready(BigRational::new_raw(
+                        BigInt::from_biguint(self.sign, n),
+                        BigInt::from(d),
+                    )));
+                }
+            }
+        }
+        Ok(Poll::Pending)
     }
-    if let Some(small) = numerator.magnitude().to_u32() {
-        let sign = numerator.sign();
-        let (_, magnitude) = denominator.into_parts();
-        let (d, n) = reduce_by_word(magnitude, small);
-        return Ok(BigRational::new_raw(
-            BigInt::from_biguint(sign, n.into()),
-            BigInt::from(d),
-        ));
+}
+
+fn reduced_literal(numerator: BigInt, denominator: BigInt) -> Result<BigRational> {
+    match Reduction::new(numerator, denominator)? {
+        Reduction::Ready(value) => Ok(value),
+        Reduction::Pending(mut state) => loop {
+            if let Poll::Ready(value) = state.advance()? {
+                return Ok(value);
+            }
+        },
     }
-    if numerator.magnitude() == denominator.magnitude() {
-        return Ok(BigRational::from_integer(numerator.signum()));
-    }
-    let (sign, n) = numerator.into_parts();
-    let (_, d) = denominator.into_parts();
-    let allocation = |_| Error::allocation_failed("Exact number storage allocation failed");
-    let gcd = n.try_gcd_magnitude(&d).map_err(allocation)?;
-    let (n, _) = n.try_div_rem_magnitude(&gcd).map_err(allocation)?;
-    let (d, _) = d.try_div_rem_magnitude(&gcd).map_err(allocation)?;
-    Ok(BigRational::new_raw(
-        BigInt::from_biguint(sign, n),
-        BigInt::from(d),
-    ))
 }
 
 // The signed scale must fit BigDecimal's representation after subtracting the exponent.

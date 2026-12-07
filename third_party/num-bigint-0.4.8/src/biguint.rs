@@ -29,6 +29,7 @@ mod serde;
 mod shift;
 
 pub(crate) use self::convert::to_str_radix_reversed;
+pub use self::division::MagnitudeDivision;
 pub use self::iter::{U32Digits, U64Digits};
 
 /// Find last set bit
@@ -551,26 +552,40 @@ pub(crate) fn biguint_from_vec(digits: Vec<BigDigit>) -> BigUint {
     n
 }
 
-impl BigUint {
-    /// Takes ownership of little-endian native words (u64 on 64-bit targets,
-    /// u32 elsewhere). Canonicalizes zero without reallocating the buffer.
-    pub fn from_native_words(mut words: Vec<BigDigit>) -> Self {
-        while words.last() == Some(&0) {
+/// Resumable binary GCD. Scratch buffers retain their capacity until completion.
+pub struct MagnitudeGcd {
+    left: Vec<BigDigit>,
+    right: Vec<BigDigit>,
+    common: usize,
+}
+
+fn remove_twos(words: &mut Vec<BigDigit>) -> usize {
+    let skip = words.iter().take_while(|&&digit| digit == 0).count();
+    debug_assert!(skip < words.len());
+    if skip != 0 {
+        words.copy_within(skip.., 0);
+        words.truncate(words.len() - skip);
+    }
+    let shift = words[0].trailing_zeros();
+    if shift != 0 {
+        let mut carry = 0;
+        for digit in words.iter_mut().rev() {
+            let next = *digit << (BigDigit::BITS - shift);
+            *digit = (*digit >> shift) | carry;
+            carry = next;
+        }
+        if words.last() == Some(&0) {
             words.pop();
         }
-        let data = match words.as_slice() {
-            [] => BigDigits::ZERO,
-            [word] => BigDigits::from_digit(*word),
-            _ => BigDigits::from_vec(words),
-        };
-        Self { data }
     }
+    skip * BigDigit::BITS as usize + shift as usize
+}
 
-    /// Binary GCD with two fallibly allocated scratch buffers. The subtraction
-    /// loop retains their capacity, including when the magnitudes become small.
-    pub fn try_gcd_magnitude(
-        &self,
-        other: &Self,
+impl MagnitudeGcd {
+    /// Copies both inputs into fallibly allocated workspace.
+    pub fn new(
+        left: &BigUint,
+        right: &BigUint,
     ) -> Result<Self, alloc::collections::TryReserveError> {
         fn scratch(
             words: &[BigDigit],
@@ -580,48 +595,44 @@ impl BigUint {
             copy.extend_from_slice(words);
             Ok(copy)
         }
-        fn remove_twos(words: &mut Vec<BigDigit>) -> usize {
-            let skip = words.iter().take_while(|&&digit| digit == 0).count();
-            debug_assert!(skip < words.len());
-            if skip != 0 {
-                words.copy_within(skip.., 0);
-                words.truncate(words.len() - skip);
-            }
-            let shift = words[0].trailing_zeros();
-            if shift != 0 {
-                let mut carry = 0;
-                for digit in words.iter_mut().rev() {
-                    let next = *digit << (BigDigit::BITS - shift);
-                    *digit = (*digit >> shift) | carry;
-                    carry = next;
-                }
-                if words.last() == Some(&0) {
-                    words.pop();
-                }
-            }
-            skip * BigDigit::BITS as usize + shift as usize
+        let mut left = scratch(&left.data)?;
+        let mut right = scratch(&right.data)?;
+        if left.is_empty() {
+            mem::swap(&mut left, &mut right);
         }
-        if self.is_zero() {
-            return other.try_clone_magnitude();
-        }
-        if other.is_zero() {
-            return self.try_clone_magnitude();
-        }
-        let mut left = scratch(&self.data)?;
-        let mut right = scratch(&other.data)?;
-        let common = remove_twos(&mut left).min(remove_twos(&mut right));
-        loop {
-            match cmp_slice(&left, &right) {
+        let common = if right.is_empty() {
+            0
+        } else {
+            remove_twos(&mut left).min(remove_twos(&mut right))
+        };
+        Ok(Self {
+            left,
+            right,
+            common,
+        })
+    }
+
+    /// Performs bounded subtraction rounds. Stop polling after Ready.
+    pub fn advance(&mut self) -> core::task::Poll<BigUint> {
+        let mut work = 0;
+        while !self.right.is_empty() {
+            match cmp_slice(&self.left, &self.right) {
                 Ordering::Equal => break,
-                Ordering::Less => mem::swap(&mut left, &mut right),
+                Ordering::Less => mem::swap(&mut self.left, &mut self.right),
                 Ordering::Greater => {}
             }
-            subtraction::sub2(&mut left, &right);
-            while left.last() == Some(&0) {
-                left.pop();
+            work += self.left.len();
+            subtraction::sub2(&mut self.left, &self.right);
+            while self.left.last() == Some(&0) {
+                self.left.pop();
             }
-            remove_twos(&mut left);
+            remove_twos(&mut self.left);
+            if work >= 512 {
+                return core::task::Poll::Pending;
+            }
         }
+        let mut left = mem::take(&mut self.left);
+        let common = self.common;
         let whole = common / BigDigit::BITS as usize;
         let shift = (common % BigDigit::BITS as usize) as u32;
         let len = left.len();
@@ -642,7 +653,36 @@ impl BigUint {
                 left.push(carry);
             }
         }
-        Ok(Self::from_native_words(left))
+        core::task::Poll::Ready(BigUint::from_native_words(left))
+    }
+}
+
+impl BigUint {
+    /// Takes ownership of little-endian native words (u64 on 64-bit targets,
+    /// u32 elsewhere). Canonicalizes zero without reallocating the buffer.
+    pub fn from_native_words(mut words: Vec<BigDigit>) -> Self {
+        while words.last() == Some(&0) {
+            words.pop();
+        }
+        let data = match words.as_slice() {
+            [] => BigDigits::ZERO,
+            [word] => BigDigits::from_digit(*word),
+            _ => BigDigits::from_vec(words),
+        };
+        Self { data }
+    }
+
+    /// Takes the GCD, reporting scratch allocation failure.
+    pub fn try_gcd_magnitude(
+        &self,
+        other: &Self,
+    ) -> Result<Self, alloc::collections::TryReserveError> {
+        let mut gcd = MagnitudeGcd::new(self, other)?;
+        loop {
+            if let core::task::Poll::Ready(value) = gcd.advance() {
+                return Ok(value);
+            }
+        }
     }
 
     /// Multiplies by a small factor and adds a digit, reporting allocation failure.
