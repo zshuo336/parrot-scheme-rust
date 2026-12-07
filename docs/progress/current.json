@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T15:06:47.871355+00:00",
-  "scope_change": "新增小步 T04-01.12。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "R6RS 规范义务已按新版 abs 合同重新核对",
-  "current_task_id": "T04-01",
-  "current_detail": "已重放当前上游的标准核验程序，逐项绑定原版 JUnit 和 Rust 迁移通过记录。",
+  "updated": "2026-12-07T15:10:13.295240+00:00",
+  "scope_change": "新增小步 T06-04.64、T06-04.65、T04-01.13、T06-02.92。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "最新源码双配置及共享差分通过，开始离线 SDK 验收",
+  "current_task_id": "T06-04",
+  "current_detail": "默认配置 3,354 项、无默认特性 2,798 项逐名核对通过。1,284 个共享程序全部通过两端对照。 本批覆盖软件回归与条款映射，设备和签名继续单独登记。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-abs-4e7a882-r01-license",
+      "title": "复核本候选的离线 SDK 许可材料",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ceca3a41187bede9472c4f0767bfee79eaf261df17733b0bc5f0c06369aa66cb"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-index",
+      "title": "发布 RC 的 R6RS 双向索引",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fa5165fc3bd74f23dd4ba9e4f618e22c50e17177d92c697c54ba668b0aeda9f1"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-differential",
+      "title": "重跑最新 JVM 与 Rust 全部共享程序",
+      "detail": "差分 1284/1284 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "50528f6a15148ccc2d73c6bfaa720d3a2e3a1c264eb385390b84b4f632301b5b"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-workspace",
+      "title": "最新源码的双配置全工作区回归",
+      "detail": "两配置均与独立 Cargo 枚举逐目标逐名核对，零忽略。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "87eba78548e30d9d0d9608483ac99dac2dd8fd1634ca4f16f617b4d29b6380b0"
+    },
     {
       "id": "jvm-abs-4e7a882-r01-standard",
       "title": "重新核验 0.2.2-rc.1 的规范义务",
