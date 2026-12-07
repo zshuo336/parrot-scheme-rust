@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-pause-product-81ebf8c-r01-rk3576",
+  "revision": "jvm-pause-product-81ebf8c-r01-list-preflight",
   "active_task_ids": [
     "T00-01",
     "T00-02",

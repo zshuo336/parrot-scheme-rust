@@ -154,9 +154,13 @@ impl Object {
         cancellation: Option<&crate::Cancellation>,
     ) -> Result<()> {
         match self {
-            Self::Pair(a, b, _) => {
-                out.push(a.clone());
-                out.push(b.clone());
+            Self::Pair(car, cdr, _) => {
+                // LIFO 标记先处理 car，沿 cdr 前进时不会积累整条列表的元素。
+                for child in [cdr, car] {
+                    if let Value::Object(_) = child {
+                        out.push(child.clone());
+                    }
+                }
             }
             Self::Closure { env, .. } => out.push(env.clone()),
             Self::Env { parent, bindings } => {

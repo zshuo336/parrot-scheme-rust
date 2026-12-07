@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T08:10:12.080909+00:00",
-  "scope_change": "新增小步 T05-05.13。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "最新 RK3576 用户态归档验收通过",
-  "current_task_id": "T05-05",
-  "current_detail": "1282 项通过。物理板级验收仍等待设备。",
+  "updated": "2026-12-07T08:30:37.420946+00:00",
+  "scope_change": "新增 T04-04.57，记录首次失败和修复复验。T04-04.56 继续进行。移除 0，父任务新增及移除均为 0。",
+  "headline": "百万列表的转换和垃圾回收已通过主机验收",
+  "current_task_id": "T04-04",
+  "current_detail": "原样 JVM 程序在 Rust 主机输出 1048577。两配置的 64 KiB 故障注入均通过，库单测 std 776、no_std 709，分配恢复 std 54、no_std 53，Cortex-M7 交叉检查通过。T04-04.56 仍需接入紧凑节点存储并在 16 MiB 固件中复验。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-mcu-list-preflight",
+      "title": "百万列表转换与 GC 标记的内存验收",
+      "detail": "在主机按原样执行指定 JVM 上游的百万列表并核对输出，另验双配置库单测、分配恢复及 Cortex-M7 交叉检查。MCU 原样程序待验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-mcu-list-preflight/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d8e19ebc6c8290bd37a1ce745ac43e7c919863899b7223a4fbf1eb3bbacaf74f"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-mcu-list-preflight-before",
+      "title": "百万列表分配故障复现",
+      "detail": "主机首次故障注入，2 项通过，百万列表在 GC 标记暂存区分配被拒绝。后续批次记录修复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-mcu-list-preflight-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f2a2ff73609283e18cdfbd4d3ef1808a384d6a3b14e037d6d923e894da33d5a8"
+    },
     {
       "id": "jvm-pause-product-81ebf8c-r01-final-rk3576",
       "title": "最新 RK3576 用户态归档验收",

@@ -50,7 +50,7 @@ fn temporary_input_and_partial_result_survive_collection() {
             "(define result ({name} (let ((p xs)) (set! xs #f) p)))"
         ))
         .unwrap();
-        seek(&mut vm, name, if name == "reverse" { 9 } else { 3 });
+        seek(&mut vm, name, 9);
         finish(&mut vm);
         let inspected = vm
             .eval(&alloc::format!(
@@ -70,7 +70,12 @@ fn temporary_input_and_partial_result_survive_collection() {
 
 #[test]
 fn cancelled_copy_can_retry_without_publishing_partial_output() {
-    for (name, step) in [("reverse", 2), ("reverse", 9), ("list->vector", 3)] {
+    for (name, step) in [
+        ("reverse", 2),
+        ("reverse", 9),
+        ("list->vector", 3),
+        ("list->vector", 9),
+    ] {
         let mut vm = Vm::default();
         vm.eval(INPUT).unwrap();
         vm.eval("(define result 'old)").unwrap();
@@ -96,7 +101,12 @@ fn cancelled_copy_can_retry_without_publishing_partial_output() {
 
 #[test]
 fn mutation_between_slices_rechecks_shapes_and_copied_values() {
-    for (name, step) in [("reverse", 2), ("reverse", 9), ("list->vector", 3)] {
+    for (name, step) in [
+        ("reverse", 2),
+        ("reverse", 9),
+        ("list->vector", 3),
+        ("list->vector", 9),
+    ] {
         let mut vm = Vm::default();
         vm.eval(INPUT).unwrap();
         let head = vm.eval("xs").unwrap().objects.remove(0);

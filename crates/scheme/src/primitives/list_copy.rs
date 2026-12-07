@@ -9,11 +9,12 @@ use crate::{
 
 enum Target {
     Vector(Bundle),
-    Reverse { cursor: Option<Value>, tail: Value },
+    Reverse(Value),
 }
 
 pub(crate) struct ListCopy {
     spine: ListSpine,
+    cursor: Option<Value>,
     target: Target,
 }
 
@@ -23,19 +24,13 @@ impl ListCopy {
     }
 
     pub(super) fn reverse(vm: &mut Vm, input: Value) -> Result<Action> {
-        Self::start(
-            vm,
-            input,
-            Target::Reverse {
-                cursor: None,
-                tail: Value::Nil,
-            },
-        )
+        Self::start(vm, input, Target::Reverse(Value::Nil))
     }
 
     fn start(vm: &mut Vm, input: Value, target: Target) -> Result<Action> {
         let mut work = Self {
             spine: ListSpine::new(input),
+            cursor: None,
             target,
         };
         loop {
@@ -51,7 +46,7 @@ impl ListCopy {
     pub(crate) fn name(&self) -> &'static str {
         match self.target {
             Target::Vector(_) => "list->vector",
-            Target::Reverse { .. } => "reverse",
+            Target::Reverse(_) => "reverse",
         }
     }
 
@@ -61,66 +56,70 @@ impl ListCopy {
         scan: &mut RootScan<'_>,
     ) -> Result<()> {
         self.spine.roots(roots);
+        if let Some(next) = &self.cursor {
+            roots.push(next.clone());
+        }
         match &self.target {
             Target::Vector(elements) => scan.copy(roots, elements)?,
-            Target::Reverse { cursor, tail } => {
-                if let Some(next) = cursor {
-                    roots.push(next.clone());
-                }
-                roots.push(tail.clone());
-            }
+            Target::Reverse(tail) => roots.push(tail.clone()),
         }
         Ok(())
     }
 
     pub(crate) fn restart(&mut self) {
         self.spine.restart_after_cdr_write();
+        self.cursor = None;
         match &mut self.target {
             Target::Vector(elements) => *elements = Bundle::new(),
-            Target::Reverse { cursor, tail } => {
-                *cursor = None;
-                *tail = Value::Nil;
-            }
+            Target::Reverse(tail) => *tail = Value::Nil,
         }
     }
 
     pub(crate) fn advance(&mut self, vm: &mut Vm) -> Result<Option<Value>> {
-        match &mut self.target {
-            Target::Vector(elements) => {
-                if !self.spine.append_chunk(vm, elements)? {
-                    return Ok(None);
-                }
-                vm.heap
-                    .alloc(Object::Vector(core::mem::take(elements), true))
-                    .map(Some)
+        // 先验证链长与形状。超出语言上限的输入无需申请结果缓冲区。
+        if self.cursor.is_none() {
+            if !self.spine.visit_chunk(vm, |_| Ok(()))? {
+                return Ok(None);
             }
-            Target::Reverse { cursor, tail } => {
-                // Validate the entire spine before charging or allocating any output pair.
-                if cursor.is_none() {
-                    if !self.spine.visit_chunk(vm, |_| Ok(()))? {
-                        return Ok(None);
-                    }
-                    *cursor = Some(self.spine.head().clone());
-                    if self.spine.length() > CHUNK {
-                        return Ok(None);
-                    }
-                }
-                let next = cursor.as_mut().expect("validated reverse cursor");
-                for _ in 0..CHUNK {
-                    if *next == Value::Nil {
-                        break;
-                    }
-                    vm.charge_work(1)?;
-                    let Some(Object::Pair(car, cdr, _)) = vm.heap.get_optional(next) else {
-                        return Err(Error::try_message(ErrorKind::Type, "Expected proper list"));
-                    };
-                    *next = cdr.clone();
+            if let Target::Vector(elements) = &mut self.target {
+                elements
+                    .try_reserve_exact(self.spine.length())
+                    .map_err(|_| Error::allocation_failed("List workspace allocation failed"))?;
+            }
+            self.cursor = Some(self.spine.head().clone());
+            if self.spine.length() > CHUNK {
+                return Ok(None);
+            }
+        }
+        let next = self.cursor.as_mut().expect("validated list cursor");
+        for _ in 0..CHUNK {
+            if *next == Value::Nil {
+                break;
+            }
+            // 向量元素已在验证阶段计费。反转列表还要为每个新 pair 计费。
+            vm.charge_work(u64::from(matches!(self.target, Target::Reverse(_))))?;
+            let Some(Object::Pair(car, cdr, _)) = vm.heap.get_optional(next) else {
+                return Err(Error::try_message(ErrorKind::Type, "Expected proper list"));
+            };
+            *next = cdr.clone();
+            match &mut self.target {
+                Target::Vector(elements) => elements.push(car.clone()),
+                Target::Reverse(tail) => {
                     *tail = vm
                         .heap
                         .alloc(Object::Pair(car.clone(), tail.clone(), true))?;
                 }
-                Ok((*next == Value::Nil).then(|| tail.clone()))
             }
+        }
+        if *next != Value::Nil {
+            return Ok(None);
+        }
+        match &mut self.target {
+            Target::Vector(elements) => vm
+                .heap
+                .alloc(Object::Vector(core::mem::take(elements), true))
+                .map(Some),
+            Target::Reverse(tail) => Ok(Some(tail.clone())),
         }
     }
 }

@@ -313,6 +313,45 @@ fn pair_write_keeps_type_and_immutability_errors_when_diagnostics_are_full() {
 }
 
 #[test]
+fn oversized_list_is_rejected_before_allocating_the_vector() {
+    use parrot_scheme_rust::RunState;
+    const NAME: &str = "oversized_list_is_rejected_before_allocating_the_vector";
+    const CHILD: &str = "PARROT_SCHEME_LIST_PREFLIGHT";
+    if std::env::var_os(CHILD).is_none() {
+        let result = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", NAME])
+            .env(CHILD, "1")
+            .output()
+            .unwrap();
+        assert!(result.status.success(), "{result:?}");
+        return;
+    }
+    let mut vm = Vm::default();
+    vm.eval("(define xs (cons 0 (cons 0 (vector->list (make-vector 1048575 0)))))")
+        .unwrap();
+    vm.start("(guard (c ((implementation-restriction-violation? c) 'limit)) (list->vector xs))")
+        .unwrap();
+    while vm.debug_event().procedure != "list->vector" {
+        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+    }
+    THRESHOLD.store(64 * 1024, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = loop {
+        match vm.run_slice(1024) {
+            Ok(RunState::Yielded) => (),
+            outcome => break outcome,
+        }
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    let RunState::Complete(output) = result.unwrap() else {
+        panic!("list conversion did not complete");
+    };
+    assert_eq!(output.values, ["limit"]);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    assert_eq!(vm.eval("(length xs)").unwrap().values, ["1048577"]);
+}
+
+#[test]
 fn list_workspace_failure_keeps_the_binding_and_allows_retry() {
     use parrot_scheme_rust::RunState;
     const CHILD: &str = "PARROT_SCHEME_LIST_WORKSPACE_OOM";
@@ -338,7 +377,7 @@ fn list_workspace_failure_keeps_the_binding_and_allows_retry() {
     }
     THRESHOLD.store(threshold, Ordering::Relaxed);
     PAYLOAD_ALIGNMENT.store(std::mem::align_of::<usize>(), Ordering::Relaxed);
-    // The initial buffer and later capacity growth can occur in different VM slices.
+    // The vector buffer is reserved once the last input slice has been validated.
     let mut slices = 0;
     let failure = loop {
         assert_eq!(vm.debug_event().procedure, "list->vector");
