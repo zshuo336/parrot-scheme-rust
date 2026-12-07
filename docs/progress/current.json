@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T22:19:40.083155+00:00",
-  "scope_change": "新增排期小步 T06-04.221。移除 T06-04.208 的待运行发行安排，已验证的极坐标工作区与原始报告保留。父任务新增及移除均为 0。",
-  "headline": "两类修订合并为一次正式发行验收",
+  "updated": "2026-12-07T22:29:34.187566+00:00",
+  "scope_change": "新增小步 T06-04.146。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "从0.2.3 浮点零与复数 Reader 修订版 SDK 执行两小时压力验收",
   "current_task_id": "T06-04",
-  "current_detail": "四个数值操作的低内存修订已并入宽极坐标候选。核对七个变更源码后重跑正式迁移、JVM 共享程序和两种配置，随后用同一归档核验宿主和设备包。",
+  "current_detail": "本版本 SDK 完成实足两小时压力测试，共 55217 轮。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-combined-soak",
+      "title": "从0.2.3 浮点零与复数 Reader 修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-combined-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d630b57c4b54b9203e965b52b6ae48ba4c552b2b20eeaa00fa59bc9e92d8238a"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-probe-publication",
+      "title": "公开数值故障探针接入 CI 并从正式脚本复验",
+      "detail": "交付的脚本从工程 CI 使用的路径再次运行。修正版 76/76 个进程通过；旧版 148 个进程中重现 56 个 SIGABRT。224 个输入、注入序号、模式与退出码均与原件逐项一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-probe-publication/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "396a2e4dd9ecc6366958b4b95edda4658eb782c3829c4ae3b08633569405cc11"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-nan-copy-site-review",
+      "title": "核对 nan 源码 SDK 逐位置复制风险",
+      "detail": "远端从本版 SDK 重建，在 std/no_std 各观测 61 个输入。复制自身零分配的位置为 693/606，已观测类型在特定输入需要分配的位置为 136/135，拥有字符串单列 135/135，类型尚待审查 321/273。需要分配的调用位置继续验证拒绝后的恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-copy-site-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0d59f5f334602588cb5dbb1281ce96673c334b2b895f69a8cc8403c36f3f60da"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-probe-acceptance",
+      "title": "复验公开的内存拒绝探针并接入持续集成",
+      "detail": "公开回归探针在旧实现两种配置各 74 个进程中准确捕获 28 个 SIGABRT，涵盖四个数值过程。修正版两种配置各 38/38 个进程通过并在同 VM 成功重试。已接入远端 CI 并核对脚本语法。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-probe-acceptance/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2344cae4c767649fd678ec7a5b06e9fbd56322ba7406df3e56440f241826acca"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-public-probe-negative",
+      "title": "回放旧版数值过程的崩溃",
+      "detail": "逐分配测试四个数值原语及同 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-public-probe-negative/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d63372ef5df7e55f679b95c8474f72532b491a1cb40074715aed74813581f141"
+    },
     {
       "id": "jvm-nan-ccae001-r01-parts-queue",
       "title": "合批验收极坐标及四个数值操作",

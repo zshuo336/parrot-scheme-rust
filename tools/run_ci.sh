@@ -18,8 +18,9 @@ python3 tools/ci_inputs.py "$checkout" "$commit"
 python3 tools/test_ci_inputs.py
 python3 tools/check_execution_environment.py --report "$receipt-environment.json"
 python3 tools/verify.py --report "$receipt-engineering.json"
+python3 tools/run_numeric_call_allocation.py --batch "$batch-numeric-calls"
 python3 tools/run_parrot_integration.py \
     --parrot-candidate .env/parrot-licensed/parrot-agpl-20261124-r01/candidate.json \
     --report "$receipt-parrot.json"
 python3 tools/ci_inputs.py "$checkout" "$commit"
-printf '提交 %s 的执行环境、工程与 Parrot 报告：%s-{environment,engineering,parrot}.json\n' "$commit" "$receipt"
+printf '提交 %s 的执行环境、工程、数值分配与 Parrot 报告：%s-{environment,engineering,numeric-calls,parrot}.json\n' "$commit" "$receipt"
