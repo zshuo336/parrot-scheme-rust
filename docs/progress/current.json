@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T21:39:45.164624+00:00",
-  "scope_change": "新增小步 T04-04.204。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐源码位置复核当前 SDK 分配入口",
-  "current_task_id": "T04-04",
-  "current_detail": "当前 SDK 的 std / no_std 索引分别含 33,418 / 30,318 条 MIR 调用。42 项源码位置检查通过，另对 5 个十进制缩放与舍入入口逐配置核对实际被调用函数。",
+  "updated": "2026-12-07T21:40:27.245058+00:00",
+  "scope_change": "新增小步 T04-03.87。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "测量极角约化候选和其余极径时延",
+  "current_task_id": "T04-03",
+  "current_detail": "按单核前后交错顺序测量 420 次 Reader 调用。16,000 位宽整数极角由 3863.78 到 370.51 微秒，非单位正极径配极小角由 6826.36 到 6736.24 微秒。已有实现、隔离候选与 JVM 对照的极坐标输入为 576/576 个。更长路径的时延和故障恢复继续单独验收。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-remainder-observation",
+      "title": "交错比较极角约化前后并匹配 JVM",
+      "detail": "按单核前后交错顺序测量 420 次 Reader 调用。16,000 位宽整数极角由 3863.78 到 370.51 微秒，非单位正极径配极小角由 6826.36 到 6736.24 微秒。已有实现、隔离候选与 JVM 对照的极坐标输入为 576/576 个。更长路径的时延和故障恢复继续单独验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-remainder-observation/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4feff2a5a07bf3ce75f97f753e6544579dc73a037bba110c3ac576f4b2c25895"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-product-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8fbecd1bf859ee1e753ea793f1c76dd1f20545a240027a148584c5fdf2171dde"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-product-allocation-map",
       "title": "逐源码位置复核当前 SDK 分配入口",

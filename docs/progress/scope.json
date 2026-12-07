@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-release-023-e18e338-r01-product-allocation-map",
+  "revision": "jvm-release-023-e18e338-r01-product-host",
   "active_task_ids": [
     "T00-01",
     "T00-02",
