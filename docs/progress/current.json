@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T15:22:48.528736+00:00",
-  "scope_change": "新增小步 T04-04.116、T04-04.117。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "Cortex-M7 的两种完整固件各跑完 1,284 条共享程序",
+  "updated": "2026-12-07T15:31:55.373037+00:00",
+  "scope_change": "新增小步 T06-04.67、T06-04.68。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "AArch64 仿真和 RK3576 板测包核验完成",
   "current_task_id": "T06-04",
-  "current_detail": "外部堆和内部堆配置逐项核对共享程序、峰值内存、栈保护及退出状态。RK3576 和 MCU 的真机验收等待设备。",
+  "current_detail": "当前归档已完成 x86_64、AArch64 和 Cortex-M7 软件验收，板测和发布方签名仍需外部条件。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-abs-4e7a882-r01-rk3576",
+      "title": "重新制备 RK3576 用板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "12b05e12b5607541eb4addf06faaf9e637bda61a95b1a5e1ccb2e3d616825bb2"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-arm",
+      "title": "AArch64 双配置与全部共享程序仿真",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d8379d11aa088e7d534eb960d38faeb80877980c4b7d07cad82827f9cdf6b788"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-general-before",
+      "title": "一般双宽分数的 GCD 与精确除法分配恢复",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-general-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1cc87b0321c39eaff2b398baf68435ccc714cc991290fff7287d6a0e157238e8"
+    },
     {
       "id": "jvm-abs-4e7a882-r01-mcu-full-internal",
       "title": "完整固件验收 mcu-full-internal",
