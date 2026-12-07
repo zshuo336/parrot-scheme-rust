@@ -1,14 +1,12 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T11:52:52.880083+00:00",
-  "scope_change": "新增小步 T03-01.20。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "当前上游的 4538 个断言在正式 Reader 修订版全部通过",
-  "current_task_id": "T03-01",
-  "current_detail": "1401 个 JVM 测试方法、4538 个迁移断言和 1282 个共享程序均已按本次 JVM 快照核对，长叶子及分配故障修复包含在 Rust 输入中。",
+  "updated": "2026-12-07T11:56:08.510340+00:00",
+  "scope_change": "新增小步 T03-05.12、T05-02.06。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "长叶复制与词法恢复合批完成 23 项工程回归及 1282 项差分",
+  "current_task_id": "T04-04",
+  "current_detail": "53/61 个父任务已验证。当前正式代码的双工具链完整工程、共享语言差分、两种配置的分配回归和普通框架服务已通过。目标板、生产签名、其余内存故障和长操作继续按各自退出条件验收。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
-    "T03-05",
-    "T05-02",
     "T04-04",
     "T04-03",
     "T05-06",
@@ -69,6 +67,36 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-4f32b89-r01-leaf-framework-exit",
+      "title": "新工程通过后的普通宿主与固定框架确认",
+      "detail": "固定 Parrot 版本的正式适配器已构建，普通宿主实测使用同一源码，工程依赖全部通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-leaf-framework-exit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-02"
+      ],
+      "verified_task_ids": [
+        "T05-02"
+      ],
+      "sha256": "39186b21ae4f669f4b5c4aebe11d2c69ead14eca9b61b47ed93888859155cbd5"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-leaf-engineering-exit",
+      "title": "两项 Reader 修订合批完成双工具链回归",
+      "detail": "同一源码通过 23 条工程命令，四套完整测试均验证新加入的分片、取消与分配拒绝回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-leaf-engineering-exit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-05"
+      ],
+      "verified_task_ids": [
+        "T03-05"
+      ],
+      "sha256": "2396c22cda4676df9e7b43cc6b59a9c0a9a3e70d688e0f00531ea1415653c78a"
+    },
     {
       "id": "jvm-release-4f32b89-r01-leaf-migration",
       "title": "在当前 JVM 快照上复验全部迁移断言",
