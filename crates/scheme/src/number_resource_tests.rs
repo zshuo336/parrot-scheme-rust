@@ -333,3 +333,31 @@ fn magnitude_slices_reconstruct_word_and_multiword_quotients() {
         assert_eq!(gcd.advance(), Poll::Ready(expected));
     }
 }
+
+#[test]
+fn fallible_magnitude_shifts_match_native_word_boundaries() {
+    use num_bigint::BigUint;
+    for bits in [1usize, 31, 32, 33, 63, 64, 65, 127, 128, 257, 1025] {
+        let n = (BigUint::ONE << bits) + (BigUint::ONE << (bits / 2)) + 1u32;
+        for shift in [
+            0i64,
+            1,
+            31,
+            32,
+            33,
+            63,
+            64,
+            65,
+            bits as i64,
+            bits as i64 + 1,
+        ] {
+            assert_eq!(n.try_shift_magnitude(shift).unwrap(), &n << shift as usize);
+            assert_eq!(n.try_shift_magnitude(-shift).unwrap(), &n >> shift as usize);
+            assert_eq!(
+                BigUint::ZERO.try_shift_magnitude(shift).unwrap(),
+                BigUint::ZERO
+            );
+        }
+        assert_eq!(n.try_shift_magnitude(i64::MIN).unwrap(), BigUint::ZERO);
+    }
+}

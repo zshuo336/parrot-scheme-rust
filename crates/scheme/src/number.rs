@@ -205,6 +205,47 @@ fn reduced_literal(numerator: BigInt, denominator: BigInt) -> Result<BigRational
     }
 }
 
+fn append_decimal_zeros(
+    mut magnitude: BigUint,
+    zeros: u32,
+    cancellation: Option<&crate::Cancellation>,
+) -> Result<BigUint> {
+    let mut offset = 0;
+    loop {
+        if let Some(token) = cancellation {
+            token.check()?;
+        }
+        if let Poll::Ready(value) = crate::integer_input::read_decimal(
+            zeros as usize,
+            |_| b'0',
+            &mut offset,
+            &mut magnitude,
+        )? {
+            return Ok(value);
+        }
+    }
+}
+
+fn scale_exact_decimal(
+    n: BigInt,
+    scale: i32,
+    cancellation: Option<&crate::Cancellation>,
+) -> Result<BigRational> {
+    if scale == 0 || n.is_zero() {
+        return Ok(BigRational::from_integer(n));
+    }
+    if scale < 0 {
+        let (sign, magnitude) = n.into_parts();
+        let scaled = append_decimal_zeros(magnitude, scale.unsigned_abs(), cancellation)?;
+        Ok(BigRational::from_integer(BigInt::from_biguint(
+            sign, scaled,
+        )))
+    } else {
+        let divisor = append_decimal_zeros(BigUint::ONE, scale as u32, cancellation)?;
+        reduced_literal(n, BigInt::from(divisor))
+    }
+}
+
 // The signed scale must fit BigDecimal's representation after subtracting the exponent.
 pub(crate) fn input_decimal_scale(fraction: usize, exponent: Option<i64>) -> Result<i32> {
     exponent
@@ -739,7 +780,6 @@ impl Number {
                 return Err(bad());
             }
             let decimal_scale = input_decimal_scale(b.len(), exponent.parse::<i64>().ok())?;
-            let scale = -i64::from(decimal_scale);
             let significant_digits = a
                 .bytes()
                 .chain(b.bytes())
@@ -760,12 +800,7 @@ impl Number {
             } else {
                 integer(&crate::number_text::join(&[a, b])?)?
             };
-            let pow = BigInt::from(10).pow(decimal_scale.unsigned_abs());
-            let mut result = if scale >= 0 {
-                BigRational::from_integer(n * pow)
-            } else {
-                reduced_literal(n, pow)?
-            };
+            let result = scale_exact_decimal(n, decimal_scale, cancellation)?;
             if let Some(width) = width {
                 crate::runtime_costs::integer_bits(
                     result
@@ -777,7 +812,12 @@ impl Number {
                     budget,
                     cancellation,
                 )?;
-                result = crate::decimal::round_significand(result, width);
+                let rounded =
+                    crate::decimal::round_input(result, width, exact == Some(true), cancellation)?;
+                return match rounded {
+                    Self::Inexact(n) => Ok(Self::Inexact(libm::copysign(n, nearest))),
+                    value => value.bounded(bits),
+                };
             }
             if exact != Some(true) {
                 return Ok(Self::Inexact(libm::copysign(

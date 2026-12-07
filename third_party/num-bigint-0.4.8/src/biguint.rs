@@ -719,6 +719,53 @@ impl BigUint {
         Ok(self)
     }
 
+    /// Returns the magnitude shifted left by a signed bit count. A negative
+    /// count shifts right, dropping low bits. Small results need no allocation.
+    pub fn try_shift_magnitude(
+        &self,
+        shift: i64,
+    ) -> Result<Self, alloc::collections::TryReserveError> {
+        if self.is_zero() || shift == 0 {
+            return self.try_clone_magnitude();
+        }
+        let bits = if shift > 0 {
+            self.bits().saturating_add(shift as u64)
+        } else {
+            self.bits().saturating_sub(shift.unsigned_abs())
+        };
+        if bits == 0 {
+            return Ok(Self::ZERO);
+        }
+        let width = i64::from(BigDigit::BITS);
+        let whole = shift.div_euclid(width);
+        let part = shift.rem_euclid(width) as u32;
+        let digit = |at: i64| {
+            usize::try_from(at)
+                .ok()
+                .and_then(|i| self.data.get(i))
+                .copied()
+                .unwrap_or(0)
+        };
+        let shifted = |index: usize| {
+            let at = index as i64 - whole;
+            let low = digit(at) << part;
+            if part == 0 {
+                low
+            } else {
+                low | (digit(at - 1) >> (BigDigit::BITS - part))
+            }
+        };
+        let count = (bits - 1) / width as u64 + 1;
+        if count == 1 {
+            return Ok(Self::from(shifted(0)));
+        }
+        let count = usize::try_from(count).unwrap_or(usize::MAX);
+        let mut words = Vec::new();
+        words.try_reserve_exact(count)?;
+        words.extend((0..count).map(shifted));
+        Ok(Self::from_native_words(words))
+    }
+
     /// Copies the magnitude, reporting a heap allocation failure to the caller.
     pub fn try_clone_magnitude(&self) -> Result<Self, alloc::collections::TryReserveError> {
         let data = match &*self.data {
