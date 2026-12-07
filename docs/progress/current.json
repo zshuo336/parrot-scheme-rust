@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T15:17:46.640382+00:00",
-  "scope_change": "新增小步 T04-04.114、T04-04.115。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "宽分母的三类进程终止已在候选修复，40 个独立算例通过",
-  "current_task_id": "T04-04",
-  "current_detail": "已同时保留失败原件和修复复验。正式 RC 离线 SDK 已通过，待当前 AArch64 和 Cortex-M7 批次结束后接入下一批源码。",
+  "updated": "2026-12-07T15:22:48.528736+00:00",
+  "scope_change": "新增小步 T04-04.116、T04-04.117。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "Cortex-M7 的两种完整固件各跑完 1,284 条共享程序",
+  "current_task_id": "T06-04",
+  "current_detail": "外部堆和内部堆配置逐项核对共享程序、峰值内存、栈保护及退出状态。RK3576 和 MCU 的真机验收等待设备。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-abs-4e7a882-r01-mcu-full-internal",
+      "title": "完整固件验收 mcu-full-internal",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "433f2b1f13f124f0ee6d9cd1ada0524459a9bd5e47f321b52692ad9f37bea191"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-mcu-full",
+      "title": "完整固件验收 mcu-full",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3a9ac23ef4c2777882c764ce79c6fb918658ee340c84c97cd5afc248a752055d"
+    },
     {
       "id": "jvm-abs-4e7a882-r01-wide-candidate",
       "title": "候选修复宽分母的三类进程终止",

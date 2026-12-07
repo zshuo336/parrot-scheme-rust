@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-abs-4e7a882-r01-wide",
+  "revision": "jvm-abs-4e7a882-r01-mcu",
   "active_task_ids": [
     "T00-01",
     "T00-02",
