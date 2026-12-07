@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T12:34:22.211447+00:00",
-  "scope_change": "新增工程、框架、协议及数值读入测量小步。明确标记移除专属 Actor 持有 VM 的复测，保留历史证据。三个父任务转为已验证。父任务无新增、无移除。",
-  "headline": "23 项工程矩阵及 Parrot 普通宿主异步协议完成验收",
-  "current_task_id": "T04-03",
-  "current_detail": "Rust 全量迁移、语言差分、双工具链工程和两个普通宿主服务测试已通过。MCU 与 AArch64 在独立模拟环境重放，持续内存拒绝和长操作仍按各自任务推进。",
+  "updated": "2026-12-07T12:47:35.085996+00:00",
+  "scope_change": "新增小步 T05-05.21、T05-05.22。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "AArch64 验证及 RK3576 交付包模拟重放通过",
+  "current_task_id": "T04-04",
+  "current_detail": "模拟器从真实归档解包执行了 1283 个程序；可用作后续板测的同一套输入。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,123 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-quotient-c1eed15-r01-rk3576",
+      "title": "最新 RK3576 归档解包后重放全部程序",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "378094266854b004f46a3d626b74dac39f804b7040d09baa4d5e9a2a8737446c"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-arm",
+      "title": "AArch64 下重放新版语言与共享程序",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "08b26bf363716cb4addd6b8bb46b92c8793bd124968d85ae8deef59fd2dbaa88"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-cortex-m7-qemu",
+      "title": "重放当前版 Cortex-M7 离线交付包",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b94e2e57e17d20e4ac730329f62211fc7432866a29f4cb3b6b3be256875650ce"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-mcu-full-internal",
+      "title": "Cortex-M7 扩展堆完整库与当前共享程序",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "051595542879dd2bb715caa5dc62da1b426bdd9e4f762304d88da1bff59e875a"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-mcu-full",
+      "title": "Cortex-M7 标准堆完整库与当前共享程序",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2dd84c0baca92f05edf0a961be0ea45d02543de3fd785270eb6f334c21cb9f64"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-number-denial-candidate",
+      "title": "六种非法数值诊断单次与持续内存拒绝",
+      "detail": "六种非法数值字面量的诊断文字分配逐项单次及持续拒绝。两种配置共24个子进程在故障后可以回收并重用同一 VM。完整分配回归分别通过58与57项。此记录对应独立候选。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-number-denial-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dfff58443ff24cba0093cceb3f5b2adac612c60ec1cb2f904e44b6deedb87897"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-number-denial-before",
+      "title": "复现非法数值的诊断分配终止",
+      "detail": "旧版解析非法数字 1q，专门拒绝分配错误消息时进程触发 SIGABRT。仅拒绝诊断文字的分配，原始子进程日志已保存。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-number-denial-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "61307c823e0cfffb81870f77dd4816654bd5b7d6002038ba05d4c976c25a9dd5"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-mcu-license",
+      "title": "当前候选依赖许可材料复核（MCU）",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-mcu-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a8cf77ac8d41082c9a58f7a23d8631a10fe721e8fd5ca14fcf5fb87d7b9e5c25"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-language-license",
+      "title": "当前候选依赖许可材料复核（语言）",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-language-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ec51234f183ce1e3bf61f761acefbd27bc2308b237e2391a298e1b258272a744"
+    },
     {
       "id": "jvm-quotient-c1eed15-r01-number-input-baseline",
       "title": "长整数输入单步实测基线",

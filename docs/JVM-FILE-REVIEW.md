@@ -12,6 +12,8 @@ JVM 原版和应用已批准数学补丁的独立副本各通过 1,403 个 JUnit
 
 首次从内容快照进行 Maven 离线打包时，快照文件的时间戳为 Unix 纪元零点。Maven 输出目录缺少 `bootstrap.scm`，运行时报告 `Missing Scheme bootstrap resource`。在新解包副本中把源文件时间固定到 2000-01-01 UTC 后，隔离缓存的 `clean verify` 通过全部 1,403 个方法。使用生成的 0.2.1 启动器重放尾递归示例和不对称复数除法共享程序也通过。该提交内的 `.github/rebuild.json` 仍引用 0.2.0，两份新 JAR 的实际摘要记录在 0.2.1 构建原件中。[首次打包记录](progress/evidence/jvm-quotient-c1eed15-r01-maven-before/report.json) · [离线打包复验](progress/evidence/jvm-quotient-c1eed15-r01-maven/report.json)
 
+同版 Rust 的 23 项工程检查通过。稳定版工具链与最低版本 1.85 分别执行 3,344 项默认配置测试及 2,788 项无默认特性测试。Cortex-M7 两种完整库堆配置各通过 1,310 项，离线固件包中的三个 ELF 已在 QEMU 重放。AArch64 模拟环境通过 6,948 项，RK3576 离线包解包后重放了 1,283 个共享程序。MCU 与 RK3576 的实体设备验收继续等待硬件。[工程验收](progress/evidence/jvm-quotient-c1eed15-r01-engineering-exit/report.json) · [Cortex-M7](progress/evidence/jvm-quotient-c1eed15-r01-cortex-m7-qemu/report.json) · [RK3576](progress/evidence/jvm-quotient-c1eed15-r01-rk3576/report.json)
+
 ## 2026-12-07 上游提交 4f32b89，发行版 0.2.0
 
 当前参考目录是 `../languages/parrot-scheme-jvm`，语言实现位于 `core/src/main/java/parrot/lang/scheme`。逐文件核对了 566 个文件及其模式。与上一轮 `81ebf8c` 相比，共有 9 个文件改变。根项目、core、cli 和嵌入示例的四份 POM 切换到正式版本。启动器选取正式 CLI JAR，复建清单更新了发行提交与摘要，README、Java SDK 和验证文档同步了使用方式。语言源码、原始测试及规范语料的文件摘要均与上轮相同。[来源配置](../compat/current-jvm-source.json) · [逐文件对照](progress/evidence/jvm-release-4f32b89-r01-snapshot/report.json)
