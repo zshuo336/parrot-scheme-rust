@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T15:53:42.019618+00:00",
-  "scope_change": "新增小步 T00-04.114。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "已验证真实 JVM 上游在中文及空格目录发行和独立业务接入",
-  "current_task_id": "T00-04",
-  "current_detail": "独立 Maven 缓存开始时没有 Parrot 产物，实际解析出的 core JAR 与固定摘要一致，仓外程序输出“嵌入验证通过”。完全空缓存的上游工作流另行记录。",
+  "updated": "2026-12-07T15:55:43.721471+00:00",
+  "scope_change": "新增小步 T04-01.17。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "更新当前源码的 R6RS 双向索引",
+  "current_task_id": "T04-01",
+  "current_detail": "公开索引记录 748 个声明、404 项规范义务及 1,156 个 Rust 测试入口，绑定采用约分修复后重新执行的迁移和标准报告。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-path-dcf10ec-r01-gcd-index",
+      "title": "更新当前源码的 R6RS 双向索引",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-path-dcf10ec-r01-gcd-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1990cfc82d07a85bbb6d7519227c5a51a032cdac6439baff117b974a062bb7d8"
+    },
+    {
+      "id": "jvm-release-path-dcf10ec-r01-gcd-standard",
+      "title": "一般宽分数修复版通过当前 R6RS 条款复核",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-path-dcf10ec-r01-gcd-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d3147844036623a0f4d594e49e221128bcbfe151e843f1c042dde2047a061af9"
+    },
+    {
+      "id": "jvm-release-path-dcf10ec-r01-gcd-differential",
+      "title": "复验一般约分修复的全部 JVM 共享程序",
+      "detail": "差分 1284/1284 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-path-dcf10ec-r01-gcd-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "73ecc099f12c1b603e989170741b6b1563f2f3ccc2318254cd72cb521dc887ac"
+    },
+    {
+      "id": "jvm-release-path-dcf10ec-r01-gcd-migration",
+      "title": "复验一般约分修复的全部 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-path-dcf10ec-r01-gcd-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "10372c93caa902717afa7973005d1c0d3302d5b590b288c8d45f77519960be49"
+    },
+    {
+      "id": "jvm-release-path-dcf10ec-r01-gcd-workspace",
+      "title": "一般约分修复的双配置工作区逐名复验",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-path-dcf10ec-r01-gcd-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9dffb695a12df96cc3b0e39ee66ab295949fa9cc3e25e498deed5d2088831a55"
+    },
     {
       "id": "jvm-release-path-dcf10ec-r01-seeded-consumer",
       "title": "在中文和空格的路径发行并从独立业务解析",
