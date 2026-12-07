@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T21:03:38.171548+00:00",
-  "scope_change": "新增小步 T05-01.10。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "复验当前 SDK 的独立宿主消费者",
-  "current_task_id": "T05-01",
-  "current_detail": "0.2.3 库选择、长复数与浮点修订版 SDK 通过 3 个 JVM 与 Rust 包外程序逐字节对照、36 个 Rust 宿主合同及 1 个编译器生存期反例。",
+  "updated": "2026-12-07T21:06:31.100547+00:00",
+  "scope_change": "新增小步 T04-03.84。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "非有限极角和三角函数的 NaN 位模式差分",
+  "current_task_id": "T04-03",
+  "current_detail": "以字节向量显式构造正负无穷、带符号或载荷的安静及信令 NaN。当前 JVM 与候选的 24/28 个 sin、cos 和极坐标分量位模式存在差异。原有长极角对照保留在独立失败目录。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-polar-nonfinite-baseline",
+      "title": "非有限极角和三角函数的 NaN 位模式差分",
+      "detail": "以字节向量显式构造正负无穷、带符号或载荷的安静及信令 NaN。当前 JVM 与候选的 24/28 个 sin、cos 和极坐标分量位模式存在差异。原有长极角对照保留在独立失败目录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-polar-nonfinite-baseline/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7df1f9df845af1f899f4ceae59b5f29dd6152f9a5ca7aaa6c04c01f32305e927"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-combined-soak",
+      "title": "从宽分量与复平方根版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-combined-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "da38fd69f961db281daae643330123c8b91c7f1cfe5004db1faddbf6348ad05b"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-polar-component-recovery",
+      "title": "极坐标分片读入逐分配拒绝与同 VM 恢复",
+      "detail": "在极坐标标记分片读入与丢弃阶段逐序号拒绝分配。覆盖精确零极径、宽有理极径、带符号极小角和强制非精确极径，检查源绑定、回收、同一 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-polar-component-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bfe4508ee0f44b0ddd6d25ace5b0db4b79013117f80bf0fb47cfa4369c2618fa"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-ratio-host",
       "title": "复验当前 SDK 的独立宿主消费者",
