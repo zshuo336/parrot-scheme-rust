@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T21:56:23.924767+00:00",
-  "scope_change": "新增小步 T00-04.148。更新小步 T04-04.209、T04-04.210。移除 0，父任务新增及移除均为 0。",
-  "headline": "已核实当前 JVM 唯一来源及复验后的极坐标故障状态",
+  "updated": "2026-12-07T21:59:19.123321+00:00",
+  "scope_change": "新增小步 T00-04.147。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "新上游进入远端正式回归",
   "current_task_id": "T00-04",
-  "current_detail": "指定的 languages/parrot-scheme-jvm 工作树干净。逐文件核对提交 ccae001 的 568 个文件、权限及完整归档。本机公开清单和构建机私有清单仅在上游路径表示上不同，远端 JUnit 原版和修正版均绑定同一归档。",
+  "current_detail": "新的默认 JVM 快照与 Rust 正式源码已切换至 ccae001 对标批次。上批工件和 SDK 已按来源摘要封存。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-nan-source",
+      "title": "选择指定目录的已核验默认快照",
+      "detail": "新的默认 JVM 快照与 Rust 正式源码已切换至 ccae001 对标批次。上批工件和 SDK 已按来源摘要封存。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f1bc920efbe05a6b8eb73d2c1c9aadfc28ecc995a1f6b19156a4904dcebc5625"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-product-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c29bf9d9abf8d67b34ac116789cea9356ededea2ba46ec21a006185521dfe0c6"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-product-rk3576",
+      "title": "生成可独立执行的0.2.3 字段读写与双架构极坐标修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b3696a26c782ee74325eb6d357616f54b70e25363dab72abb2d38c16c0245905"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-product-arm",
+      "title": "0.2.3 字段读写与双架构极坐标修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ab737936d0821e1ed035ef95d3896ecc76791df6504aaedca04f02ae8bbf88e0"
+    },
     {
       "id": "jvm-nan-ccae001-r01-canonical-upstream-check",
       "title": "核实唯一 JVM 来源和跨环境快照",
