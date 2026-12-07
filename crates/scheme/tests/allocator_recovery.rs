@@ -3332,3 +3332,80 @@ fn mixed_number_inputs_recover_at_every_reader_allocation() {
         index += 1;
     }
 }
+
+#[test]
+fn numeric_projection_and_exactness_recover_at_each_call_allocation() {
+    use parrot_scheme_rust::RunState;
+
+    const NAME: &str = "numeric_projection_and_exactness_recover_at_each_call_allocation";
+    const CHILD: &str = "PARROT_SCHEME_PROJECTION_ALLOCATION";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &["real", "imag", "exact", "alias", "subnormal", "largest"],
+        );
+        return;
+    };
+    let wide = "1208925819614629174706179/1208925819614629174706177-1208925819614629174706181/1208925819614629174706179i";
+    let (op, literal, expected) = match allocation_mode(&mode) {
+        "real" => (
+            "real-part",
+            wide,
+            "1208925819614629174706179/1208925819614629174706177",
+        ),
+        "imag" => (
+            "imag-part",
+            wide,
+            "-1208925819614629174706181/1208925819614629174706179",
+        ),
+        "exact" => ("exact", wide, wide),
+        "alias" => ("inexact->exact", wide, wide),
+        "subnormal" => ("exact", "5e-324", "(/ 1 (expt 2 1074))"),
+        "largest" => (
+            "exact",
+            "1.7976931348623157e+308",
+            "(* (- (expt 2 53) 1) (expt 2 971))",
+        ),
+        _ => unreachable!(),
+    };
+    let call = format!("CALL {op}");
+    let program = format!("(set! saved ({op} input))");
+    let init = format!("(define input {literal}) (define saved 'original)");
+    let check = format!("(and (exact? saved) (= saved {expected}) (= input {literal}))");
+    let mut count = 0;
+    for index in 0.. {
+        let mut vm = Vm::default();
+        vm.eval(&init).unwrap();
+        vm.start(&program).unwrap();
+        for _ in 0..64 {
+            if vm.debug_event().operation == call {
+                break;
+            }
+            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        }
+        assert_eq!(vm.debug_event().operation, call);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(index, Ordering::Relaxed);
+        COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = vm.run_slice(1);
+        ACTIVE.store(false, Ordering::Relaxed);
+        if index == 0 {
+            assert!(matches!(result.unwrap(), RunState::Yielded));
+            count = PRINT_ALLOCATION.load(Ordering::Relaxed);
+            while matches!(vm.run_slice(16).unwrap(), RunState::Yielded) {}
+        } else {
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+            assert_eq!(vm.eval("saved").unwrap().values, ["original"]);
+            vm.try_collect_garbage().unwrap();
+            vm.eval(&program).unwrap();
+        }
+        assert_eq!(vm.eval(&check).unwrap().values, ["#t"]);
+        if index == count {
+            break;
+        }
+    }
+}

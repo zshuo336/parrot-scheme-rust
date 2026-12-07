@@ -361,3 +361,30 @@ fn fallible_magnitude_shifts_match_native_word_boundaries() {
         assert_eq!(n.try_shift_magnitude(i64::MIN).unwrap(), BigUint::ZERO);
     }
 }
+
+#[test]
+fn exact_binary64_components_match_the_reference_at_every_exponent() {
+    use num_rational::BigRational;
+    for exponent in 0..0x7ffu64 {
+        for fraction in [0, 1, 0x0005_5555_5555_5555, 0x000f_ffff_ffff_ffff] {
+            for sign in [0, 1u64 << 63] {
+                let value = f64::from_bits(sign | exponent << 52 | fraction);
+                let result = crate::decimal::exact_binary64(value).unwrap();
+                let Number::Exact(rational) = result else {
+                    panic!("expected exact result")
+                };
+                let expected = BigRational::from_float(value).unwrap();
+                assert_eq!(
+                    (rational.numer(), rational.denom()),
+                    (expected.numer(), expected.denom())
+                );
+            }
+        }
+    }
+    for value in [f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
+        assert_eq!(
+            crate::decimal::exact_binary64(value).unwrap_err().kind,
+            ErrorKind::Restriction
+        );
+    }
+}

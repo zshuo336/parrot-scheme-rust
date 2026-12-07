@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T18:16:23.857820+00:00",
-  "scope_change": "新增小步 0。更新小步 T04-03.17、T04-03.19、T04-03.32、T04-04.08、T04-04.09、T04-04.22、T06-04.15。移除 0，父任务新增及移除均为 0。",
-  "headline": "按实测成果更新七个进行中小步的验收范围",
-  "current_task_id": "T04-03",
-  "current_detail": "分片和取消 3 项、内存拒绝和入口清单 3 项、最终制品 1 项已更新本轮证据和剩余工作。",
+  "updated": "2026-12-07T18:16:34.417028+00:00",
+  "scope_change": "新增小步 T06-02.101。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "数值转换与子树分片版 Linux 双构建逐字节核对",
+  "current_task_id": "T06-02",
+  "current_detail": "两份隔离的 Linux release 构建生成完全相同的 CLI 和两份 rlib。两个 CLI 均在工作区外返回 42。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-combined-linux-repeat",
+      "title": "数值转换与子树分片版 Linux 双构建逐字节核对",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-combined-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2a2b51a9cd81d7a48649c7a568ec47b3d3c72bad98e58fc964b0d2ce95138a23"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-release-current",
       "title": "核对最终候选与报告摘要",

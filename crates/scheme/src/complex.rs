@@ -670,7 +670,7 @@ pub(crate) fn calculate(x: &Number, y: &Number, op: char, bits: u64) -> Result<N
             // Only an exact zero takes its sign from the signed zero products.
             let zero = |a, b| libm::copysign(0.0, a) * libm::copysign(1.0, b);
             let round = |n: Number, z| if n.is_zero() { z } else { n.as_f64() };
-            let (real, imag) = exact.parts();
+            let (real, imag) = exact.into_parts();
             let (real_zero, imag_zero) = if op == '*' {
                 (zero(a, c) - zero(b, d), zero(a, d) + zero(b, c))
             } else {
@@ -1200,8 +1200,8 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             vm.heap.budget.as_ref(),
             Some(&vm.cancellation),
         )?,
-        "real-part" => first.parts().0,
-        "imag-part" => first.parts().1,
+        "real-part" => first.into_parts().0,
+        "imag-part" => first.into_parts().1,
         "magnitude" => {
             if first.is_exact() {
                 sqrt_real(&norm(&first)?)?

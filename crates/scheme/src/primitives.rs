@@ -471,7 +471,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         "exact" | "inexact->exact" | "inexact" | "exact->inexact" => {
             arity(&a, 1, 1)?;
             let n = vm.number(&a[0])?;
-            let n = n.converted(name == "exact" || name == "inexact->exact")?;
+            let exact = matches!(name, "exact" | "inexact->exact");
+            let n = if n.is_exact() == exact {
+                n
+            } else {
+                n.converted(exact)?
+            };
             vm.num(n)?
         }
         "numerator" | "denominator" => {

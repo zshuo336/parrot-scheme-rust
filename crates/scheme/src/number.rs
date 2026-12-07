@@ -887,6 +887,12 @@ impl Number {
             Ok(self)
         }
     }
+    pub(crate) fn into_parts(self) -> (Self, Self) {
+        match self {
+            Self::Complex(parts) => *parts,
+            real => (real, Self::integer(0)),
+        }
+    }
     pub(crate) fn parts(&self) -> (Self, Self) {
         match self {
             Self::Complex(parts) => (*parts).as_ref().clone(),
@@ -926,13 +932,8 @@ impl Number {
                 Self::rectangular(parts.0.converted(exact)?, parts.1.converted(exact)?)
             }
             _ if !exact => Ok(Self::Inexact(self.as_f64())),
-            Self::Exact(_) => Ok(self.clone()),
-            Self::Inexact(n) => BigRational::from_float(*n).map(Self::Exact).ok_or_else(|| {
-                Error::new(
-                    ErrorKind::Restriction,
-                    "Non-finite number has no exact representation",
-                )
-            }),
+            Self::Exact(_) => self.try_copy(),
+            Self::Inexact(n) => crate::decimal::exact_binary64(*n),
         }
     }
     pub(crate) fn negated(mut self) -> Self {

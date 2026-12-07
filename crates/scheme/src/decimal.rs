@@ -100,6 +100,40 @@ fn dyadic_number(
     )))
 }
 
+/// Convert the binary64 significand and exponent without a decimal round trip.
+pub(crate) fn exact_binary64(value: f64) -> crate::Result<crate::Number> {
+    if !value.is_finite() {
+        return Err(crate::Error::try_message(
+            crate::ErrorKind::Restriction,
+            "Non-finite number has no exact representation",
+        ));
+    }
+    if value == 0.0 {
+        return Ok(crate::Number::integer(0));
+    }
+    let (mantissa, exponent, sign) = num_traits::float::FloatCore::integer_decode(value);
+    let low = mantissa.trailing_zeros();
+    let odd = mantissa >> low;
+    // On a 32-bit target a binary64 significand can need two heap-backed words.
+    #[cfg(not(target_pointer_width = "64"))]
+    let significand = if odd > u64::from(u32::MAX) {
+        let mut words = alloc::vec::Vec::new();
+        words.try_reserve_exact(2).map_err(allocation)?;
+        words.extend_from_slice(&[odd as u32, (odd >> 32) as u32]);
+        BigUint::from_native_words(words)
+    } else {
+        BigUint::from(odd as u32)
+    };
+    #[cfg(target_pointer_width = "64")]
+    let significand = BigUint::from(odd);
+    dyadic_number(
+        significand,
+        if sign < 0 { Sign::Minus } else { Sign::Plus },
+        i64::from(exponent) + i64::from(low),
+        true,
+    )
+}
+
 /// Round the exact decimal once to the requested binary precision, ties to even.
 pub(crate) fn round_input(
     value: BigRational,
