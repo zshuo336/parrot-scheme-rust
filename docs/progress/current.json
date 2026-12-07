@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T20:40:52.768836+00:00",
-  "scope_change": "新增发行合批记录。更新小步 T06-04.15。移除库选择独立全量测试排期，纳入本批。父任务新增及移除均为 0。",
-  "headline": "库选择、长复数与浮点修订合批",
+  "updated": "2026-12-07T20:47:01.518877+00:00",
+  "scope_change": "新增小步 T06-04.143、T06-04.144。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "0.2.3 浮点零与复数 Reader 修订版 AArch64 仿真全部共享语料",
   "current_task_id": "T06-04",
-  "current_detail": "已将尚未启动的库选择单独全量验收并入本批。本批固定长有理复数 Reader、分配失败恢复及 binary32/binary64 舍入的逐文件摘要，下一轮统一执行迁移断言、共享语料、双配置工作区和四件制品。",
+  "current_detail": "AArch64 双配置仿真合计 6,991 项通过，含 1,284 个共享程序，板测包已重新构建校验。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-combined-rk3576",
+      "title": "生成可独立执行的0.2.3 浮点零与复数 Reader 修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-combined-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "321902cb5193612dd8ef4c1aba2a9f7cc95f833cc3f0b39d813a3b0f84c7423e"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-combined-arm",
+      "title": "0.2.3 浮点零与复数 Reader 修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-combined-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6eee7eba53467dda53822782a1cca22792ddaceb6cf2afc8034d50f335d9df32"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-field-result-checked",
+      "title": "字节向量写入错误原子性与两种精度的复验",
+      "detail": "修订返回值分配顺序，逐笔故障后已写字节与 VM 绑定可核验。两种配置各 42 个进程全部通过；单、双精度 708 个数值与长复数 Reader 545 个程序按原 JVM 输出再次回放，两种配置的分配回归套件分别 65、64 项通过，Clippy 与 M7 交叉检查通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-field-result-checked/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "356333ac70a357d866ba57f93387cddc095cbaa8c35235c05bf4b7529e1a3097"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-ieee-call-recovery-r03",
+      "title": "实际数值转换与 IEEE 写操作逐分配恢复",
+      "detail": "在实际 VM CALL 指令上逐笔拒绝精确转非精确、别名及四种 IEEE 字节向量写入的分配。检查有理数舍入、目标字节、原绑定、GC 和同一 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-ieee-call-recovery-r03/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "44f6b9400378fa6417bee7a1f2f0d7185b1976c5686e536f59f77912de756973"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-ieee-call-recovery-r02",
+      "title": "实际数值转换与 IEEE 写操作逐分配恢复",
+      "detail": "在实际 VM CALL 指令上逐笔拒绝精确转非精确、别名及四种 IEEE 字节向量写入的分配。检查有理数舍入、目标字节、原绑定、GC 和同一 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-ieee-call-recovery-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ed1052c2b0471d740a609567ca16ad64417f67b4d13db11da74104aeaa64663c"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-ratio-queue",
       "title": "核对最新源码与合批安排",
