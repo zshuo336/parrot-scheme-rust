@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T17:52:25.183723+00:00",
-  "scope_change": "新增小步 T00-04.121。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "核对指定 JVM 目录、公开配置和远端回归实际来源",
-  "current_task_id": "T00-04",
-  "current_detail": "按指定 JVM 实现逐文件回读 567 份内容及权限，确认公开仓库的相对路径、远端冻结归档、两份 JUnit、4,542 个迁移断言及 1,284 个双 VM 程序对应同一提交 a3ff159。",
+  "updated": "2026-12-07T17:54:11.995114+00:00",
+  "scope_change": "新增小步 T06-02.98、T06-02.99。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "精度舍入版 Linux CLI 安装升级与回滚",
+  "current_task_id": "T06-02",
+  "current_detail": "Linux CLI 通过 32 项安装、升级和回滚验证。独立解包运行 97 个场景和 19 个当前 JVM 共享示例。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-precision-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-precision-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "095a6889b7348d24a9b030f5dd989fb062e9da77c2a269f72a2fd438f4d587a9"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-precision-install",
+      "title": "精度舍入版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-precision-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0809baa6d7e474399575c07eaa140d232ee7c9fcf4f6ade183f836ce975c8cba"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-upstream-confirmation",
       "title": "核对指定 JVM 目录、公开配置和远端回归实际来源",
