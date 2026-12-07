@@ -287,7 +287,7 @@ impl NumberInput {
                     ));
                 }
                 finish(
-                    crate::number::reduced_literal(numerator, integer),
+                    crate::number::reduced_literal(numerator, integer)?,
                     self.negative,
                 )?
             }

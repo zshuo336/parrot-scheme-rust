@@ -37,7 +37,8 @@ def numeric_origin(directory, temporary):
                 if sha(path) == source['original_registry']]
     if not archives or sha(patch) != source['patch_sha256']:
         raise ValueError('数值依赖的原始 crate 或补丁摘要不匹配')
-    modified = 'src/biguint.rs'
+    modified = {'src/biguint.rs': [source['base_file'], source['patched_file']],
+                **source.get('additional_files', {})}
     replay = temporary / 'numeric-origin'
     (replay / 'src').mkdir(parents=True)
     expected = {}
@@ -48,16 +49,18 @@ def numeric_origin(directory, temporary):
             name = Path(member.name).relative_to(directory.name).as_posix()
             data = original.extractfile(member).read()
             expected[name] = hashlib.sha256(data).hexdigest()
-            if name == modified:
+            if name in modified:
+                (replay / name).parent.mkdir(parents=True, exist_ok=True)
                 (replay / name).write_bytes(data)
-    if expected[modified] != source['base_file']:
+    if any(expected.get(name) != before for name, (before, _) in modified.items()):
         raise ValueError('原始大整数源码摘要不符')
     subprocess.run(['git', 'apply', str(patch)], cwd=replay, check=True)
-    expected[modified] = sha(replay / modified)
+    for name in modified:
+        expected[name] = sha(replay / name)
     paths = list(directory.rglob('*'))
     actual = {path.relative_to(directory).as_posix(): sha(path) for path in paths if path.is_file()}
     if (any(path.is_symlink() for path in paths) or actual != expected
-            or expected[modified] != source['patched_file']
+            or any(expected[name] != after for name, (_, after) in modified.items())
             or any(actual.get(name) != value for name, value in source['licenses'].items())):
         raise ValueError('第三方数值依赖与锁定原件及补丁重放不相符')
     return archives[0], {**source, 'verified_files': len(actual)}

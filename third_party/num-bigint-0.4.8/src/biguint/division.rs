@@ -337,6 +337,131 @@ fn div_rem_burnikel_ziegler(u: &BigUint, d: &BigUint) -> (BigUint, BigUint) {
     }
 }
 
+/// One quotient digit of normalized Knuth division. Both callers provide a window
+/// of exactly the divisor length and retain the next high digit separately.
+#[inline]
+fn quotient_digit(window: &mut [BigDigit], b: &[BigDigit], a0: BigDigit) -> BigDigit {
+    let b0 = b[b.len() - 1];
+    let b1 = b[b.len() - 2];
+    let a1 = *window.last().unwrap();
+    let a2 = window[window.len() - 2];
+
+    // The first q0 estimate is [a1,a0] / b0. It will never be too small, it may be too large
+    // by at most 2.
+    let (mut q0, mut r) = if a0 < b0 {
+        let (q0, r) = div_wide(a0, a1, b0);
+        (q0, r as DoubleBigDigit)
+    } else {
+        debug_assert!(a0 == b0);
+        // Avoid overflowing q0, we know the quotient fits in BigDigit.
+        // [a1,a0] = b0 * (1<<BITS - 1) + (a0 + a1)
+        (big_digit::MAX, a0 as DoubleBigDigit + a1 as DoubleBigDigit)
+    };
+
+    // r = [a1,a0] - q0 * b0
+    //
+    // Now we want to compute a more precise estimate [a2,a1,a0] / [b1,b0] which can only be
+    // less or equal to the current q0.
+    //
+    // q0 is too large if:
+    // [a2,a1,a0] < q0 * [b1,b0]
+    // (r << BITS) + a2 < q0 * b1
+    while r <= big_digit::MAX as DoubleBigDigit
+        && big_digit::to_doublebigdigit(r as BigDigit, a2)
+            < q0 as DoubleBigDigit * b1 as DoubleBigDigit
+    {
+        q0 -= 1;
+        r += b0 as DoubleBigDigit;
+    }
+
+    // q0 is now either the correct quotient digit, or in rare cases 1 too large.
+    // Subtract (q0 << j) from a. This may overflow, in which case we will have to correct.
+
+    let mut borrow = sub_mul_digit_same_len(window, b, q0);
+    if borrow > a0 {
+        // q0 is too large. We need to add back one multiple of b.
+        q0 -= 1;
+        borrow -= __add2(window, b);
+    }
+    // The top digit of a, stored in a0, has now been zeroed.
+    debug_assert!(borrow == a0);
+    q0
+}
+
+// Left-normalize a borrowed magnitude into explicitly reserved scratch storage.
+fn normalized_words(
+    value: &BigUint,
+    shift: u32,
+) -> Result<alloc::vec::Vec<BigDigit>, alloc::collections::TryReserveError> {
+    let mut words = alloc::vec::Vec::new();
+    words.try_reserve_exact(value.data.len() + 1)?;
+    if shift == 0 {
+        words.extend_from_slice(&value.data);
+    } else {
+        let mut carry = 0;
+        for &word in value.data.iter() {
+            words.push((word << shift) | carry);
+            carry = word >> (BigDigit::BITS - shift);
+        }
+        if carry != 0 {
+            words.push(carry);
+        }
+    }
+    Ok(words)
+}
+
+impl BigUint {
+    /// Divides by a nonzero magnitude, reporting scratch allocation failure.
+    pub fn try_div_rem_magnitude(
+        self,
+        divisor: &Self,
+    ) -> Result<(Self, Self), alloc::collections::TryReserveError> {
+        assert!(!divisor.is_zero(), "attempt to divide by zero");
+        match self.cmp(divisor) {
+            Less => return Ok((Self::ZERO, self)),
+            Equal => return Ok((Self::ONE, Self::ZERO)),
+            Greater => {}
+        }
+        if divisor == &Self::ONE {
+            return Ok((self, Self::ZERO));
+        }
+        let shift = divisor.data.last().unwrap().leading_zeros();
+        if let [digit] = divisor.data[..] {
+            let mut words = normalized_words(&self, 0)?;
+            let mut remainder = 0;
+            for word in words.iter_mut().rev() {
+                (*word, remainder) = div_wide(remainder, *word, digit);
+            }
+            return Ok((Self::from_native_words(words), Self::from(remainder)));
+        }
+        let mut words = normalized_words(&self, shift)?;
+        let divisor = normalized_words(divisor, shift)?;
+        let len = words.len() - divisor.len() + 1;
+        let mut quotient = alloc::vec::Vec::new();
+        quotient.try_reserve_exact(len)?;
+        quotient.resize(len, 0);
+        let mut high = 0;
+        for (j, q) in quotient.iter_mut().enumerate().rev() {
+            let window = &mut words[j..j + divisor.len()];
+            *q = quotient_digit(window, &divisor, high);
+            high = *window.last().unwrap();
+        }
+        words.truncate(divisor.len());
+        if shift != 0 {
+            let mut carry = 0;
+            for word in words.iter_mut().rev() {
+                let next = *word << (BigDigit::BITS - shift);
+                *word = (*word >> shift) | carry;
+                carry = next;
+            }
+        }
+        Ok((
+            Self::from_native_words(quotient),
+            Self::from_native_words(words),
+        ))
+    }
+}
+
 /// An implementation of the base division algorithm.
 /// Knuth, TAOCP vol 2 section 4.3.1, algorithm D, with an improvement from exercises 19-21.
 fn div_rem_core(a: Cow<'_, BigUint>, b: &BigUint) -> (BigUint, BigUint) {
@@ -371,10 +496,6 @@ fn div_rem_core(a: Cow<'_, BigUint>, b: &BigUint) -> (BigUint, BigUint) {
     // a0 stores an additional extra most significant digit of the dividend, not stored in a.
     let mut a0 = 0;
 
-    // [b1, b0] are the two most significant digits of the divisor. They never change.
-    let b0 = b[b.len() - 1];
-    let b1 = b[b.len() - 2];
-
     let q_len = a.data.len() - b.len() + 1;
     let mut q = BigUint {
         data: BigDigits::from_vec(vec![0; q_len]),
@@ -383,49 +504,7 @@ fn div_rem_core(a: Cow<'_, BigUint>, b: &BigUint) -> (BigUint, BigUint) {
     for j in (0..q_len).rev() {
         debug_assert!(a.data.len() == b.len() + j);
 
-        let a1 = *a.data.last().unwrap();
-        let a2 = a.data[a.data.len() - 2];
-
-        // The first q0 estimate is [a1,a0] / b0. It will never be too small, it may be too large
-        // by at most 2.
-        let (mut q0, mut r) = if a0 < b0 {
-            let (q0, r) = div_wide(a0, a1, b0);
-            (q0, r as DoubleBigDigit)
-        } else {
-            debug_assert!(a0 == b0);
-            // Avoid overflowing q0, we know the quotient fits in BigDigit.
-            // [a1,a0] = b0 * (1<<BITS - 1) + (a0 + a1)
-            (big_digit::MAX, a0 as DoubleBigDigit + a1 as DoubleBigDigit)
-        };
-
-        // r = [a1,a0] - q0 * b0
-        //
-        // Now we want to compute a more precise estimate [a2,a1,a0] / [b1,b0] which can only be
-        // less or equal to the current q0.
-        //
-        // q0 is too large if:
-        // [a2,a1,a0] < q0 * [b1,b0]
-        // (r << BITS) + a2 < q0 * b1
-        while r <= big_digit::MAX as DoubleBigDigit
-            && big_digit::to_doublebigdigit(r as BigDigit, a2)
-                < q0 as DoubleBigDigit * b1 as DoubleBigDigit
-        {
-            q0 -= 1;
-            r += b0 as DoubleBigDigit;
-        }
-
-        // q0 is now either the correct quotient digit, or in rare cases 1 too large.
-        // Subtract (q0 << j) from a. This may overflow, in which case we will have to correct.
-
-        let mut borrow = sub_mul_digit_same_len(&mut a.data[j..], b, q0);
-        if borrow > a0 {
-            // q0 is too large. We need to add back one multiple of b.
-            q0 -= 1;
-            borrow -= __add2(&mut a.data[j..], b);
-        }
-        // The top digit of a, stored in a0, has now been zeroed.
-        debug_assert!(borrow == a0);
-
+        let q0 = quotient_digit(&mut a.data[j..], b, a0);
         q.data[j] = q0;
 
         // Pop off the next top digit of a.

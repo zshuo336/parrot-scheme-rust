@@ -265,3 +265,41 @@ fn tool_reader_enforces_allocation_and_work_outside_an_engine() {
     );
     assert_eq!(Vm::default().resources(), Default::default());
 }
+
+#[test]
+fn fallible_division_reconstructs_dividend_at_word_boundaries() {
+    use num_bigint::BigUint;
+    use num_traits::{One, Zero};
+
+    let mut seed = 0xd173_3ef4_63b2_119du64;
+    let mut random = |width: usize| {
+        let mut bytes = alloc::vec![0; width.div_ceil(8)];
+        for byte in &mut bytes {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            *byte = seed as u8;
+        }
+        let top = (width - 1) % 8;
+        let last = bytes.last_mut().unwrap();
+        *last = (*last & (0xffu8 >> (7 - top))) | (1u8 << top);
+        BigUint::from_bytes_le(&bytes)
+    };
+    for bits in [
+        1, 7, 31, 32, 33, 63, 64, 65, 95, 127, 128, 129, 257, 1025, 4097,
+    ] {
+        for _ in 0..8 {
+            let divisor = random(bits);
+            let q = random(bits * 2 + 1);
+            for r in [BigUint::ZERO, BigUint::one() % &divisor, &divisor - 1u32] {
+                let n = &q * &divisor + &r;
+                let (observed_q, observed_r) = n.try_div_rem_magnitude(&divisor).unwrap();
+                assert_eq!((&observed_q, &observed_r), (&q, &r));
+            }
+            let (q, r) = BigUint::ZERO.try_div_rem_magnitude(&divisor).unwrap();
+            assert!(q.is_zero() && r.is_zero());
+            let (q, r) = divisor.clone().try_div_rem_magnitude(&divisor).unwrap();
+            assert!(q.is_one() && r.is_zero());
+        }
+    }
+}

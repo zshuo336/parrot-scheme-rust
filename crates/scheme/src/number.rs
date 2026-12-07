@@ -93,25 +93,40 @@ fn reduce_by_word(magnitude: num_bigint::BigUint, word: u32) -> (num_bigint::Big
     }
 }
 
-pub(crate) fn reduced_literal(numerator: BigInt, denominator: BigInt) -> BigRational {
+pub(crate) fn reduced_literal(numerator: BigInt, denominator: BigInt) -> Result<BigRational> {
     if numerator.is_zero() {
-        return BigRational::from_integer(BigInt::ZERO);
+        return Ok(BigRational::from_integer(BigInt::ZERO));
     }
     if let Some(small) = denominator.to_u32() {
         let (sign, magnitude) = numerator.into_parts();
         let (n, d) = reduce_by_word(magnitude, small);
-        return BigRational::new_raw(BigInt::from_biguint(sign, n), d.into());
+        return Ok(BigRational::new_raw(
+            BigInt::from_biguint(sign, n),
+            d.into(),
+        ));
     }
     if let Some(small) = numerator.magnitude().to_u32() {
         let sign = numerator.sign();
         let (_, magnitude) = denominator.into_parts();
         let (d, n) = reduce_by_word(magnitude, small);
-        return BigRational::new_raw(BigInt::from_biguint(sign, n.into()), BigInt::from(d));
+        return Ok(BigRational::new_raw(
+            BigInt::from_biguint(sign, n.into()),
+            BigInt::from(d),
+        ));
     }
     if numerator.magnitude() == denominator.magnitude() {
-        return BigRational::from_integer(numerator.signum());
+        return Ok(BigRational::from_integer(numerator.signum()));
     }
-    BigRational::new(numerator, denominator)
+    let (sign, n) = numerator.into_parts();
+    let (_, d) = denominator.into_parts();
+    let allocation = |_| Error::allocation_failed("Exact number storage allocation failed");
+    let gcd = n.try_gcd_magnitude(&d).map_err(allocation)?;
+    let (n, _) = n.try_div_rem_magnitude(&gcd).map_err(allocation)?;
+    let (d, _) = d.try_div_rem_magnitude(&gcd).map_err(allocation)?;
+    Ok(BigRational::new_raw(
+        BigInt::from_biguint(sign, n),
+        BigInt::from(d),
+    ))
 }
 
 fn decimal_syntax(text: &str) -> bool {
@@ -587,7 +602,7 @@ impl Number {
             if d.is_zero() {
                 return Err(bad());
             }
-            reduced_literal(n, d)
+            reduced_literal(n, d)?
         } else if radix == 10
             && (width.is_some()
                 || t.contains(['.', 'e', 'E', 's', 'S', 'f', 'F', 'd', 'D', 'l', 'L']))
@@ -666,7 +681,7 @@ impl Number {
             let mut result = if scale >= 0 {
                 BigRational::from_integer(n * pow)
             } else {
-                reduced_literal(n, pow)
+                reduced_literal(n, pow)?
             };
             if let Some(width) = width {
                 crate::runtime_costs::integer_bits(

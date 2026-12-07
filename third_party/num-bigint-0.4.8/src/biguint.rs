@@ -566,6 +566,85 @@ impl BigUint {
         Self { data }
     }
 
+    /// Binary GCD with two fallibly allocated scratch buffers. The subtraction
+    /// loop retains their capacity, including when the magnitudes become small.
+    pub fn try_gcd_magnitude(
+        &self,
+        other: &Self,
+    ) -> Result<Self, alloc::collections::TryReserveError> {
+        fn scratch(
+            words: &[BigDigit],
+        ) -> Result<Vec<BigDigit>, alloc::collections::TryReserveError> {
+            let mut copy = Vec::new();
+            copy.try_reserve_exact(words.len())?;
+            copy.extend_from_slice(words);
+            Ok(copy)
+        }
+        fn remove_twos(words: &mut Vec<BigDigit>) -> usize {
+            let skip = words.iter().take_while(|&&digit| digit == 0).count();
+            debug_assert!(skip < words.len());
+            if skip != 0 {
+                words.copy_within(skip.., 0);
+                words.truncate(words.len() - skip);
+            }
+            let shift = words[0].trailing_zeros();
+            if shift != 0 {
+                let mut carry = 0;
+                for digit in words.iter_mut().rev() {
+                    let next = *digit << (BigDigit::BITS - shift);
+                    *digit = (*digit >> shift) | carry;
+                    carry = next;
+                }
+                if words.last() == Some(&0) {
+                    words.pop();
+                }
+            }
+            skip * BigDigit::BITS as usize + shift as usize
+        }
+        if self.is_zero() {
+            return other.try_clone_magnitude();
+        }
+        if other.is_zero() {
+            return self.try_clone_magnitude();
+        }
+        let mut left = scratch(&self.data)?;
+        let mut right = scratch(&other.data)?;
+        let common = remove_twos(&mut left).min(remove_twos(&mut right));
+        loop {
+            match cmp_slice(&left, &right) {
+                Ordering::Equal => break,
+                Ordering::Less => mem::swap(&mut left, &mut right),
+                Ordering::Greater => {}
+            }
+            subtraction::sub2(&mut left, &right);
+            while left.last() == Some(&0) {
+                left.pop();
+            }
+            remove_twos(&mut left);
+        }
+        let whole = common / BigDigit::BITS as usize;
+        let shift = (common % BigDigit::BITS as usize) as u32;
+        let len = left.len();
+        // The restored GCD fits in either original scratch allocation.
+        if whole != 0 {
+            left.resize(len + whole, 0);
+            left.copy_within(..len, whole);
+            left[..whole].fill(0);
+        }
+        if shift != 0 {
+            let mut carry = 0;
+            for word in &mut left[whole..] {
+                let next = *word >> (BigDigit::BITS - shift);
+                *word = (*word << shift) | carry;
+                carry = next;
+            }
+            if carry != 0 {
+                left.push(carry);
+            }
+        }
+        Ok(Self::from_native_words(left))
+    }
+
     /// Multiplies by a small factor and adds a digit, reporting allocation failure.
     pub fn try_mul_add_u32(
         mut self,

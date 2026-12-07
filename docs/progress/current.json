@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T15:44:01.777266+00:00",
-  "scope_change": "新增小步 T04-01.15、T06-04.70。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "当前 JVM 与 Rust 的语言对标已复验",
-  "current_task_id": "T06-04",
-  "current_detail": "两个 JVM 各通过 1,404 项，Rust 迁移 4,542/4,542，双端共享 1,284/1,284。",
+  "updated": "2026-12-07T15:46:46.420248+00:00",
+  "scope_change": "新增小步 T04-03.61、T04-04.122、T04-04.123、T06-02.93。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "一般宽分数约分修复已接入，宿主和 Cortex-M7 均通过",
+  "current_task_id": "T04-04",
+  "current_detail": "二进制 GCD 使用两个可报告分配拒绝的工作缓冲区，复用已有长除法商位计算。正在合批复验最终的双端语言一致性。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-path-dcf10ec-r01-gcd-license",
+      "title": "原始 crate 完整重放两个数值文件的修改",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-path-dcf10ec-r01-gcd-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0cdc1d2b371a32edb68996c5ead0a5a0b574d375e3639e59686dc73edf827ae5"
+    },
+    {
+      "id": "jvm-release-path-dcf10ec-r01-gcd-source",
+      "title": "接入可恢复的一般宽分数约分内核",
+      "detail": "二进制 GCD 与可恢复的精确除法已接入，依赖补丁完整重放。宿主的双配置库和分配测试已通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-path-dcf10ec-r01-gcd-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7103c57f75d6f296ae2f6998b5f5fef3d2a8fe4cd7933e600c2f68dc77183409"
+    },
+    {
+      "id": "jvm-release-path-dcf10ec-r01-gcd-r02-arm-base",
+      "title": "Cortex-M7 验证一般宽分数的规范化结果",
+      "detail": "Cortex-M7 QEMU 验证四种进制下 224 个一般宽分数的独立分子与分母结果。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-path-dcf10ec-r01-gcd-r02-arm-base/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "65af5646ab1bdf4bf3685155a7e4056cba9ed56231ea320bd935384e402956d2"
+    },
+    {
+      "id": "jvm-release-path-dcf10ec-r01-general-model",
+      "title": "复核二进制 GCD 优化后的端到端耗时",
+      "detail": "224 个确定性宽分数，四种进制，独立分子分母模型与 JVM 逐项核验。性能样本含 CLI 启动开销，不作为端侧单片时限。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-path-dcf10ec-r01-general-model/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c376325ca499d760b54ddc4d3aea7b61bed4d36c11852dded836d8b3d854dc01"
+    },
     {
       "id": "jvm-release-path-dcf10ec-r01-differential",
       "title": "全部双端共享语料绑定正式宽分母修复版",
