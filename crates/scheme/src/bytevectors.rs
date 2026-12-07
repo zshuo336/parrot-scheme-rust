@@ -8,6 +8,7 @@ pub(crate) use utf_conversion::UtfConversion;
 #[path = "utf_slice_tests.rs"]
 mod utf_slice_tests;
 
+use crate::binary_float::exact_single_bits;
 use crate::{
     Error, ErrorKind, Number, Result,
     heap::{Object, Value},
@@ -17,9 +18,9 @@ use crate::{
 };
 use alloc::vec::Vec;
 use num_bigint::{BigInt, Sign};
-use num_integer::Integer;
+#[cfg(test)]
 use num_rational::BigRational;
-use num_traits::{ToPrimitive, Zero};
+use num_traits::ToPrimitive;
 
 pub(crate) const NAMES: &[&str] = &[
     "native-endianness",
@@ -78,49 +79,6 @@ fn error(kind: ErrorKind, message: &str) -> Error {
     Error::new(kind, message)
 }
 
-fn exact_single_bits(value: &BigRational) -> u32 {
-    let n = value.numer().magnitude();
-    let d = value.denom().magnitude();
-    let sign = u32::from(value.numer().sign() == Sign::Minus) << 31;
-    let estimate = i128::from(n.bits()) - i128::from(d.bits());
-    if n.is_zero() || estimate < -150 {
-        return sign;
-    }
-    if estimate > 128 {
-        return sign | f32::INFINITY.to_bits();
-    }
-    let estimate = estimate as i32;
-    let below_power = if estimate >= 0 {
-        n < &(d << estimate as usize)
-    } else {
-        &(n << (-estimate) as usize) < d
-    };
-    let exponent = estimate - i32::from(below_power);
-    if exponent > 127 {
-        return sign | f32::INFINITY.to_bits();
-    }
-    // Subnormals share the spacing of the lowest normal binade.
-    let binade = exponent.max(-126);
-    let shift = binade - 23;
-    let scaled_denominator;
-    let (quotient, remainder, divisor) = if shift > 0 {
-        scaled_denominator = d << shift as usize;
-        let (q, r) = n.div_rem(&scaled_denominator);
-        (q, r, &scaled_denominator)
-    } else {
-        let (q, r) = (n << (-shift) as usize).div_rem(d);
-        (q, r, d)
-    };
-    let significand = quotient
-        .to_u32()
-        .expect("binary32 significand fits in 24 bits");
-    let twice_remainder = remainder << 1usize;
-    let round_up =
-        &twice_remainder > divisor || (&twice_remainder == divisor && significand & 1 != 0);
-    // Addition carries into the next exponent, including infinity at the top boundary.
-    let magnitude = (((binade + 126) as u32) << 23) + significand + u32::from(round_up);
-    sign | magnitude
-}
 fn arity(args: &[Value], min: usize, max: usize) -> Result<()> {
     if (min..=max).contains(&args.len()) {
         Ok(())

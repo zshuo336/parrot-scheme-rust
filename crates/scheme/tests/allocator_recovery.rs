@@ -3501,3 +3501,30 @@ fn standard_library_selection_survives_allocator_denial() {
     assert_eq!(explicit.names(), names);
     assert_ne!(explicit, LibrarySet::default());
 }
+
+#[test]
+fn exact_quotients_round_without_allocator_access() {
+    use num_bigint::BigInt;
+    use num_rational::BigRational;
+    use parrot_scheme_rust::Number;
+    const NAME: &str = "exact_quotients_round_without_allocator_access";
+    const CHILD: &str = "PARROT_SCHEME_QUOTIENT_ROUNDING";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["midpoint"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "midpoint");
+    // Both normalized high words are insufficient at these midpoint neighbours.
+    let odd = (BigInt::from(1) << 511usize) + 3;
+    let midpoint: BigInt = &odd * ((1u64 << 53) + 1);
+    let denominator: BigInt = &odd << 53usize;
+    for offset in [-1i32, 0, 1] {
+        let value = Number::Exact(BigRational::new(&midpoint + offset, denominator.clone()));
+        let expected = 1.0f64.to_bits() + u64::from(offset > 0);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let actual = value.as_f64().to_bits();
+        ACTIVE.store(false, Ordering::Relaxed);
+        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+        assert_eq!(actual, expected);
+    }
+}

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T20:30:44.746247+00:00",
-  "scope_change": "新增小步 T06-04.110。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "从数值转换与子树分片版 SDK 执行两小时压力验收",
-  "current_task_id": "T06-04",
-  "current_detail": "本版本 SDK 完成实足两小时压力测试，共 55945 轮。",
+  "updated": "2026-12-07T20:39:22.026078+00:00",
+  "scope_change": "新增小步 T04-04.181。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "宽有理数无临时堆分配的 IEEE 舍入",
+  "current_task_id": "T04-04",
+  "current_detail": "708 个精确值在 Rust、JVM 与整数除法独立期望之间逐位匹配 binary32、binary64。覆盖正负、中点及其两侧、次正规数、跨幂次、溢出和宽分母。双配置库与分配回归分别 811+64、744+63 项通过，Clippy 与 Cortex-M7 交叉检查通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-binary-quotient-rounding",
+      "title": "逐位核对单精度与双精度的宽分数舍入",
+      "detail": "708 个精确值在 Rust、JVM 与整数除法独立期望之间逐位匹配 binary32、binary64。覆盖正负、中点及其两侧、次正规数、跨幂次、溢出和宽分母。双配置库与分配回归分别 811+64、744+63 项通过，Clippy 与 Cortex-M7 交叉检查通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-binary-quotient-rounding/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d845d45148c88bcb3c9fa0800cdfcf301ac15f9879d3b5fb972b98549f8a9085"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-binary-conversion-recovery",
+      "title": "长有理复数逐分配拒绝修复复验",
+      "detail": "长精确复数读取及分片丢弃，覆盖精确分数实部、双分数、纯虚分数和非精确分数虚部。在每个校准到的分配序号分别注入单次及持续拒绝，验证资源错误、原 VM 回收、旧绑定、重新读取及独立有理数期望。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-binary-conversion-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "effbc8551a7a00e215735aecdf027210c940f8cfd5a780acc4692749e9049e69"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-combined-soak",
       "title": "从数值转换与子树分片版 SDK 执行两小时压力验收",

@@ -1,20 +1,11 @@
+use crate::binary_float::binary64 as rounded;
 use crate::{Number, Result, Vm, numeric::scale, reduced_angle::ReducedAngle};
 use num_bigint::BigInt;
 use num_rational::BigRational;
-use num_traits::{One, Signed, ToPrimitive, Zero};
+use num_traits::{One, Signed, Zero};
 
 fn exact(x: f64) -> BigRational {
     BigRational::from_float(x).expect("finite coefficient")
-}
-
-fn rounded(q: &BigRational) -> f64 {
-    q.to_f64().unwrap_or_else(|| {
-        if q.is_negative() {
-            f64::NEG_INFINITY
-        } else {
-            f64::INFINITY
-        }
-    })
 }
 
 fn coefficient(phase: &ReducedAngle, cosine: bool) -> BigRational {

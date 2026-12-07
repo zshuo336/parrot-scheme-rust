@@ -7,12 +7,10 @@ use crate::integer_input::IntegerDigits;
 use crate::number::{LiteralReduction, Reduction};
 use alloc::boxed::Box;
 use alloc::string::String;
-use core::task::Poll;
+use core::{num::NonZeroUsize, task::Poll};
 
-#[derive(Default)]
 enum AtomPhase {
-    #[default]
-    Plain,
+    Plain(NumericMarks),
     Prefix,
     Hex(HexScalar),
     Diagnostic(usize),
@@ -21,16 +19,29 @@ enum AtomPhase {
     ExactRectangular(Box<ExactRectangular>),
 }
 
+#[derive(Clone, Copy, Default)]
+struct NumericMarks {
+    maximum_digit: u32,
+    separator: Option<usize>,
+    real_slash: Option<usize>,
+    imag_slash: Option<usize>,
+    imaginary_suffix: bool,
+}
+
+impl Default for AtomPhase {
+    fn default() -> Self {
+        Self::Plain(NumericMarks::default())
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Atom {
-    units: usize,
+    // An atom is limited to 65,536 UTF-16 code units.
+    units: u32,
     numeric_prefix: bool,
     phase: AtomPhase,
     decoded: String,
     invalid_subsequent: bool,
-    maximum_digit: u32,
-    separator: Option<(usize, char)>,
-    imaginary_suffix: bool,
 }
 
 impl Atom {
@@ -59,18 +70,19 @@ impl Atom {
                 AtomPhase::Number(number) => {
                     return number.read(reader, &reader.source[start..reader.at]);
                 }
-                AtomPhase::Plain => {
+                AtomPhase::Plain(marks) => {
                     let first = self.units == 0;
                     let Some(c) = reader.peek()?.filter(|c| {
                         first
                             || !delimiter(*c)
                             || (*c == '#' && self.numeric_prefix && self.units % 2 == 0)
                     }) else {
-                        return self.finish(reader, start);
+                        let marks = *marks;
+                        return self.finish(reader, start, &marks);
                     };
                     reader.take()?;
                     let body_start = first || self.numeric_prefix;
-                    self.units += c.len_utf16();
+                    self.units += c.len_utf16() as u32;
                     self.numeric_prefix = if first {
                         c == '#'
                     } else {
@@ -81,19 +93,25 @@ impl Atom {
                                 c == '#'
                             }
                     };
-                    if self.imaginary_suffix {
-                        self.maximum_digit = 16;
+                    if marks.imaginary_suffix {
+                        marks.maximum_digit = 16;
                     } else if !(self.numeric_prefix || body_start && matches!(c, '+' | '-'))
-                        && self.maximum_digit < 16
+                        && marks.maximum_digit < 16
                     {
                         match c {
-                            '/' | '+' | '-' if self.separator.is_none() => {
-                                self.separator = Some((reader.at - start - 1, c));
+                            '+' | '-' if marks.separator.is_none() => {
+                                marks.separator = Some(reader.at - start - 1);
                             }
-                            'i' | 'I' => self.imaginary_suffix = true,
+                            '/' if marks.separator.is_none() && marks.real_slash.is_none() => {
+                                marks.real_slash = Some(reader.at - start - 1);
+                            }
+                            '/' if marks.separator.is_some() && marks.imag_slash.is_none() => {
+                                marks.imag_slash = Some(reader.at - start - 1);
+                            }
+                            'i' | 'I' => marks.imaginary_suffix = true,
                             _ => {
-                                self.maximum_digit =
-                                    self.maximum_digit.max(c.to_digit(16).unwrap_or(16))
+                                marks.maximum_digit =
+                                    marks.maximum_digit.max(c.to_digit(16).unwrap_or(16))
                             }
                         }
                     }
@@ -126,7 +144,7 @@ impl Atom {
                     let c = reader
                         .take()?
                         .ok_or_else(|| reader.incomplete("Unclosed inline hex escape"))?;
-                    self.units += c.len_utf16();
+                    self.units += c.len_utf16() as u32;
                     if self.units > 65536 {
                         return Err(token_limit().at(reader.at));
                     }
@@ -135,7 +153,10 @@ impl Atom {
                             .finish()
                             .ok_or_else(|| reader.error("Invalid Unicode scalar"))?;
                         push_char(&mut self.decoded, decoded)?;
-                        self.phase = AtomPhase::Plain;
+                        self.phase = AtomPhase::Plain(NumericMarks {
+                            maximum_digit: 16,
+                            ..Default::default()
+                        });
                     } else if !scalar.push(c) {
                         return Err(reader.error("Invalid Unicode escape"));
                     }
@@ -148,7 +169,12 @@ impl Atom {
         Ok(Poll::Pending)
     }
 
-    fn finish(&mut self, reader: &Reader<'_>, start: usize) -> Result<Poll<Datum>> {
+    fn finish(
+        &mut self,
+        reader: &Reader<'_>,
+        start: usize,
+        marks: &NumericMarks,
+    ) -> Result<Poll<Datum>> {
         let raw = &reader.source[start..reader.at];
         if raw.eq_ignore_ascii_case("#t") {
             return Ok(Poll::Ready(Datum::Boolean(true)));
@@ -156,8 +182,8 @@ impl Atom {
         if raw.eq_ignore_ascii_case("#f") {
             return Ok(Poll::Ready(Datum::Boolean(false)));
         }
-        if raw.len() > 256 && self.maximum_digit < 16 {
-            if let Some(number) = NumberInput::new(raw, self, reader)? {
+        if raw.len() > 256 && marks.maximum_digit < 16 {
+            if let Some(number) = NumberInput::new(raw, marks, reader)? {
                 self.phase = AtomPhase::Number(number);
                 return Ok(Poll::Pending);
             }
@@ -204,28 +230,57 @@ impl Atom {
     }
 }
 
-enum ComponentStage {
-    Real,
-    PureImaginary,
-    Numerator,
-    Denominator(num_bigint::BigInt),
-    Reduction(Box<LiteralReduction>),
-    RealPart,
+struct RationalPart {
+    start: usize,
+    end: usize,
+    slash: Option<NonZeroUsize>,
+    negative: bool,
+}
+
+impl RationalPart {
+    fn new(start: usize, end: usize, slash: Option<usize>, negative: bool) -> Option<Self> {
+        // A component needs digits on both sides of a slash. Leave malformed
+        // components with the general parser, including its diagnostic ordering.
+        if start >= slash.unwrap_or(end) || slash.is_some_and(|i| i + 1 >= end) {
+            return None;
+        }
+        Some(Self {
+            start,
+            end,
+            slash: slash.and_then(NonZeroUsize::new),
+            negative,
+        })
+    }
+
+    fn digits(&self) -> core::ops::Range<usize> {
+        self.start..self.slash.map(NonZeroUsize::get).unwrap_or(self.end)
+    }
+}
+
+enum NumberShape {
+    Scalar,
+    RealPart(RationalPart),
+    UnitImaginary(bool),
     ImaginaryPart(Number),
 }
 
+enum ComponentStage {
+    Numerator,
+    Denominator(num_bigint::BigInt),
+    Reduction(Box<LiteralReduction>),
+}
+
 struct NumberInput {
-    start: usize,
-    end: usize,
+    part: RationalPart,
+    shape: NumberShape,
     radix: u32,
-    negative: bool,
     exact: Option<bool>,
     digits: IntegerDigits,
     stage: ComponentStage,
 }
 
 impl NumberInput {
-    fn new(raw: &str, atom: &Atom, reader: &Reader<'_>) -> Result<Option<Self>> {
+    fn new(raw: &str, atom: &NumericMarks, reader: &Reader<'_>) -> Result<Option<Self>> {
         use crate::number::NumericPrefix;
         let Some(prefix) = NumericPrefix::parse(raw, 10) else {
             return Ok(None);
@@ -233,36 +288,48 @@ impl NumberInput {
         let body = prefix.body.strip_prefix(['+', '-']).unwrap_or(prefix.body);
         let start = raw.len() - body.len();
         let body_end = raw.len() - usize::from(atom.imaginary_suffix);
-        let (end, stage) = match (atom.separator, atom.imaginary_suffix) {
-            (None, false) => (body_end, ComponentStage::Real),
-            (None, true) if body.len() != prefix.body.len() => {
-                (body_end, ComponentStage::PureImaginary)
-            }
-            (Some((index, '/')), false) if index + 1 < body_end => {
-                (index, ComponentStage::Numerator)
-            }
-            (Some((index, '+' | '-')), true) if index + 1 < body_end => {
-                (index, ComponentStage::RealPart)
-            }
-            _ => return Ok(None),
+        let first_end = atom.separator.unwrap_or(body_end);
+        let Some(part) = RationalPart::new(
+            start,
+            first_end,
+            atom.real_slash,
+            prefix.body.starts_with('-'),
+        ) else {
+            return Ok(None);
         };
-        // Complex exponents, invalid digits and prefix errors retain the full parser's ordering.
-        if start >= end
-            || atom.maximum_digit >= prefix.radix
+        if atom.maximum_digit >= prefix.radix
             || !char::from(raw.as_bytes()[start]).is_digit(prefix.radix)
         {
             return Ok(None);
         }
+        let shape = match (atom.separator, atom.imaginary_suffix) {
+            (None, false) => NumberShape::Scalar,
+            (None, true) if body.len() != prefix.body.len() => {
+                NumberShape::ImaginaryPart(Number::integer(0))
+            }
+            (Some(index), true) => {
+                let negative = raw.as_bytes()[index] == b'-';
+                if index + 1 == body_end {
+                    NumberShape::UnitImaginary(negative)
+                } else if let Some(imag) =
+                    RationalPart::new(index + 1, body_end, atom.imag_slash, negative)
+                {
+                    NumberShape::RealPart(imag)
+                } else {
+                    return Ok(None);
+                }
+            }
+            _ => return Ok(None),
+        };
         Number::charge_parse(raw, reader.budget, reader.cancellation)?;
-        let digits = Self::digits(end - start, prefix.radix, reader)?;
+        let digits = Self::digits(part.digits().len(), prefix.radix, reader)?;
         Ok(Some(Self {
-            start,
-            end,
-            negative: prefix.body.starts_with('-'),
+            part,
+            shape,
             radix: prefix.radix,
             exact: prefix.exact,
             digits,
-            stage,
+            stage: ComponentStage::Numerator,
         }))
     }
 
@@ -276,6 +343,42 @@ impl NumberInput {
         Ok(IntegerDigits::new(len, radix))
     }
 
+    fn finish_part(
+        &mut self,
+        reader: &Reader<'_>,
+        value: num_rational::BigRational,
+    ) -> Result<Poll<Datum>> {
+        let part = Number::finish_real(
+            value,
+            reader.limits.number_bits,
+            self.exact,
+            self.part.negative,
+        )?;
+        let value = match core::mem::replace(&mut self.shape, NumberShape::Scalar) {
+            NumberShape::Scalar => part,
+            NumberShape::ImaginaryPart(real) => Number::rectangular(real, part)?,
+            NumberShape::UnitImaginary(negative) => {
+                let imag = Number::parse_real(
+                    if negative { "-1" } else { "+1" },
+                    self.radix,
+                    self.exact,
+                    reader.limits.number_bits,
+                    reader.budget,
+                    reader.cancellation,
+                )?;
+                Number::rectangular(part, imag)?
+            }
+            NumberShape::RealPart(imag) => {
+                self.digits = Self::digits(imag.digits().len(), self.radix, reader)?;
+                self.part = imag;
+                self.shape = NumberShape::ImaginaryPart(part);
+                self.stage = ComponentStage::Numerator;
+                return Ok(Poll::Pending);
+            }
+        };
+        Ok(Poll::Ready(Datum::Number(value)))
+    }
+
     fn read(&mut self, reader: &Reader<'_>, raw: &str) -> Result<Poll<Datum>> {
         use num_bigint::{BigInt, Sign};
         use num_rational::BigRational;
@@ -283,50 +386,25 @@ impl NumberInput {
             token.check()?;
         }
         if let ComponentStage::Reduction(state) = &mut self.stage {
-            return Ok(match state.advance()? {
-                Poll::Pending => Poll::Pending,
-                Poll::Ready(r) => Poll::Ready(Datum::Number(Number::finish_real(
-                    r,
-                    reader.limits.number_bits,
-                    self.exact,
-                    self.negative,
-                )?)),
-            });
+            let Poll::Ready(value) = state.advance()? else {
+                return Ok(Poll::Pending);
+            };
+            return self.finish_part(reader, value);
         }
-        let Poll::Ready(magnitude) = self.digits.read(&raw.as_bytes()[self.start..self.end])?
-        else {
+        let Poll::Ready(magnitude) = self.digits.read(&raw.as_bytes()[self.part.digits()])? else {
             return Ok(Poll::Pending);
         };
-        let negative_component =
-            self.negative && !matches!(self.stage, ComponentStage::Denominator(_));
-        let sign = if negative_component {
-            Sign::Minus
-        } else {
-            Sign::Plus
-        };
-        let integer = BigInt::from_biguint(sign, magnitude);
-        let finish =
-            |r, negative| Number::finish_real(r, reader.limits.number_bits, self.exact, negative);
-        let stage = core::mem::replace(&mut self.stage, ComponentStage::Real);
-        let number = match stage {
-            ComponentStage::Numerator | ComponentStage::RealPart => {
-                let separator = self.end;
-                self.start = separator + 1;
-                if matches!(stage, ComponentStage::Numerator) {
-                    self.stage = ComponentStage::Denominator(integer);
-                    self.end = raw.len();
-                    // Keep the lexical numerator sign for an inexact negative zero.
-                } else {
-                    self.stage = ComponentStage::ImaginaryPart(finish(
-                        BigRational::from_integer(integer),
-                        self.negative,
-                    )?);
-                    self.negative = raw.as_bytes()[separator] == b'-';
-                    self.end = raw.len() - 1;
-                }
-                self.digits = Self::digits(self.end - self.start, self.radix, reader)?;
-                return Ok(Poll::Pending);
-            }
+        let negative = self.part.negative && matches!(self.stage, ComponentStage::Numerator);
+        let integer =
+            BigInt::from_biguint(if negative { Sign::Minus } else { Sign::Plus }, magnitude);
+        if let Some(slash) = self.part.slash.take() {
+            self.part.start = slash.get() + 1;
+            self.digits = Self::digits(self.part.digits().len(), self.radix, reader)?;
+            self.stage = ComponentStage::Denominator(integer);
+            return Ok(Poll::Pending);
+        }
+        let rational = match core::mem::replace(&mut self.stage, ComponentStage::Numerator) {
+            ComponentStage::Numerator => BigRational::from_integer(integer),
             ComponentStage::Denominator(numerator) => {
                 if integer.sign() == Sign::NoSign {
                     return Err(Error::try_message(
@@ -335,7 +413,7 @@ impl NumberInput {
                     ));
                 }
                 match Reduction::new(numerator, integer)? {
-                    Reduction::Ready(r) => finish(r, self.negative)?,
+                    Reduction::Ready(value) => value,
                     Reduction::Pending(state) => {
                         self.stage = ComponentStage::Reduction(state);
                         return Ok(Poll::Pending);
@@ -343,17 +421,8 @@ impl NumberInput {
                 }
             }
             ComponentStage::Reduction(_) => unreachable!(),
-            ComponentStage::PureImaginary => Number::rectangular(
-                Number::integer(0),
-                finish(BigRational::from_integer(integer), self.negative)?,
-            )?,
-            ComponentStage::ImaginaryPart(real) => Number::rectangular(
-                real,
-                finish(BigRational::from_integer(integer), self.negative)?,
-            )?,
-            ComponentStage::Real => finish(BigRational::from_integer(integer), self.negative)?,
         };
-        Ok(Poll::Ready(Datum::Number(number)))
+        self.finish_part(reader, rational)
     }
 }
 

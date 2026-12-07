@@ -1806,6 +1806,50 @@ mod stream_tests {
     }
 
     #[test]
+    fn rational_complex_components_yield_after_scanning_and_can_be_cancelled() {
+        use core::num::NonZeroUsize;
+        let digits = "1279".repeat(700);
+        for text in [
+            format!("1-1/{digits}i"),
+            format!("-{digits}/3+2i"),
+            format!("#E+1/{digits}I"),
+            format!("#x-1/{digits}+3/{digits}i"),
+            format!("#i#d-0/{digits}+1/{digits}i"),
+            format!("1/{digits}-i"),
+        ] {
+            let expected = Number::parse_radix(&text, Limits::default().number_bits, 10)
+                .unwrap()
+                .unwrap();
+            let cancel = crate::Cancellation::default();
+            let mut reader = DatumReader::with_cancellation(
+                "rational.ss",
+                &text,
+                Limits::default(),
+                cancel.clone(),
+            )
+            .unwrap();
+            while reader.at < text.len() {
+                assert!(reader.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+            }
+            for _ in 0..5 {
+                assert!(reader.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+            }
+            cancel.cancel();
+            assert_eq!(
+                reader.read_slice(NonZeroUsize::MIN).unwrap_err().kind,
+                ErrorKind::Cancelled
+            );
+            let mut retry = DatumReader::new("rational.ss", &text, Limits::default()).unwrap();
+            let datum = retry.read_next().unwrap().unwrap();
+            assert_eq!(datum.span.end_byte, text.len());
+            let Datum::Number(value) = datum.value else {
+                panic!("expected a number")
+            };
+            assert_eq!(value.write(), expected.write());
+        }
+    }
+
+    #[test]
     fn integer_components_yield_after_scanning_and_preserve_the_numeric_value() {
         use core::num::NonZeroUsize;
         let digits = "1873".repeat(950);
@@ -1909,6 +1953,18 @@ mod stream_tests {
             (&format!("{negative}/1/2"), 0),
             (&format!("{negative}+2"), 0),
             (&format!("{negative}+32i"), 16),
+            (&format!("+1/{zero}7i"), 8),
+            (&format!("{negative}/3-1/{zero}7i"), 9000),
+            (&format!("#i-0/{zero}7+2/3i"), 1),
+            (&format!("#d#e1/{zero}3-i"), 4),
+            (&format!("#x-{zero}f/e+1/eI"), 4),
+            (&format!("#e#b+{zero}11/101I"), 4),
+            (&format!("{zero}3/0+1/0i"), 0),
+            (&format!("{zero}3/-2i"), 0),
+            (&format!("{zero}3/+1/2i"), 12),
+            (&format!("{zero}3/2+4/i"), 12),
+            (&format!("{zero}3/2+1//4i"), 12),
+            (&format!("#b1/{zero}3+2/2i"), 12),
             (&format!("{zero}-3i"), 4),
             (&format!("#x+{zero}ai"), 80),
             (&format!("+{zero}i-4"), 16),

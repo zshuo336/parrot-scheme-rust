@@ -381,13 +381,7 @@ impl Number {
         match self {
             Self::Inexact(v) => *v,
             Self::Complex(_) => f64::NAN,
-            Self::Exact(v) => v.to_f64().unwrap_or_else(|| {
-                if v.is_negative() {
-                    f64::NEG_INFINITY
-                } else {
-                    f64::INFINITY
-                }
-            }),
+            Self::Exact(v) => crate::binary_float::binary64(v),
         }
     }
     pub fn bounded(self, bits: u64) -> Result<Self> {

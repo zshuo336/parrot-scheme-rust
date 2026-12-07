@@ -15,6 +15,7 @@ mod call_trace;
 mod cancellation;
 mod codecs;
 pub use codecs::HOST_LINE_SEPARATOR;
+mod binary_float;
 mod compilation_inspector;
 mod compiler;
 mod complex;
