@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T23:16:41.064665+00:00",
-  "scope_change": "新增小步 T06-04.222。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "四个取整过程与跨分片故障探针合批完成一次全量验收",
-  "current_task_id": "T06-04",
-  "current_detail": "四个取整过程与跨分片故障探针合批完成一次全量验收。上一批四件归档封存后，依次核验迁移、差分、规范索引、双配置、源码 SDK、安装、固件和压力。",
+  "updated": "2026-12-07T23:23:23.033948+00:00",
+  "scope_change": "新增小步 T04-04.232。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "精确取整修订和两份故障探针已按专项摘要进入远端正式工作区",
+  "current_task_id": "T04-04",
+  "current_detail": "精确取整修订和两份故障探针已按专项摘要进入远端正式工作区。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-source",
+      "title": "精确取整修订和两份故障探针已按专项摘要进入远端正式工作区",
+      "detail": "精确取整修订和两份故障探针已按专项摘要进入远端正式工作区。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9141a9e3d6a7db88de482ae2a7199b35198231d29ba82d8bf417dbd5f888b3d3"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "274d2e642c772e179d3db35e5f4d8ce0e84690a9d8a482407054585c8073d3d8"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-rk3576",
+      "title": "生成可独立执行的0.2.3 宽极坐标、数值入口及混合比较修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2a0cc02aff028e3bc74ae548eb36a2597bcff620dde7556072f3de385d7fec9a"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-arm",
+      "title": "0.2.3 宽极坐标、数值入口及混合比较修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9bc292a24a8d9007deb803b13499b70264ea1ca17f88f3123d7aeed7aca293a1"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-cached-print-remaining",
+      "title": "每个未覆盖入口单次拒绝",
+      "detail": "实测精确取整的 418 个进程和缓存打印诊断的 4 种拒绝均完成。其余分配入口仍按源码位置清单继续核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-cached-print-remaining/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d1bba94aae8bae035d9240eb56092bcfabd39bea8843e40ec26eb2dad2982068"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-cached-print-review",
+      "title": "复验打印错误、相邻多值和同 VM 恢复",
+      "detail": "读取已缓存的打印错误改用可恢复的诊断副本。在 std 与 no_std 下，原来中止的四种 48 字节分配拒绝均保留错误类别和其他返回值。恢复后同一结果可重读完整诊断、同一 VM 可继续求值。两种库配置分别通过 819 和 753 项，Cortex-M7 交叉检查与 Clippy 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-cached-print-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ab120c949c22b4121a08251006028061b033a275ab5cacddb03c430f58a47e1c"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-cached-print-before",
+      "title": "重现读取缓存打印诊断的分配中止",
+      "detail": "读取已缓存的打印错误时，旧实现在 std 和 no_std 下分别因单次及持续拒绝 48 字节而中止，四个子进程均收到 SIGABRT。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-cached-print-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d389bbac0c89f531b8f7bea3621b8b74791bbf313c9780da2dce89b6ed0b0248"
+    },
     {
       "id": "jvm-nan-ccae001-r01-rounding-plan",
       "title": "四个取整过程与跨分片故障探针合批完成一次全量验收",
