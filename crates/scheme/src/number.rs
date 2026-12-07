@@ -12,6 +12,48 @@ pub enum Number {
     Complex(Box<(Number, Number)>),
 }
 
+pub(crate) struct NumericPrefix<'a> {
+    pub(crate) body: &'a str,
+    pub(crate) radix: u32,
+    pub(crate) exact: Option<bool>,
+    explicit_radix: bool,
+}
+impl<'a> NumericPrefix<'a> {
+    pub(crate) fn parse(token: &'a str, default_radix: u32) -> Option<Self> {
+        let mut t = token;
+        let mut radix = default_radix;
+        let mut exact = None;
+        let mut seen_radix = false;
+        while t.starts_with('#') && t.len() >= 2 {
+            match t.as_bytes()[1].to_ascii_lowercase() {
+                b'e' | b'i' if exact.is_none() => {
+                    exact = Some(t.as_bytes()[1].eq_ignore_ascii_case(&b'e'))
+                }
+                b'b' | b'o' | b'd' | b'x' if !seen_radix => {
+                    radix = match t.as_bytes()[1].to_ascii_lowercase() {
+                        b'b' => 2,
+                        b'o' => 8,
+                        b'x' => 16,
+                        _ => 10,
+                    };
+                    seen_radix = true;
+                }
+                b'e' | b'i' | b'b' | b'o' | b'd' | b'x' => {
+                    return None;
+                }
+                _ => break,
+            }
+            t = &t[2..];
+        }
+        Some(Self {
+            body: t,
+            radix,
+            exact,
+            explicit_radix: seen_radix,
+        })
+    }
+}
+
 fn copy_integer(integer: &BigInt) -> Result<BigInt> {
     let magnitude = integer
         .magnitude()
@@ -310,34 +352,13 @@ impl Number {
         cancellation: Option<&crate::Cancellation>,
     ) -> Result<Option<Self>> {
         Self::charge_parse(token, budget, cancellation)?;
-        let mut t = token;
-        let mut radix = default_radix;
-        let mut exact = None;
-        let mut seen_radix = false;
-        while t.starts_with('#') && t.len() >= 2 {
-            match t.as_bytes()[1].to_ascii_lowercase() {
-                b'e' | b'i' if exact.is_none() => {
-                    exact = Some(t.as_bytes()[1].eq_ignore_ascii_case(&b'e'))
-                }
-                b'b' | b'o' | b'd' | b'x' if !seen_radix => {
-                    radix = match t.as_bytes()[1].to_ascii_lowercase() {
-                        b'b' => 2,
-                        b'o' => 8,
-                        b'x' => 16,
-                        _ => 10,
-                    };
-                    seen_radix = true;
-                }
-                b'e' | b'i' | b'b' | b'o' | b'd' | b'x' => {
-                    return Err(Error::try_message(
-                        ErrorKind::Reader,
-                        "Invalid numeric prefix",
-                    ));
-                }
-                _ => break,
-            }
-            t = &t[2..];
-        }
+        let NumericPrefix {
+            body: t,
+            radix,
+            exact,
+            explicit_radix: seen_radix,
+        } = NumericPrefix::parse(token, default_radix)
+            .ok_or_else(|| Error::try_message(ErrorKind::Reader, "Invalid numeric prefix"))?;
         let bad = || Error::try_message(ErrorKind::Reader, "Invalid number syntax");
         let signed = t.strip_prefix(['+', '-']);
         let candidate = seen_radix
@@ -596,16 +617,28 @@ impl Number {
         } else {
             BigRational::from_integer(integer(t)?)
         };
+        Self::finish_real(rational, bits, exact, t.starts_with('-'))
+    }
+
+    pub(crate) fn finish_real(
+        rational: BigRational,
+        bits: u64,
+        exact: Option<bool>,
+        negative: bool,
+    ) -> Result<Self> {
         let value = Self::Exact(rational).bounded(bits)?;
-        Ok(if exact == Some(false) {
-            Self::Inexact(if value.is_zero() && t.starts_with('-') {
-                -0.0
-            } else {
-                value.as_f64()
-            })
-        } else {
-            value
-        })
+        if exact != Some(false) {
+            return Ok(value);
+        }
+        let float = match &value {
+            Self::Exact(r) if r.is_zero() && negative => -0.0,
+            // Converting the integer directly avoids the scratch copies used by rational division.
+            Self::Exact(r) if r.is_integer() => {
+                r.numer().to_f64().expect("integer converts to binary64")
+            }
+            _ => value.as_f64(),
+        };
+        Ok(Self::Inexact(float))
     }
     pub(crate) fn bytes(&self) -> usize {
         match self {

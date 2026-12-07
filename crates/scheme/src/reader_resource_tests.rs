@@ -6,28 +6,35 @@ fn decimal_conversion_can_be_cancelled_after_scan_and_vm_reused() {
     let mut vm = crate::Vm::default();
     vm.enable_interaction().unwrap();
     vm.eval("(define retained 42)").unwrap();
-    let token = Cancellation::default();
-    vm.set_cancellation(token.clone()).unwrap();
-    let text = "123456789".repeat(256);
-    let mut submission = vm.prepare_named("decimal.ss", &text).unwrap();
-    // 2304 characters take nine scanner steps. Conversion must still be pending.
-    for _ in 0..15 {
-        assert!(
-            submission
-                .read_slice(NonZeroUsize::MIN)
-                .unwrap()
-                .is_pending()
+    for text in [
+        "123456789".repeat(256),
+        alloc::string::String::from("#d#e+") + &"9".repeat(2304),
+        alloc::string::String::from("#b") + &"1010".repeat(576),
+        alloc::string::String::from("#E#o-") + &"507".repeat(768),
+        alloc::string::String::from("#X#i") + &"ff01".repeat(576),
+    ] {
+        let token = Cancellation::default();
+        vm.set_cancellation(token.clone()).unwrap();
+        let mut submission = vm.prepare_named("decimal.ss", &text).unwrap();
+        // The scanner has consumed the token; conversion still has work to yield.
+        for _ in 0..15 {
+            assert!(
+                submission
+                    .read_slice(NonZeroUsize::MIN)
+                    .unwrap()
+                    .is_pending()
+            );
+        }
+        token.cancel();
+        assert_eq!(
+            submission.read_slice(NonZeroUsize::MIN).unwrap_err().kind,
+            ErrorKind::Cancelled
         );
+        while submission.discard_slice(NonZeroUsize::MIN).is_pending() {}
+        drop(submission);
+        vm.set_cancellation(Cancellation::default()).unwrap();
+        assert_eq!(vm.eval("retained").unwrap().values, ["42"]);
     }
-    token.cancel();
-    assert_eq!(
-        submission.read_slice(NonZeroUsize::MIN).unwrap_err().kind,
-        ErrorKind::Cancelled
-    );
-    while submission.discard_slice(NonZeroUsize::MIN).is_pending() {}
-    drop(submission);
-    vm.set_cancellation(Cancellation::default()).unwrap();
-    assert_eq!(vm.eval("retained").unwrap().values, ["42"]);
 }
 
 #[test]

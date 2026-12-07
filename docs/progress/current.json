@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T13:12:50.311070+00:00",
-  "scope_change": "新增小步 T04-03.47、T04-03.48、T04-03.49、T06-02.51、T06-02.52、T04-03.50、T04-04.100、T04-04.101。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "十进制整数可分片读入，1,283 项 JVM 共享程序一致",
+  "updated": "2026-12-07T13:30:51.051614+00:00",
+  "scope_change": "新增小步 T04-03.51、T04-03.52、T04-03.53、T04-03.54、T04-04.102、T06-02.53、T06-02.54。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "四种进制长整数已在当前 JVM、Rust 和 Cortex-M7 仿真复验",
   "current_task_id": "T04-03",
-  "current_detail": "无进制前缀的长十进制整数已接入。16,000 位样本的最长单步中位数降至 6.4 微秒，整体读取中位数为 0.697 毫秒。两种特性的库与分配故障回归、Cortex-M7 交叉检查、语言和 MCU 依赖许可已通过。其余数值形式、目标板时延及最终发行仍有待验收。",
+  "current_detail": "16 个专项程序在 JVM、Rust 与 1 MiB 堆的 Cortex-M7 基础库上通过。两种特性的语言库和分配故障回归、132 次时延与耗时采样、两份许可清单已登记。全工作区和 SDK 另批验收。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-license-mcu",
+      "title": "重放按本机字宽构造大整数的补丁和 MCU 依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-license-mcu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bf4c3857404cce39152f3b6c28c1da91756c7680e68846b5bae72d07f21c34a1"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-license-language",
+      "title": "重放按本机字宽构造大整数的补丁和语言依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-license-language/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "404123508441517d4741d0606cd4af49ad0c20920bbd44962e0a6a2b4519fcf4"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-arm32",
+      "title": "在 Cortex-M7 基础库运行四种进制",
+      "detail": "Cortex-M7 QEMU 1 MiB 基础库对照二、八、十、十六进制的稀疏负整数、舍入、溢出和负零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-arm32/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bcf6b2afd4899ca37cd5d965662207ac0932443d868fb9b92f0b5cb047ca9d01"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-cli",
+      "title": "四种进制长整数跨语言专项",
+      "detail": "同一 Scheme 文件经当前 JVM 与 Rust CLI 执行，四种进制的稀疏负整数、舍入、溢出及负零共 16 项逐行一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-cli/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a89755f321762e985d65d061e86fb02784b86e7569d0e8b95d34ab2c3a22f0a8"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-timing",
+      "title": "进制转换的单步与总耗时对照",
+      "detail": "旧版与新版各 6 种输入各 11 次。去掉首轮比较最长单步及完整耗时中位数。16,000 位带前缀十进制的最长单步约 198.6→4.8 微秒，完整读取约 0.484→0.720 毫秒，十六进制单步约 24.3→5.1 微秒。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-timing/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "28e13e92be89891b74792c5c798b3a2baf057fb214a57ab5fabe7eb5544cb43e"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-runtime",
+      "title": "四种进制的整数转换、取消与原 VM 恢复",
+      "detail": "四种进制长整数在扫描结束后继续分片，双配置验证取消、恢复、字面量位置、计费、错误优先级，默认库及分配测试 798+59，无默认库及分配测试 731+58。新增二进制舍入边界以原有有理数转换独立逐位对照。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-runtime/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6bc34fb3007f5e5d4aa1c24dd746551f2eb8e53faa768ed0bc421c8fbd38b0c6"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-before",
+      "title": "复现带进制前缀整数的同步转换",
+      "detail": "旧版 #b 长整数在扫描结束时同步返回，无法在转换期间暂停。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "87b414ae3c6a1c27abad28e04c7856ca7356652656e8da8e0ba097cd3120ea1f"
+    },
     {
       "id": "jvm-quotient-c1eed15-r01-decimal-input-arm32",
       "title": "Cortex-M7 基础库实跑长整数四例",

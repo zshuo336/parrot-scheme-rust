@@ -12,7 +12,7 @@ enum AtomPhase {
     Prefix,
     Hex(HexScalar),
     Diagnostic(usize),
-    Decimal(DecimalInteger),
+    Integer(IntegerInput),
 }
 
 #[derive(Default)]
@@ -22,7 +22,7 @@ pub(super) struct Atom {
     phase: AtomPhase,
     decoded: String,
     invalid_subsequent: bool,
-    non_decimal: bool,
+    maximum_digit: u32,
 }
 
 impl Atom {
@@ -32,7 +32,7 @@ impl Atom {
                 AtomPhase::Diagnostic(offset) => {
                     return copy_diagnostic(reader, start, &mut self.decoded, offset);
                 }
-                AtomPhase::Decimal(integer) => {
+                AtomPhase::Integer(integer) => {
                     return integer.read(reader, &reader.source[start..reader.at]);
                 }
                 AtomPhase::Plain => {
@@ -45,7 +45,7 @@ impl Atom {
                         return self.finish(reader, start);
                     };
                     reader.take()?;
-                    self.non_decimal |= !(c.is_ascii_digit() || first && matches!(c, '+' | '-'));
+                    let body_start = first || self.numeric_prefix;
                     self.units += c.len_utf16();
                     self.numeric_prefix = if first {
                         c == '#'
@@ -57,6 +57,11 @@ impl Atom {
                                 c == '#'
                             }
                     };
+                    if !(self.numeric_prefix || body_start && matches!(c, '+' | '-'))
+                        && self.maximum_digit < 16
+                    {
+                        self.maximum_digit = self.maximum_digit.max(c.to_digit(16).unwrap_or(16));
+                    }
                     if c == '\\' {
                         self.phase = AtomPhase::Prefix;
                     } else {
@@ -116,19 +121,11 @@ impl Atom {
         if raw.eq_ignore_ascii_case("#f") {
             return Ok(Poll::Ready(Datum::Boolean(false)));
         }
-        if !self.non_decimal && raw.len() > 256 {
-            let sign_len = usize::from(raw.starts_with(['+', '-']));
-            Number::charge_parse(raw, reader.budget, reader.cancellation)?;
-            crate::runtime_costs::integer_bits(
-                (raw.len() - sign_len) as u64 * 4,
-                reader.budget,
-                reader.cancellation,
-            )?;
-            self.phase = AtomPhase::Decimal(DecimalInteger {
-                offset: sign_len,
-                magnitude: num_bigint::BigUint::ZERO,
-            });
-            return Ok(Poll::Pending);
+        if raw.len() > 256 && self.maximum_digit < 16 {
+            if let Some(integer) = IntegerInput::new(raw, self.maximum_digit, reader)? {
+                self.phase = AtomPhase::Integer(integer);
+                return Ok(Poll::Pending);
+            }
         }
         if let Some(n) = Number::parse_radix_with_resources(
             raw,
@@ -157,52 +154,192 @@ impl Atom {
     }
 }
 
-/// The scanner has already checked every digit. Keep the magnitude between reader steps.
-struct DecimalInteger {
-    offset: usize,
-    magnitude: num_bigint::BigUint,
+// Match the native word representation of the pinned num-bigint dependency.
+#[cfg(target_pointer_width = "64")]
+type NativeWord = u64;
+#[cfg(not(target_pointer_width = "64"))]
+type NativeWord = u32;
+
+#[derive(Default)]
+struct PackedInteger {
+    words: alloc::vec::Vec<NativeWord>,
+    word_index: usize,
+    tail: NativeWord,
+    tail_bits: u32,
 }
 
-impl DecimalInteger {
+impl PackedInteger {
+    fn append_word(&mut self) -> Result<()> {
+        // Keep the magnitude normalized as we walk from low to high bits.
+        if self.tail != 0 {
+            let needed = self.word_index + 1 - self.words.len();
+            self.words
+                .try_reserve(needed)
+                .map_err(|_| Error::allocation_failed("Exact number storage allocation failed"))?;
+            self.words.resize(self.word_index, 0);
+            self.words.push(self.tail);
+        }
+        self.word_index += 1;
+        self.tail = 0;
+        Ok(())
+    }
+
+    fn read(
+        &mut self,
+        digits: &[u8],
+        width: u32,
+        remaining: &mut usize,
+    ) -> Result<Poll<num_bigint::BigUint>> {
+        let start = remaining.saturating_sub(256);
+        for &byte in digits[start..*remaining].iter().rev() {
+            let digit = char::from(byte)
+                .to_digit(16)
+                .expect("validated integer digit") as NativeWord;
+            self.tail |= digit << self.tail_bits;
+            self.tail_bits += width;
+            if self.tail_bits >= NativeWord::BITS {
+                self.append_word()?;
+                self.tail_bits -= NativeWord::BITS;
+                self.tail = digit >> (width - self.tail_bits);
+            }
+        }
+        *remaining = start;
+        if start != 0 {
+            return Ok(Poll::Pending);
+        }
+        self.append_word()?;
+        Ok(Poll::Ready(num_bigint::BigUint::from_native_words(
+            core::mem::take(&mut self.words),
+        )))
+    }
+}
+
+enum IntegerDigits {
+    Decimal {
+        offset: usize,
+        magnitude: num_bigint::BigUint,
+    },
+    Packed {
+        remaining: usize,
+        width: u32,
+        magnitude: PackedInteger,
+    },
+}
+
+struct IntegerInput {
+    start: usize,
+    negative: bool,
+    exact: Option<bool>,
+    digits: IntegerDigits,
+}
+
+impl IntegerInput {
+    fn new(raw: &str, maximum_digit: u32, reader: &Reader<'_>) -> Result<Option<Self>> {
+        use crate::number::NumericPrefix;
+        let Some(prefix) = NumericPrefix::parse(raw, 10) else {
+            return Ok(None);
+        };
+        let digits = prefix.body.strip_prefix(['+', '-']).unwrap_or(prefix.body);
+        // An unknown initial # is never an integer. Prefix errors and mixed
+        // numeric forms go through the full parser, in its original error order.
+        if maximum_digit >= prefix.radix
+            || !digits
+                .as_bytes()
+                .first()
+                .is_some_and(|&byte| char::from(byte).is_digit(prefix.radix))
+        {
+            return Ok(None);
+        }
+        Number::charge_parse(raw, reader.budget, reader.cancellation)?;
+        let width = u32::BITS - (prefix.radix - 1).leading_zeros();
+        crate::runtime_costs::integer_bits(
+            digits.len() as u64 * u64::from(width),
+            reader.budget,
+            reader.cancellation,
+        )?;
+        let state = if prefix.radix == 10 {
+            IntegerDigits::Decimal {
+                offset: 0,
+                magnitude: num_bigint::BigUint::ZERO,
+            }
+        } else {
+            IntegerDigits::Packed {
+                remaining: digits.len(),
+                width,
+                magnitude: PackedInteger::default(),
+            }
+        };
+        Ok(Some(Self {
+            start: raw.len() - digits.len(),
+            negative: prefix.body.starts_with('-'),
+            exact: prefix.exact,
+            digits: state,
+        }))
+    }
+
     fn read(&mut self, reader: &Reader<'_>, raw: &str) -> Result<Poll<Datum>> {
         if let Some(token) = reader.cancellation {
             token.check()?;
         }
-        // At most 216 input digits per step. Limit wide multiply-adds to roughly
-        // 2048 limb visits, with one complete pass for an exceptionally wide magnitude.
-        let mut work = 0;
-        for _ in 0..24 {
-            let end = (self.offset + 9).min(raw.len());
-            let group = &raw.as_bytes()[self.offset..end];
-            let mut addend = 0;
-            for digit in group {
-                addend = addend * 10 + u32::from(digit - b'0');
+        let digits = &raw.as_bytes()[self.start..];
+        let result = match &mut self.digits {
+            IntegerDigits::Packed {
+                remaining,
+                width,
+                magnitude,
+            } => magnitude.read(digits, *width, remaining)?,
+            IntegerDigits::Decimal { offset, magnitude } => {
+                read_decimal(digits, offset, magnitude)?
             }
-            let factor = 10u32.pow(group.len() as u32);
-            work += self.magnitude.bits().div_ceil(32);
-            self.magnitude = core::mem::take(&mut self.magnitude)
-                .try_mul_add_u32(factor, addend)
-                .map_err(|_| Error::allocation_failed("Exact number storage allocation failed"))?;
-            self.offset = end;
-            if end == raw.len() {
-                let sign = if raw.starts_with('-') {
-                    num_bigint::Sign::Minus
-                } else {
-                    num_bigint::Sign::Plus
-                };
-                let integer =
-                    num_bigint::BigInt::from_biguint(sign, core::mem::take(&mut self.magnitude));
-                let number = Number::Exact(num_rational::BigRational::from_integer(integer));
-                return Ok(Poll::Ready(Datum::Number(
-                    number.bounded(reader.limits.number_bits)?,
-                )));
-            }
-            if work >= 2048 {
-                break;
-            }
-        }
-        Ok(Poll::Pending)
+        };
+        let Poll::Ready(magnitude) = result else {
+            return Ok(Poll::Pending);
+        };
+        let sign = if self.negative {
+            num_bigint::Sign::Minus
+        } else {
+            num_bigint::Sign::Plus
+        };
+        let integer = num_bigint::BigInt::from_biguint(sign, magnitude);
+        let value = Number::finish_real(
+            num_rational::BigRational::from_integer(integer),
+            reader.limits.number_bits,
+            self.exact,
+            self.negative,
+        )?;
+        Ok(Poll::Ready(Datum::Number(value)))
     }
+}
+
+fn read_decimal(
+    digits: &[u8],
+    offset: &mut usize,
+    magnitude: &mut num_bigint::BigUint,
+) -> Result<Poll<num_bigint::BigUint>> {
+    // One step accepts at most 216 decimal digits and about 2048 limb visits,
+    // with one whole multiply-add for magnitudes wider than that limit.
+    let mut work = 0;
+    for _ in 0..24 {
+        let end = (*offset + 9).min(digits.len());
+        let group = &digits[*offset..end];
+        let mut addend = 0;
+        for digit in group {
+            addend = addend * 10 + u32::from(digit - b'0');
+        }
+        let factor = 10u32.pow(group.len() as u32);
+        work += magnitude.bits().div_ceil(32);
+        *magnitude = core::mem::take(magnitude)
+            .try_mul_add_u32(factor, addend)
+            .map_err(|_| Error::allocation_failed("Exact number storage allocation failed"))?;
+        *offset = end;
+        if end == digits.len() {
+            return Ok(Poll::Ready(core::mem::take(magnitude)));
+        }
+        if work >= 2048 {
+            break;
+        }
+    }
+    Ok(Poll::Pending)
 }
 
 fn copy_diagnostic(

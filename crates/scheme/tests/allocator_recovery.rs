@@ -3179,17 +3179,28 @@ fn decimal_conversion_recovers_from_rejected_magnitude_growth() {
     const NAME: &str = "decimal_conversion_recovers_from_rejected_magnitude_growth";
     const CHILD: &str = "PARROT_SCHEME_DECIMAL_INPUT_OOM";
     let Ok(mode) = std::env::var(CHILD) else {
-        run_allocation_children(NAME, CHILD, &["first", "growth"]);
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &["first", "growth", "hex-first", "hex-growth", "octal-gap"],
+        );
         return;
     };
-    let words = match allocation_mode(&mode) {
-        "first" => 2,
-        "growth" => 8,
+    let (words, source) = match allocation_mode(&mode) {
+        "first" => (2, "9".repeat(2048)),
+        "growth" => (8, "9".repeat(2048)),
+        "hex-first" => (4, format!("#x{}", "f".repeat(2046))),
+        "hex-growth" => (8, format!("#x{}", "f".repeat(2046))),
+        // A nonzero word after 1024 zero bits fills a gap in the magnitude.
+        "octal-gap" => (
+            1023 / usize::BITS as usize + 1,
+            format!("#o{}1{}", "0".repeat(1704), "0".repeat(341)),
+        ),
+
         _ => unreachable!(),
     };
     let mut vm = Vm::default();
     vm.eval("(define retained 41)").unwrap();
-    let source = "9".repeat(2048);
     let mut sub = vm.prepare_named("decimal.ss", &source).unwrap();
     for _ in 0..9 {
         assert!(sub.read_slice(NonZeroUsize::MIN).unwrap().is_pending());

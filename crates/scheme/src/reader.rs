@@ -265,7 +265,7 @@ impl DatumReader {
     }
 
     /// 最多执行指定次数的语法树解析循环。Pending 后可再次调用，也可用 read_next 读完。
-    /// 空白、注释、标记扫描和容器位置值的复制均按步推进。普通长十进制整数转换按步推进。含进制前缀、分数、复数等数字的转换及部分复制和释放仍可同步占用线程。
+    /// 空白、注释、标记扫描和容器位置值的复制均按步推进。四种进制的长整数字面量转换按步推进。分数、复数与含小数点或指数的转换及部分复制和释放仍可能同步。
     pub fn read_slice(&mut self, steps: NonZeroUsize) -> Result<Poll<Option<LocatedDatum>>> {
         self.read_with_budget(&mut steps.get(), false)
     }
@@ -1686,16 +1686,107 @@ mod stream_tests {
     use super::*;
 
     #[test]
+    fn prefixed_integer_conversion_rounds_binary64_at_even_ties_and_overflow() {
+        for bits in [53, 63, 64, 65, 127, 255, 511, 1000, 1023, 1024] {
+            let high = num_bigint::BigInt::from(1u8) << bits;
+            let half = num_bigint::BigInt::from(1u8) << (bits - 53);
+            for k in [1, 3] {
+                for delta in [-1, 0, 1] {
+                    let magnitude: num_bigint::BigInt = &high + &half * k + delta;
+                    for sign in ["", "-"] {
+                        let input = format!("#x#i{sign}{}{magnitude:x}", "0".repeat(260));
+                        let signed = if sign == "-" {
+                            -&magnitude
+                        } else {
+                            magnitude.clone()
+                        };
+                        let expected =
+                            Number::Exact(num_rational::BigRational::from_integer(signed)).as_f64();
+                        let v = DatumReader::new("round.ss", &input, Limits::default())
+                            .unwrap()
+                            .read_next()
+                            .unwrap()
+                            .unwrap();
+                        let Datum::Number(Number::Inexact(actual)) = v.value else {
+                            panic!("expected binary64")
+                        };
+                        assert_eq!(actual.to_bits(), expected.to_bits(), "{input}");
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn prefixed_integer_conversion_yields_and_preserves_scalar_bits_and_span() {
+        use core::num::NonZeroUsize;
+        for (prefix, alphabet) in [
+            ("#b", "10110101"),
+            ("#e#O-", "12345670"),
+            ("#X#e+", "eFbCA012"),
+            ("#e-", "12345670"),
+            ("#D", "98701234"),
+            ("#I#x-", "0"),
+            ("#X#i", "F"),
+            ("#b#I-", "1011"),
+        ] {
+            let text = format!("{prefix}{}", alphabet.repeat(2003));
+            let mut reader = DatumReader::new("radix.ss", &text, Limits::default()).unwrap();
+            while reader.at < text.len() {
+                assert!(
+                    reader.read_slice(NonZeroUsize::MIN).unwrap().is_pending(),
+                    "{prefix}"
+                );
+            }
+            for _ in 0..4 {
+                assert!(
+                    reader.read_slice(NonZeroUsize::MIN).unwrap().is_pending(),
+                    "{prefix}"
+                );
+            }
+            let observed = reader.read_next().unwrap().unwrap();
+            let expected = Number::parse_radix(&text, Limits::default().number_bits, 10)
+                .unwrap()
+                .unwrap();
+            match (&observed.value, &expected) {
+                (Datum::Number(Number::Inexact(a)), Number::Inexact(b)) => {
+                    assert_eq!(a.to_bits(), b.to_bits())
+                }
+                _ => assert_eq!(observed.value, Datum::Number(expected)),
+            }
+            assert_eq!(
+                (observed.span.start_byte, observed.span.end_byte),
+                (0, text.len())
+            );
+        }
+    }
+
+    #[test]
     fn decimal_conversion_matches_numeric_parser_costs_limits_and_error_priority() {
         let negative = format!("-{}", "9".repeat(2049));
         let oversized = format!("1{}", "0".repeat(300));
         let zero = "0".repeat(2050);
         let invalid = format!("{}z", "8".repeat(1500));
+        let binary = format!("#I#b-{}1", "0".repeat(1000));
+        let octal = format!("#O#e-{}", "207".repeat(300));
+        let hex = format!("#x#I-{}", "0".repeat(302));
+        let bad_prefix = format!("#x#x{}", "1".repeat(300));
+        let bad_digit = format!("#O{}8", "1".repeat(300));
+        let unknown = format!("#x-{}g", "1".repeat(300));
+        let mixed = format!("#x{}/2", "e".repeat(300));
         for (text, bits) in [
             (&negative, 9000),
             (&oversized, 16),
             (&zero, 1),
             (&invalid, 0),
+            (&binary, 1),
+            (&octal, 3000),
+            (&hex, 1),
+            (&bad_prefix, 1),
+            (&bad_digit, 0),
+            (&unknown, 0),
+            (&mixed, 9999),
+            (&octal, 12),
         ] {
             let limits = Limits {
                 number_bits: bits,

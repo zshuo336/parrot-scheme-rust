@@ -1,9 +1,23 @@
 diff --git a/src/biguint.rs b/src/biguint.rs
 --- a/src/biguint.rs
 +++ b/src/biguint.rs
-@@ -553,4 +553,53 @@ pub(crate) fn biguint_from_vec(digits: Vec<BigDigit>) -> BigUint {
+@@ -553,4 +553,67 @@ pub(crate) fn biguint_from_vec(digits: Vec<BigDigit>) -> BigUint {
  
  impl BigUint {
++    /// Takes ownership of little-endian native words (u64 on 64-bit targets,
++    /// u32 elsewhere). Canonicalizes zero without reallocating the buffer.
++    pub fn from_native_words(mut words: Vec<BigDigit>) -> Self {
++        while words.last() == Some(&0) {
++            words.pop();
++        }
++        let data = match words.as_slice() {
++            [] => BigDigits::ZERO,
++            [word] => BigDigits::from_digit(*word),
++            _ => BigDigits::from_vec(words),
++        };
++        Self { data }
++    }
++
 +    /// Multiplies by a small factor and adds a digit, reporting allocation failure.
 +    pub fn try_mul_add_u32(
 +        mut self,
