@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T22:58:39.043706+00:00",
-  "scope_change": "新增小步 T06-02.144、T06-02.145。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "0.2.3 宽极坐标、数值入口及混合比较修订版 Linux CLI 安装升级与回滚",
-  "current_task_id": "T06-02",
-  "current_detail": "Linux CLI 通过 32 项安装、升级和回滚验证。独立解包运行 97 个场景和 19 个当前 JVM 共享示例。",
+  "updated": "2026-12-07T23:05:45.811456+00:00",
+  "scope_change": "新增小步 T04-04.224。更新小步 T04-04.22。移除 0，父任务新增及移除均为 0。",
+  "headline": "核对 parts 源码 SDK 逐位置复制风险",
+  "current_task_id": "T04-04",
+  "current_detail": "远端从本版 SDK 重建，在 std/no_std 各观测 61 个输入。复制自身零分配的位置为 693/606，已观测类型在特定输入需要分配的位置为 135/134，拥有字符串单列 135/135，类型尚待审查 321/273。需要分配的调用位置继续验证拒绝后的恢复。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-parts-copy-remaining",
+      "title": "归并剩余分配入口",
+      "detail": "远端从本版 SDK 重建，在 std/no_std 各观测 61 个输入。复制自身零分配的位置为 693/606，已观测类型在特定输入需要分配的位置为 135/134，拥有字符串单列 135/135，类型尚待审查 321/273。需要分配的调用位置继续验证拒绝后的恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-copy-remaining/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7591f60e7a23651ec651123ee43b6ef2a7f4e8a5ba15756715d741c9e8ba3bef"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-copy-site-review",
+      "title": "核对 parts 源码 SDK 逐位置复制风险",
+      "detail": "远端从本版 SDK 重建，在 std/no_std 各观测 61 个输入。复制自身零分配的位置为 693/606，已观测类型在特定输入需要分配的位置为 135/134，拥有字符串单列 135/135，类型尚待审查 321/273。需要分配的调用位置继续验证拒绝后的恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-copy-site-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "77eec684649a0f52a1a4cb40c500dcfc8a9fb143b534d90346763478c8351534"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 33,639 / 30,539 条 MIR 调用。42 项源码位置检查通过，另对 5 个十进制缩放与舍入入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6a7c9b11276940ba3fef78a69f2776e60701b43d3010323f1348ef04b115ad21"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-sdk",
+      "title": "交付0.2.3 宽极坐标、数值入口及混合比较修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f5132efc932ce196a946d15f80bc0897b34b743a6d384b996cc6df1da60f04e4"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-ratio-soak",
+      "title": "从0.2.3 库选择、长复数与浮点修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-ratio-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "680607c978a0c1ee2468369966d65980fa53633aace97cae1c77a7684df66e2a"
+    },
     {
       "id": "jvm-nan-ccae001-r01-parts-cli-archive",
       "title": "发布 Linux CLI 离线包并从归档复验",
