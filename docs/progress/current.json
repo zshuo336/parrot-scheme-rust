@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T14:43:37.724919+00:00",
-  "scope_change": "新增小步 T06-04.54。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "离线 SDK 压力运行一小时检查点",
-  "current_task_id": "T06-04",
-  "current_detail": "一小时样本累计 32,851 轮、599,713 次求值。已验证起始、15 分钟和一小时三个事件前缀的摘要及 SDK 身份。两小时终验继续。",
+  "updated": "2026-12-07T14:46:36.260409+00:00",
+  "scope_change": "新增小步 T04-01.11、T06-04.61。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "0.2.1 标准双向索引已更新，新基线全部 1,283 个共享程序通过",
+  "current_task_id": "T04-01",
+  "current_detail": "最新 JVM 下导出的索引涵盖 748 个声明、404 项义务、1,155 个 Rust 测试入口。原版和确定性参考各执行 1,403 项 JUnit，4,541 个断言和 1,283 个共享程序均已对照。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rebuild-eaec4c7-r01-differential",
+      "title": "最新 0.2.1 复建快照的双端全量共享程序",
+      "detail": "差分 1283/1283 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rebuild-eaec4c7-r01-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a15e07489be5ed4ea52c08d2be97950f6aa5057c4164459330c1c0e2607efb8c"
+    },
+    {
+      "id": "jvm-rebuild-eaec4c7-r01-standard-index",
+      "title": "发布 eaec4c7 的标准声明与用例双向索引",
+      "detail": "标准声明和义务与两端通过证据的双向索引。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rebuild-eaec4c7-r01-standard-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "00ecd6f9af71edcb7e58b445e39a28c9d7bccf4ae1d01839bb516f2a3fdf27d1"
+    },
     {
       "id": "jvm-quotient-c1eed15-r01-radix-soak-60m",
       "title": "离线 SDK 压力运行一小时检查点",
