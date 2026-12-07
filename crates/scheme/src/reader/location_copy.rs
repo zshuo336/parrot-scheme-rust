@@ -10,6 +10,7 @@ pub(super) struct LocationCopy {
 }
 
 struct CopyFrame {
+    tail_filled: bool,
     items: Vec<Datum>,
     tail: Option<Box<Datum>>,
 }
@@ -19,17 +20,17 @@ impl CopyFrame {
         let (items, tail) = parent.sequence().expect("location copy container");
         items
             .get(self.items.len())
-            .or(tail.filter(|_| self.tail.is_none()))
+            .or(tail.filter(|_| !self.tail_filled))
     }
 
-    fn store(&mut self, parent: &Datum, child: Datum) -> Result<()> {
+    fn store(&mut self, parent: &Datum, child: Datum) {
         let (items, _) = parent.sequence().expect("location copy container");
         if self.items.len() < items.len() {
             self.items.push(child);
         } else {
-            self.tail = Some(boxed_tail(child)?);
+            **self.tail.as_mut().expect("reserved dotted tail") = child;
+            self.tail_filled = true;
         }
-        Ok(())
     }
 }
 
@@ -76,7 +77,9 @@ impl LocationCopy {
             .map_err(location_copy_error)?;
         self.frames.push(CopyFrame {
             items: copy,
-            tail: None,
+            // Reserve the output slot before the potentially large child is built.
+            tail: tail.map(|_| boxed_tail(Datum::Unspecified)).transpose()?,
+            tail_filled: false,
         });
         Ok(())
     }
@@ -129,9 +132,19 @@ impl LocationCopy {
                     else {
                         return Ok(Poll::Pending);
                     };
-                    frame.store(parent, value)?;
+                    frame.store(parent, value);
                 }
             } else {
+                // The outermost return is constant work. Charge each attachment
+                // to an enclosing frame so a deep subtree can yield on its way out.
+                if self.frames.len() > 1 {
+                    if *remaining == 0 {
+                        return Ok(Poll::Pending);
+                    }
+                    *remaining -= 1;
+                    visited += 1;
+                    check_reader_work(cancellation, visited)?;
+                }
                 let frame = self.frames.pop().unwrap();
                 let value = match parent {
                     Datum::List(_, _) => Datum::List(frame.items, frame.tail),
@@ -142,7 +155,7 @@ impl LocationCopy {
                     return Ok(Poll::Ready(value));
                 };
                 parent = outer;
-                self.frames.last_mut().unwrap().store(parent, value)?;
+                self.frames.last_mut().unwrap().store(parent, value);
             }
         }
     }
@@ -248,6 +261,49 @@ impl Datum {
 mod tests {
     use super::*;
     use crate::{ErrorKind, ResourceLimits};
+
+    #[test]
+    fn deep_location_copy_can_yield_while_unwinding_the_subtree() {
+        const DEPTH: usize = 96;
+        let mut root = Datum::Boolean(true);
+        for depth in 0..DEPTH {
+            root = match depth % 3 {
+                0 => Datum::Vector(alloc::vec![root]),
+                1 => Datum::List(alloc::vec![root], None),
+                _ => Datum::List(alloc::vec![], Some(Box::new(root))),
+            };
+        }
+        let budget = ResourceBudget::new(ResourceLimits::default()).unwrap();
+        let mut cursor = LocationCopy::default();
+        let mut descent = DEPTH;
+        assert!(
+            cursor
+                .read(&root, None, Some(&budget), &mut descent)
+                .unwrap()
+                .is_pending()
+        );
+        assert_eq!(cursor.frames.len(), DEPTH);
+        let charged = budget.usage();
+        for quantum in [1, 3, 11, 7].into_iter().cycle() {
+            let mut remaining = quantum;
+            let before = cursor.frames.len();
+            let result = cursor
+                .read(&root, None, Some(&budget), &mut remaining)
+                .unwrap();
+            assert_eq!(
+                before - cursor.frames.len(),
+                quantum - remaining + usize::from(result.is_ready())
+            );
+            assert_eq!(budget.usage(), charged);
+            if let Poll::Ready(value) = result {
+                assert_eq!(value, root);
+                assert!(cursor.frames.is_empty());
+                break;
+            }
+            assert_eq!(remaining, 0);
+            assert!(cursor.frames.len() < before);
+        }
+    }
 
     #[test]
     fn wide_leaf_copy_yields_and_charges_each_payload_once() {

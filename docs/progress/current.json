@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T18:14:22.493379+00:00",
-  "scope_change": "新增小步 T06-04.98、T06-04.99。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "十进制舍入版 AArch64 仿真全部共享语料",
-  "current_task_id": "T06-04",
-  "current_detail": "AArch64 双配置仿真合计 6,973 项通过，含 1,284 个共享程序，板测包已重新构建校验。",
+  "updated": "2026-12-07T18:16:23.857820+00:00",
+  "scope_change": "新增小步 0。更新小步 T04-03.17、T04-03.19、T04-03.32、T04-04.08、T04-04.09、T04-04.22、T06-04.15。移除 0，父任务新增及移除均为 0。",
+  "headline": "按实测成果更新七个进行中小步的验收范围",
+  "current_task_id": "T04-03",
+  "current_detail": "分片和取消 3 项、内存拒绝和入口清单 3 项、最终制品 1 项已更新本轮证据和剩余工作。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-release-current",
+      "title": "核对最终候选与报告摘要",
+      "detail": "逐项核对本轮实测成果和仍待完成的验收条件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-release-current/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ff2930c58c77d66bd33c2306c96c95ebb538e7520dbb48b04b10f752ff5cc6cc"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-recovery-current",
+      "title": "每个未覆盖入口单次拒绝",
+      "detail": "逐项核对本轮实测成果和仍待完成的验收条件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-recovery-current/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "069928d1272945cf7e8cfe30b33555b20d8e4dc5601df872f9a1292e05dac956"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-slice-current",
+      "title": "其余原语及长操作交叉核对",
+      "detail": "逐项核对本轮实测成果和仍待完成的验收条件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-slice-current/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "63eeaf74a7e9157da3851f99a7707544186b0c6eca0fa63b80fb2cb3197bd6f9"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-reader-close-source",
+      "title": "正式接入深层子树收尾分片",
+      "detail": "正式工作区对位置树的深层退出计步，在构造点尾子树前一次完成落点分配。独立数值修复与此项将共用一次全工作区回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-reader-close-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d82dec5017dcd6c85a55ce2a9312c5069ef941de45f67166901d72f4135b2693"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-projection-source",
+      "title": "正式工作区接入复数分量和精确转换修复",
+      "detail": "正式源码接入数值分量和精确转换修复。完整库 805/738 项，分配回归 61/60 项，正式工作区复验精确数学和持续拒绝回归通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-projection-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6726495e3ac5fa667d3678e6cfcdc0d88ef11955486abdf522d15f6a37d9d20c"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-precision-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-precision-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5b90dacf958baeb48d55a7a0e3d3ba04b1212185d47fe3f8406fde1685deea46"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-precision-rk3576",
       "title": "生成可独立执行的十进制舍入版 RK3576 板测包",
