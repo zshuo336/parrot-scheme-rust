@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-nan-ccae001-r01-nan-cli-kit",
+  "revision": "jvm-nan-ccae001-r01-nan-allocation-map",
   "active_task_ids": [
     "T00-01",
     "T00-02",
