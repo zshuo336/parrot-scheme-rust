@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T14:30:04.982713+00:00",
-  "scope_change": "新增小步 T04-03.56。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "已测八种数值读取时延，长分数、矩形复数和精确指数仍需分片",
-  "current_task_id": "T04-03",
-  "current_detail": "远端 x86_64 对八种输入各读 11 次。16,000 位十进制整数每次读取的最长单步中位数 14.0 微秒，分母为 3 的分数 571.6 微秒、矩形复数 598.7 微秒、精确指数 617.4 微秒。登记为下一轮分片的同源比较基线。",
+  "updated": "2026-12-07T14:33:15.751359+00:00",
+  "scope_change": "新增小步 T06-04.59。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "混合数值修复版 SDK 两次制包相同，包外验收通过",
+  "current_task_id": "T06-04",
+  "current_detail": "独立制包两次得到相同的 9,290,102 字节归档。解包后默认特性 3,352 项、无默认特性 2,796 项逐名通过。归档 SHA-256 为 bcdf10ac3c579510e8441e96ea8efd213c80f101d9efa73526828424a4145ede。 此前启动的两小时压力运行仍按其实际使用的归档单独记录。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-quotient-c1eed15-r01-mixed-sdk",
+      "title": "混合数值修复版 SDK 可重复制包与空缓存回归",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-mixed-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "59e804cf101e5c3ec5aa6b25d5aed611bf15540be46023f74b003da866a6c274"
+    },
     {
       "id": "jvm-quotient-c1eed15-r01-mixed-latency",
       "title": "测量长分数、复数和指数读取的单步与累计耗时",
