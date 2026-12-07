@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-nan-ccae001-r01-mcu-fixture-review",
+  "revision": "jvm-nan-ccae001-r01-software-exit-initial",
   "active_task_ids": [
     "T00-01",
     "T00-02",

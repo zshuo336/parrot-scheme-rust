@@ -439,6 +439,7 @@ fn shared_cases() {
             || case.id.starts_with("directory-suffix/")
             || case.id.starts_with("nondirectory-prefix/")
             || case.id.starts_with("blocked-file-operations/")
+            || case.id == "java/standard-library-phases/standard-library-rnrs-files"
         {
             vm.set_filesystem(Some(Arc::new(memory_files::MemoryFiles::default())))
                 .unwrap();
