@@ -2,7 +2,9 @@
 
 ## 百万节点列表的 Cortex-M7 验收
 
-对标 JVM `81ebf8c` 的原样程序先构造 1,048,577 个 pair，再用 `guard` 捕获 `list->vector` 的实现限制。处理程序调用 `length`，输出 `1048577`。分页版本已在 Cortex-M7 完整固件上通过 27 个基础场景和 1,282 个共享程序，峰值分配 14,069,308 字节，释放后为 0。该固件启用了 16 MiB 外部堆和片内空余 SRAM。物理板卡的 RAM 与时延仍需实测。[完整固件验收](progress/evidence/jvm-pause-product-81ebf8c-r01-pair-mcu-full/report.json)
+对标 JVM `81ebf8c` 的原样程序先构造 1,048,577 个 pair，再用 `guard` 捕获 `list->vector` 的实现限制。处理程序调用 `length`，输出 `1048577`。分页版本已在 Cortex-M7 完整固件上通过 27 个基础场景和 1,282 个共享程序，峰值分配 14,069,308 字节，释放后为 0。该固件启用了 16 MiB 外部堆和片内空余 SRAM。物理板卡的 RAM 与时延仍需实测。[完整固件验收](progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-mcu-full/report.json)
+
+仅启用 16 MiB 外部堆时，最终源码也通过了 27 个基础场景和百万节点定向程序，峰值分配 14,069,308 字节，VM 销毁后为 0。离线仿真包另行解包重放基础、完整和 OOM 三份 ELF，串口输出与退出状态均符合各自的预期。[外部堆定向报告](progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-mcu-external/report.json) · [离线包报告](progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-cortex-m7-qemu/report.json)
 
 长度达到 256 的序列转换为列表时使用分页节点。每页最多容纳 256 个具有独立身份的 pair。相邻节点共享初始 car 时，页中只保存一份值，连续 cdr 由节点下标计算。不同的 car、后续写入和源码位置记在对应节点上。GC 按节点跟踪可达边，对普通槽与页内节点使用同一次标记。验证覆盖共享尾部、形成和解除环、宿主修改、源码位置额度拒绝与中断后重新收集。[分页实现](../crates/scheme/src/heap/pair_pages.rs) · [源码位置恢复](progress/evidence/jvm-pause-product-81ebf8c-r01-pair-source-atomic/report.json)
 

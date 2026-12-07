@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T09:11:55.496687+00:00",
-  "scope_change": "新增小步 T04-04.67。更新小步 T04-04.56、T04-04.67。移除 0，父任务新增及移除均为 0。",
-  "headline": "百万列表的完整 Cortex-M7 仿真已通过",
-  "current_task_id": "T04-04",
-  "current_detail": "完整 Cortex-M7 仿真 1,309/1,309，其中 1,282 个共享程序均与 JVM 对齐。百万列表缺陷已关闭。峰值 14,069,308 字节，释放后 0。附加源码位置的失败恢复修复在双配置及定向仿真通过，后续对最终版本制包。",
+  "updated": "2026-12-07T09:36:59.453934+00:00",
+  "scope_change": "新增小步 T02-03.01、T02-04.01、T04-04.71、T05-04.08、T06-02.43、T06-02.44。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "异步端口、执行器及 Linux 和 MCU 交付包完成复验",
+  "current_task_id": "T02-04",
+  "current_detail": "T02-03 与 T02-04 达到退出条件。Linux 安装 32/32，完整 Cortex-M7 仿真 1,309/1,309，三份解包固件重放均通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,300 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-cli-archive",
+      "title": "最终 Linux CLI 交付归档",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d06704d106841970952e2fbce1a338eb46606a6e746ab4dc406335f920799ca1"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-install",
+      "title": "当前 Linux 安装包升级回滚和并发安装",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3b755fb41ed11dfc219ff2b3f5be4ef541714305742c9a1b85d2742130bcfd5e"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-cortex-m7-qemu",
+      "title": "Cortex-M7 仿真包三份 ELF 解包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d7447641c6d134d5fd1d6583612f64af8743c2ec1e5826cefd9f66fa86c47e59"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-mcu-external",
+      "title": "百万节点程序仅使用 16 MiB 外部堆",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-mcu-external/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2ed23bfc375e8f91c2b8660684ea4909f30d67156e1e6f2694e92599d7217c9b"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-executor-exit",
+      "title": "执行器所有权与交互会话退出条件",
+      "detail": "当前上游的全部相关原始方法逐个核对迁移断言与解包 SDK 的测试日志。核验所有者线程、竞态、取消、恢复和退休的具名回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-executor-exit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T02-04"
+      ],
+      "verified_task_ids": [
+        "T02-04"
+      ],
+      "sha256": "eb2a85a5edcc615b2f9f44ed56da2cdb3b911425b05e47308929f47388ac66cf"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-ports-exit",
+      "title": "异步端口的所有者、超时、取消和迟到完成",
+      "detail": "当前上游的全部相关原始方法逐个核对迁移断言与解包 SDK 的测试日志。核验所有者线程、竞态、取消、恢复和退休的具名回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-ports-exit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T02-03"
+      ],
+      "verified_task_ids": [
+        "T02-03"
+      ],
+      "sha256": "c2a6a79620062503e5ca38762d5c53a01b00cc3aacf19fc2a8d4361f5cfe6276"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-lsp-client-r01",
+      "title": "真实 stdio 传输和 UTF-16 索引失效",
+      "detail": "在独立消费目录启动解包 SDK 复建的 Rust CLI 与受检 JVM JAR，并核对原方法及迁移断言。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-lsp-client-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T02-06"
+      ],
+      "verified_task_ids": [
+        "T02-06"
+      ],
+      "sha256": "0426254429c5548955b1a3cc87ca325a9791ab5f06c994b9214b57d19528b38e"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-cli-client-r01",
+      "title": "独立消费者的 CLI 工具模式与副作用",
+      "detail": "在独立消费目录启动解包 SDK 复建的 Rust CLI 与受检 JVM JAR，并核对原方法及迁移断言。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-cli-client-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T02-05"
+      ],
+      "verified_task_ids": [
+        "T02-05"
+      ],
+      "sha256": "333819569dcb1cf5d0a5b543ca55b13470020070097fa4ea28eebcf2defc7265"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-r6rs",
+      "title": "最终源码的 R6RS 双向追踪",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-r6rs/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fa148518f63cd0e081d727ddd8cf51cda718676a5891839df117b2daeaf13f40"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-public",
+      "title": "最终源码与 JVM 的公开 CLI 程序",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-public/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fae7d75b751fa6ca0dd3fc3f852ee32e2e7e59514b0e03a7c418623543b3252d"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-linux-build",
+      "title": "Linux 三个制品两次独立构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-linux-build/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d06f58d1708512664da30b7f94ea1ec012aa68aee35d7aa505802baa502c3866"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-sdk",
+      "title": "最终源码 SDK 空缓存离线复建",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "25d5c3e2195e015f316d25777593dee1928ffdbc05fdf2b34f0345caef803179"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-mcu-full",
+      "title": "完整 Cortex-M7 仿真的百万列表差异",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d3717586128198d2562379efd5f6bfbbf38e2a2ab1af605405c1f0b48c5fe6b6"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-diff",
+      "title": "最终分页版本的双 VM 差分",
+      "detail": "差分 1282/1282 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-diff/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e8fc71835945f2fb0dbcd7a5e751acdcc7f9f2588968875fd6c4041661813c7d"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-migration",
+      "title": "分页节点的 JVM 迁移断言验收",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9f0ca6c5103b613d3298aa24620f86d6a89351194c80064d4cbff9e324d326cb"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-mcu-license",
+      "title": "MCU 依赖许可材料",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-mcu-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "62d5a441cf2e1fa1d0aaa84d3065bd154ec280eccdcacd01c44660c32db77da5"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-mcu-oom",
+      "title": "分页节点 OOM 固件",
+      "detail": "独立无OS固件启动VM后持续拒绝后续分配，明确请求1024字节并验证allocator返回null、无分配panic诊断及semihosting退出1，禁止后续用例完成标记。语言核心未改。这是不可恢复OOM的终止策略，不是Resource恢复、同VM恢复、硬件复位或watchdog验收；后续冷启动须另用独立正常固件报告，不从本报告推导成功。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-mcu-oom/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5009cade999aa886c1eed72d9b65ebf6ebd622ca7390ea352f45bb3b5be1e66b"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-mcu-base",
+      "title": "分页节点基础固件",
+      "detail": "Cortex-M7无OS基础库配置及严格1MiB外部堆，不借用片内堆，验证Reader边界及持续拒绝分配后的续读、基础数值、控制、宏卫生、Root/GC、取消恢复和原生扩展；保留1MiB栈并测哨兵。只运行明确支持的基础库用例，不代表全部共享语料、完整R6RS配置或1MiB总RAM验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-mcu-base/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a7920f01272c2849cfbc02dae20c56036aeafb73cd8af36da521311fbddc4195"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-language-license",
+      "title": "最终分页版本语言包第三方材料",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-language-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7553a86162af5a2f355f02bb848755461abb2864fd46de05b46b6b211cad8dc6"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-profiles",
+      "title": "最终分页版本两配置完整工作区回归",
+      "detail": "正式工作区双配置逐目标执行记录，包含 no_std 宿主元数据测试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-profiles/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0bc5e806e88fa8fedbf02c55193cc8d6c10767437d90689636d2fae54a4ca71d"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-checked-nostd",
+      "title": "最终分页版本 no_std 核心回归",
+      "detail": "自动测试 2767/2767 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-checked-nostd/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e6de0a448c0c827259eeba927e3e5ba65760144e439e18684edd0cfd7a047964"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-checked-std",
+      "title": "最终分页版本 std 回归",
+      "detail": "自动测试 3329/3329 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-checked-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "56911f8e3a1ed4b86d2288adc8b4bc1bfa171ee838ae7e5e75af9e5fcde5ad20"
+    },
     {
       "id": "jvm-pause-product-81ebf8c-r01-pair-source-atomic",
       "title": "分页节点附加源码位置的额度拒绝",
