@@ -74,7 +74,7 @@
     "core/src/test/java/parrot/lang/scheme/MacroLiteralIdentityTest.java": "0bca10a27d12750ee425d878af49c2790db9737f21bf70a80bd9498e00fa338e",
     "core/src/test/java/parrot/lang/scheme/MacroTemplateValidationTest.java": "dd0f7f6ba265314b5f88e928159ae2a15c5cb3bd2d5ebda5f030ee9fd9ad5e9f",
     "core/src/test/java/parrot/lang/scheme/MinMaxCheckingTest.java": "0788bb8167fffd34179c02041595b87c65b60ddd810b2d826a7b508a3fc9ec0b",
-    "core/src/test/java/parrot/lang/scheme/MixedArithmeticContractTest.java": "a895d43c368363ed2bf870ca0b77d8f3f197cbae9d6face86f3aa378b67da7fd",
+    "core/src/test/java/parrot/lang/scheme/MixedArithmeticContractTest.java": "cfac8cfa94f82432fb117900435970b76591240193b48b4b77fbdd631919c822",
     "core/src/test/java/parrot/lang/scheme/MutableObjectContractTest.java": "a785a9ccc0165f03664b3777e787fdcf9f9a08a36cdc5ba3d1cac9e48d914887",
     "core/src/test/java/parrot/lang/scheme/NativeLibraryTest.java": "541a19c6379daafcc7298d6a6e9c7e663b4f90576ef1609513510dd9cb3cfbb0",
     "core/src/test/java/parrot/lang/scheme/NumberResourceTest.java": "0083e6e10551a5568bfbfbc9b49f08bd38cbd9ef9c91fb73b5738d0685ac3a7c",
@@ -8584,6 +8584,15 @@
         "MixedArithmeticContractTest#finiteComplexProductsRoundAfterCombiningRangeLimitedTerms/1",
         "MixedArithmeticContractTest#finiteComplexProductsRoundAfterCombiningRangeLimitedTerms/2",
         "MixedArithmeticContractTest#finiteComplexProductsRoundAfterCombiningRangeLimitedTerms/3"
+      ]
+    },
+    {
+      "assertions": [
+        "MixedArithmeticContractTest#finiteComplexQuotientsRetainSmallComponentsAcrossScales/1",
+        "MixedArithmeticContractTest#finiteComplexQuotientsRetainSmallComponentsAcrossScales/2"
+      ],
+      "rust_tests": [
+        "mixed_arithmetic_contract_tests::complex_quotients_retain_small_components_across_scales"
       ]
     }
   ]

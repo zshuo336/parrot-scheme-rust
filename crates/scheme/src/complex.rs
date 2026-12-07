@@ -650,8 +650,15 @@ pub(crate) fn calculate(x: &Number, y: &Number, op: char, bits: u64) -> Result<N
             a != 0.0 && b != 0.0 && (magnitude <= f64::MIN_POSITIVE || magnitude >= f64::MAX)
         };
         let (a, b, c, d) = (left.re, left.im, right.re, right.im);
-        let boundary =
-            op == '*' && (at_limit(a, c) || at_limit(b, d) || at_limit(a, d) || at_limit(b, c));
+        let boundary = if op == '*' {
+            at_limit(a, c) || at_limit(b, d) || at_limit(a, d) || at_limit(b, c)
+        } else {
+            // Scaling both divisor components can erase a representable cross term.
+            [a, b, c, d].into_iter().any(|component| {
+                let exponent = ((component.to_bits() >> 52) & 0x7ff) as i32 - 1023;
+                component != 0.0 && exponent.abs() > 255
+            })
+        };
         let mixed = x.is_exact() != y.is_exact();
         if (boundary || mixed)
             && finite(x)
@@ -660,16 +667,18 @@ pub(crate) fn calculate(x: &Number, y: &Number, op: char, bits: u64) -> Result<N
             && (op == '*' || !y.is_zero())
         {
             let exact = calculate(&x.converted(true)?, &y.converted(true)?, op, u64::MAX)?;
-            if op == '/' {
-                return exact.converted(false);
-            }
             // Only an exact zero takes its sign from the signed zero products.
             let zero = |a, b| libm::copysign(0.0, a) * libm::copysign(1.0, b);
             let round = |n: Number, z| if n.is_zero() { z } else { n.as_f64() };
             let (real, imag) = exact.parts();
+            let (real_zero, imag_zero) = if op == '*' {
+                (zero(a, c) - zero(b, d), zero(a, d) + zero(b, c))
+            } else {
+                (zero(a, c) + zero(b, d), zero(b, c) - zero(a, d))
+            };
             return Approx {
-                re: round(real, zero(a, c) - zero(b, d)),
-                im: round(imag, zero(a, d) + zero(b, c)),
+                re: round(real, real_zero),
+                im: round(imag, imag_zero),
             }
             .number();
         }

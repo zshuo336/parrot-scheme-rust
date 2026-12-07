@@ -201,3 +201,33 @@ fn all_180_seeded_samples_match_independent_1800_digit_decimal_oracle() {
     }
     assert_eq!(samples, 180);
 }
+
+#[test]
+fn complex_quotients_retain_small_components_across_scales() {
+    let fixture = include_str!("../tests/fixtures/complex-quotient-binary64.tsv");
+    let mut count = 0;
+    for row in fixture.lines().filter(|row| !row.starts_with('#')) {
+        let values: alloc::vec::Vec<_> = row
+            .split_whitespace()
+            .map(|word| f64::from_bits(u64::from_str_radix(word, 16).unwrap()))
+            .collect();
+        let [a, b, c, d, re, im] = values[..] else {
+            panic!("invalid quotient fixture")
+        };
+        let numerator = Number::rectangular(Number::Inexact(a), Number::Inexact(b)).unwrap();
+        let divisor = Number::rectangular(Number::Inexact(c), Number::Inexact(d)).unwrap();
+        let exact_numerator = numerator.converted(true).unwrap();
+        let exact_divisor = divisor.converted(true).unwrap();
+        for (x, y) in [
+            (&numerator, &divisor),
+            (&exact_numerator, &divisor),
+            (&numerator, &exact_divisor),
+        ] {
+            let (real, imaginary) = x.calculate(y, '/', 65536).unwrap().parts();
+            same(re, real.as_f64());
+            same(im, imaginary.as_f64());
+            count += 1;
+        }
+    }
+    assert_eq!(count, 36);
+}

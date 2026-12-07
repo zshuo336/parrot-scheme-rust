@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T12:13:23.454230+00:00",
-  "scope_change": "新增 T04-04.83。T03-05 与 T05-02 转入当前候选复验。父任务新增 0，移除 0。",
-  "headline": "源码诊断恢复已接入，正式入口双配置通过",
-  "current_task_id": "T04-04",
-  "current_detail": "当前候选的诊断步骤、64 位内存布局、分配拒绝和双配置库回归均有记录。上一候选的 Cortex-M7 和 RK3576 离线归档已在固定模拟器中重放。新候选的工程与差分进入合批复验。",
+  "updated": "2026-12-07T12:19:22.095480+00:00",
+  "scope_change": "新增小步 T00-04.102、T03-01.21、T01-05.12。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "新版复数除法已在双配置修复，开始合批全量验证",
+  "current_task_id": "T03-05",
+  "current_detail": "旧 Rust 将可表示的负分量返回为零。修正后每种配置的 36 组除法和符号零、非有限值程序通过。JVM 原版与确定性参考各通过 1403 个方法。正在运行共享程序差分、全量断言迁移和工程矩阵。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T03-05",
@@ -69,6 +69,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-quotient-c1eed15-r01-reference",
+      "title": "同版确定性数学参考的 JUnit 复验",
+      "detail": "JVM原始JUnit 1403项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T01-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "90474c08cfcfc33377d05453089b8a365aedfb9e1efdb07e6582674cac286095"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-focused",
+      "title": "迁移极端指数复数除法的两项方法与三个断言",
+      "detail": "默认与无默认特性分别检查36组除法和Java原文的符号零与非有限输入。旧版把可表示的负分量舍为零。两种配置当前具名用例均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "80afd19aaa300ce8448ef3e5b778d01e1d3a7213b61fe6a33b741807e937c94d"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-original",
+      "title": "新版原始工作区全部 JUnit",
+      "detail": "JVM原始JUnit 1403项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2d3ac86cb6ecc4ac9bfa867b5c601610f874844092825fa499dde78e55db1d28"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-snapshot",
+      "title": "冻结指定目录的 JVM 0.2.1 及全部文件权限",
+      "detail": "0.2.1 提交共 566 个文件。相对上轮，八个版本与发行文件、一个数值实现、一个测试类和一个 R6RS 共享语料文件有变化。原版 JUnit 1403 项成功。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-snapshot/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0347d3fc942bb2af7dc00437fec3bda5f029cf81df7e312e7cc03e17957dee65"
+    },
     {
       "id": "jvm-release-4f32b89-r01-diag-integrated",
       "title": "正式源码重放两种配置的诊断拒绝与恢复",

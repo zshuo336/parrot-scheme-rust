@@ -1,5 +1,13 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-07 上游提交 c1eed15，发行版 0.2.1
+
+本次从 `../languages/parrot-scheme-jvm` 采集 566 个文件，核对内容与权限。相对 `4f32b89` 有 11 个文件变更。根项目、核心库、CLI 和嵌入示例四份 POM 改用 0.2.1，启动器与三份文档同步更新。其余三处分别涉及复数除法、JUnit 数值合同和 R6RS 的共享程序。语言执行入口位于 `core/src/main/java/parrot/lang/scheme/Engine.java`。[源码清单核验](progress/evidence/jvm-quotient-c1eed15-r01-snapshot/report.json)
+
+旧 Rust 在除数实部与虚部的指数相差很大时会丢失较小的商分量。已复现预期值为 `-2.0215873059760975e-174`、实际为 `0.0` 的输入。新实现按上游的指数范围决定何时使用精确中间量，在最终分量转换为 binary64 时处理舍入和零的符号。36 组商涵盖两个非精确操作数、精确分子和精确分母，并逐位核对实部和虚部。独立的 Scheme 用例检查负零、无穷和 NaN。两种 Rust 特性配置均通过具名测试。[迁移用例证据](progress/evidence/jvm-quotient-c1eed15-r01-focused/report.json)
+
+JVM 原版和应用已批准数学补丁的独立副本各通过 1,403 个 JUnit 方法。原件同时核对了方法清单、执行记录和文件摘要。[原版](progress/evidence/jvm-quotient-c1eed15-r01-original/report.json) · [确定性参考](progress/evidence/jvm-quotient-c1eed15-r01-reference/report.json)
+
 ## 2026-12-07 上游提交 4f32b89，发行版 0.2.0
 
 当前参考目录是 `../languages/parrot-scheme-jvm`，语言实现位于 `core/src/main/java/parrot/lang/scheme`。逐文件核对了 566 个文件及其模式。与上一轮 `81ebf8c` 相比，共有 9 个文件改变。根项目、core、cli 和嵌入示例的四份 POM 切换到正式版本。启动器选取正式 CLI JAR，复建清单更新了发行提交与摘要，README、Java SDK 和验证文档同步了使用方式。语言源码、原始测试及规范语料的文件摘要均与上轮相同。[来源配置](../compat/current-jvm-source.json) · [逐文件对照](progress/evidence/jvm-release-4f32b89-r01-snapshot/report.json)

@@ -21914,3 +21914,13 @@ fn java_1531_mixedarithmeticcontracttest_complexproductspreservesignedzerosandno
         "(#t #t #t #t)",
     );
 }
+
+#[test]
+fn java_1532_mixedarithmeticcontracttest_complexquotientspreservesignedzerosandnonfiniteinputs_1() {
+    check(
+        "MixedArithmeticContractTest#complexQuotientsPreserveSignedZerosAndNonfiniteInputs/1",
+        "(import (rnrs)) (define h (inexact (expt 2 1023))) (define z (/ (make-rectangular h -0.0) (make-rectangular h 0.0))) (list (= (real-part z) 1.0) (eqv? (imag-part z) -0.0) (nan? (real-part (/ (make-rectangular h 0.0) +nan.0))) (infinite? (real-part (/ (make-rectangular h h) 0.0))))",
+        "write",
+        "(#t #t #t #t)",
+    );
+}
