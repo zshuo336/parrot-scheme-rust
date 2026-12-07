@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T22:03:27.067848+00:00",
-  "scope_change": "宽极坐标双配置回归小步从 T06-04.205 更正为 T06-04.206，旧编号留给此前已排期的发布校验。新增 T06-04.207；移除 0，父任务状态变化 0。",
-  "headline": "宽极坐标修订双配置全量通过",
+  "updated": "2026-12-07T22:08:14.353189+00:00",
+  "scope_change": "新增小步 T06-04.197、T06-04.198、T06-02.137。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "按当前 JVM 核验0.2.3 上游 NaN 与库阶段修订版全部迁移断言",
   "current_task_id": "T06-04",
-  "current_detail": "合并候选的 std 3,380 项和 no_std 2,824 项逐名核验通过。已保存两份完整日志及 std 迁移验收可复用的同源报告。",
+  "current_detail": "0.2.3 上游 NaN 与库阶段修订版工作区通过全部 4,550 个迁移断言和 1,336 个共享程序，当前 56 个依赖的许可原文已经核对。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-nan-license",
+      "title": "0.2.3 上游 NaN 与库阶段修订版重放数值依赖补丁及许可清单",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "df7fbd3573b0c9bf25b49dbc9672d0b85a99316ee628954e4abeffa1de5e0d28"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-nan-differential",
+      "title": "0.2.3 上游 NaN 与库阶段修订版重放全部共享程序",
+      "detail": "差分 1336/1336 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "45de138be671ad9107f8352b60f5df1c5169ca4aa077173d90ba10222accdcd5"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-nan-migration",
+      "title": "按当前 JVM 核验0.2.3 上游 NaN 与库阶段修订版全部迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4becc6e934aee08c6e0cd1b20c38d53930632051d2680ed681fff43554a9b21d"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-checked-schedule",
+      "title": "固定后续正式迁移的源码和可复用日志",
+      "detail": "极坐标修订的双配置全量已完成。正式迁移将复用 std 3,380 项的原始日志，重跑包外合同、双 VM 差分和最终源码 SDK。上一固定版本的设备包、校验清单和包外宿主封存后切换工作区。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-checked-schedule/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2f7f3ee96573065b9834e90a0da94befdffc2398b32a682c1ea817e6718d66c3"
+    },
     {
       "id": "jvm-nan-ccae001-r01-polar-full-regression",
       "title": "保存可复用的同源迁移测试报告和双配置逐名日志",
