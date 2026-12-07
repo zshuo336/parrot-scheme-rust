@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T21:32:32.143722+00:00",
-  "scope_change": "新增小步 T06-04.187。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "0.2.3 字段读写与双架构极坐标修订版正式工作区双配置逐名验收",
+  "updated": "2026-12-07T21:33:08.549714+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.15。移除 0，父任务新增及移除均为 0。",
+  "headline": "新版 4,550 个迁移断言和 1,336 个程序进入排期",
   "current_task_id": "T06-04",
-  "current_detail": "默认配置 3,378 项、排除 CLI 的无默认特性配置 2,822 项，两个工作区都逐名通过。",
+  "current_detail": "按 ccae001 的逐项差分结果排入正式验收。沿用同一冻结输入，依次核对 4,550 个断言、1,336 个共享程序、SDK 和目标制品。等待上一批次封存后切换远端默认配置。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-nan-queue",
+      "title": "新上游全量回归合批排期",
+      "detail": "按 ccae001 的逐项差分结果排入正式验收。沿用同一冻结输入，依次核对 4,550 个断言、1,336 个共享程序、SDK 和目标制品。等待上一批次封存后切换远端默认配置。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1c9e3ccd26652ce81d8554c48a263008a748b0e3878f79dcd62862e03e29234a"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-external-nan",
+      "title": "按 178 个结果核对三个运行目标",
+      "detail": "指定目录 ccae001 的原版和确定性参考各有 1,407 个具名方法全部通过。迁移 1 个新 NaN 表示断言和 2 个上游修订的算术断言，显式负 NaN 保留符号，不可往返载荷按实现限制报告。x86_64、AArch64 和 JVM 各通过 178 个结果，含 52 个标准库阶段程序。Rust 双配置库测试 814/747 项通过。旧候选固定算术 NaN 符号的实验退出，不进入本版本。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-external-nan/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b9cc624a4fbfa94c4e96908c28a75d4dfc81c82bcbeaed44a14a6521ac294c6f"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-reference",
+      "title": "独立确定性参考通过全部原始 JUnit",
+      "detail": "JVM原始JUnit 1407项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5da8b2498b30989723c9711ffa526be7298a9b5c7d3a850bd72457d33f297881"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-original",
+      "title": "新上游原版通过全部 1,407 个 JUnit 方法",
+      "detail": "JVM原始JUnit 1407项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a75a5dab168ab028d6d05d0a3debd385f1df13e74a78e3c414e42046b900dde2"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-product-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "749b2f04812581808ba051bb8a6c8bf455da02cc01d5336b5f5849645a0d4450"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-product-install",
+      "title": "0.2.3 字段读写与双架构极坐标修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5374cdb6c7daf34c767d61398a5240bf8d7d6becf20ee28c74374123eb9e1b8a"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-product-index",
+      "title": "更新0.2.3 字段读写与双架构极坐标修订版 R6RS 双向索引",
+      "detail": "当前公开索引关联 748 个声明、404 项规范义务、1,156 个 Rust 测试入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b60c6bc8d15c06380be587af153d3040763b140b4bb0416ad74aac41a3744ab4"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-product-workspace",
       "title": "0.2.3 字段读写与双架构极坐标修订版正式工作区双配置逐名验收",
