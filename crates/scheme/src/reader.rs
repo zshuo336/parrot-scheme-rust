@@ -1806,6 +1806,64 @@ mod stream_tests {
     }
 
     #[test]
+    fn polar_integer_and_rational_parts_yield_after_the_token_scan() {
+        let digits = "731".repeat(380);
+        for text in [
+            format!("#e0@{digits}"),
+            format!("{digits}@-0"),
+            format!("1/{digits}@+0"),
+            format!("#x1@-1/{digits}"),
+            format!("#i-1/{digits}@+1/{digits}"),
+        ] {
+            let expected = Number::parse_radix(&text, Limits::default().number_bits, 10)
+                .unwrap()
+                .unwrap();
+            let cancel = crate::Cancellation::default();
+            let mut reader = DatumReader::with_cancellation(
+                "polar.ss",
+                &text,
+                Limits::default(),
+                cancel.clone(),
+            )
+            .unwrap();
+            while reader.at < text.len() {
+                assert!(
+                    reader
+                        .read_slice(core::num::NonZeroUsize::MIN)
+                        .unwrap()
+                        .is_pending()
+                );
+            }
+            for _ in 0..3 {
+                assert!(
+                    reader
+                        .read_slice(core::num::NonZeroUsize::MIN)
+                        .unwrap()
+                        .is_pending()
+                );
+            }
+            cancel.cancel();
+            assert_eq!(
+                reader
+                    .read_slice(core::num::NonZeroUsize::MIN)
+                    .unwrap_err()
+                    .kind,
+                ErrorKind::Cancelled
+            );
+            let value = DatumReader::new("polar.ss", &text, Limits::default())
+                .unwrap()
+                .read_next()
+                .unwrap()
+                .unwrap();
+            assert_eq!(value.span.end_byte, text.len());
+            let Datum::Number(actual) = value.value else {
+                panic!("expected a number")
+            };
+            assert_eq!(actual.write(), expected.write());
+        }
+    }
+
+    #[test]
     fn rational_complex_components_yield_after_scanning_and_can_be_cancelled() {
         use core::num::NonZeroUsize;
         let digits = "1279".repeat(700);

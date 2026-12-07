@@ -293,9 +293,19 @@ fn reduce(x: f64) -> (i32, f64, f64) {
     }
 }
 
+// Match the raw binary64 result of the reference StrictMath functions. A NaN
+// operand keeps its sign and payload and gains the quiet bit.
+fn nonfinite_trig(x: f64) -> f64 {
+    if x.is_infinite() {
+        f64::from_bits(0xfff8_0000_0000_0000)
+    } else {
+        f64::from_bits(x.to_bits() | (1 << 51))
+    }
+}
+
 pub(crate) fn sin(x: f64) -> f64 {
     if !x.is_finite() {
-        return f64::NAN;
+        return nonfinite_trig(x);
     }
     if high(x) <= 0x3fe921fb {
         return kernel_sin(x, 0.0, false);
@@ -310,7 +320,7 @@ pub(crate) fn sin(x: f64) -> f64 {
 }
 pub(crate) fn cos(x: f64) -> f64 {
     if !x.is_finite() {
-        return f64::NAN;
+        return nonfinite_trig(x);
     }
     if high(x) <= 0x3fe921fb {
         return kernel_cos(x, 0.0);
@@ -327,6 +337,21 @@ pub(crate) fn cos(x: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nonfinite_sine_and_cosine_match_reference_nan_bits() {
+        for (input, expected) in [
+            (0x7ff0_0000_0000_0000, 0xfff8_0000_0000_0000),
+            (0xfff0_0000_0000_0000, 0xfff8_0000_0000_0000),
+            (0x7ff0_0000_0000_0042, 0x7ff8_0000_0000_0042),
+            (0xfff0_1234_5678_0001, 0xfff8_1234_5678_0001),
+            (0xfff8_0000_0000_0001, 0xfff8_0000_0000_0001),
+        ] {
+            let x = f64::from_bits(input);
+            assert_eq!(sin(x).to_bits(), expected);
+            assert_eq!(cos(x).to_bits(), expected);
+        }
+    }
 
     #[test]
     fn reductions_cover_every_binary64_exponent_and_preserve_symmetry() {

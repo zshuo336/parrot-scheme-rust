@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-release-023-e18e338-r01-polar-nonfinite-baseline",
+  "revision": "jvm-release-023-e18e338-r01-polar-ieee-checked",
   "active_task_ids": [
     "T00-01",
     "T00-02",

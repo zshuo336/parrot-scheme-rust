@@ -673,6 +673,17 @@ pub(crate) fn polar(
         if let Some((tiny, negative)) = reduced.tiny_component(cosine) {
             if !radius.is_zero() && (radius.is_exact() || r.is_finite()) {
                 let product = match &radius {
+                    Number::Exact(exact_radius)
+                        if exact_radius.is_integer()
+                            && exact_radius.numer().magnitude().is_one() =>
+                    {
+                        let rounded = crate::binary_float::binary64(tiny);
+                        if exact_radius.is_negative() {
+                            -rounded
+                        } else {
+                            rounded
+                        }
+                    }
                     Number::Exact(exact_radius) => Number::Exact(exact_radius * tiny).as_f64(),
                     _ => approximation_product(r, tiny),
                 };

@@ -26,6 +26,7 @@ struct NumericMarks {
     real_slash: Option<usize>,
     imag_slash: Option<usize>,
     imaginary_suffix: bool,
+    polar: bool,
 }
 
 impl Default for AtomPhase {
@@ -99,6 +100,13 @@ impl Atom {
                         && marks.maximum_digit < 16
                     {
                         match c {
+                            '@' if marks.separator.is_none() => {
+                                marks.separator = Some(reader.at - start - 1);
+                                marks.polar = true;
+                            }
+                            '+' | '-'
+                                if marks.polar
+                                    && marks.separator == Some(reader.at - start - 2) => {}
                             '+' | '-' if marks.separator.is_none() => {
                                 marks.separator = Some(reader.at - start - 1);
                             }
@@ -259,9 +267,9 @@ impl RationalPart {
 
 enum NumberShape {
     Scalar,
-    RealPart(RationalPart),
+    FirstPart(RationalPart),
     UnitImaginary(bool),
-    ImaginaryPart(Number),
+    SecondPart(Number),
 }
 
 enum ComponentStage {
@@ -273,6 +281,7 @@ enum ComponentStage {
 struct NumberInput {
     part: RationalPart,
     shape: NumberShape,
+    polar: bool,
     radix: u32,
     exact: Option<bool>,
     digits: IntegerDigits,
@@ -305,19 +314,32 @@ impl NumberInput {
         let shape = match (atom.separator, atom.imaginary_suffix) {
             (None, false) => NumberShape::Scalar,
             (None, true) if body.len() != prefix.body.len() => {
-                NumberShape::ImaginaryPart(Number::integer(0))
+                NumberShape::SecondPart(Number::integer(0))
             }
-            (Some(index), true) => {
+            (Some(index), true) if !atom.polar => {
                 let negative = raw.as_bytes()[index] == b'-';
                 if index + 1 == body_end {
                     NumberShape::UnitImaginary(negative)
                 } else if let Some(imag) =
                     RationalPart::new(index + 1, body_end, atom.imag_slash, negative)
                 {
-                    NumberShape::RealPart(imag)
+                    NumberShape::FirstPart(imag)
                 } else {
                     return Ok(None);
                 }
+            }
+            (Some(index), false) if atom.polar => {
+                let angle = &raw[index + 1..];
+                let signed = angle.starts_with(['+', '-']);
+                let Some(part) = RationalPart::new(
+                    index + 1 + usize::from(signed),
+                    body_end,
+                    atom.imag_slash,
+                    angle.starts_with('-'),
+                ) else {
+                    return Ok(None);
+                };
+                NumberShape::FirstPart(part)
             }
             _ => return Ok(None),
         };
@@ -326,6 +348,7 @@ impl NumberInput {
         Ok(Some(Self {
             part,
             shape,
+            polar: atom.polar,
             radix: prefix.radix,
             exact: prefix.exact,
             digits,
@@ -356,7 +379,10 @@ impl NumberInput {
         )?;
         let value = match core::mem::replace(&mut self.shape, NumberShape::Scalar) {
             NumberShape::Scalar => part,
-            NumberShape::ImaginaryPart(real) => Number::rectangular(real, part)?,
+            NumberShape::SecondPart(radius) if self.polar => {
+                Number::finish_polar(radius, part, self.exact, reader.budget, reader.cancellation)?
+            }
+            NumberShape::SecondPart(real) => Number::rectangular(real, part)?,
             NumberShape::UnitImaginary(negative) => {
                 let imag = Number::parse_real(
                     if negative { "-1" } else { "+1" },
@@ -368,10 +394,10 @@ impl NumberInput {
                 )?;
                 Number::rectangular(part, imag)?
             }
-            NumberShape::RealPart(imag) => {
-                self.digits = Self::digits(imag.digits().len(), self.radix, reader)?;
-                self.part = imag;
-                self.shape = NumberShape::ImaginaryPart(part);
+            NumberShape::FirstPart(next) => {
+                self.digits = Self::digits(next.digits().len(), self.radix, reader)?;
+                self.part = next;
+                self.shape = NumberShape::SecondPart(part);
                 self.stage = ComponentStage::Numerator;
                 return Ok(Poll::Pending);
             }

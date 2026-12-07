@@ -632,15 +632,7 @@ impl Number {
             }
             let r = component(radius)?;
             let a = component(angle)?;
-            let value = if exact == Some(true) && r.is_zero() {
-                r
-            } else {
-                crate::complex::polar(r, a, budget, cancellation)?
-            };
-            if exact == Some(true) && !value.is_exact() {
-                return Err(bad());
-            }
-            return Ok(Some(value));
+            return Self::finish_polar(r, a, exact, budget, cancellation).map(Some);
         }
         if let Some(body) = t.strip_suffix(['i', 'I']) {
             let mut split = None;
@@ -669,6 +661,26 @@ impl Number {
             return Ok(Some(Self::rectangular(real, imag)?));
         }
         component(t).map(Some)
+    }
+
+    pub(crate) fn finish_polar(
+        radius: Self,
+        angle: Self,
+        exact: Option<bool>,
+        budget: Option<&crate::resources::ResourceBudget>,
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<Self> {
+        if exact == Some(true) && radius.is_zero() {
+            return Ok(radius);
+        }
+        let value = crate::complex::polar(radius, angle, budget, cancellation)?;
+        if exact == Some(true) && !value.is_exact() {
+            return Err(Error::try_message(
+                ErrorKind::Reader,
+                "Invalid number syntax",
+            ));
+        }
+        Ok(value)
     }
 
     pub(crate) fn parse_real(
