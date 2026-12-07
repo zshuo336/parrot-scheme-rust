@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T18:42:12.600612+00:00",
-  "scope_change": "新增小步 T06-04.109、T04-04.144、T04-04.145。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "数值转换与子树分片版 Cortex-M7 离线固件包重放",
-  "current_task_id": "T06-04",
-  "current_detail": "两个堆配置各完成 1,311 项，含 1,284 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
+  "updated": "2026-12-07T18:49:42.958997+00:00",
+  "scope_change": "新增小步 T00-04.125。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "更新远端默认基线并隔离正在收尾的旧批次",
+  "current_task_id": "T00-04",
+  "current_detail": "当前默认对照批次切换到指定上游 b25c9e2，源码、语言参考和原始测试逐文件核验。旧批次的归档及压力测试仍按自身摘要登记。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,149 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-active",
+      "title": "更新远端默认基线并隔离正在收尾的旧批次",
+      "detail": "当前默认对照批次切换到指定上游 b25c9e2，源码、语言参考和原始测试逐文件核验。旧批次的归档及压力测试仍按自身摘要登记。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-active/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2d70c17a2a766c6ec1f0f8bea7a9af48e94c4cd0e7ee94477acff84a96527b44"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-combined-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-combined-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "375352712d736f34ab2f22d410a33dbd9b90f9b4bee37cc1d9467e9e03b5c832"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-combined-rk3576",
+      "title": "生成可独立执行的数值转换与子树分片版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-combined-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ab7138fd946d775dd14bb558757febfc55ce9064d3ab6ba985548c0c62dc2bb5"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-combined-arm",
+      "title": "数值转换与子树分片版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-combined-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ca3433df96f00eb363e84830ef63bf88bf72f058d535da757c36953332ac223f"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-differential-r02",
+      "title": "用已固定的 JVM 输入完成差分复验",
+      "detail": "差分 1284/1284 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-differential-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1442eeb41b1f989e97116b1228805a888a0b7c871dc82d923aa45b6b6aba259c"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-migration",
+      "title": "逐断言复核正式标签后的 JVM 测试",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ac20f195e73530a713ac7e54d4f727bae150d4cedb1430639c27f9382f0dc971"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-recovery-scope",
+      "title": "每个未覆盖入口单次拒绝",
+      "detail": "零底数和宽指数的内存拒绝在 std 与 no_std 各有 22 个分配序号，单次与持续拒绝均已恢复。合并版 SDK 中 683/597 处复制操作已核实自身无分配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-recovery-scope/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ea2c84eae470c8d474a2e8d5e9bc0801842a3a09cffe910cb09990051e83a2b6"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-sqrt-number-contract",
+      "title": "复平方根有限及特殊值的 JVM 位级合同",
+      "detail": "逐比特比较复平方根的实部与虚部，NaN 以类别裁定；覆盖有符号零、无穷、上下溢缩放阈值、指数差 54 附近和固定种子随机样例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-sqrt-number-contract/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T01-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3f2c25a1327de8c656b804fb1603a47a84e4b91ad29f472bf1f7264a0590bebe"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-sqrt-library-classification",
+      "title": "修正复平方根在库阶段下的误登记",
+      "detail": "复平方根属于 T01-05 数值塔，原 T01-04.73 登记在此保留为已移除。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-sqrt-library-classification/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T01-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "db16023328cff461f8d9d4aacea0203a33b3531d77db97d579b461b7005c10d0"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-view-language-r02",
+      "title": "宽分量借用与复平方根的公开语言行为",
+      "detail": "精确宽有理数、无穷、NaN、有符号零和复数分量在新 JVM 和 Rust 候选上的输出逐字节对照。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-view-language-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e104a8044d58e6ba8be52b2f911e960c836182bd08fcc5e5c73a32c3bfaac774"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-sqrt-bits",
+      "title": "复平方根按 JVM 的缩放顺序和补偿平方和取整",
+      "detail": "逐比特比较复平方根的实部与虚部，NaN 以类别裁定；覆盖有符号零、无穷、上下溢缩放阈值、指数差 54 附近和固定种子随机样例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-sqrt-bits/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T01-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2cdbf563dffad9183db12b6a0162aa01facb22944d0c7becdeb238df60441003"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-combined-mcu-full-internal",
       "title": "数值转换与子树分片版 M7 内部堆运行完整语料",
