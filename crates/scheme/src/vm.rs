@@ -39,7 +39,7 @@ impl Submission<'_> {
         match self.state {
             SubmissionState::Ready => return Ok(Poll::Ready(())),
             SubmissionState::Failed => {
-                return Err(Error::new(ErrorKind::State, "Submission failed"));
+                return Err(Error::try_message(ErrorKind::State, "Submission failed"));
             }
             SubmissionState::Reading => {}
         }
@@ -598,16 +598,18 @@ impl Vm {
         let bytes = (count as u64)
             .checked_mul(width as u64)
             .and_then(|bytes| bytes.checked_add(core::mem::size_of::<Object>() as u64))
-            .ok_or_else(|| Error::new(ErrorKind::Resource, "Allocation shape overflow"))?;
+            .ok_or_else(|| Error::try_message(ErrorKind::Resource, "Allocation shape overflow"))?;
         let logical = (count as u64)
             .checked_mul(logical_width as u64)
             .and_then(|n| n.checked_add(48))
-            .ok_or_else(|| Error::new(ErrorKind::Resource, "Logical allocation shape overflow"))?;
+            .ok_or_else(|| {
+                Error::try_message(ErrorKind::Resource, "Logical allocation shape overflow")
+            })?;
         if let Some(budget) = &self.heap.budget {
             budget.check_allocation(logical)?;
         }
         if bytes > self.limits.heap_bytes.saturating_sub(self.heap.bytes) as u64 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Managed heap byte limit exceeded",
             ));
@@ -649,7 +651,10 @@ impl Vm {
     }
     pub(crate) fn push_frame(&mut self, frame: Frame) -> Result<()> {
         if self.frames.len() >= self.limits.frames {
-            return Err(Error::new(ErrorKind::Resource, "Frame limit exceeded"));
+            return Err(Error::try_message(
+                ErrorKind::Resource,
+                "Frame limit exceeded",
+            ));
         }
         if let Some(budget) = &self.heap.budget {
             budget.allocate(frame.logical_bytes() as u64)?;
@@ -729,7 +734,7 @@ impl Vm {
                 .fold(total, |n, f| n.saturating_add(f.code.len()));
         }
         if total > self.limits.code_instructions {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Expansion bytecode limit exceeded",
             ));
@@ -851,7 +856,7 @@ impl Vm {
                 match self.library_states.get(library) {
                     Some(true) => continue,
                     Some(false) => {
-                        return Err(Error::new(
+                        return Err(Error::try_message(
                             ErrorKind::Assertion,
                             "Library initialization did not complete",
                         ));
@@ -865,7 +870,10 @@ impl Vm {
                     &program.functions[*index]
                 } else if let Some(closure) = self.library_initializers.get(library) {
                     let Object::Closure { function, .. } = self.heap.get(closure)? else {
-                        return Err(Error::new(ErrorKind::State, "Invalid library initializer"));
+                        return Err(Error::try_message(
+                            ErrorKind::State,
+                            "Invalid library initializer",
+                        ));
                     };
                     &self.functions[*function]
                 } else {
@@ -900,7 +908,7 @@ impl Vm {
         match self.library_states.get(&library) {
             Some(true) => return Ok(false),
             Some(false) => {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Assertion,
                     "Incomplete library initialization",
                 ));
@@ -930,12 +938,15 @@ impl Vm {
         budget: u64,
     ) -> Result<Bundle> {
         if self.expansion_retired {
-            return Err(Error::new(ErrorKind::State, "Expansion VM is closed"));
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Expansion VM is closed",
+            ));
         }
         self.last_expansion_cost = 0;
         // 每个重入层还包含编译器的 Rust 调用帧；在嵌入式栈耗尽前拒绝递归展开。
         if self.activations.len() >= 4 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Expansion activation depth limit exceeded",
             ));
@@ -972,7 +983,7 @@ impl Vm {
             crate::ports::reset(self)?;
         }
         self.activation_serial = self.activation_serial.checked_add(1).ok_or_else(|| {
-            Error::new(
+            Error::try_message(
                 ErrorKind::Resource,
                 "Expansion activation identity exhausted",
             )
@@ -993,14 +1004,14 @@ impl Vm {
                 }
             }
             if self.exit_status.is_some() {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Syntax,
                     "Cannot exit while evaluating a transformer",
                 ));
             }
             self.result
                 .clone()
-                .ok_or_else(|| Error::new(ErrorKind::State, "Missing transformer result"))
+                .ok_or_else(|| Error::try_message(ErrorKind::State, "Missing transformer result"))
         })();
         self.limits.instructions = previous;
         self.last_expansion_cost = self.stats.instructions;
@@ -1073,7 +1084,7 @@ impl Vm {
         }
         limits.resources.validate()?;
         if limits.gc_interval == 0 || limits.syntax_depth > 512 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Range,
                 "Invalid GC interval or syntax depth (maximum 512)",
             ));
@@ -1323,14 +1334,14 @@ impl Vm {
         F: FnMut(&[Datum]) -> Result<Datum> + Send + 'static,
     {
         if self.running {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Cannot register while running",
             ));
         }
         if !matches!(read(name, &self.limits)?.as_slice(), [Datum::Symbol(symbol)] if symbol == name)
         {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Reader,
                 "Host name must be an identifier",
             ));
@@ -1353,7 +1364,7 @@ impl Vm {
     /// 交互会话保留库实例、宏环境与端口；普通文件入口仍使用严格的 R6RS body。
     pub fn enable_interaction(&mut self) -> Result<()> {
         if self.running {
-            return Err(Error::new(ErrorKind::State, "VM already running"));
+            return Err(Error::try_message(ErrorKind::State, "VM already running"));
         }
         if !self.interactive {
             self.debugger.units += 1;
@@ -1363,13 +1374,13 @@ impl Vm {
     }
     pub fn set_instruction_budget(&mut self, budget: u64) -> Result<()> {
         if !(1..=1_000_000_000).contains(&budget) {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Range,
                 "Budget must be between 1 and 1000000000",
             ));
         }
         if self.running {
-            return Err(Error::new(ErrorKind::State, "VM already running"));
+            return Err(Error::try_message(ErrorKind::State, "VM already running"));
         }
         self.limits.instructions = budget;
         Ok(())
@@ -1379,7 +1390,7 @@ impl Vm {
     }
     pub fn interaction_read_line(&mut self) -> Result<Option<String>> {
         if !self.interactive {
-            return Err(Error::new(ErrorKind::State, "Not an interaction"));
+            return Err(Error::try_message(ErrorKind::State, "Not an interaction"));
         }
         let cancellation = core::mem::take(&mut self.cancellation);
         let cancelled = core::mem::replace(&mut self.cancelled, false);
@@ -1398,7 +1409,7 @@ impl Vm {
             match self.run_slice(1) {
                 Err(e) if e.is_clean_cancellation() => Ok(()),
                 Err(e) => Err(e),
-                _ => Err(Error::new(
+                _ => Err(Error::try_message(
                     ErrorKind::State,
                     "Cancelled interaction did not terminate",
                 )),
@@ -1424,14 +1435,14 @@ impl Vm {
         for (name, utf8, utf16) in &self.library_source_shapes[self.charged_library_sources..] {
             budget
                 .source_shape(name, *utf8, *utf16)
-                .map_err(|e| e.with_span(crate::SourceSpan::synthetic(name.clone(), 0, 0, 1, 1)))?;
+                .map_err(|e| e.at_source_start(name))?;
             self.charged_library_sources += 1;
         }
         Ok(())
     }
     fn admit_input_source(&mut self, name: &str, source: &str) -> Result<()> {
         self.begin_submission_cancellation()
-            .map_err(|e| e.with_span(crate::SourceSpan::synthetic(name, 0, 0, 1, 1)))?;
+            .map_err(|e| e.at_source_start(name))?;
         if !self.bootstrapping {
             if !self.interactive || self.heap.budget.is_none() {
                 let budget = crate::resources::ResourceBudget::new(self.limits.resources)?;
@@ -1442,7 +1453,7 @@ impl Vm {
                 self.charge_pending_library_sources(&budget)?;
                 budget
                     .source(name, source, &self.cancellation)
-                    .map_err(|e| e.with_span(crate::SourceSpan::synthetic(name, 0, 0, 1, 1)))?;
+                    .map_err(|e| e.at_source_start(name))?;
             }
         }
         Ok(())
@@ -1451,7 +1462,7 @@ impl Vm {
     pub fn inspect_input(&mut self, name: &str, source: &str) -> Result<crate::InputStatus> {
         self.check_native_entry()?;
         if self.running {
-            return Err(Error::new(ErrorKind::State, "VM already running"));
+            return Err(Error::try_message(ErrorKind::State, "VM already running"));
         }
         self.admit_input_source(name, source)?;
         let mut reader = crate::DatumReader::with_cancellation(
@@ -1509,17 +1520,17 @@ impl Vm {
     pub(crate) fn check_submission(&self) -> Result<()> {
         self.check_native_entry()?;
         if self.running {
-            return Err(Error::new(ErrorKind::State, "VM already running"));
+            return Err(Error::try_message(ErrorKind::State, "VM already running"));
         }
         if self.interactive && self.debugger.units >= 10000 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Interaction unit limit exceeded; reset the session",
             ));
         }
         #[cfg(feature = "std")]
         if self.interactive && self.cleanup_failure_count != 0 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Resource cleanup failed; reset the session",
             ));
@@ -1541,7 +1552,7 @@ impl Vm {
             self.close_files()?;
         }
         if source.text().len() > self.limits.source_bytes {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Source exceeds byte limit",
             ));
@@ -1627,7 +1638,7 @@ impl Vm {
     /// 指定程序参数。每次 command-line 调用都返回独立、可变的快照。
     pub fn set_command_line(&mut self, arguments: Vec<String>) -> Result<()> {
         if self.running {
-            return Err(Error::new(ErrorKind::State, "VM already running"));
+            return Err(Error::try_message(ErrorKind::State, "VM already running"));
         }
         crate::programs::validate(&arguments)?;
         self.command_line = arguments;
@@ -1639,7 +1650,7 @@ impl Vm {
         filesystem: Option<alloc::sync::Arc<dyn crate::files::FileSystem>>,
     ) -> Result<()> {
         if self.running {
-            return Err(Error::new(ErrorKind::State, "VM already running"));
+            return Err(Error::try_message(ErrorKind::State, "VM already running"));
         }
         self.close_files()?;
         self.files.filesystem = filesystem;
@@ -1655,7 +1666,7 @@ impl Vm {
             .saturating_add(program.instructions)
             > self.limits.code_instructions
         {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Retained bytecode limit exceeded",
             ));
@@ -1684,7 +1695,7 @@ impl Vm {
     }
     pub fn add_library_source_named(&mut self, name: &str, source: &str) -> Result<()> {
         if self.running {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Cannot register library during execution",
             ));
@@ -1695,7 +1706,7 @@ impl Vm {
             self.charge_pending_library_sources(budget)?;
             budget
                 .source_shape(name, source.len(), utf16)
-                .map_err(|e| e.with_span(crate::SourceSpan::synthetic(name, 0, 0, 1, 1)))?;
+                .map_err(|e| e.at_source_start(name))?;
         }
         let mut reader = crate::DatumReader::new(name, source, self.limits.clone())?;
         reader.budget = session_budget.clone();
@@ -1749,7 +1760,7 @@ impl Vm {
     }
     pub fn set_cancellation(&mut self, token: crate::Cancellation) -> Result<()> {
         if self.running {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Cannot change cancellation while running",
             ));
@@ -1761,14 +1772,17 @@ impl Vm {
     pub(crate) fn start_call(&mut self, procedure: Value, arguments: Bundle) -> Result<()> {
         self.check_native_entry()?;
         if self.running {
-            return Err(Error::new(ErrorKind::State, "VM already running"));
+            return Err(Error::try_message(ErrorKind::State, "VM already running"));
         }
         #[cfg(feature = "std")]
         {
             self.operation_identity.generation = alloc::sync::Arc::new(());
         }
         if arguments.len() > 4096 {
-            return Err(Error::new(ErrorKind::Arity, "Too many host arguments"));
+            return Err(Error::try_message(
+                ErrorKind::Arity,
+                "Too many host arguments",
+            ));
         }
         self.begin_submission_cancellation()?;
         self.clear_frames();
@@ -1792,7 +1806,10 @@ impl Vm {
     pub(crate) fn charge_work(&self, work: u64) -> Result<()> {
         self.cancellation.check()?;
         if self.cancelled {
-            return Err(Error::new(ErrorKind::Cancelled, "Evaluation cancelled"));
+            return Err(Error::try_message(
+                ErrorKind::Cancelled,
+                "Evaluation cancelled",
+            ));
         }
         if let Some(budget) = &self.heap.budget {
             budget.work(work)?;
@@ -1806,7 +1823,9 @@ impl Vm {
             .instructions
             .checked_add(work)
             .filter(|n| *n <= self.limits.instructions)
-            .ok_or_else(|| Error::new(ErrorKind::Resource, "Instruction budget exhausted"))?;
+            .ok_or_else(|| {
+                Error::try_message(ErrorKind::Resource, "Instruction budget exhausted")
+            })?;
         self.stats.instructions = total;
         Ok(())
     }
@@ -1838,10 +1857,13 @@ impl Vm {
     ) -> Result<RunState> {
         self.check_native_entry()?;
         if budget == 0 {
-            return Err(Error::new(ErrorKind::Range, "Slice must be positive"));
+            return Err(Error::try_message(
+                ErrorKind::Range,
+                "Slice must be positive",
+            ));
         }
         if !self.running {
-            return Err(Error::new(ErrorKind::State, "VM is not running"));
+            return Err(Error::try_message(ErrorKind::State, "VM is not running"));
         }
         let mut outcome = self.run_inner(budget, stop_at_host_boundary);
         if let Err(failure) = outcome {
@@ -1908,7 +1930,10 @@ impl Vm {
         for _ in 0..budget {
             self.cancellation.check()?;
             if self.cancelled {
-                return Err(Error::new(ErrorKind::Cancelled, "Evaluation cancelled"));
+                return Err(Error::try_message(
+                    ErrorKind::Cancelled,
+                    "Evaluation cancelled",
+                ));
             }
             if self.result.is_some() {
                 return self.finish();
@@ -1996,7 +2021,7 @@ impl Vm {
             self.stats.max_frames = self.stats.max_frames.max(self.frames.len());
             self.stats.max_stack = self.stats.max_stack.max(stack);
             if self.frames.len() > self.limits.frames || stack > self.limits.stack_values {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Resource,
                     "Frame or operand stack limit exceeded",
                 ));
@@ -2223,14 +2248,14 @@ impl Vm {
     fn stack(&mut self) -> Result<&mut Vec<Bundle>> {
         match self.frames.last_mut() {
             Some(Frame::Code { stack, .. }) => Ok(stack),
-            _ => Err(Error::new(ErrorKind::State, "Missing code frame")),
+            _ => Err(Error::try_message(ErrorKind::State, "Missing code frame")),
         }
     }
     fn pop_bundle(&mut self) -> Result<Bundle> {
         let values = self
             .stack()?
             .pop()
-            .ok_or_else(|| Error::new(ErrorKind::State, "Empty operand stack"))?;
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "Empty operand stack"))?;
         self.operand_values -= values.len();
         Ok(values)
     }
@@ -2257,7 +2282,9 @@ impl Vm {
         self.charge_work(0)?;
         let bytes = count
             .checked_mul(core::mem::size_of::<T>())
-            .ok_or_else(|| Error::new(ErrorKind::Resource, "Operand workspace size overflow"))?;
+            .ok_or_else(|| {
+                Error::try_message(ErrorKind::Resource, "Operand workspace size overflow")
+            })?;
         if let Some(budget) = &self.heap.budget {
             budget.reserve(bytes as u64, 0, 0, (count / 16) as u64)?;
         }
@@ -2350,7 +2377,7 @@ impl Vm {
                     }
                     Frame::LibraryInitialized(library) => {
                         if self.library_states.get(&library) == Some(&true) {
-                            return Err(Error::new(
+                            return Err(Error::try_message(
                                 ErrorKind::Assertion,
                                 "Library initialization continuation reentered",
                             ));
@@ -2429,9 +2456,9 @@ impl Vm {
             .iter()
             .filter(|context| matches!(context.kind, DynamicKind::Wind { .. }))
             .count();
-        let required = winds
-            .checked_add(handlers.len())
-            .ok_or_else(|| Error::new(ErrorKind::Resource, "Dynamic stack size overflow"))?;
+        let required = winds.checked_add(handlers.len()).ok_or_else(|| {
+            Error::try_message(ErrorKind::Resource, "Dynamic stack size overflow")
+        })?;
         let growth = required.saturating_sub(self.dynamic.capacity());
         if let Some(budget) = &self.heap.budget {
             budget.allocate((growth as u64).saturating_mul(48))?;
@@ -2445,10 +2472,9 @@ impl Vm {
         Ok(())
     }
     fn context(&mut self, kind: DynamicKind) -> Result<Dynamic> {
-        self.dynamic_id = self
-            .dynamic_id
-            .checked_add(1)
-            .ok_or_else(|| Error::new(ErrorKind::Resource, "Dynamic extent identity exhausted"))?;
+        self.dynamic_id = self.dynamic_id.checked_add(1).ok_or_else(|| {
+            Error::try_message(ErrorKind::Resource, "Dynamic extent identity exhausted")
+        })?;
         Ok(Dynamic {
             id: self.dynamic_id,
             kind,
@@ -2604,7 +2630,10 @@ impl Vm {
                 let code = self.functions[*function].code.clone();
                 let pc = *ip;
                 if pc >= code.len() {
-                    return Err(Error::new(ErrorKind::State, "Invalid instruction pointer"));
+                    return Err(Error::try_message(
+                        ErrorKind::State,
+                        "Invalid instruction pointer",
+                    ));
                 }
                 if let Some(span) = self.functions[*function]
                     .locations
@@ -2617,7 +2646,7 @@ impl Vm {
                 *ip += 1;
                 (code, pc, env.clone())
             }
-            _ => return Err(Error::new(ErrorKind::State, "Missing frame")),
+            _ => return Err(Error::try_message(ErrorKind::State, "Missing frame")),
         };
         match &code[pc] {
             Op::InvokeLibrary { library, function } => {
@@ -2774,7 +2803,7 @@ impl Vm {
                 for ((names, rest), values) in groups.iter().zip(bundles) {
                     if values.len() < names.len() || (rest.is_none() && values.len() != names.len())
                     {
-                        return Err(Error::new(
+                        return Err(Error::try_message(
                             ErrorKind::Arity,
                             "Values binding count mismatch",
                         ));
@@ -2856,7 +2885,7 @@ impl Vm {
             *ip = to;
             Ok(())
         } else {
-            Err(Error::new(ErrorKind::State, "Missing jump frame"))
+            Err(Error::try_message(ErrorKind::State, "Missing jump frame"))
         }
     }
     fn invoke(&mut self, mut proc: Value, mut args: Bundle) -> Result<()> {
@@ -2962,7 +2991,7 @@ impl Vm {
                             args = a;
                         }
                         _ => {
-                            return Err(Error::new(
+                            return Err(Error::try_message(
                                 ErrorKind::State,
                                 "Invalid record native action",
                             ));
@@ -2973,7 +3002,7 @@ impl Vm {
                         if args.len() < f.params.len()
                             || (f.rest.is_none() && args.len() != f.params.len())
                         {
-                            return Err(Error::new(
+                            return Err(Error::try_message(
                                 ErrorKind::Arity,
                                 "Procedure argument count mismatch",
                             ));
@@ -3013,14 +3042,14 @@ impl Vm {
                         {
                             let dynamic = self.copy_dynamic(&self.dynamic)?;
                             self.expansion_escape = Some((target, args, dynamic));
-                            return Err(Error::new(
+                            return Err(Error::try_message(
                                 ErrorKind::State,
                                 "Expansion continuation transfer",
                             ));
                         }
                         return self.transfer(target, args);
                     }
-                    _ => return Err(Error::new(ErrorKind::Type, "Expected procedure")),
+                    _ => return Err(Error::try_message(ErrorKind::Type, "Expected procedure")),
                 },
             }
         }
@@ -3029,7 +3058,7 @@ impl Vm {
         let mut env = env.clone();
         loop {
             let Object::Env { parent, bindings } = self.heap.get(&env)? else {
-                return Err(Error::new(ErrorKind::State, "Expected environment"));
+                return Err(Error::try_message(ErrorKind::State, "Expected environment"));
             };
             if let Some(value) = bindings.get(name) {
                 return value.clone().ok_or_else(|| {
@@ -3085,11 +3114,11 @@ impl Vm {
         let mut env = env.clone();
         loop {
             let Object::Env { parent, bindings } = self.heap.get(&env)? else {
-                return Err(Error::new(ErrorKind::State, "Expected environment"));
+                return Err(Error::try_message(ErrorKind::State, "Expected environment"));
             };
             if let Some(slot) = bindings.get(name) {
                 if slot.is_none() {
-                    return Err(Error::new(
+                    return Err(Error::try_message(
                         ErrorKind::Uninitialized,
                         "Binding used before initialization",
                     ));
@@ -3112,7 +3141,7 @@ impl Vm {
     pub(crate) fn number_ref(&self, value: &Value) -> Result<&Number> {
         match self.heap.get(value)? {
             Object::Number(n) => Ok(n),
-            _ => Err(Error::new(ErrorKind::Type, "Expected number")),
+            _ => Err(Error::try_message(ErrorKind::Type, "Expected number")),
         }
     }
     pub(crate) fn number_optional(&self, value: &Value) -> Option<&Number> {
@@ -3132,14 +3161,17 @@ impl Vm {
                     }
                     let closure = self.heap.get(clause)?;
                     let Object::Closure { function, .. } = closure else {
-                        return Err(Error::new(ErrorKind::State, "Invalid case-lambda clause"));
+                        return Err(Error::try_message(
+                            ErrorKind::State,
+                            "Invalid case-lambda clause",
+                        ));
                     };
                     let f = &self.functions[*function];
                     if arity >= f.params.len() && (f.rest.is_some() || arity == f.params.len()) {
                         return Ok(closure.clone());
                     }
                 }
-                Err(Error::new(
+                Err(Error::try_message(
                     ErrorKind::Arity,
                     "No matching case-lambda clause",
                 ))
@@ -3149,7 +3181,7 @@ impl Vm {
                 Ok(object.clone())
             }
             Object::Native(_) | Object::Closure { .. } => Ok(object.clone()),
-            _ => Err(Error::new(ErrorKind::Type, "Expected procedure")),
+            _ => Err(Error::try_message(ErrorKind::Type, "Expected procedure")),
         }
     }
     pub(crate) fn standard_procedure(&self, name: &str) -> Result<Value> {
@@ -3219,7 +3251,10 @@ impl Vm {
             self.cancellation.check()?;
         }
         if depth > self.limits.syntax_depth {
-            return Err(Error::new(ErrorKind::Resource, "Host datum depth exceeded"));
+            return Err(Error::try_message(
+                ErrorKind::Resource,
+                "Host datum depth exceeded",
+            ));
         }
         Ok(match d {
             Datum::Unspecified => Value::Unspecified,
@@ -3295,7 +3330,7 @@ pub(crate) fn object_id(v: &Value) -> Result<usize> {
     if let Value::Object(id) = v {
         Ok(*id)
     } else {
-        Err(Error::new(ErrorKind::Type, "Expected pair"))
+        Err(Error::try_message(ErrorKind::Type, "Expected pair"))
     }
 }
 fn copy_formal(name: &str) -> Result<String> {

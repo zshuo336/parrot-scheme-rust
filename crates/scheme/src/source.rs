@@ -65,7 +65,7 @@ impl SourceIdentity {
     }
     pub fn from_utf16(name: impl Into<String>, units: &[u16]) -> crate::Result<Self> {
         let text = String::from_utf16(units).map_err(|_| {
-            crate::Error::new(
+            crate::Error::try_message(
                 crate::ErrorKind::Reader,
                 "Source contains an unpaired Unicode surrogate",
             )
@@ -77,7 +77,7 @@ impl SourceIdentity {
     }
     pub fn slice(&self, span: &SourceSpan) -> crate::Result<&str> {
         if span.source.as_deref() != Some(self) {
-            return Err(crate::Error::new(
+            return Err(crate::Error::try_message(
                 crate::ErrorKind::Range,
                 "Span belongs to another source revision",
             ));
@@ -85,7 +85,7 @@ impl SourceIdentity {
         self.content
             .get(span.start_byte..span.end_byte)
             .ok_or_else(|| {
-                crate::Error::new(
+                crate::Error::try_message(
                     crate::ErrorKind::Range,
                     "Source range is invalid or splits a Unicode scalar",
                 )
@@ -93,7 +93,7 @@ impl SourceIdentity {
     }
     pub fn line(&self, number: usize) -> crate::Result<Option<&str>> {
         if number == 0 {
-            return Err(crate::Error::new(
+            return Err(crate::Error::try_message(
                 crate::ErrorKind::Range,
                 "Source line must be positive",
             ));
@@ -179,7 +179,7 @@ impl ExpansionTrace {
 pub fn expansion_trace(span: &SourceSpan, limit: usize) -> crate::Result<ExpansionTrace> {
     use alloc::collections::BTreeSet;
     if !(1..=4096).contains(&limit) {
-        return Err(crate::Error::new(
+        return Err(crate::Error::try_message(
             crate::ErrorKind::Range,
             "Expansion trace limit must be between 1 and 4096",
         ));
@@ -366,7 +366,7 @@ impl SourceText {
                 }
                 Err(error) => {
                     let invalid = offset + error.valid_up_to();
-                    return Err(crate::Error::new(
+                    return Err(crate::Error::try_message(
                         crate::ErrorKind::Reader,
                         "Invalid UTF-8 source",
                     )
@@ -380,14 +380,12 @@ impl SourceText {
         }
         Self::check_input(&name, token)?;
         let text = owned.ok_or_else(|| {
-            crate::Error::new(crate::ErrorKind::Restriction, "Source exceeds byte limit")
+            crate::Error::try_message(crate::ErrorKind::Restriction, "Source exceeds byte limit")
         })?;
         Self::build(name, SourceContent::Owned(Arc::new(text)), Some(token))
     }
     fn check_input(name: &str, token: &crate::Cancellation) -> crate::Result<()> {
-        token
-            .check()
-            .map_err(|e| e.with_span(SourceSpan::synthetic(name, 0, 0, 1, 1)))
+        token.check().map_err(|e| e.at_source_start(name))
     }
     fn source_buffer(bytes: usize) -> crate::Result<String> {
         let mut text = String::new();

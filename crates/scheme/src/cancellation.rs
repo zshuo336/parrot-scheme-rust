@@ -53,7 +53,10 @@ impl Cancellation {
             self.cancel();
         }
         if self.is_cancelled() {
-            Err(Error::new(ErrorKind::Cancelled, "Evaluation cancelled"))
+            Err(Error::try_message(
+                ErrorKind::Cancelled,
+                "Evaluation cancelled",
+            ))
         } else {
             Ok(())
         }

@@ -2991,3 +2991,115 @@ fn heap_growth_recovers_from_persistent_allocation_failure() {
         _ => unreachable!(),
     }
 }
+
+#[test]
+fn cancelled_source_admission_survives_each_diagnostic_allocation() {
+    use parrot_scheme_rust::{Cancellation, DatumReader, Limits};
+    const NAME: &str = "cancelled_source_admission_survives_each_diagnostic_allocation";
+    const CHILD: &str = "PARROT_SCHEME_CANCEL_ADMISSION";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &[
+                "prepare1", "prepare2", "prepare3", "prepare4", "inspect1", "inspect2", "inspect3",
+                "inspect4", "text1", "text2", "text3", "text4", "utf81", "utf82", "utf83", "utf84",
+            ],
+        );
+        return;
+    };
+    let mode = allocation_mode(&mode);
+    let (entry, ordinal) = mode.split_at(mode.len() - 1);
+    let ordinal: usize = ordinal.parse().unwrap();
+    let name = "取消输入.ss".to_owned();
+    let token = Cancellation::default();
+    let mut vm = Vm::default();
+    vm.eval("(define retained 41)").unwrap();
+    vm.set_cancellation(token.clone()).unwrap();
+    token.cancel();
+    let limits = Limits::default();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let error = match entry {
+        "prepare" => vm.prepare_named(&name, "0").err().unwrap(),
+        "inspect" => vm.inspect_input(&name, "0").err().unwrap(),
+        "text" => DatumReader::with_cancellation(name, "0", limits, token)
+            .err()
+            .unwrap(),
+        "utf8" => DatumReader::from_utf8_with_cancellation(name, b"0", limits, token)
+            .err()
+            .unwrap(),
+        _ => unreachable!(),
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+    assert_eq!(error.kind, ErrorKind::Cancelled);
+    assert_eq!(error.offset, Some(0));
+    assert!(error.span.is_none());
+    assert_eq!(
+        error.message,
+        if ordinal == 1 {
+            ""
+        } else {
+            "Evaluation cancelled"
+        }
+    );
+    vm.set_cancellation(Cancellation::default()).unwrap();
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("(+ retained 1)").unwrap().values, ["42"]);
+}
+
+#[test]
+fn reader_limits_and_discarded_input_survive_diagnostic_denial() {
+    use parrot_scheme_rust::{DatumReader, Limits};
+    use std::num::NonZeroUsize;
+    const NAME: &str = "reader_limits_and_discarded_input_survive_diagnostic_denial";
+    const CHILD: &str = "PARROT_SCHEME_INPUT_DIAGNOSTIC";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["source", "depth", "nodes", "discard"]);
+        return;
+    };
+    let mode = allocation_mode(&mode);
+    let (kind, message) = match mode {
+        "source" => (ErrorKind::Restriction, "Source exceeds byte limit"),
+        "depth" => (ErrorKind::Restriction, "Datum nesting limit exceeded"),
+        "nodes" => (ErrorKind::Resource, "Syntax node limit exceeded"),
+        "discard" => (ErrorKind::State, "Submission failed"),
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    vm.eval("(define retained 41)").unwrap();
+    let mut sub = vm.prepare_named("discard.ss", "(set! retained 0)").unwrap();
+    assert!(sub.discard_slice(NonZeroUsize::MAX).is_ready());
+    let limits = Limits {
+        syntax_depth: 1,
+        syntax_nodes: 3,
+        ..Limits::default()
+    };
+    let mut reader = DatumReader::new(
+        "limits.ss",
+        if mode == "depth" { "((1))" } else { "(1 2 3)" },
+        limits,
+    )
+    .unwrap();
+    let tiny = Limits {
+        source_bytes: 1,
+        ..Limits::default()
+    };
+    EXACT_BYTES.store(message.len(), Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let error = match mode {
+        "discard" => sub.read_slice(NonZeroUsize::MIN).unwrap_err(),
+        "source" => parrot_scheme_rust::read("123", &tiny).unwrap_err(),
+        _ => reader.read_next().unwrap_err(),
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    drop(sub);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), message.len());
+    assert_eq!(error.kind, kind);
+    assert!(error.message.is_empty());
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("(+ retained 1)").unwrap().values, ["42"]);
+}

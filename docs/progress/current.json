@@ -1,12 +1,14 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T11:56:08.510340+00:00",
-  "scope_change": "新增小步 T03-05.12、T05-02.06。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "长叶复制与词法恢复合批完成 23 项工程回归及 1282 项差分",
+  "updated": "2026-12-07T12:13:23.454230+00:00",
+  "scope_change": "新增 T04-04.83。T03-05 与 T05-02 转入当前候选复验。父任务新增 0，移除 0。",
+  "headline": "源码诊断恢复已接入，正式入口双配置通过",
   "current_task_id": "T04-04",
-  "current_detail": "53/61 个父任务已验证。当前正式代码的双工具链完整工程、共享语言差分、两种配置的分配回归和普通框架服务已通过。目标板、生产签名、其余内存故障和长操作继续按各自退出条件验收。",
+  "current_detail": "当前候选的诊断步骤、64 位内存布局、分配拒绝和双配置库回归均有记录。上一候选的 Cortex-M7 和 RK3576 离线归档已在固定模拟器中重放。新候选的工程与差分进入合批复验。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
+    "T03-05",
+    "T05-02",
     "T04-04",
     "T04-03",
     "T05-06",
@@ -67,6 +69,110 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-4f32b89-r01-diag-integrated",
+      "title": "正式源码重放两种配置的诊断拒绝与恢复",
+      "detail": "七份变更逐项核对候选与正式源码，双配置分别复跑两项具名入口回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-diag-integrated/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8617c0a12a9c3fd269c903118f9b72ae7452b81bfc843cdc0f93c175953b818e"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-leaf-rk3576",
+      "title": "RK3576 离线归档在 AArch64 用户态解包重放",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-leaf-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "59c9aa7396de99801929af24d701958df4ed308904065487dad31046708d8b63"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-leaf-arm",
+      "title": "当前语言及分配测试在 AArch64 两种配置运行",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-leaf-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c718c599145d8bffbfa5f76612b7e31936dea86f3cef088921b470aceeb0778a"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-diag-candidate",
+      "title": "源码诊断分配拒绝的四个入口与四类错误",
+      "detail": "默认、无默认特性分别执行 40 个独立进程。覆盖四个源码入口在四处分配的单次及持续拒绝、Reader 三类限制和放弃提交，验证错误类别以及同 VM 恢复。双配置库、分配和 Clippy 及两个目标的交叉检查通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-diag-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0b5c1179bc6648b828c41c04a57bcb0578b791d1cc3bd0d6e47ed5049eab6479"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-diag-layout",
+      "title": "源码错误位置的三种内存布局实测",
+      "detail": "64 位宿主对比三个布局。现有定位节点 160 字节，首选方案扩大至 168，调整后回到 160。最终 SourceName 16、SourceSpan 72、DatumReader 576 字节，VM 由 3192 增至 3216 字节。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-diag-layout/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "042fb22412ae3e8ddba98f5a2a69cd3d1a00e414f9389cead1a26c804e048dba"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-leaf-language-license",
+      "title": "复核当前语言发行包的依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-leaf-language-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "87d8435ecf46a8b1ffe3659568eb109d8fc624e8d251c7519d1265a1ece11622"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-leaf-cortex-m7-qemu",
+      "title": "当前 Reader 的三份交付固件解包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-leaf-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "71161c50f1ab492c10c664ad84e68adc2de2fb44db4dcdccac84b5c384ac4629"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-leaf-mcu-profiles",
+      "title": "当前 Reader 的五次 Cortex-M7 仿真及内存报告",
+      "detail": "五种 Cortex-M7 仿真运行。基础 1 MiB、完整库两种堆配置及两种 OOM 终止路径逐项核对，完整库按当前 JVM 重放全部共享程序。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-leaf-mcu-profiles/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "992a3a28319c072d02432089d0a5721154f608267c9895bd301723b4e5ddb310"
+    },
     {
       "id": "jvm-release-4f32b89-r01-leaf-framework-exit",
       "title": "新工程通过后的普通宿主与固定框架确认",

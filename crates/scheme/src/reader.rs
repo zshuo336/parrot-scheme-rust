@@ -53,7 +53,8 @@ impl Default for StreamPosition {
 }
 impl StreamPosition {
     fn advance(&mut self, c: char) -> Result<()> {
-        let overflow = || Error::new(ErrorKind::Restriction, "Source position limit exceeded");
+        let overflow =
+            || Error::try_message(ErrorKind::Restriction, "Source position limit exceeded");
         let mut next = *self;
         next.byte = next.byte.checked_add(c.len_utf8()).ok_or_else(overflow)?;
         let paired = next.cr_column.take().is_some() && matches!(c, '\n' | '\u{85}');
@@ -223,11 +224,9 @@ impl DatumReader {
         cancellation: crate::Cancellation,
     ) -> Result<Self> {
         let name = name.into();
-        cancellation
-            .check()
-            .map_err(|e| e.with_span(crate::SourceSpan::synthetic(name.clone(), 0, 0, 1, 1)))?;
+        cancellation.check().map_err(|e| e.at_source_start(&name))?;
         if text.len() > limits.source_bytes {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Source exceeds byte limit",
             ));
@@ -780,7 +779,7 @@ pub(crate) fn read_controlled(
     }
     let result = (|| {
         if source.len() > limits.source_bytes {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Source exceeds byte limit",
             ));
@@ -816,7 +815,7 @@ pub(crate) fn read_controlled(
 pub(crate) fn read_port_one(source: &str, limits: &Limits) -> (Result<Option<Datum>>, usize) {
     if source.len() > limits.source_bytes {
         return (
-            Err(Error::new(
+            Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Source exceeds byte limit",
             )),
@@ -1065,7 +1064,7 @@ impl Reader<'_> {
                 .checked_add(self.source.len())
                 .and_then(|n| n.checked_add(c.len_utf8()));
             if length.is_none_or(|n| n > self.limits.source_bytes) {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Restriction,
                     "Source exceeds byte limit",
                 ));
@@ -1093,7 +1092,7 @@ impl Reader<'_> {
         }
         if let Some(input) = &mut self.input {
             if input.take()? != Some(c) {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Reader,
                     "Input changed between peek and take",
                 ));
@@ -1131,7 +1130,10 @@ impl Reader<'_> {
     }
     fn depth(&self, depth: usize) -> Result<()> {
         if depth > self.limits.syntax_depth {
-            Err(Error::new(ErrorKind::Restriction, "Datum nesting limit exceeded").at(self.at))
+            Err(
+                Error::try_message(ErrorKind::Restriction, "Datum nesting limit exceeded")
+                    .at(self.at),
+            )
         } else {
             Ok(())
         }
@@ -1366,7 +1368,7 @@ impl Reader<'_> {
                     }
                 }
                 if self.nodes >= self.limits.syntax_nodes {
-                    return Err(Error::new(
+                    return Err(Error::try_message(
                         ErrorKind::Resource,
                         "Syntax node limit exceeded",
                     ));
@@ -1662,7 +1664,7 @@ impl Reader<'_> {
             };
             push_char(&mut literal.text, decoded)?;
             if literal.text.len() > self.limits.source_bytes {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Resource,
                     "String size limit exceeded",
                 ));

@@ -1,13 +1,57 @@
 use alloc::{borrow::Cow, boxed::Box, string::String, sync::Arc};
-use core::{borrow::Borrow, fmt, ops::Deref};
+use core::{
+    borrow::Borrow,
+    cmp::Ordering,
+    fmt,
+    hash::{Hash, Hasher},
+    ops::Deref,
+};
 
 /// 不可变来源名称；语法位置和诊断复制共享内容，不重复申请名称存储。
-#[derive(Clone, Eq, Hash, Ord, PartialEq, PartialOrd)]
-pub struct SourceName(Arc<str>);
+#[derive(Clone)]
+pub struct SourceName(NameStorage);
+
+#[derive(Clone)]
+enum NameStorage {
+    Shared(Arc<str>),
+    Diagnostic(triomphe::Arc<String>),
+}
 
 impl SourceName {
+    pub(crate) fn try_copy(text: &str) -> Option<Self> {
+        let mut copy = String::new();
+        copy.try_reserve_exact(text.len()).ok()?;
+        copy.push_str(text);
+        triomphe::Arc::try_new(copy)
+            .ok()
+            .map(|arc| Self(NameStorage::Diagnostic(arc)))
+    }
     pub fn as_str(&self) -> &str {
-        &self.0
+        match &self.0 {
+            NameStorage::Shared(text) => text,
+            NameStorage::Diagnostic(text) => text.as_str(),
+        }
+    }
+}
+impl PartialEq for SourceName {
+    fn eq(&self, other: &Self) -> bool {
+        self.as_str() == other.as_str()
+    }
+}
+impl Eq for SourceName {}
+impl Ord for SourceName {
+    fn cmp(&self, other: &Self) -> Ordering {
+        self.as_str().cmp(other.as_str())
+    }
+}
+impl PartialOrd for SourceName {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+impl Hash for SourceName {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.as_str().hash(state);
     }
 }
 impl Deref for SourceName {
@@ -38,12 +82,12 @@ impl fmt::Debug for SourceName {
 }
 impl From<String> for SourceName {
     fn from(value: String) -> Self {
-        Self(Arc::from(value))
+        Self(NameStorage::Shared(Arc::from(value)))
     }
 }
 impl From<&str> for SourceName {
     fn from(value: &str) -> Self {
-        Self(Arc::from(value))
+        Self(NameStorage::Shared(Arc::from(value)))
     }
 }
 impl From<&String> for SourceName {
@@ -53,12 +97,12 @@ impl From<&String> for SourceName {
 }
 impl From<Arc<str>> for SourceName {
     fn from(value: Arc<str>) -> Self {
-        Self(value)
+        Self(NameStorage::Shared(value))
     }
 }
 impl From<Box<str>> for SourceName {
     fn from(value: Box<str>) -> Self {
-        Self(Arc::from(value))
+        Self(NameStorage::Shared(Arc::from(value)))
     }
 }
 impl From<Cow<'_, str>> for SourceName {
@@ -121,7 +165,14 @@ mod tests {
     fn clones_share_immutable_storage_and_keep_text_traits() {
         let name = SourceName::from("source.ss");
         let copied = name.clone();
-        assert!(Arc::ptr_eq(&name.0, &copied.0));
+        assert!(core::ptr::eq(name.as_str(), copied.as_str()));
+        let diagnostic = SourceName::try_copy("source.ss").unwrap();
+        assert_eq!(diagnostic, copied);
+        assert_eq!(diagnostic.cmp(&copied), Ordering::Equal);
+        assert!(core::ptr::eq(
+            diagnostic.as_str(),
+            diagnostic.clone().as_str()
+        ));
         assert_eq!(name, "source.ss");
         assert_eq!(name, String::from("source.ss"));
         assert_eq!(format!("{name}"), "source.ss");

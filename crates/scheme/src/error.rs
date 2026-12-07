@@ -364,6 +364,16 @@ impl Error {
         self.offset = Some(offset);
         self
     }
+    pub(crate) fn at_source_start(mut self, name: &str) -> Self {
+        self.offset = Some(0);
+        if !self.diagnostic_allocation_failed {
+            if let Some(name) = crate::SourceName::try_copy(name) {
+                return self.with_span(crate::SourceSpan::synthetic_shared(name, 0, 0, 1, 1));
+            }
+            self.diagnostic_allocation_failed = true;
+        }
+        self
+    }
     pub fn with_span(mut self, span: crate::SourceSpan) -> Self {
         self.offset = Some(span.start_byte);
         self.set_diagnostic_span(span);
