@@ -545,6 +545,32 @@ fn short_exact_exponents_yield_while_building_the_magnitude() {
 }
 
 #[test]
+fn precision_suffix_yields_after_scanning_long_exact_decimal() {
+    let source = alloc::format!("#e0.{}|53", "7".repeat(4096));
+    let token = Cancellation::default();
+    let mut vm = crate::Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.eval("(define retained 42)").unwrap();
+    vm.set_cancellation(token.clone()).unwrap();
+    let mut input = vm.prepare_named("width.ss", &source).unwrap();
+    // The lexical scanner and decimal grammar each take 17 steps for this token.
+    assert!(
+        input
+            .read_slice(NonZeroUsize::new(48).unwrap())
+            .unwrap()
+            .is_pending()
+    );
+    token.cancel();
+    assert_eq!(
+        input.read_slice(NonZeroUsize::MIN).unwrap_err().kind,
+        ErrorKind::Cancelled
+    );
+    drop(input);
+    vm.set_cancellation(Cancellation::default()).unwrap();
+    assert_eq!(vm.eval("retained").unwrap().values, ["42"]);
+}
+
+#[test]
 fn wide_fraction_yields_during_reduction_after_both_hex_components() {
     // The two magnitudes differ by two. Binary GCD successively removes low bits.
     let n = "f".repeat(2048);

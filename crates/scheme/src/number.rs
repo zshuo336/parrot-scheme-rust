@@ -270,6 +270,31 @@ pub(crate) fn check_decimal_order(significant: usize, scale: i32, bits: u64) -> 
     Ok(())
 }
 
+pub(crate) fn mantissa_width(
+    digits: &str,
+    exact: bool,
+    budget: Option<&crate::resources::ResourceBudget>,
+    cancellation: Option<&crate::Cancellation>,
+) -> Result<u32> {
+    crate::runtime_costs::integer_bits(
+        (digits.len() as u64).saturating_mul(4),
+        budget,
+        cancellation,
+    )?;
+    let requested = digits.trim_start_matches('0');
+    if requested.is_empty() {
+        return Ok(0);
+    }
+    match requested.parse::<u32>() {
+        Ok(n) if n < 1 << 20 => Ok(n),
+        _ if !exact => Ok(53),
+        _ => Err(Error::try_message(
+            ErrorKind::Restriction,
+            "Mantissa width limit exceeded",
+        )),
+    }
+}
+
 fn decimal_syntax(text: &str) -> bool {
     let mut chars = text
         .strip_prefix(['+', '-'])
@@ -668,25 +693,12 @@ impl Number {
             {
                 return Err(bad());
             }
-            crate::runtime_costs::integer_bits(
-                (precision.len() as u64).saturating_mul(4),
+            width = Some(mantissa_width(
+                precision,
+                exact == Some(true),
                 budget,
                 cancellation,
-            )?;
-            let requested = precision.trim_start_matches('0');
-            width = Some(match requested {
-                "" => 0,
-                _ => match requested.parse::<u32>() {
-                    Ok(n) if n < 1 << 20 => n,
-                    _ if exact != Some(true) => 53,
-                    _ => {
-                        return Err(Error::try_message(
-                            ErrorKind::Restriction,
-                            "Mantissa width limit exceeded",
-                        ));
-                    }
-                },
-            });
+            )?);
             t = value;
         }
         let special = t.strip_prefix(['+', '-']);
@@ -814,18 +826,13 @@ impl Number {
             };
             let result = scale_exact_decimal(n, decimal_scale, cancellation)?;
             if let Some(width) = width {
-                crate::runtime_costs::integer_bits(
-                    result
-                        .numer()
-                        .bits()
-                        .max(result.denom().bits())
-                        .saturating_add(u64::from(width))
-                        .saturating_add(1),
+                let rounded = crate::decimal::round_input(
+                    result,
+                    width,
+                    exact == Some(true),
                     budget,
                     cancellation,
                 )?;
-                let rounded =
-                    crate::decimal::round_input(result, width, exact == Some(true), cancellation)?;
                 return match rounded {
                     Self::Inexact(n) => Ok(Self::Inexact(libm::copysign(n, nearest))),
                     value => value.bounded(bits),

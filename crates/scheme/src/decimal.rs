@@ -139,11 +139,22 @@ pub(crate) fn round_input(
     value: BigRational,
     width: u32,
     exact: bool,
+    budget: Option<&crate::resources::ResourceBudget>,
     cancellation: Option<&crate::Cancellation>,
 ) -> crate::Result<crate::Number> {
     use core::cmp::Ordering;
     use core::task::Poll;
     debug_assert!(width != 0 && (exact || width < 53));
+    crate::runtime_costs::integer_bits(
+        value
+            .numer()
+            .bits()
+            .max(value.denom().bits())
+            .saturating_add(u64::from(width))
+            .saturating_add(1),
+        budget,
+        cancellation,
+    )?;
     if value.is_zero() {
         return Ok(if exact {
             crate::Number::Exact(value)

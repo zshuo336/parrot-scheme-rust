@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T19:24:56.874048+00:00",
-  "scope_change": "新增小步 T04-04.162。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "接入双向宽有理数与零的比较修复",
-  "current_task_id": "T04-04",
-  "current_detail": "精确零与宽分数顺序比较已接入正式源码。两配置各完成 20 个独立分配观测，350 个语言观察值与 63d8808 JVM 逐项一致。正式工作区再次运行两个具名恢复回归。",
+  "updated": "2026-12-07T19:28:30.604688+00:00",
+  "scope_change": "新增小步 0。更新小步 T04-03.19、T04-04.08、T04-04.09。移除 0，父任务新增及移除均为 0。",
+  "headline": "宽列表及长标记的 Reader 边界",
+  "current_task_id": "T04-03",
+  "current_detail": "已将长精确小数的精度后缀分片。16,000 位样本的最长切片中位数 13.6 微秒，完整读取中位数 12.37 毫秒。极坐标与混合数值的其余同步段继续审查，设备最坏时延仍待板测。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-ratio-soak",
+      "title": "从宽分数版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-ratio-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "15e0cd208164022212a13ee1b5787dad1805791d1efef80b0c9cf77c85322b01"
+    },
+    {
+      "id": "jvm-unicode-manual-63d8808-r01-width-slice-source",
+      "title": "接入宽精确小数的分片与取消",
+      "detail": "长精确十进制的精度后缀已接入正式工作区。默认与无默认特性的库回归分别是 809、742 项，分配回归分别是 62、61 项。在正式源码复验读取中途取消与同一 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-unicode-manual-63d8808-r01-width-slice-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "71b2035d68a0a206ef9f7d2e8d3deb733f5c62684a6f1bf1a9d4f75d9fedc959"
+    },
+    {
+      "id": "jvm-unicode-manual-63d8808-r01-width-slice-compact",
+      "title": "复核精度后缀的舍入与单片开销",
+      "detail": "将精度后缀的起始位置移入词法阶段后，对九类输入和三种长度做同核交错前后对照，共 1,188 次。16,000 位带精度后缀的精确小数，最长切片的中位数从 8880.6 降至 13.6 微秒，完整读取中位数从 9.46 至 12.37 毫秒。另有 48 个宽十进制输入在 JVM、Rust 与独立 Fraction 偶数舍入模型上逐项一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-unicode-manual-63d8808-r01-width-slice-compact/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "60806fea228d36806d0e97821d34dc4fee36452bc47c170040bd77d73c376663"
+    },
     {
       "id": "jvm-unicode-manual-63d8808-r01-numeric-order-source",
       "title": "正式工作区复验双向精确零比较",

@@ -11,6 +11,7 @@ use num_rational::BigRational;
 
 enum Phase {
     Scan,
+    ScanWidth(usize),
     Numerator,
     Denominator(BigInt),
     Reduction(Box<LiteralReduction>),
@@ -28,6 +29,7 @@ pub(super) struct ExactDecimal {
     exponent_negative: bool,
     exponent_digits: usize,
     exponent: Option<i64>,
+    width: Option<core::num::NonZeroU32>,
     scale: i32,
     phase: Phase,
     magnitude: BigUint,
@@ -70,6 +72,7 @@ impl ExactDecimal {
             exponent_negative: false,
             exponent_digits: 0,
             exponent: Some(0),
+            width: None,
             scale: 0,
             phase: Phase::Scan,
             magnitude: BigUint::ZERO,
@@ -79,7 +82,12 @@ impl ExactDecimal {
     // Return false for compound or malformed forms. The caller then uses the
     // general parser, which owns their diagnostic and resource-charge ordering.
     fn scan_byte(&mut self, byte: u8) -> bool {
-        if let Some(start) = self.exponent_start {
+        if matches!(self.phase, Phase::ScanWidth(_)) {
+            return byte.is_ascii_digit();
+        }
+        if byte == b'|' {
+            self.phase = Phase::ScanWidth(self.cursor + 1);
+        } else if let Some(start) = self.exponent_start {
             if self.cursor == start && matches!(byte, b'+' | b'-') {
                 self.exponent_negative = byte == b'-';
             } else if byte.is_ascii_digit() {
@@ -123,18 +131,38 @@ impl ExactDecimal {
         if self.cursor < raw.len() {
             return Ok(Poll::Pending);
         }
+        let width_start = match self.phase {
+            Phase::ScanWidth(start) => Some(start),
+            _ => None,
+        };
         if self.digits == 0
-            || (self.point.is_none() && self.exponent_start.is_none())
+            || (self.point.is_none() && self.exponent_start.is_none() && width_start.is_none())
+            || width_start == Some(raw.len())
             || (self.exponent_start.is_some() && self.exponent_digits == 0)
         {
             return Ok(Poll::Ready(None));
         }
         Number::charge_parse(raw, reader.budget, reader.cancellation)?;
+        let body_end = if let Some(start) = width_start {
+            let width = crate::number::mantissa_width(
+                &raw[start..],
+                true,
+                reader.budget,
+                reader.cancellation,
+            )?;
+            let Some(width) = core::num::NonZeroU32::new(width) else {
+                return Ok(Poll::Ready(Some(Number::integer(0))));
+            };
+            self.width = Some(width);
+            start - 1
+        } else {
+            raw.len()
+        };
         let significant = self.digits - self.leading_zeros;
         if significant == 0 {
             return Ok(Poll::Ready(Some(Number::integer(0))));
         }
-        let body_len = (raw.len() - self.body_start) as u64;
+        let body_len = (body_end - self.body_start) as u64;
         runtime_costs::integer_bits(body_len * 4, reader.budget, reader.cancellation)?;
         let fraction = self.digits - self.point.unwrap_or(self.digits);
         self.scale = crate::number::input_decimal_scale(fraction, self.exponent)?;
@@ -164,7 +192,7 @@ impl ExactDecimal {
                 Poll::Pending => return Ok(Poll::Pending),
                 Poll::Ready(value) => value,
             },
-            Phase::Scan => return self.scan(raw, reader),
+            Phase::Scan | Phase::ScanWidth(_) => return self.scan(raw, reader),
             Phase::Numerator => {
                 let significant = self.digits - self.leading_zeros;
                 let zeros = if self.scale < 0 {
@@ -226,8 +254,16 @@ impl ExactDecimal {
                 }
             }
         };
-        Ok(Poll::Ready(Some(
-            Number::Exact(rational).bounded(reader.limits.number_bits)?,
-        )))
+        let value = match self.width {
+            Some(width) => crate::decimal::round_input(
+                rational,
+                width.get(),
+                true,
+                reader.budget,
+                reader.cancellation,
+            )?,
+            None => Number::Exact(rational),
+        };
+        Ok(Poll::Ready(Some(value.bounded(reader.limits.number_bits)?)))
     }
 }
