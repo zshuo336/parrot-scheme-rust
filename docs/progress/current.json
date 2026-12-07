@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T15:36:45.577405+00:00",
-  "scope_change": "新增小步 T00-04.112。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "已切换至 dcf10ec，发行路径和新工作流进入专项复验",
-  "current_task_id": "T00-04",
-  "current_detail": "新快照含 567 个文件。原版 1,404 个方法全部通过。565 个文件逐字节相同，tools/release.py 改用相对部署路径，并新增中文及空格路径的仓外 Maven 工作流。",
+  "updated": "2026-12-07T15:43:24.585308+00:00",
+  "scope_change": "新增小步 T06-04.55。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "两小时 SDK 压力运行与各检查点完整重放",
+  "current_task_id": "T06-04",
+  "current_detail": "实际 7,200.0 秒，64,728 轮、1,179,874 次求值。原始事件、期间三份检查点、二进制和 SDK 均已按摘要复核。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-soak-verified",
+      "title": "两小时 SDK 压力运行与各检查点完整重放",
+      "detail": "当前不可变 SDK 归档的两小时软件长测",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-soak-verified/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aaa6ae4bbe4a58e83769fc898842dbac5258e3f3dff1ac33488f01bb671e1ec3"
+    },
+    {
+      "id": "jvm-release-path-dcf10ec-r01-standard",
+      "title": "复验当前发行路径修正版的标准义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-path-dcf10ec-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7cdda6fa57e4df55182057f6c456563a477d4707b824edd93fb6604fd9d8906d"
+    },
+    {
+      "id": "jvm-release-path-dcf10ec-r01-migration",
+      "title": "正式宽分母修复版重跑当前断言迁移",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-path-dcf10ec-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bf71e948c202b8c1e708f4a17fd5e12337b0da033257fd88a3711ec4b2e2cd3f"
+    },
+    {
+      "id": "jvm-release-path-dcf10ec-r01-reference",
+      "title": "复核 dcf10ec 的确定性 JVM",
+      "detail": "JVM原始JUnit 1404项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-path-dcf10ec-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "067fa6ebb886f68d5f3c736c1d23440478c44359d0df58d0b1b9f1f1721e16a2"
+    },
     {
       "id": "jvm-release-path-dcf10ec-r01-original",
       "title": "原版 JUnit 重放并核对 dcf10ec 全部源码",
