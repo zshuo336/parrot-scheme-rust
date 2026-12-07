@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T14:07:15.105252+00:00",
-  "scope_change": "新增小步 T04-04.105。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "四种进制长整数的真实分配拒绝通过 220 次，SDK 长测继续",
+  "updated": "2026-12-07T14:10:56.711845+00:00",
+  "scope_change": "新增小步 T04-04.106。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "分数、复数及指数读入的内存拒绝已定位，开始修复",
   "current_task_id": "T04-04",
-  "current_detail": "远端用同一离线 SDK 构建两个独立宿主。默认及无默认特性各有 55 个基线分配点，逐点单次和持续拒绝共 220 次，加 8 个基线共 228/228。每次拒绝后同一 VM 均可回收并读出既有绑定。",
+  "current_detail": "同一离线 SDK 四类混合数值在两个库配置完成 272 次隔离运行，其中 100 次在真实分配拒绝下异常终止。已保留失败原件。纯整数逐次拒绝的 228 项已通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-mixed-fault-before",
+      "title": "修复分数、复数及科学记数法读取的分配失败",
+      "detail": "在解包 SDK 的默认与无默认特性下，对分数、复数及科学记数法读取和释放的基线分配逐次拒绝，并检查同 VM 回收与重用。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-mixed-fault-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cebfecdc47743bd3057d554cd2784d1f0828bf0df6d345153c5f8d21a412d2c1"
+    },
     {
       "id": "jvm-quotient-c1eed15-r01-radix-fault-sweep",
       "title": "四种进制长整数逐分配点拒绝与同 VM 重用",
