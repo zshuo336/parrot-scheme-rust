@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T11:21:52.221488+00:00",
-  "scope_change": "新增 T03-05.07、T03-05.08、T05-02.03。T03-05 与 T05-02 更新为已实现待验证。父任务新增 0、移除 0。",
-  "headline": "修正长转义分配断言，双配置完成 107 项分配回归",
-  "current_task_id": "T03-05",
-  "current_detail": "当前输入重新打开工程与适配器父任务，51/61 个父任务已验证，3 个已实现待验证。1282 个共享程序全部匹配。当前目标是完成修正测试后的双工具链工程。",
+  "updated": "2026-12-07T11:27:49.505540+00:00",
+  "scope_change": "新增小步 T03-05.09、T03-05.10、T04-04.75、T04-04.76、T04-04.77、T04-04.78。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "修正六条词法错误的内存故障，独立候选双配置均通过",
+  "current_task_id": "T04-04",
+  "current_detail": "已验证 51/61 个父任务，3 项已实现待验证，3 项进行中，4 项受外部条件阻塞。正式长标记版本的工程复验正在运行。后续词法诊断修复在独立候选中通过 244 个进程及两套分配回归，等待接入。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T03-05",
@@ -69,6 +69,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-4f32b89-r01-lexical-regression",
+      "title": "六类词法错误加入自动分配回归",
+      "detail": "两个完整分配套件逐名核对，新增 6 类错误在单次与持续拒绝下的类别、位置、incomplete、既有绑定及 GC 后求值。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-lexical-regression/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f4dea6aa2fd339a243c83a277ac8da6100641d7c14949d72e0bff626fdd88387"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-lexical-fixed-nostd",
+      "title": "无默认特性的词法诊断故障恢复候选",
+      "detail": "非法或半截转义、字符、字串及超长标记的六条错误路径。逐分配点单次和持续拒绝，保留既有绑定并在同 VM GC 后求值。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-lexical-fixed-nostd/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "86f05a73aa8d3bfcd89f0d470ad7e60171481d32a0e6b7f2a82ceb77b73728f7"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-lexical-fixed-std",
+      "title": "默认配置的词法诊断故障恢复候选",
+      "detail": "非法或半截转义、字符、字串及超长标记的六条错误路径。逐分配点单次和持续拒绝，保留既有绑定并在同 VM GC 后求值。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-lexical-fixed-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a1158b352da001f6448b3dd57344fc93cc0e9ed30b773b22772d655efd54b27d"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-lexical-oom-lex_error_alloc",
+      "title": "复现词法诊断分配失败导致进程退出",
+      "detail": "非法、半截转义、无效字符、未知字符串转义和超长标识符。在正式库入口逐一拒绝读取及清理阶段的所有基线分配，分别单次及持续拒绝，核对错误类别、既有绑定和同 VM GC 后重新求值。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-lexical-oom-lex_error_alloc/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "153c902c544f4e5119c95575295e7a75eb836bf5544510f91b42154421dfc3ba"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-atom-fixture-adopted",
+      "title": "正式接入分配测试修正并复跑工程",
+      "detail": "首轮工程矩阵 19 项通过，两种 Rust 工具链的两种完整测试配置均只在旧分配断言失败。正式接入独立候选双配置已通过的回归修正，仅变更该集成测试文件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-atom-fixture-adopted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "18cec528a1c1aebd54362122596f65e5a4bb1e84b0b5321d44635206c10a0bb5"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-atom-engineering",
+      "title": "首轮完整工程矩阵的逐命令结果",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-atom-engineering/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0bd31e41a9004918ef5d78ee8acdd07102808dff6f43e1a369be8adb87dc891f"
+    },
     {
       "id": "jvm-release-4f32b89-r01-atom-framework",
       "title": "用当前 Reader 运行真实框架服务",

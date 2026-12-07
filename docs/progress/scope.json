@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-release-4f32b89-r01-atom-fix",
+  "revision": "jvm-release-4f32b89-r01-lexical-checked",
   "active_task_ids": [
     "T00-01",
     "T00-02",
