@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T23:50:52.966505+00:00",
-  "scope_change": "新增小步 T06-04.229、T04-04.233、T04-04.234。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "精确取整修订版 Cortex-M7 离线固件包重放",
+  "updated": "2026-12-07T23:57:16.718791+00:00",
+  "scope_change": "新增小步 T06-04.227、T06-04.228。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "精确取整修订版 AArch64 仿真全部共享语料",
   "current_task_id": "T06-04",
-  "current_detail": "两个堆配置各完成 1,363 项，含 1,336 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
+  "current_detail": "AArch64 双配置仿真合计 7,063 项通过，含 1,336 个共享程序，板测包已重新构建校验。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-rk3576",
+      "title": "生成可独立执行的精确取整修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "48784b3645a105eb78e9a928d45c30c0fce1bac69f7046f552fe52c31a25c8f6"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-arm",
+      "title": "精确取整修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "23dec8a6898d6bf9712a03fb69433639470341736b1527d5fb2e2b8645c01e2d"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-identity-review",
+      "title": "验证改名后宿主与故障测试",
+      "detail": "五处方法调用的局部变量统一改名。逐字符核对差异后，在发行候选运行全部 819 个库测试、69 个真实分配拒绝测试和 Clippy，观察到 0 个失败。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-identity-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "493481beecf2b2556bb858cf76ea9fbb76478e33c789ec7d509eec474d539e6f"
+    },
     {
       "id": "jvm-nan-ccae001-r01-rounding-mcu-full-internal",
       "title": "精确取整修订版 M7 内部堆运行完整语料",
