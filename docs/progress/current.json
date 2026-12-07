@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T19:52:22.619454+00:00",
-  "scope_change": "新增小步 T04-03.78。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "测量精确实部、虚部及极坐标输入的单片耗时",
-  "current_task_id": "T04-03",
-  "current_detail": "对 7 类输入、3 种长度各测 7 次，共 147 次。16,000 位输入的最长单片中位数最高的三类为精确虚部 9556.7 微秒、精确实部 9503.3 微秒、宽分母虚部 471.6 微秒。设备实测仍待提供硬件。",
+  "updated": "2026-12-07T19:55:34.369527+00:00",
+  "scope_change": "新增小步 T06-04.133。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "交付精确复数反三角函数版的可复建源码 SDK",
+  "current_task_id": "T06-04",
+  "current_detail": "源码 SDK 已双次制包逐字节核对，空缓存重建再次逐名通过 3,369/2,813 项。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-combined-sdk",
+      "title": "交付精确复数反三角函数版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-combined-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ae8e3c9a440755c3950a650b4b2fbe1c73293d6447cb651daf7fb5c1679f5409"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-compound-reader-exact",
       "title": "对照 7 类精确与复数标记的单片峰值与端到端耗时",
