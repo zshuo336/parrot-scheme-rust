@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-release-tag-b25c9e2-r01-combined-sdk",
+  "revision": "jvm-release-tag-b25c9e2-r01-combined-host",
   "active_task_ids": [
     "T00-01",
     "T00-02",
