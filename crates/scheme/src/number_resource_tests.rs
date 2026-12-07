@@ -388,3 +388,32 @@ fn exact_binary64_components_match_the_reference_at_every_exponent() {
         );
     }
 }
+
+#[test]
+fn numeric_component_views_borrow_wide_operands_and_preserve_signed_zero() {
+    let wide = num_bigint::BigInt::from(1) << 4096usize;
+    let real = Number::Exact(num_rational::BigRational::from_integer(wide));
+    let (r, i) = real.parts();
+    assert!(core::ptr::eq(r, &real));
+    assert!(i.is_exact() && i.is_zero());
+
+    let n = Number::rectangular(real, Number::integer(-3)).unwrap();
+    let Number::Complex(stored) = &n else {
+        panic!("expected complex")
+    };
+    let (r, i) = n.parts();
+    assert!(core::ptr::eq(r, &stored.0) && core::ptr::eq(i, &stored.1));
+
+    let signed = Number::rectangular(Number::Inexact(1.0), Number::Inexact(-0.0)).unwrap();
+    assert_eq!(signed.parts().1.as_f64().to_bits(), (-0.0_f64).to_bits());
+}
+
+#[test]
+fn exact_complex_sqrt_rounds_both_wide_components_like_the_jvm() {
+    let mut vm = Vm::default();
+    let result = vm.eval("(sqrt 12554203470773361527671578846415332832204710888928069025795+12554203470773361527671578846415332832204710888928069025793i)").unwrap();
+    assert_eq!(
+        result.values,
+        ["1.2310265692488614E29+5.099079006245004E28i"]
+    );
+}

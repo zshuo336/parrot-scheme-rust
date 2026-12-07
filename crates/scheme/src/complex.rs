@@ -1,4 +1,4 @@
-// Multiplication, division, exponential special cases, logarithm and inverse trigonometric kernels adapted from Apache
+// Multiplication, division, exponential special cases, logarithm, square root and inverse trigonometric kernels adapted from Apache
 // Commons Numbers Complex 1.2. See docs/COMPLEX-NUMERICS.md and NOTICE.
 // The Hull asin/acos kernels retain John Maddock's Boost Software License.
 // Licensed to the Apache Software Foundation (ASF) under one or more
@@ -242,44 +242,85 @@ impl Approx {
         Self { re, im }
     }
     fn sqrt(self) -> Self {
+        let x = self.re.abs();
+        let y = self.im.abs();
         if self.im.is_infinite() {
             return Self {
                 re: f64::INFINITY,
                 im: self.im,
             };
         }
-        if self.re == f64::INFINITY {
+        if self.re.is_nan() || self.im.is_nan() {
             return Self {
-                re: self.re,
-                im: libm::copysign(0.0, self.im),
+                re: if self.re == f64::INFINITY {
+                    f64::INFINITY
+                } else {
+                    f64::NAN
+                },
+                im: if self.re == f64::NEG_INFINITY {
+                    libm::copysign(f64::INFINITY, self.im)
+                } else {
+                    f64::NAN
+                },
             };
         }
-        if self.re == f64::NEG_INFINITY {
-            return Self {
-                re: 0.0,
-                im: libm::copysign(f64::INFINITY, self.im),
+        if self.re.is_infinite() {
+            return if self.re.is_sign_negative() {
+                Self {
+                    re: 0.0,
+                    im: libm::copysign(f64::INFINITY, self.im),
+                }
+            } else {
+                Self {
+                    re: f64::INFINITY,
+                    im: libm::copysign(0.0, self.im),
+                }
             };
         }
-        let scale = self.re.abs().max(self.im.abs());
-        if scale == 0.0 {
-            return Self {
-                re: 0.0,
-                im: self.im,
+        if y == 0.0 {
+            let root = libm::sqrt(x);
+            return if self.re < 0.0 {
+                Self {
+                    re: 0.0,
+                    im: libm::copysign(root, self.im),
+                }
+            } else {
+                Self {
+                    re: root,
+                    im: self.im,
+                }
             };
         }
-        let x = self.re / scale;
-        let y = self.im / scale;
-        let large = libm::sqrt(scale) * libm::sqrt((libm::hypot(x, y) + x.abs()) / 2.0);
-        let small = (self.im.abs() / large) / 2.0;
+        if x == 0.0 {
+            let root = libm::sqrt(y) * core::f64::consts::FRAC_1_SQRT_2;
+            return Self {
+                re: root,
+                im: libm::copysign(root, self.im),
+            };
+        }
+        // Scale by even powers of two. Both roots use the operation order of the JVM kernel.
+        let safe_upper = f64::MAX / 8.0;
+        let (sx, sy, rescale) = if x.max(y) > safe_upper {
+            (x / 16.0, y / 16.0, 4.0)
+        } else if x.min(y) <= f64::MIN_POSITIVE || x.max(y) == safe_upper {
+            (
+                x * 18014398509481984.0,
+                y * 18014398509481984.0,
+                1.0 / 134217728.0,
+            )
+        } else {
+            (x, y, 1.0)
+        };
+        let t = rescale * libm::sqrt(2.0 * (root_hypot(sx, sy) + sx));
         if self.re >= 0.0 {
             Self {
-                re: large,
-                im: libm::copysign(small, self.im),
+                re: t / 2.0,
+                im: self.im / t,
             }
         } else {
             Self {
-                re: small,
-                im: libm::copysign(large, self.im),
+                re: y / t,
+                im: libm::copysign(t / 2.0, self.im),
             }
         }
     }
@@ -548,19 +589,48 @@ impl Approx {
     }
 }
 
+fn low_square(a: f64, square: f64) -> f64 {
+    let c = 134217729.0 * a;
+    let high = c - (c - a);
+    let low = a - high;
+    let lh = low * high;
+    low * low - (((square - high * high) - lh) - lh)
+}
+
+// Compensated magnitude for the positive components used by the square root.
+fn root_hypot(x: f64, y: f64) -> f64 {
+    let (mut a, mut b) = if x >= y { (x, y) } else { (y, x) };
+    let hi = (a.to_bits() >> 32) as u32;
+    let lo = (b.to_bits() >> 32) as u32;
+    if hi - lo > (54 << 20) || b == 0.0 || a.is_infinite() {
+        return a;
+    }
+    let up = f64::from_bits((1023_u64 + 600) << 52);
+    let down = f64::from_bits((1023_u64 - 600) << 52);
+    let rescale = if hi > ((1023 + 500) << 20) {
+        a *= down;
+        b *= down;
+        up
+    } else if lo < ((1023 - 500) << 20) {
+        a *= up;
+        b *= up;
+        down
+    } else {
+        1.0
+    };
+    let aa = a * a;
+    let bb = b * b;
+    let sum = aa + bb;
+    let correction = aa - sum + bb + low_square(b, bb) + low_square(a, aa);
+    libm::sqrt(correction + sum) * rescale
+}
+
 fn square_sum_minus_one(x: f64, y: f64) -> f64 {
     let xx = x * x;
     let yy = y * y;
     if x >= 1.0 || xx + yy <= 0.5 {
         return (x - 1.0) * (x + 1.0) + yy;
     }
-    let low_square = |a: f64, square: f64| {
-        let c = 134217729.0 * a;
-        let high = c - (c - a);
-        let low = a - high;
-        let lh = low * high;
-        low * low - (((square - high * high) - lh) - lh)
-    };
     let sum_low = |a: f64, b: f64, sum: f64| {
         let virtual_b = sum - a;
         (a - (sum - virtual_b)) + (b - virtual_b)
@@ -693,21 +763,21 @@ pub(crate) fn calculate(x: &Number, y: &Number, op: char, bits: u64) -> Result<N
     let (c, d) = y.parts();
     let calc = |a: &Number, b: &Number, op| a.calculate(b, op, u64::MAX);
     let value = match op {
-        '+' | '-' => Number::rectangular(calc(&a, &c, op)?, calc(&b, &d, op)?)?,
+        '+' | '-' => Number::rectangular(calc(a, c, op)?, calc(b, d, op)?)?,
         '*' => Number::rectangular(
-            calc(&calc(&a, &c, '*')?, &calc(&b, &d, '*')?, '-')?,
-            calc(&calc(&a, &d, '*')?, &calc(&b, &c, '*')?, '+')?,
+            calc(&calc(a, c, '*')?, &calc(b, d, '*')?, '-')?,
+            calc(&calc(a, d, '*')?, &calc(b, c, '*')?, '+')?,
         )?,
         '/' => {
-            let norm = calc(&calc(&c, &c, '*')?, &calc(&d, &d, '*')?, '+')?;
+            let norm = calc(&calc(c, c, '*')?, &calc(d, d, '*')?, '+')?;
             Number::rectangular(
                 calc(
-                    &calc(&calc(&a, &c, '*')?, &calc(&b, &d, '*')?, '+')?,
+                    &calc(&calc(a, c, '*')?, &calc(b, d, '*')?, '+')?,
                     &norm,
                     '/',
                 )?,
                 calc(
-                    &calc(&calc(&b, &c, '*')?, &calc(&a, &d, '*')?, '-')?,
+                    &calc(&calc(b, c, '*')?, &calc(a, d, '*')?, '-')?,
                     &norm,
                     '/',
                 )?,
@@ -744,12 +814,12 @@ pub(crate) fn sqrt_real(n: &Number) -> Result<Number> {
 }
 fn norm(n: &Number) -> Result<Number> {
     let (a, b) = n.parts();
-    a.calculate(&a, '*', u64::MAX)?
-        .calculate(&b.calculate(&b, '*', u64::MAX)?, '+', u64::MAX)
+    a.calculate(a, '*', u64::MAX)?
+        .calculate(&b.calculate(b, '*', u64::MAX)?, '+', u64::MAX)
 }
 fn angle(n: &Number) -> f64 {
     let (re, im) = n.parts();
-    crate::numeric::atan2(&im, &re)
+    crate::numeric::atan2(im, re)
 }
 fn unrounded_product(approximation: f64, exact: &BigRational) -> BigRational {
     BigRational::from_float(approximation).expect("finite approximation") * exact
@@ -977,8 +1047,8 @@ pub(crate) fn power(base: &Number, exponent: &Number) -> Result<Number> {
             return exact_axis_power(
                 &crate::numeric::exact(&Number::Inexact(radius))?,
                 &phase,
-                &crate::numeric::exact(&p)?,
-                &crate::numeric::exact(&q)?,
+                &crate::numeric::exact(p)?,
+                &crate::numeric::exact(q)?,
             );
         }
     }
@@ -997,14 +1067,14 @@ pub(crate) fn power(base: &Number, exponent: &Number) -> Result<Number> {
     }
     let (p, q) = exponent.parts();
     if base.is_exact()
-        && [&p, &q]
+        && [p, q]
             .iter()
             .all(|n| n.is_exact() || n.as_f64().is_finite())
     {
-        let (p, q) = (crate::numeric::exact(&p)?, crate::numeric::exact(&q)?);
+        let (p, q) = (crate::numeric::exact(p)?, crate::numeric::exact(q)?);
         let (a, b) = base.parts();
         if a.is_zero() || b.is_zero() {
-            let axis = if b.is_zero() { &a } else { &b };
+            let axis = if b.is_zero() { a } else { b };
             let magnitude = crate::numeric::exact(axis)?.abs();
             let phase = if b.is_zero() {
                 if a.compare(&Number::integer(0)) == Some(Ordering::Less) {
@@ -1028,8 +1098,8 @@ pub(crate) fn power(base: &Number, exponent: &Number) -> Result<Number> {
         let half_p = crate::numeric::scale(&p, -1);
         let half_q = crate::numeric::scale(&q, -1);
         return Approx {
-            re: log_product(&norm, &half_p) - angle_product(&b, &a, &q)?,
-            im: log_product(&norm, &half_q) + angle_product(&b, &a, &p)?,
+            re: log_product(&norm, &half_p) - angle_product(b, a, &q)?,
+            im: log_product(&norm, &half_q) + angle_product(b, a, &p)?,
         }
         .exp()
         .number();
@@ -1069,9 +1139,9 @@ pub(crate) fn transcendental(name: &str, ns: &[Number]) -> Result<Number> {
         }
         let (a, b) = n.parts();
         if b.is_zero() && a.compare(&Number::integer(0)) == Some(Ordering::Less) {
-            return Number::rectangular(Number::integer(0), sqrt_real(&a.negated())?);
+            return Number::rectangular(Number::integer(0), sqrt_real(&a.try_copy()?.negated())?);
         }
-        if let (Number::Exact(a), Number::Exact(b)) = (&a, &b) {
+        if let (Number::Exact(a), Number::Exact(b)) = (a, b) {
             let shift = [a, b]
                 .iter()
                 .filter(|n| !n.is_zero())

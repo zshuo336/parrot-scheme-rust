@@ -452,6 +452,13 @@ impl Number {
     }
     pub(crate) fn compare(&self, rhs: &Self) -> Option<Ordering> {
         match (self, rhs) {
+            (Self::Exact(a), Self::Exact(b)) if b.is_zero() => Some(if a.is_negative() {
+                Ordering::Less
+            } else if a.is_zero() {
+                Ordering::Equal
+            } else {
+                Ordering::Greater
+            }),
             (Self::Exact(a), Self::Exact(b)) => Some(a.cmp(b)),
             (Self::Exact(a), Self::Inexact(b)) => {
                 if b.is_nan() {
@@ -893,10 +900,11 @@ impl Number {
             real => (real, Self::integer(0)),
         }
     }
-    pub(crate) fn parts(&self) -> (Self, Self) {
+    pub(crate) fn parts(&self) -> (&Self, &Self) {
+        static EXACT_ZERO: Number = Number::Exact(BigRational::ZERO);
         match self {
-            Self::Complex(parts) => (*parts).as_ref().clone(),
-            n => (n.clone(), Self::integer(0)),
+            Self::Complex(parts) => (&parts.0, &parts.1),
+            real => (real, &EXACT_ZERO),
         }
     }
     pub(crate) fn rectangular(mut re: Self, mut im: Self) -> Result<Self> {
@@ -953,7 +961,7 @@ impl Number {
     pub(crate) fn numeric_equal(&self, other: &Self) -> bool {
         let (a, b) = self.parts();
         let (c, d) = other.parts();
-        a.compare(&c) == Some(Ordering::Equal) && b.compare(&d) == Some(Ordering::Equal)
+        a.compare(c) == Some(Ordering::Equal) && b.compare(d) == Some(Ordering::Equal)
     }
     pub(crate) fn equivalent(&self, other: &Self) -> bool {
         match (self, other) {

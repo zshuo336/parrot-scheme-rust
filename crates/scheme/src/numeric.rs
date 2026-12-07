@@ -417,7 +417,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
                                 "Exponent limit exceeded",
                             ));
                         };
-                        if !matches!(axis, Number::Exact(ref q) if q.is_integer() && q.numer().magnitude().is_one())
+                        if !matches!(axis, Number::Exact(q) if q.is_integer() && q.numer().magnitude().is_one())
                         {
                             return Err(Error::new(
                                 ErrorKind::Restriction,

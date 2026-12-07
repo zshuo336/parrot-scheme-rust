@@ -66,7 +66,7 @@ fn infinite_complex_products_recover_determinate_components() {
         let z = Number::rectangular(Number::Inexact(a), Number::Inexact(b)).unwrap();
         let w = Number::rectangular(Number::Inexact(c), Number::Inexact(d)).unwrap();
         for (x, y) in [(&z, &w), (&w, &z)] {
-            let (re, im) = x.calculate(y, '*', 65536).unwrap().parts();
+            let (re, im) = x.calculate(y, '*', 65536).unwrap().into_parts();
             same(real, re.as_f64());
             same(imag, im.as_f64());
         }
@@ -223,7 +223,7 @@ fn complex_quotients_retain_small_components_across_scales() {
             (&exact_numerator, &divisor),
             (&numerator, &exact_divisor),
         ] {
-            let (real, imaginary) = x.calculate(y, '/', 65536).unwrap().parts();
+            let (real, imaginary) = x.calculate(y, '/', 65536).unwrap().into_parts();
             same(re, real.as_f64());
             same(im, imaginary.as_f64());
             count += 1;

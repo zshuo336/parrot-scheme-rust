@@ -3343,7 +3343,16 @@ fn numeric_projection_and_exactness_recover_at_each_call_allocation() {
         run_allocation_children(
             NAME,
             CHILD,
-            &["real", "imag", "exact", "alias", "subnormal", "largest"],
+            &[
+                "real",
+                "imag",
+                "exact",
+                "alias",
+                "subnormal",
+                "largest",
+                "zero-wide",
+                "zero-real",
+            ],
         );
         return;
     };
@@ -3367,10 +3376,17 @@ fn numeric_projection_and_exactness_recover_at_each_call_allocation() {
             "1.7976931348623157e+308",
             "(* (- (expt 2 53) 1) (expt 2 971))",
         ),
+        "zero-wide" => ("expt", wide, "0"),
+        "zero-real" => (
+            "expt",
+            "1208925819614629174706179/1208925819614629174706177",
+            "0",
+        ),
         _ => unreachable!(),
     };
     let call = format!("CALL {op}");
-    let program = format!("(set! saved ({op} input))");
+    let operands = if op == "expt" { "0 input" } else { "input" };
+    let program = format!("(set! saved ({op} {operands}))");
     let init = format!("(define input {literal}) (define saved 'original)");
     let check = format!("(and (exact? saved) (= saved {expected}) (= input {literal}))");
     let mut count = 0;

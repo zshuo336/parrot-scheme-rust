@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T18:49:42.958997+00:00",
-  "scope_change": "新增小步 T00-04.125。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "更新远端默认基线并隔离正在收尾的旧批次",
-  "current_task_id": "T00-04",
-  "current_detail": "当前默认对照批次切换到指定上游 b25c9e2，源码、语言参考和原始测试逐文件核验。旧批次的归档及压力测试仍按自身摘要登记。",
+  "updated": "2026-12-07T18:51:02.637867+00:00",
+  "scope_change": "新增小步 T04-03.73。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "测量宿主直接丢弃与分片回收的时延",
+  "current_task_id": "T04-03",
+  "current_detail": "同一源码双配置共 216 次实测，覆盖三种深度、两种宽度、三种读取结果，比较主动直接丢弃与每次 64 步回收。直接丢弃最长 0.798 毫秒，分片回收最长单次 0.072 毫秒。每次回收期间拒绝全部分配，原 VM 均保留已有绑定并返回 42；真机时延待测。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-reader-disposal",
+      "title": "直接丢弃与分片回收在同一宿主上的对照",
+      "detail": "同一源码双配置共 216 次实测，覆盖三种深度、两种宽度、三种读取结果，比较主动直接丢弃与每次 64 步回收。直接丢弃最长 0.798 毫秒，分片回收最长单次 0.072 毫秒。每次回收期间拒绝全部分配，原 VM 均保留已有绑定并返回 42；真机时延待测。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-reader-disposal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0b40fd3ece32da57c815512600e121dd8d0f7999c4083e727134ee7e45eed0ca"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-corpus-correction",
+      "title": "核对负零绝对值及对象身份的旧预期",
+      "detail": "首次为当前快照生成远端配置时，误取旧语料，两条 abs 的预期过时；两份 VM 实际输出一致。已换为仓库固定语料，复验 1,284/1,284 项通过。首次失败原件按其 SHA-256 保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-corpus-correction/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bd8c7c357b25d975ffd04fe6b1c219bb3613fab49a2f4fe46e23aeb7d68e16fd"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-view-source",
+      "title": "接入并复验宽指数及复平方根修复",
+      "detail": "六个 Rust 源文件已在正式工作区接入。std/no_std 库测试分别 808/741 项，分配回归分别 61/60 项，Clippy 与 Cortex-M7 交叉检查通过。正式目录复验数学与分配回归通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-view-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1f7a63f2e142e8c519425c815301bd05443e3c27a76e9ed17121c3973245bcd9"
+    },
     {
       "id": "jvm-release-tag-b25c9e2-r01-active",
       "title": "更新远端默认基线并隔离正在收尾的旧批次",
