@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T19:56:20.488727+00:00",
-  "scope_change": "新增小步 T05-01.07。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "复验当前 SDK 的独立宿主消费者",
-  "current_task_id": "T05-01",
-  "current_detail": "精确复数反三角函数版 SDK 通过 3 个 JVM 与 Rust 包外程序逐字节对照、36 个 Rust 宿主合同及 1 个编译器生存期反例。",
+  "updated": "2026-12-07T19:58:17.520200+00:00",
+  "scope_change": "新增小步 T06-04.101。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "从十进制舍入版 SDK 执行两小时压力验收",
+  "current_task_id": "T06-04",
+  "current_detail": "本版本 SDK 完成实足两小时压力测试，共 56217 轮。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-precision-soak",
+      "title": "从十进制舍入版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-precision-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ec0209502f850897f7650a743ae44f8d7ecaa8e94ec409d13f4ae476c3d4541a"
+    },
     {
       "id": "jvm-inverse-circular-6439c68-r01-combined-host",
       "title": "复验当前 SDK 的独立宿主消费者",
