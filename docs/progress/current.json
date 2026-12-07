@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T22:29:34.187566+00:00",
-  "scope_change": "新增小步 T06-04.146。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "从0.2.3 浮点零与复数 Reader 修订版 SDK 执行两小时压力验收",
-  "current_task_id": "T06-04",
-  "current_detail": "本版本 SDK 完成实足两小时压力测试，共 55217 轮。",
+  "updated": "2026-12-07T22:33:13.470958+00:00",
+  "scope_change": "新增小步 T05-04.15、T05-04.16。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "保留文件库阶段用例缺少文件系统的仿真失败",
+  "current_task_id": "T05-04",
+  "current_detail": "前版 Cortex-M7 完整仿真出现 1,362/1,363。文件库在宏展开阶段需要测试文件系统。为这个用例接入已有内存文件系统后，正反两例及 27 项固件检查全部通过。完整仿真分两种堆配置重跑。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-mcu-fixture-review",
+      "title": "在 M7 仿真中复验文件库三个阶段",
+      "detail": "前版 Cortex-M7 完整仿真出现 1,362/1,363。文件库在宏展开阶段需要测试文件系统。为这个用例接入已有内存文件系统后，正反两例及 27 项固件检查全部通过。完整仿真分两种堆配置重跑。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-mcu-fixture-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a3a56d2801d03637e962beffd5d3e554cc10524f8f738950602a00718ceadfd9"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-nan-mcu-full",
+      "title": "保留文件库阶段用例缺少文件系统的仿真失败",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "41a348c923ae94c2556a6d7fdde2c72f6453363a65233400e2605da6c93cf68e"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-nan-rk3576",
+      "title": "生成可独立执行的0.2.3 上游 NaN 与库阶段修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "59f7e0281f482556a14d120556d0d7e18c4050a93f8f52d80f9b3692d4d9c813"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-nan-arm",
+      "title": "0.2.3 上游 NaN 与库阶段修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ef08624a4b945e177540fe5e53a197a68a7fad2e66490db2d61b6f0d9e66f3df"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-combined-soak",
       "title": "从0.2.3 浮点零与复数 Reader 修订版 SDK 执行两小时压力验收",

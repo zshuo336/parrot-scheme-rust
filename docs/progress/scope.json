@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-nan-ccae001-r01-probe-publication",
+  "revision": "jvm-nan-ccae001-r01-mcu-fixture-review",
   "active_task_ids": [
     "T00-01",
     "T00-02",
