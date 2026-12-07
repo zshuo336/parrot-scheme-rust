@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T18:08:36.824332+00:00",
-  "scope_change": "新增小步 T06-04.100、T04-04.138、T04-04.139。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "十进制舍入版 Cortex-M7 离线固件包重放",
+  "updated": "2026-12-07T18:14:22.493379+00:00",
+  "scope_change": "新增小步 T06-04.98、T06-04.99。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "十进制舍入版 AArch64 仿真全部共享语料",
   "current_task_id": "T06-04",
-  "current_detail": "两个堆配置各完成 1,311 项，含 1,284 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
+  "current_detail": "AArch64 双配置仿真合计 6,973 项通过，含 1,284 个共享程序，板测包已重新构建校验。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-precision-rk3576",
+      "title": "生成可独立执行的十进制舍入版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-precision-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "31b67356b3b1ddabe9b98787eec3d446a095291d8fc0ec2b2e0979ee60fcfb7e"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-precision-arm",
+      "title": "十进制舍入版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-precision-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "05f11bc38608121cbc996346263a9d15bd21474a1e544760df3297771bddec40"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-reader-close-timing",
+      "title": "给语法子树逐层退出分配切片步数",
+      "detail": "96 层点尾、列表与向量的逐帧返回复现了旧版本在最后一步一次退出所有帧。每次把完成的子树移交给上层使用一步；根返回维持原有步数。首轮改动使既有装配故障测试错过注入位置，修订后原测试原样通过。另按四种深度、两种宽度和三种结束方式，对两个版本同核交错运行各 72 次，回收阶段零分配且均在原 VM 重试成功。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-reader-close-timing/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bb1e2d036c6a30b2be27ba4a2cc84a33e46668cd51f2a2deef6bafb8bf05ddee"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-precision-mcu-full-internal",
       "title": "十进制舍入版 M7 内部堆运行完整语料",
