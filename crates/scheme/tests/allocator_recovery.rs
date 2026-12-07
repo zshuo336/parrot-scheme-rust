@@ -3103,3 +3103,72 @@ fn reader_limits_and_discarded_input_survive_diagnostic_denial() {
     vm.try_collect_garbage().unwrap();
     assert_eq!(vm.eval("(+ retained 1)").unwrap().values, ["42"]);
 }
+
+#[test]
+fn numeric_reader_diagnostic_denial_preserves_the_host_vm() {
+    use std::num::NonZeroUsize;
+    const NAME: &str = "numeric_reader_diagnostic_denial_preserves_the_host_vm";
+    const CHILD: &str = "PARROT_SCHEME_NUMERIC_DIAGNOSTIC";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &[
+                "prefix",
+                "digits",
+                "nonfinite",
+                "width",
+                "exponent",
+                "magnitude",
+            ],
+        );
+        return;
+    };
+    let (literal, kind, message) = match allocation_mode(&mode) {
+        "prefix" => ("#e#i1", ErrorKind::Reader, "Invalid numeric prefix"),
+        "digits" => ("1q", ErrorKind::Reader, "Invalid number syntax"),
+        "nonfinite" => (
+            "#e+inf.0",
+            ErrorKind::Reader,
+            "Invalid exact nonfinite number",
+        ),
+        "width" => (
+            "#e1.2|1048576",
+            ErrorKind::Restriction,
+            "Mantissa width limit exceeded",
+        ),
+        "exponent" => (
+            "#e1e99999999999999999999999999999",
+            ErrorKind::Restriction,
+            "Decimal exponent exceeds representable range",
+        ),
+        "magnitude" => (
+            "#e1e900000",
+            ErrorKind::Restriction,
+            "Decimal magnitude exceeds exact number limit",
+        ),
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    vm.eval("(define retained 41)").unwrap();
+    let normal = vm
+        .prepare_named("numeric.ss", literal)
+        .unwrap()
+        .read_slice(NonZeroUsize::MAX)
+        .unwrap_err();
+    assert_eq!(normal.kind, kind);
+    assert_eq!(normal.message, message);
+    let mut submission = vm.prepare_named("numeric.ss", literal).unwrap();
+    EXACT_BYTES.store(message.len(), Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let observed = submission.read_slice(NonZeroUsize::MAX);
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = observed.unwrap_err();
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), message.len());
+    assert_eq!(error.kind, kind);
+    assert!(error.message.is_empty());
+    drop(submission);
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("(+ retained 1)").unwrap().values, ["42"]);
+}

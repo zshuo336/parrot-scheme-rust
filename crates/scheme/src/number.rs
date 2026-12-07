@@ -320,13 +320,16 @@ impl Number {
                     seen_radix = true;
                 }
                 b'e' | b'i' | b'b' | b'o' | b'd' | b'x' => {
-                    return Err(Error::new(ErrorKind::Reader, "Invalid numeric prefix"));
+                    return Err(Error::try_message(
+                        ErrorKind::Reader,
+                        "Invalid numeric prefix",
+                    ));
                 }
                 _ => break,
             }
             t = &t[2..];
         }
-        let bad = || Error::new(ErrorKind::Reader, "Invalid number syntax");
+        let bad = || Error::try_message(ErrorKind::Reader, "Invalid number syntax");
         let signed = t.strip_prefix(['+', '-']);
         let candidate = seen_radix
             || exact.is_some()
@@ -342,7 +345,7 @@ impl Number {
             return Ok(None);
         }
         if token.len() > 65536 && token.encode_utf16().take(65537).count() > 65536 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Numeric token exceeds length limit",
             ));
@@ -405,7 +408,7 @@ impl Number {
         budget: Option<&crate::resources::ResourceBudget>,
         cancellation: Option<&crate::Cancellation>,
     ) -> Result<Self> {
-        let bad = || Error::new(ErrorKind::Reader, "Invalid number syntax");
+        let bad = || Error::try_message(ErrorKind::Reader, "Invalid number syntax");
         let mut width = None;
         if let Some((value, precision)) = t.split_once('|') {
             if radix != 10
@@ -427,7 +430,7 @@ impl Number {
                     Ok(n) if n < 1 << 20 => n,
                     _ if exact != Some(true) => 53,
                     _ => {
-                        return Err(Error::new(
+                        return Err(Error::try_message(
                             ErrorKind::Restriction,
                             "Mantissa width limit exceeded",
                         ));
@@ -441,7 +444,7 @@ impl Number {
             special.filter(|s| s.eq_ignore_ascii_case("inf.0") || s.eq_ignore_ascii_case("nan.0"))
         {
             if exact == Some(true) {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Reader,
                     "Invalid exact nonfinite number",
                 ));
@@ -521,7 +524,7 @@ impl Number {
                 return Err(bad());
             }
             let exponent_range = || {
-                Error::new(
+                Error::try_message(
                     ErrorKind::Restriction,
                     "Decimal exponent exceeds representable range",
                 )
@@ -542,7 +545,7 @@ impl Number {
                 .count();
             let order = significant_digits as i64 - 1 + scale;
             if exact == Some(true) && order.unsigned_abs() > bits / 3 + 2 {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Restriction,
                     "Decimal magnitude exceeds exact number limit",
                 ));

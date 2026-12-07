@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T12:47:35.085996+00:00",
-  "scope_change": "新增小步 T05-05.21、T05-05.22。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "AArch64 验证及 RK3576 交付包模拟重放通过",
-  "current_task_id": "T04-04",
-  "current_detail": "模拟器从真实归档解包执行了 1283 个程序；可用作后续板测的同一套输入。",
+  "updated": "2026-12-07T12:54:53.728237+00:00",
+  "scope_change": "新增小步 T04-04.99。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "数值诊断修复已接入，推进长整数分片转换",
+  "current_task_id": "T04-03",
+  "current_detail": "六类非法数值的诊断修复已接入正式源码。逐文件摘要与候选一致，远端默认特性分配回归 58/58，无默认特性 57/57。 当前上游 0.2.1。下一步核对转换阶段的暂停、取消、资源计费和长输入实测。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-quotient-c1eed15-r01-number-denial-integrated",
+      "title": "正式源码通过非法数值诊断的分配回归",
+      "detail": "六类非法数值的诊断修复已接入正式源码。逐文件摘要与候选一致，远端默认特性分配回归 58/58，无默认特性 57/57。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-number-denial-integrated/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b00d95e3bf6363b1d52d34cba2b2cd26479611f78919a44a34a25cbcf15b2ef2"
+    },
     {
       "id": "jvm-quotient-c1eed15-r01-rk3576",
       "title": "最新 RK3576 归档解包后重放全部程序",
