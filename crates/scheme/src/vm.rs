@@ -146,7 +146,7 @@ impl Evaluation {
         self.values.iter().enumerate().map(|(index, value)| {
             if let Some(errors) = &self.print_failures {
                 if let Ok(i) = errors.binary_search_by_key(&index, |(failed, _)| *failed) {
-                    return Err(errors[i].1.clone());
+                    return Err(errors[i].1.diagnostic_copy());
                 }
             }
             Ok(value.as_str())

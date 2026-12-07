@@ -3616,3 +3616,38 @@ fn integer_field_reads_recover_at_each_allocation() {
         expected,
     );
 }
+
+#[test]
+fn reading_cached_print_failure_recovers_when_copying_the_diagnostic_is_refused() {
+    const NAME: &str =
+        "reading_cached_print_failure_recovers_when_copying_the_diagnostic_is_refused";
+    const CHILD: &str = "PARROT_SCHEME_CACHED_PRINT_DIAGNOSTIC";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["message"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "message");
+    let mut vm = Vm::default();
+    let result = vm.eval("(values 1 (string->symbol \"\") 2)").unwrap();
+    let expected = result.printed_values().nth(1).unwrap().unwrap_err();
+    assert_eq!(expected.kind, ErrorKind::Assertion);
+    assert!(!expected.message.is_empty());
+    EXACT_BYTES.store(expected.message.len(), Ordering::Relaxed);
+    let mut values = result.printed_values();
+    assert_eq!(values.next().unwrap().unwrap(), "1");
+    ACTIVE.store(true, Ordering::Relaxed);
+    let refused = values.next().unwrap();
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), expected.message.len());
+    let retained = refused.unwrap_err();
+    assert_eq!(retained.kind, expected.kind);
+    assert_eq!(retained.offset, expected.offset);
+    assert_eq!(values.next().unwrap().unwrap(), "2");
+    assert!(values.next().is_none());
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(
+        result.printed_values().nth(1).unwrap().unwrap_err(),
+        expected
+    );
+    assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+}

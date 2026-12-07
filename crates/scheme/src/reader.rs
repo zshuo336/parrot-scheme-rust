@@ -439,7 +439,6 @@ fn render_text(
 }
 
 impl Datum {
-    #[cfg(any(feature = "std", test))]
     pub(crate) fn copy_for_location(
         &self,
         cancellation: Option<&crate::Cancellation>,

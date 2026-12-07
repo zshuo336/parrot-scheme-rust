@@ -189,7 +189,6 @@ impl Error {
             self.diagnostic_allocation_failed |= self.cause.is_none();
         }
     }
-    #[cfg(feature = "std")]
     pub(crate) fn diagnostic_copy(&self) -> Self {
         // Host errors can contain nested suppressed errors. Traverse them off the native stack.
         let copied = (|| {
@@ -218,7 +217,6 @@ impl Error {
             copy
         })
     }
-    #[cfg(feature = "std")]
     fn copy_header(&self) -> Self {
         let mut copy = Self::from_message(self.kind, String::new());
         copy.offset = self.offset;
@@ -228,7 +226,6 @@ impl Error {
         copy.suppressed_truncated = self.suppressed_truncated;
         copy
     }
-    #[cfg(feature = "std")]
     fn copy_details(&self) -> Option<Self> {
         use alloc::boxed::Box;
         use fallible_collections::FallibleBox;
@@ -431,7 +428,6 @@ pub(crate) fn merge_cleanup<T>(primary: Result<T>, cleanup: Result<()>) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[cfg(feature = "std")]
     #[test]
     fn terminal_diagnostic_copy_preserves_frames_raised_values_and_secondary_order() {
         use alloc::{boxed::Box, vec};
