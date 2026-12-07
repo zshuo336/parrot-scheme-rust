@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T08:42:10.051477+00:00",
-  "scope_change": "新增小步 0。更新小步 T04-04.56。移除 0，父任务新增及移除均为 0。",
-  "headline": "主机差分通过，Cortex-M7 剩余失败定位在节点分配",
+  "updated": "2026-12-07T09:11:55.496687+00:00",
+  "scope_change": "新增小步 T04-04.67。更新小步 T04-04.56、T04-04.67。移除 0，父任务新增及移除均为 0。",
+  "headline": "百万列表的完整 Cortex-M7 仿真已通过",
   "current_task_id": "T04-04",
-  "current_detail": "当前 JVM 的 1,282/1,282 个共享程序通过主机差分。Cortex-M7 定向复验 27 个固件场景通过，百万列表 0/1。vector->list 构造阶段普通堆槽从 2,883,584 扩到 5,767,168 字节失败。下一步接入紧凑 pair 存储，在同一原样用例上复验。",
+  "current_detail": "完整 Cortex-M7 仿真 1,309/1,309，其中 1,282 个共享程序均与 JVM 对齐。百万列表缺陷已关闭。峰值 14,069,308 字节，释放后 0。附加源码位置的失败恢复修复在双配置及定向仿真通过，后续对最终版本制包。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,149 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-source-atomic",
+      "title": "分页节点附加源码位置的额度拒绝",
+      "detail": "修复候选在 std 和 no_std 各通过 6 项，Cortex-M7 定向固件 27+1 项全部通过。拒绝 256 次后页内编辑记录保持空，恢复额度可重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-source-atomic/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ed51f249b1667611019b3ee6861f216b361f81e2904497273807c4f3b799aee9"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-source-atomic-before",
+      "title": "分页节点附加源码位置的额度拒绝",
+      "detail": "人为将堆预算限制在当前用量后，256 次源码位置申请被拒绝，旧版仍会在页中保留编辑记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-source-atomic-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "acfd3f0cb6e7d470e8140eec3fadb8237a6d668ba0877c7e0334e57f5179429c"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-mcu-full",
+      "title": "完整 Cortex-M7 仿真的百万列表差异",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "32aa06c652ad7fc8eefe2147efc70e70fce992692140a26509b4fff718c28a40"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-mcu-license",
+      "title": "MCU 依赖许可材料",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-mcu-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "21081431830c57677d55acf24585b38daf9e59ea0b6f4bf66533fcc0cecf73a9"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-mcu-oom",
+      "title": "分页节点 OOM 固件",
+      "detail": "独立无OS固件启动VM后持续拒绝后续分配，明确请求1024字节并验证allocator返回null、无分配panic诊断及semihosting退出1，禁止后续用例完成标记。语言核心未改。这是不可恢复OOM的终止策略，不是Resource恢复、同VM恢复、硬件复位或watchdog验收；后续冷启动须另用独立正常固件报告，不从本报告推导成功。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-mcu-oom/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f6bc5f8ba889a87f07e8b01df63a72a0ade6f38ca8547cb732c4007e31e1c37d"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-mcu-base",
+      "title": "分页节点基础固件",
+      "detail": "Cortex-M7无OS基础库配置及严格1MiB外部堆，不借用片内堆，验证Reader边界及持续拒绝分配后的续读、基础数值、控制、宏卫生、Root/GC、取消恢复和原生扩展；保留1MiB栈并测哨兵。只运行明确支持的基础库用例，不代表全部共享语料、完整R6RS配置或1MiB总RAM验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-mcu-base/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b0414b77836c273408643027f12fe9a95575540bbc9864a9473c817bd9707eb8"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-migration",
+      "title": "分页列表的原 JVM 断言迁移复验",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "242f71c1416185c54c510f351eb4882599163e8b9a31fc3f8e1f6b61183cde37"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-checked-nostd",
+      "title": "分页列表的 no_std 核心回归",
+      "detail": "自动测试 2766/2766 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-checked-nostd/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5ca82c2b3b3f9bace597864e435b6d2bb4a190daf50cec9564be88528fa656f5"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-checked-std",
+      "title": "分页列表的 std 工作区回归",
+      "detail": "自动测试 3328/3328 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-checked-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a00444db5712747f740e650e2c628fb0afe41c6cad6a79f74e52cc3742a62c86"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-integration-diff",
+      "title": "分页节点的完整双 VM 语料差分",
+      "detail": "差分 1282/1282 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-integration-diff/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a93d1d5c6a137e9d59d0269fa5ebcdb3702909a1fcfd1ec8915a80185abbde4c"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-page-first",
+      "title": "分页 pair 的原样 MCU 程序定向验收",
+      "detail": "原样 JVM 百万列表在 Cortex-M7 完整库固件首次通过，27 个基础场景和 1 个定向共享程序通过，峰值分配 14,069,308 字节，释放后为 0。正在复验宿主接口及全语料。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-page-first/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eaadb5ddc582f339c7114ca024f6f19286c3c2b7b9be734b50e72ec266bd1bd5"
+    },
     {
       "id": "jvm-pause-product-81ebf8c-r01-mcu-list-board-repro",
       "title": "完整 Cortex-M7 仿真的百万列表差异",

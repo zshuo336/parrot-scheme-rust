@@ -1,10 +1,16 @@
 # Cortex-M 无OS固件验证
 
-## 当前 JVM 百万元素列表的容量边界
+## 百万节点列表的 Cortex-M7 验收
+
+对标 JVM `81ebf8c` 的原样程序先构造 1,048,577 个 pair，再用 `guard` 捕获 `list->vector` 的实现限制。处理程序调用 `length`，输出 `1048577`。分页版本已在 Cortex-M7 完整固件上通过 27 个基础场景和 1,282 个共享程序，峰值分配 14,069,308 字节，释放后为 0。该固件启用了 16 MiB 外部堆和片内空余 SRAM。物理板卡的 RAM 与时延仍需实测。[完整固件验收](progress/evidence/jvm-pause-product-81ebf8c-r01-pair-mcu-full/report.json)
+
+长度达到 256 的序列转换为列表时使用分页节点。每页最多容纳 256 个具有独立身份的 pair。相邻节点共享初始 car 时，页中只保存一份值，连续 cdr 由节点下标计算。不同的 car、后续写入和源码位置记在对应节点上。GC 按节点跟踪可达边，对普通槽与页内节点使用同一次标记。验证覆盖共享尾部、形成和解除环、宿主修改、源码位置额度拒绝与中断后重新收集。[分页实现](../crates/scheme/src/heap/pair_pages.rs) · [源码位置恢复](progress/evidence/jvm-pause-product-81ebf8c-r01-pair-source-atomic/report.json)
+
+## 早期普通堆槽的容量记录
 
 提交 `7edc610` 增加了一个公开程序。它构造 1,048,577 个元素的正规表，要求 `list->vector` 触发可捕获的实现限制，再用 `length` 读取原表长度。在 Cortex-M7 上，仅用 16 MiB 外部堆，以及额外启用片内空余 SRAM 的两种配置都跑完了 1,273 个共享程序。每种配置通过 1,272 个。唯一失败发生在构造输入列表时，管理堆申请槽位返回了宿主资源错误。[仅外部堆](evidence/jvm-intrinsic-limits-7edc610-r01-mcu-external.json) · [加片内堆](evidence/jvm-intrinsic-limits-7edc610-r01-mcu-full.json)
 
-`thumbv7em-none-eabihf` 的调试及优化构建均测得 `heap::Value` 占 12 字节，`heap::Object` 占 160 字节，`heap::Slot` 占 176 字节。当前每个活跃 pair 占一个槽位。这一输入仅槽位就需要 184,549,552 字节，向量、库和分配器还需要额外空间。调高 VM 的逻辑上限无法改变固件的可用物理堆。小堆表示的后续验证需覆盖 pair 身份、`set-car!`、`set-cdr!`、共享尾部及 GC 之后的引用。[ARM32 布局证据](evidence/jvm-intrinsic-limits-7edc610-r01-mcu-layout.json)
+`thumbv7em-none-eabihf` 的调试及优化构建均测得 `heap::Value` 占 12 字节，`heap::Object` 占 160 字节，`heap::Slot` 占 176 字节。该版本的每个活跃 pair 占一个槽位。这一输入仅槽位就需要 184,549,552 字节，向量、库和分配器还需要额外空间。调高 VM 的逻辑上限无法改变固件的可用物理堆。这一失败作为后续分页实现的复现基线保留。[ARM32 布局证据](evidence/jvm-intrinsic-limits-7edc610-r01-mcu-layout.json)
 
 ## 分片预算与恢复
 
