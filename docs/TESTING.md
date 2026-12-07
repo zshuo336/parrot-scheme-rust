@@ -6,6 +6,12 @@
 
 唯一上游为 `../languages/parrot-scheme-jvm`。本机只读采集，快照更新步骤见[独立远端环境](REMOTE_BUILD.md)。远端的原版 JUnit、确定性参考、逐断言迁移和双 VM 差分默认读取[JVM 来源配置](../compat/current-jvm-source.json)。同一快照已有合格的 JUnit 报告时，专项复验可直接复用该报告绑定的 JAR 和依赖。
 
+从 Rust 项目根目录运行当前快照的完整双 VM 对照，报告名使用新的批次名。
+
+```sh
+bash tools/remote.sh run python3 tools/compat.py --java-home .env/jdk --deterministic-reference --full --report docs/evidence/current-language-repeat-01.json
+```
+
 当前 REPL 中断、CLI 参数与格式化、动态 `eval` 和打印专项分别使用 `run_repl_interrupt_review.py`、`run_cli_boundary_review.py`、`run_eval_datum_review.py` 和 `run_printer_review.py`。例如在 Rust 项目根目录运行以下命令，使用未占用的报告名：
 
 ```sh
@@ -233,7 +239,7 @@ ARM64 Linux/musl用户态真实指令执行另见[ARM仿真验证](ARM-EMULATION
 
 `embedded_actor` 示例执行有状态宿主能力注册和 run_slice 循环，证明语言侧调度合同。它没有引入 Parrot 依赖，也没有启动实际 Parrot Actor。
 
-## 三、Java 差分工具
+## 三、历史 Java 差分批次
 
 2026-11-23新增共同标准修复：assert真分支必须返回原值，旧冻结JVM和Rust均有缺陷，另有Rust额外`&who`差异。用户选择共同修正；后续标准对齐使用`--java-patch patches/jvm/assert-r6rs-return.patch`，旧冻结摘要保持不变。详见[独立补丁说明](../patches/jvm/README.md)。下面未带补丁的命令保留为旧基线验证入口，不得将其与修正版混称；新增十个assert明确预期及and/rest两个直接场景后，assert候选差分r44为934/934，后续身份候选r49已扩至997/997。
 
@@ -253,7 +259,7 @@ bash tools/remote.sh run python3 tools/compat.py --frozen \
 
 语义追踪还校验失败原件、修复证据摘要与当前源码候选；13项正反门禁通过。不得仅给缺陷填写成功批次名或修改旧摘要来关闭问题。原JVM JUnit为1297项；独立补丁新增1个测试方法，1298项通过不应与原测试计数混称。
 
-当前远端冻结基线无需访问 Mac 的 Java 原目录：
+该批次使用当时保存在远端的冻结源码。
 
 ```sh
 bash tools/remote.sh run python3 tools/compat.py --frozen \
@@ -269,15 +275,7 @@ bash tools/remote.sh run python3 tools/run_java_tests.py
 
 各组启动由 Cargo 返回确切路径的测试产物，每个子进程只执行一个指定合同，20 秒内结束，必须有确切测试名及通过数量，零测试不算成功。报告保存测试及工具源码哈希，源码变化使整体失败。这些子进程不运行 Java、不模拟产物输出；并不声称发布了 JVM 风格的 JAR 或新的独立 Rust SDK 发布包。
 
-```sh
-python3 tools/compat.py \
-  --java-root /path/to/parrot-scheme-jvm \
-  --java-home /path/to/jdk11
-
-python3 tools/compat.py \
-  --java-root /path/to/parrot-scheme-jvm \
-  --java-home /path/to/jdk11 --full
-```
+该批次曾通过 `--java-root` 显式传入 Java 源码。当前完整对照命令见[当前 JVM 对照入口](#当前-jvm-对照入口)。
 
 基线包含 Java core/cli 的源码、资源、测试、构建 POM 和全部 R6RS JSON 语料。旧 CLI JAR 已确认落后于当前符号零修复，因此不作为执行基线，只保存审计哈希。工具将冻结文件与固定依赖复制校验到本项目，在隔离目录直接重编译 Java 语言核心与探针，记录 javac 版本和全部 class/resource 哈希。正式发布的两次 clean 可重现构建仍需后续验证。
 

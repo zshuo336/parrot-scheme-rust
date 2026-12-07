@@ -1,5 +1,13 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 上游提交 a3ff159，发行版 0.2.2
+
+Rust 项目根目录的 `../languages/parrot-scheme-jvm` 是当前 JVM 实现。引擎入口为 `core/src/main/java/parrot/lang/scheme/Engine.java`，编译器和指令集在同包的 `Compiler.java` 和 `InstructionSet.java`。远端核对了本机实际读取的 567 个文件的 SHA-256 和权限。公开来源配置和远端冻结包对应同一份源码，归档 SHA-256 为 `e6777cf9aee5756b09a0acdbf48b9fab464c23682d291508df0f9dec7f158a2f`。[来源核对](progress/evidence/jvm-release-022-a3ff159-r01-upstream-confirmation/report.json)
+
+从上次记录的 `eaec4c7` 到本次版本，数值原语修正了负浮点零的绝对值，对应的 JUnit、共享程序和 R6RS 义务也有更新。从 `dcf10ec` 到 `a3ff159` 的 10 个文件变更涉及 Maven 版本、CLI 启动脚本、文档和发行工作流。该段的 Java 语言实现和测试源码逐字节相同。[逐文件审查](progress/evidence/jvm-release-022-a3ff159-r01-scope/report.json)
+
+本次原版 JVM 和带确定性数学补丁的参考 JVM 各通过 1,404 个 JUnit 方法。Rust 逐项通过对应的 4,542 个迁移断言，1,284 个共享程序也通过了双 VM 对照。[原版 JUnit](progress/evidence/jvm-release-022-a3ff159-r01-original/report.json) · [修正版 JUnit](progress/evidence/jvm-release-022-a3ff159-r01-reference/report.json) · [迁移断言](progress/evidence/jvm-release-022-a3ff159-r01-precision-migration/report.json) · [共享程序](progress/evidence/jvm-release-022-a3ff159-r01-precision-differential/report.json)
+
 ## 2026-12-07 上游提交 eaec4c7，固定版本复建清单
 
 这次提交将 README 的依赖坐标和检出标签改为 0.2.1，并在复建清单中固定标签所指的提交、1,403 个测试和两个 Maven JAR 的 SHA-256。新旧快照各有 566 个文件，564 个内容相同，全部文件权限相同。语言实现、测试方法和 Scheme 共享程序的内容逐字节一致。远端重新运行了新快照的原版 JUnit，1,403 项全部通过。按新清单核对了先前从标签提交实际构建的 core 与 CLI 归档，两件摘要均匹配。[逐文件核验](progress/evidence/jvm-rebuild-eaec4c7-r01-snapshot/report.json) · [原版 JUnit](progress/evidence/jvm-rebuild-eaec4c7-r01-original/report.json)

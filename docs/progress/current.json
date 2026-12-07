@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T17:51:10.223822+00:00",
-  "scope_change": "新增小步 T06-04.94、T06-04.95、T06-02.96。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "按当前 JVM 核验十进制舍入版全部迁移断言",
-  "current_task_id": "T06-04",
-  "current_detail": "十进制舍入版工作区通过全部 4,542 个迁移断言和 1,284 个共享程序，当前 56 个依赖的许可原文已经核对。",
+  "updated": "2026-12-07T17:52:25.183723+00:00",
+  "scope_change": "新增小步 T00-04.121。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "核对指定 JVM 目录、公开配置和远端回归实际来源",
+  "current_task_id": "T00-04",
+  "current_detail": "按指定 JVM 实现逐文件回读 567 份内容及权限，确认公开仓库的相对路径、远端冻结归档、两份 JUnit、4,542 个迁移断言及 1,284 个双 VM 程序对应同一提交 a3ff159。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-upstream-confirmation",
+      "title": "核对指定 JVM 目录、公开配置和远端回归实际来源",
+      "detail": "按指定 JVM 实现逐文件回读 567 份内容及权限，确认公开仓库的相对路径、远端冻结归档、两份 JUnit、4,542 个迁移断言及 1,284 个双 VM 程序对应同一提交 a3ff159。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-upstream-confirmation/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b85f1f36035a5f137d9303392ab4baee9474c324e4349ea2252dc06d9f2675db"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-precision-index",
+      "title": "更新十进制舍入版 R6RS 双向索引",
+      "detail": "当前公开索引关联 748 个声明、404 项规范义务、1,156 个 Rust 测试入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-precision-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4760d182d4473bc16529348d91d39ebbdd7df078efef4a0e4e3e48ea12d0c867"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-precision-standard",
+      "title": "十进制舍入版 R6RS 规范义务复核",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-precision-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "06453ba6305ac618022e6bc246add323dd6789681ef34ae9d63802fab0ebfe90"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-precision-workspace",
+      "title": "十进制舍入版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,359 项、排除 CLI 的无默认特性配置 2,803 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-precision-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "11387ba1d434f36387218d1fee680c643bf1957c7b2b7dd3b6173dd819221d31"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-precision-license",
       "title": "十进制舍入版重放数值依赖补丁及许可清单",
