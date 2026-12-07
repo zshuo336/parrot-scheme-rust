@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T19:46:57.913716+00:00",
-  "scope_change": "新增小步 T00-04.136、T00-04.137、T00-04.138。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "核对正式版 0.2.3 的逐文件差异及两套 JVM",
-  "current_task_id": "T00-04",
-  "current_detail": "已从指定 JVM 目录冻结 0.2.3 正式版 e18e338。逐项核对 567 个文件及权限，较 6439c68 仅九个发布、构建和文档文件变化。新版原版和确定性参考各通过 1,406 项；与候选版对应的两套 CLI 各有 264 个条目逐字节相同。",
+  "updated": "2026-12-07T19:49:18.019637+00:00",
+  "scope_change": "新增小步 T06-02.111、T06-02.112。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "精确复数反三角函数版 Linux CLI 安装升级与回滚",
+  "current_task_id": "T06-02",
+  "current_detail": "Linux CLI 通过 32 项安装、升级和回滚验证。独立解包运行 97 个场景和 19 个当前 JVM 共享示例。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,123 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-combined-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-combined-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fb29358e49c26b7d35f505a07adaddc5cfeae20441f26a2ba7504bd4c1d43be1"
+    },
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-combined-install",
+      "title": "精确复数反三角函数版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-combined-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "65d03fad2a1393027798c7968319736f1ea8637c1c9b8e7def3b4f9fd5b16cb5"
+    },
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-combined-index",
+      "title": "更新精确复数反三角函数版 R6RS 双向索引",
+      "detail": "当前公开索引关联 748 个声明、404 项规范义务、1,156 个 Rust 测试入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-combined-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "243b8a8dbb363eb7c89d57c9c2f97d95d6ac5a72022cdf0e27f272403cee2374"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-signed-zero-checked",
+      "title": "逐项重放浮点零与宽分数比较的分配失败",
+      "detail": "正负浮点零与宽分数比较时，原版 std 与 no_std 各有 32/52 个分配故障场景未通过。候选直接读取分子符号后，两种配置分别通过 20/20 个场景，可在原 VM 回收和重试。另有 700 项用 0.2.3 正式版 JVM 核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-signed-zero-checked/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3fc66e1f05d9c14f79ef7ea79a44444bc14106a956c11723c961082ff93dff48"
+    },
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-combined-workspace",
+      "title": "精确复数反三角函数版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,369 项、排除 CLI 的无默认特性配置 2,813 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-combined-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "007853aa1134105a11dca38f59ab435eed931fde2e1d1a8a695661a8306b7030"
+    },
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-combined-standard",
+      "title": "精确复数反三角函数版 R6RS 规范义务复核",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-combined-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a15a3861bf26af117ba602584591e21fe02c76ff8a067485ecd66f4a1c653638"
+    },
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-combined-license",
+      "title": "精确复数反三角函数版重放数值依赖补丁及许可清单",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-combined-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2f1119d1876827e3444bad3d9bd496d089d2da22f76252890a90c4368bc95c83"
+    },
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-combined-differential",
+      "title": "精确复数反三角函数版重放全部共享程序",
+      "detail": "差分 1284/1284 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-combined-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ee34060d6d41a16d3217f546291f464dd46263a4beb212247613cdc59ca6e0ca"
+    },
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-combined-migration",
+      "title": "按当前 JVM 核验精确复数反三角函数版全部迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-combined-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "23e33fd75283db2320307895bf95bf68fa2ddf4f4e800369a0d7049d49036b29"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-reference",
       "title": "运行 0.2.3 正式版独立确定性参考",
