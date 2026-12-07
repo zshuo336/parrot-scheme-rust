@@ -1,12 +1,14 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T11:00:02.294608+00:00",
-  "scope_change": "新增小步 T04-03.38。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "Reader 长字符串分片已接入，双配置回归通过",
-  "current_task_id": "T04-03",
-  "current_detail": "已验证 53/61 个父任务。先前冻结输入的 23 项工程检查全部通过。接入字符串分片与普通框架服务后，正式源码通过 7 次专项回归。下一轮合并长标识符工作后执行完整工程回归。",
+  "updated": "2026-12-07T11:21:52.221488+00:00",
+  "scope_change": "新增 T03-05.07、T03-05.08、T05-02.03。T03-05 与 T05-02 更新为已实现待验证。父任务新增 0、移除 0。",
+  "headline": "修正长转义分配断言，双配置完成 107 项分配回归",
+  "current_task_id": "T03-05",
+  "current_detail": "当前输入重新打开工程与适配器父任务，51/61 个父任务已验证，3 个已实现待验证。1282 个共享程序全部匹配。当前目标是完成修正测试后的双工具链工程。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
+    "T03-05",
+    "T05-02",
     "T04-04",
     "T04-03",
     "T05-06",
@@ -67,6 +69,175 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-4f32b89-r01-atom-framework",
+      "title": "用当前 Reader 运行真实框架服务",
+      "detail": "从当前正式源码运行宿主线程 VM 与固定框架服务的数值往返，并完成关停。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-atom-framework/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "41b3fa6970e4aa4b2d56fe733e583c47ccc2381770eb2d9b1b8c1f225773a44d"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-allocator-test-fixed",
+      "title": "分别验证免临时缓冲和真实扩容拒绝",
+      "detail": "保留长转义输入并验证两种读取入口免大块缓存。另用 4096 字节前缀加转义触发真实扩容拒绝，定位入口继续读取 42。双配置完整分配测试通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-allocator-test-fixed/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "be8502b0009ee326621a2ed62888d7f08259f9b0ad0bb46b42d25ad5e23fdf62"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-allocator-test-before",
+      "title": "复现旧的长转义分配断言",
+      "detail": "正式源码复现旧契约断言。一个含 8192 个零的转义解码后只有两个字符，原测试预期发生大块分配，实际直接读完。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-allocator-test-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "24533b007792a5f413842cffcd991195efeb1059b74d130c380d26cd752290be"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-protocol-inputs",
+      "title": "最新既有协议原件与正式输入逐项核对",
+      "detail": "复查旧协议原始输出与当前输入差异，判定补验范围。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-protocol-inputs/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fcb62db6b2f451662b9aec30356f3992a3bfa4336cded5abd2eebdf75e16ee99"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-atom-diff",
+      "title": "长标记接入后的完整语言差分",
+      "detail": "差分 1282/1282 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-atom-diff/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0d84d263a1bb889c3c734e9acfe1bcaca723ad00b5d0220b8b299077b31a67c2"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-atom-persistent",
+      "title": "每个未覆盖入口持续拒绝",
+      "detail": "真实分配失败及同 VM 恢复，覆盖三种 Reader 输入、两种库配置。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-atom-persistent/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1042564737886b78ebd1ebf03247c3db1af9371cbc7101ebf3c49544ef296d9f"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-atom-once",
+      "title": "每个未覆盖入口单次拒绝",
+      "detail": "真实分配失败及同 VM 恢复，覆盖三种 Reader 输入、两种库配置。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-atom-once/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "95250cac04c94b23dbc7d0c51c87fe34fa7b68e10426c4be3a7089953b3d16c0"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-atom-oom-nostd",
+      "title": "无默认特性的 Reader 分配拒绝与同 VM 恢复",
+      "detail": "普通标识符、转义和非法长标识符。在正式库入口逐一拒绝读取及清理阶段的所有基线分配，分别单次及持续拒绝，核对错误类别、既有绑定和同 VM GC 后重新求值。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-atom-oom-nostd/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e21cecc47ff27ae30e67f0007b95795428e3dddd8fccef1d3b31da27b263510a"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-atom-oom-std",
+      "title": "默认配置的 Reader 分配拒绝与同 VM 恢复",
+      "detail": "普通标识符、转义和非法长标识符。在正式库入口逐一拒绝读取及清理阶段的所有基线分配，分别单次及持续拒绝，核对错误类别、既有绑定和同 VM GC 后重新求值。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-atom-oom-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ce2a84cd388614d1f3080e7af98c726a07168f3d8e45f546b924f729a282faa2"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-reader-boundaries",
+      "title": "宽列表及长标记的 Reader 边界",
+      "detail": "指定 Linux 主机在 5 种长输入上各运行 16 次读完及 16 次在第 32 片后取消。两种输入方式均核对值或原始错误文本。计时只含 read_slice 调用。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-reader-boundaries/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9c49862b79638dfd30ae653beaea98a95d4bf6cee8143234b0ab9d3a3c5df460"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-atom-latency",
+      "title": "长标记在 Linux 宿主的读取及取消时延",
+      "detail": "指定 Linux 主机在 5 种长输入上各运行 16 次读完及 16 次在第 32 片后取消。两种输入方式均核对值或原始错误文本。计时只含 read_slice 调用。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-atom-latency/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b10182c07447326daddfba6af30c1189824424e179a1c682be67c310f8378c0c"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-atom-candidate",
+      "title": "标识符、字符和长诊断逐片处理",
+      "detail": "独立候选验证标识符、字符、数字前缀及诊断的分片扫描。54 项 Reader 专项通过，另逐名验证双配置整套库单元和 Clippy。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-atom-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6082fc8a36bb293873264f7ad5f53a627d62eeb7e312fc3b0d1a538942679b42"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-atom-before",
+      "title": "复现长标识符与字符的单片扫描",
+      "detail": "旧版的 3 项长标记专项均失败。单步混合输入消费 1503 个字符。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-atom-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d3c7991fbddef8ba7191032f7985be4540f3027927dac73e43856cb53ccdd962"
+    },
     {
       "id": "jvm-release-4f32b89-r01-string-integrated",
       "title": "正式工作区的长字符串分片与普通宿主回归",

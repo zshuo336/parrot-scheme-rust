@@ -1,4 +1,5 @@
 use crate::{Error, ErrorKind, Limits, Number, Result};
+mod atom;
 mod location_copy;
 mod retirement;
 use alloc::{
@@ -265,7 +266,7 @@ impl DatumReader {
     }
 
     /// 最多执行指定次数的语法树解析循环。Pending 后可再次调用，也可用 read_next 读完。
-    /// 空白、注释、字符串和容器位置值的复制均按步推进。其它长标量的解析、复制及释放仍可同步占用线程。
+    /// 空白、注释、标记扫描和容器位置值的复制均按步推进。长数字转换及部分复制和释放仍可同步占用线程。
     pub fn read_slice(&mut self, steps: NonZeroUsize) -> Result<Poll<Option<LocatedDatum>>> {
         self.read_with_budget(&mut steps.get(), false)
     }
@@ -994,15 +995,25 @@ enum StringPhase {
 }
 
 struct StringLiteral {
-    start: usize,
-    position: Option<StreamPosition>,
     text: String,
     phase: StringPhase,
 }
 
+enum Scalar {
+    String(StringLiteral),
+    Atom(atom::Atom),
+    Character(atom::Character),
+}
+
+struct ScalarToken {
+    start: usize,
+    position: Option<StreamPosition>,
+    value: Scalar,
+}
+
 #[derive(Default)]
 struct DatumState {
-    string: Option<StringLiteral>,
+    scalar: Option<ScalarToken>,
     trivia: Trivia,
     stack: Vec<ReadFrame>,
     discards: usize,
@@ -1239,9 +1250,9 @@ impl Reader<'_> {
             if *remaining == 0 {
                 return Ok(Poll::Pending);
             }
-            if state.string.is_some() {
+            if state.scalar.is_some() {
                 *remaining -= 1;
-                if let Some(done) = self.string_datum(state, remaining)? {
+                if let Some(done) = self.scalar_datum(state, remaining)? {
                     return Ok(Poll::Ready(done));
                 }
                 continue;
@@ -1296,8 +1307,7 @@ impl Reader<'_> {
                 };
                 self.incomplete(message)
             })?;
-            let mut completed = None;
-            if matches!(c, ')' | ']') {
+            let (start, position, value, children) = if matches!(c, ')' | ']') {
                 if stack.is_empty() {
                     return Err(self.error("Unexpected closing bracket"));
                 }
@@ -1332,7 +1342,7 @@ impl Reader<'_> {
                         return Err(self.error("Bytevector literal requires exact octets"));
                     }
                 };
-                completed = Some((frame.start, frame.position, value, frame.children));
+                (frame.start, frame.position, value, frame.children)
             } else {
                 if let Some(ReadFrame {
                     form: Compound::Sequence { values, dotted, .. },
@@ -1388,19 +1398,6 @@ impl Reader<'_> {
                     })?;
                 }
                 self.nodes += 1;
-                if c == '"' {
-                    self.take()?;
-                    state.string = Some(StringLiteral {
-                        start,
-                        position,
-                        text: String::new(),
-                        phase: StringPhase::Text,
-                    });
-                    if let Some(done) = self.string_datum(state, remaining)? {
-                        return Ok(Poll::Ready(done));
-                    }
-                    continue;
-                }
                 if let Some((close, values, length)) = sequence {
                     self.advance(length)?;
                     stack.push(ReadFrame {
@@ -1443,10 +1440,32 @@ impl Reader<'_> {
                     });
                     continue;
                 }
-            }
-            let (start, position, value, children) = match completed {
-                Some(value) => value,
-                None => (start, position, self.scalar()?, Vec::new()),
+                let scalar = match c {
+                    '"' => {
+                        self.take()?;
+                        Scalar::String(StringLiteral {
+                            text: String::new(),
+                            phase: StringPhase::Text,
+                        })
+                    }
+                    '#' if self.starts("#\\")? => {
+                        self.advance(2)?;
+                        let first = self
+                            .take()?
+                            .ok_or_else(|| self.incomplete("Expected character"))?;
+                        Scalar::Character(atom::Character::new(first))
+                    }
+                    _ => Scalar::Atom(atom::Atom::default()),
+                };
+                state.scalar = Some(ScalarToken {
+                    start,
+                    position,
+                    value: scalar,
+                });
+                if let Some(done) = self.scalar_datum(state, remaining)? {
+                    return Ok(Poll::Ready(done));
+                }
+                continue;
             };
             let location = (self.located && *discards == 0)
                 .then(|| (self.location_span(start, self.at, position), children));
@@ -1537,62 +1556,31 @@ impl Reader<'_> {
             }
         }
     }
-    fn scalar(&mut self) -> Result<Datum> {
-        let c = self
-            .take()?
-            .ok_or_else(|| self.incomplete("Expected datum"))?;
-        match c {
-            '#' if self.starts("\\")? => {
-                self.advance(1)?;
-                Ok(Datum::Character(self.character()?))
-            }
-            _ => {
-                let token = self.token(c)?;
-                if token.eq_ignore_ascii_case("#t") {
-                    return Ok(Datum::Boolean(true));
-                }
-                if token.eq_ignore_ascii_case("#f") {
-                    return Ok(Datum::Boolean(false));
-                }
-                if let Some(n) = Number::parse_radix_with_resources(
-                    &token,
-                    self.limits.number_bits,
-                    10,
-                    self.budget,
-                    self.cancellation,
-                )? {
-                    return Ok(Datum::Number(n));
-                }
-                Ok(Datum::Symbol(self.identifier(token)?))
-            }
-        }
-    }
-    fn inline_identifier_scalar(&mut self, units: &mut usize) -> Result<char> {
-        let mut scalar = HexScalar::default();
-        while let Some(c) = self.take()? {
-            *units += c.len_utf16();
-            if *units > 65536 {
-                return Err(
-                    Error::new(ErrorKind::Restriction, "Token exceeds length limit").at(self.at),
-                );
-            }
-            if c == ';' {
-                return scalar
-                    .finish()
-                    .ok_or_else(|| self.error("Invalid Unicode scalar"));
-            }
-            if !scalar.push(c) {
-                return Err(self.error("Invalid Unicode escape"));
-            }
-        }
-        Err(self.incomplete("Unclosed inline hex escape"))
-    }
-    fn string_datum(
+    fn scalar_datum(
         &mut self,
         state: &mut DatumState,
         remaining: &mut usize,
     ) -> Result<Option<ParsedDatum>> {
-        let literal = state.string.as_mut().unwrap();
+        let token = state.scalar.as_mut().unwrap();
+        let value = match &mut token.value {
+            Scalar::String(literal) => self.string_slice(literal)?,
+            Scalar::Atom(atom) => atom.read(self, token.start)?,
+            Scalar::Character(character) => character.read(self, token.start)?,
+        };
+        let Poll::Ready(value) = value else {
+            return Ok(None);
+        };
+        let location = (self.located && state.discards == 0).then(|| {
+            (
+                self.location_span(token.start, self.at, token.position),
+                Vec::new(),
+            )
+        });
+        state.scalar = None;
+        self.attach_datum(state, ParsedDatum { value, location }, remaining)
+    }
+
+    fn string_slice(&mut self, literal: &mut StringLiteral) -> Result<Poll<Datum>> {
         for _ in 0..256 {
             if let StringPhase::AfterLine = literal.phase {
                 if self.peek()?.is_some_and(intraline) {
@@ -1610,21 +1598,9 @@ impl Reader<'_> {
             let decoded = match &mut literal.phase {
                 StringPhase::Text => match c {
                     '"' => {
-                        let end = state.string.take().unwrap();
-                        let location = (self.located && state.discards == 0).then(|| {
-                            (
-                                self.location_span(end.start, self.at, end.position),
-                                Vec::new(),
-                            )
-                        });
-                        return self.attach_datum(
-                            state,
-                            ParsedDatum {
-                                value: Datum::String(end.text),
-                                location,
-                            },
-                            remaining,
-                        );
+                        return Ok(Poll::Ready(Datum::String(core::mem::take(
+                            &mut literal.text,
+                        ))));
                     }
                     '\\' => {
                         literal.phase = StringPhase::Escape;
@@ -1692,7 +1668,7 @@ impl Reader<'_> {
                 ));
             }
         }
-        Ok(None)
+        Ok(Poll::Pending)
     }
 
     fn finish_cr(&mut self) -> Result<()> {
@@ -1701,154 +1677,154 @@ impl Reader<'_> {
         }
         Ok(())
     }
-    fn token(&mut self, first: char) -> Result<String> {
-        self.token_with_escapes(first, true)
-    }
-    fn token_with_escapes(&mut self, first: char, escapes: bool) -> Result<String> {
-        let mut out = String::new();
-        push_char(&mut out, first)?;
-        let mut units = first.len_utf16();
-        let mut numeric_prefix = first == '#';
-        if escapes && first == '\\' {
-            self.identifier_escape(&mut out, &mut units)?;
-        }
-        loop {
-            match self.peek()? {
-                Some(c) if !delimiter(c) || c == '#' && numeric_prefix && units % 2 == 0 => {
-                    push_char(&mut out, c)?;
-                    units += c.len_utf16();
-                    numeric_prefix &= if units % 2 == 0 {
-                        matches!(
-                            c,
-                            'e' | 'E' | 'i' | 'I' | 'b' | 'B' | 'o' | 'O' | 'd' | 'D' | 'x' | 'X'
-                        )
-                    } else {
-                        c == '#'
-                    };
-                    self.take()?;
-                    if escapes && c == '\\' {
-                        self.identifier_escape(&mut out, &mut units)?;
-                    }
-                }
-                _ => break,
-            }
-            if units > 65536 {
-                return Err(Error::new(
-                    ErrorKind::Restriction,
-                    "Token exceeds length limit",
-                ));
-            }
-        }
-        Ok(out)
-    }
-    fn identifier_escape(&mut self, out: &mut String, units: &mut usize) -> Result<()> {
-        if self.peek()?.is_none() {
-            return Err(self.incomplete("Expected inline identifier hex escape"));
-        }
-        if self.peek()? != Some('x') {
-            return Err(self.error("Expected inline identifier hex escape"));
-        }
-        let start = self.at;
-        self.take()?;
-        *units += 1;
-        self.inline_identifier_scalar(units)?;
-        let digits = &self.source[start..self.at];
-        reserve_text(out, digits.len())?;
-        out.push_str(digits);
-        Ok(())
-    }
-    fn identifier(&self, token: String) -> Result<String> {
-        if token.is_empty() {
-            return Err(self.error("Empty identifier"));
-        }
-        let mut chars = token.char_indices().enumerate();
-        let mut next = || -> Result<Option<(usize, char)>> {
-            let Some((index, scalar)) = chars.next() else {
-                return Ok(None);
-            };
-            check_reader_work(self.cancellation, index + 1)?;
-            Ok(Some(scalar))
-        };
-        let mut decoded = None;
-        while let Some((offset, c)) = next()? {
-            if c == '\\' {
-                if !matches!(next()?, Some((_, 'x'))) {
-                    return Err(self.error("Invalid identifier escape"));
-                }
-                let mut scalar = HexScalar::default();
-                while let Some((_, c)) = next()? {
-                    if c == ';' {
-                        break;
-                    }
-                    if !scalar.push(c) {
-                        return Err(self.error("Invalid Unicode escape"));
-                    }
-                }
-                let c = scalar
-                    .finish()
-                    .ok_or_else(|| self.error("Invalid Unicode scalar"))?;
-                let result = match &mut decoded {
-                    Some(result) => result,
-                    None => {
-                        let mut prefix = String::new();
-                        reserve_text(&mut prefix, offset)?;
-                        prefix.push_str(&token[..offset]);
-                        decoded.insert(prefix)
-                    }
-                };
-                push_char(result, c)?;
-            } else {
-                if !symbol_literal(&token, offset, c) {
-                    let mut error = self.error("Invalid R6RS identifier: ");
-                    reserve_text(&mut error.message, token.len())?;
-                    error.message.push_str(&token);
-                    return Err(error);
-                }
-                if let Some(result) = &mut decoded {
-                    push_char(result, c)?;
-                }
-            }
-        }
-        Ok(decoded.unwrap_or(token))
-    }
-    fn character(&mut self) -> Result<char> {
-        let first = self
-            .take()?
-            .ok_or_else(|| self.incomplete("Expected character"))?;
-        if self.peek()?.is_none_or(delimiter) {
-            return Ok(first);
-        }
-        if delimiter(first) {
-            return Err(self.error("Character must be delimited"));
-        }
-        let text = self.token_with_escapes(first, false)?;
-        let value = match text.as_str() {
-            "nul" => '\0',
-            "alarm" => '\u{7}',
-            "backspace" => '\u{8}',
-            "tab" => '\t',
-            "linefeed" | "newline" => '\n',
-            "vtab" => '\u{b}',
-            "page" => '\u{c}',
-            "return" => '\r',
-            "esc" => '\u{1b}',
-            "space" => ' ',
-            "delete" => '\u{7f}',
-            s if s.starts_with('x') && s[1..].bytes().all(|c| c.is_ascii_hexdigit()) => {
-                u32::from_str_radix(&s[1..], 16)
-                    .ok()
-                    .and_then(char::from_u32)
-                    .ok_or_else(|| self.error("Invalid character scalar"))?
-            }
-            _ => return Err(self.error("Unknown character name")),
-        };
-        Ok(value)
-    }
 }
 
 #[cfg(test)]
 mod stream_tests {
     use super::*;
+
+    #[test]
+    fn sliced_atom_builds_long_diagnostics_in_cancellable_utf8_chunks() {
+        let text = format!("a|{}\\x41;", "尾😀".repeat(600));
+        for cancel_during_error in [true, false] {
+            let token = crate::Cancellation::default();
+            let mut reader =
+                DatumReader::with_cancellation("bad.ss", &text, Limits::default(), token.clone())
+                    .unwrap();
+            while reader.at < text.len() {
+                assert!(reader.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+            }
+            for _ in 0..3 {
+                assert!(reader.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+                assert_eq!(reader.at, text.len());
+            }
+            if cancel_during_error {
+                token.cancel();
+            }
+            let e = reader.read_next().unwrap_err();
+            if cancel_during_error {
+                assert_eq!(e.kind, ErrorKind::Cancelled);
+            } else {
+                assert_eq!(e.message, format!("Invalid R6RS identifier: {text}"));
+                assert_eq!(e.span.unwrap().start_byte, text.len());
+            }
+        }
+    }
+
+    #[test]
+    fn sliced_atom_limits_each_scan_and_preserves_spans_and_budget() {
+        let plain = "界".repeat(1501);
+        let escape = format!("\\x{}41;", "0".repeat(1301));
+        let arrow = format!("->{plain}{escape}");
+        let raw = format!(
+            "#;{plain} (#;{escape} {arrow} #\\x{}41 #x#e2a) 7",
+            "0".repeat(1300)
+        );
+        let make = || {
+            DatumReader::with_resources(
+                "atoms.ss",
+                &raw,
+                Limits::default(),
+                crate::Cancellation::default(),
+            )
+            .unwrap()
+        };
+        let mut full = make();
+        let reference = full.read_all().unwrap();
+        assert_eq!(
+            reference[0].children[0].value,
+            Datum::Symbol(format!("->{plain}A"))
+        );
+        assert_eq!(
+            reference[0].children[0].span.start_byte,
+            raw.find(&arrow).unwrap()
+        );
+        assert_eq!(
+            reference[0].children[0].span.end_byte,
+            raw.find(&arrow).unwrap() + arrow.len()
+        );
+        assert_eq!(reference[0].children[1].value, Datum::Character('A'));
+        assert_eq!(reference[0].children[2].value.write(), "42");
+        for width in [1, 3, 7] {
+            let mut sliced = make();
+            let mut forms = Vec::new();
+            let mut yields = 0;
+            loop {
+                let start = sliced.at;
+                let item = sliced
+                    .read_slice(NonZeroUsize::new(width).unwrap())
+                    .unwrap();
+                let consumed = raw[start..sliced.at].chars().count();
+                assert!(consumed <= 265 * width, "width {width} consumed {consumed}");
+                match item {
+                    Poll::Pending => yields += 1,
+                    Poll::Ready(Some(form)) => forms.push(form),
+                    Poll::Ready(None) => break,
+                }
+            }
+            assert!(yields > 0);
+            assert_eq!(forms, reference);
+            assert_eq!(
+                sliced.budget.as_ref().unwrap().usage(),
+                full.budget.as_ref().unwrap().usage()
+            );
+        }
+    }
+
+    #[test]
+    fn sliced_atom_can_cancel_during_names_hex_digits_and_escapes() {
+        for text in [
+            "名".repeat(2000),
+            format!("->{}", "a".repeat(2000)),
+            format!("\\x{}41;", "0".repeat(2000)),
+            format!("#\\x{}41", "0".repeat(2000)),
+            format!("#x{}", "0".repeat(2000)),
+        ] {
+            let cancel = crate::Cancellation::default();
+            let mut reader = DatumReader::with_cancellation(
+                "cancel.ss",
+                &text,
+                Limits::default(),
+                cancel.clone(),
+            )
+            .unwrap();
+            for _ in 0..3 {
+                assert!(reader.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+            }
+            let at = reader.at;
+            assert!((1..text.len()).contains(&at));
+            cancel.cancel();
+            assert_eq!(reader.read_next().unwrap_err().kind, ErrorKind::Cancelled);
+            assert_eq!(reader.at, at);
+        }
+    }
+
+    #[test]
+    fn sliced_atom_preserves_lexical_error_order_location_and_delimiter() {
+        let prefix = "a".repeat(1024);
+        for (suffix, consumed, message, incomplete) in [
+            ("\\", 1, "Expected inline identifier hex escape", true),
+            ("\\q", 1, "Expected inline identifier hex escape", false),
+            ("\\x00", 4, "Unclosed inline hex escape", true),
+            ("\\xD800;", 7, "Invalid Unicode scalar", false),
+            ("|\\xg; tail", 4, "Invalid Unicode escape", false),
+            ("| tail", 1, "Invalid R6RS identifier: ", false),
+        ] {
+            let text = format!("{prefix}{suffix}");
+            let mut reader = DatumReader::new("bad.ss", &text, Limits::default()).unwrap();
+            assert!(reader.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+            let e = reader.read_next().unwrap_err();
+            let end = prefix.len() + consumed;
+            assert!(e.message.starts_with(message), "{:?}", e.message);
+            assert_eq!(e.kind, ErrorKind::Reader);
+            assert_eq!(e.incomplete, incomplete);
+            assert_eq!(reader.at, end);
+            assert_eq!(e.span.unwrap().start_byte, end);
+            if message.starts_with("Invalid R6RS") {
+                assert_eq!(e.message, format!("{message}{}", &text[..end]));
+            }
+        }
+    }
 
     #[test]
     fn sliced_string_keeps_escapes_offsets_and_one_datum_charge() {
@@ -2054,24 +2030,13 @@ mod stream_tests {
             ),
         ] {
             let cancel = crate::Cancellation::after_polls(2).0;
-            let mut parser = Reader {
-                source: Cow::Borrowed(""),
-                at: 0,
-                nodes: 0,
-                limits: &limits,
-                cancellation: Some(&cancel),
-                located: false,
-                source_text: None,
-                stream: None,
-                input: None,
-                budget: None,
-            };
             assert_eq!(
-                parser.identifier(text.clone()).unwrap_err().kind,
+                read_with_cancellation(&text, &limits, &cancel)
+                    .unwrap_err()
+                    .kind,
                 ErrorKind::Cancelled
             );
-            parser.cancellation = None;
-            assert_eq!(parser.identifier(text).unwrap(), expected);
+            assert_eq!(read(&text, &limits).unwrap(), [Datum::Symbol(expected)]);
         }
     }
 

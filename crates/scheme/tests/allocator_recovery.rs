@@ -1589,6 +1589,8 @@ fn text_reader_reports_failed_literal_and_identifier_growth() {
                 "located-name",
                 "plain-escape",
                 "located-escape",
+                "plain-padded",
+                "located-padded",
             ],
         );
         return;
@@ -1598,6 +1600,10 @@ fn text_reader_reports_failed_literal_and_identifier_growth() {
         let text = "\u{1f642}".repeat(2048);
         (format!("\"{text}\\n\" 42"), Datum::String(text + "\n"))
     } else if kind.ends_with("-escape") {
+        // 最后一个转义写入解码缓冲区时，4096 个已有字节需要扩容。
+        let prefix = "x".repeat(4096);
+        (format!("{prefix}\\x61; 42"), Datum::Symbol(prefix + "a"))
+    } else if kind.ends_with("-padded") {
         (
             format!("x\\x{}61; 42", "0".repeat(8192)),
             Datum::Symbol("xa".into()),
@@ -1611,6 +1617,20 @@ fn text_reader_reports_failed_literal_and_identifier_growth() {
     THRESHOLD.store(8192, Ordering::Relaxed);
     PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
     ACTIVE.store(true, Ordering::Relaxed);
+    if kind.ends_with("-padded") {
+        let first = if located {
+            reader.read_next().unwrap().unwrap().value
+        } else {
+            read(&source, &Limits::default()).unwrap().remove(0)
+        };
+        ACTIVE.store(false, Ordering::Relaxed);
+        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+        assert_eq!(first, expected);
+        if located {
+            assert_eq!(reader.read_next().unwrap().unwrap().value.write(), "42");
+        }
+        return;
+    }
     let error = if located {
         reader.read_next().err()
     } else {
