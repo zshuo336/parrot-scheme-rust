@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T21:59:19.123321+00:00",
-  "scope_change": "新增小步 T00-04.147。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "新上游进入远端正式回归",
-  "current_task_id": "T00-04",
-  "current_detail": "新的默认 JVM 快照与 Rust 正式源码已切换至 ccae001 对标批次。上批工件和 SDK 已按来源摘要封存。",
+  "updated": "2026-12-07T22:03:27.067848+00:00",
+  "scope_change": "宽极坐标双配置回归小步从 T06-04.205 更正为 T06-04.206，旧编号留给此前已排期的发布校验。新增 T06-04.207；移除 0，父任务状态变化 0。",
+  "headline": "宽极坐标修订双配置全量通过",
+  "current_task_id": "T06-04",
+  "current_detail": "合并候选的 std 3,380 项和 no_std 2,824 项逐名核验通过。已保存两份完整日志及 std 迁移验收可复用的同源报告。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-polar-full-regression",
+      "title": "保存可复用的同源迁移测试报告和双配置逐名日志",
+      "detail": "合并候选的 std 3,380 项和 no_std 2,824 项逐名核验通过。已保存两份完整日志及 std 迁移验收可复用的同源报告。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-polar-full-regression/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b4086edb55ca70ac746128c14aadd3fdf6fab204897c9b245ee75355455f5c4a"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-polar-workspace",
+      "title": "含极坐标修复的双配置逐名全量回归",
+      "detail": "含宽极坐标修复的 359 个冻结语言文件，std 和 no_std 工作区分别逐名通过 3,380 和 2,824 项。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-polar-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1fef02b54aebca9308051eb466a6f561e738d5979357db0dc08d3a5627ee761e"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-nan-linux-repeat",
+      "title": "0.2.3 上游 NaN 与库阶段修订版 Linux 双构建逐字节核对",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "951f667aca45c3cdcfb80a1b4f02464b7627fab566c3c164f90932f557b636b8"
+    },
     {
       "id": "jvm-nan-ccae001-r01-nan-source",
       "title": "选择指定目录的已核验默认快照",
