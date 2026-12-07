@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T23:05:45.811456+00:00",
-  "scope_change": "新增小步 T04-04.224。更新小步 T04-04.22。移除 0，父任务新增及移除均为 0。",
-  "headline": "核对 parts 源码 SDK 逐位置复制风险",
-  "current_task_id": "T04-04",
-  "current_detail": "远端从本版 SDK 重建，在 std/no_std 各观测 61 个输入。复制自身零分配的位置为 693/606，已观测类型在特定输入需要分配的位置为 135/134，拥有字符串单列 135/135，类型尚待审查 321/273。需要分配的调用位置继续验证拒绝后的恢复。",
+  "updated": "2026-12-07T23:05:54.949150+00:00",
+  "scope_change": "新增小步 T05-01.15。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "复验当前 SDK 的独立宿主消费者",
+  "current_task_id": "T05-01",
+  "current_detail": "0.2.3 宽极坐标、数值入口及混合比较修订版 SDK 通过 3 个 JVM 与 Rust 包外程序逐字节对照、36 个 Rust 宿主合同及 1 个编译器生存期反例。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-parts-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "804cded7c0185d139b2db330003d8ba652961bca206c8e2da37122c1d0bde0a0"
+    },
     {
       "id": "jvm-nan-ccae001-r01-parts-copy-remaining",
       "title": "归并剩余分配入口",
