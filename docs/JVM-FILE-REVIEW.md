@@ -1,5 +1,11 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 上游提交 b25c9e2，核验正式标签 v0.2.2
+
+当前 JVM 实现由 Rust 项目根目录的 `../languages/parrot-scheme-jvm` 定位。引擎入口为 `core/src/main/java/parrot/lang/scheme/Engine.java`。本次审查了工作区提交 `b25c9e2b04e85a5949fb1cd5ed677af4eed6e816` 的 567 个文件，归档 SHA-256 为 `cf81600ce93a0d96d4219cfb46a095fbc50907578f9e9fc27a64cfe0436fd87c`。与上次的 `a3ff159` 相比，565 个文件内容相同，567 个文件权限全部相同。修改的两处分别是 README 的发行坐标和 GitHub 复建清单的标签检查。生产语言源码、标准库资源、测试及共享程序内容一致。[逐文件与归档条目对照](progress/evidence/jvm-release-tag-b25c9e2-r01-scope/report.json)
+
+工作树提交和发行标签分别固定。正式标签 `v0.2.2` 指向 `12bb17c14f9bd03326b49f14a824448aa4ee2e24`。远端对照正式标签重建清单核实了此前从该提交构建的 core、CLI 两件 Maven JAR。新工作树原版和确定性修正版各重新通过 1,404 个 JUnit 方法。两份 CLI 各自的 263 个归档条目与前一工作树逐字节一致。[原版 JUnit](progress/evidence/jvm-release-tag-b25c9e2-r01-original/report.json) · [确定性参考 JUnit](progress/evidence/jvm-release-tag-b25c9e2-r01-reference/report.json)
+
 ## 2026-12-08 上游提交 a3ff159，发行版 0.2.2
 
 Rust 项目根目录的 `../languages/parrot-scheme-jvm` 是当前 JVM 实现。引擎入口为 `core/src/main/java/parrot/lang/scheme/Engine.java`，编译器和指令集在同包的 `Compiler.java` 和 `InstructionSet.java`。远端核对了本机实际读取的 567 个文件的 SHA-256 和权限。公开来源配置和远端冻结包对应同一份源码，归档 SHA-256 为 `e6777cf9aee5756b09a0acdbf48b9fab464c23682d291508df0f9dec7f158a2f`。[来源核对](progress/evidence/jvm-release-022-a3ff159-r01-upstream-confirmation/report.json)
