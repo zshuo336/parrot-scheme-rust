@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T18:23:46.112223+00:00",
-  "scope_change": "新增小步 T04-04.147。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "复核源码 SDK 的共享引用及运行时值复制",
-  "current_task_id": "T04-04",
-  "current_detail": "本版 SDK 对每个受审复制调用保留文件、行列与实际类型。86 项分配观测通过，其中 std、no_std 各将 683、597 处确认为该次复制零分配。含有状态的自定义分配器及其余调用继续单独审查。",
+  "updated": "2026-12-07T18:29:51.402987+00:00",
+  "scope_change": "新增小步 T06-04.106。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "交付数值转换与子树分片版的可复建源码 SDK",
+  "current_task_id": "T06-04",
+  "current_detail": "源码 SDK 已双次制包逐字节核对，空缓存重建再次逐名通过 3,362/2,806 项。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-combined-sdk",
+      "title": "交付数值转换与子树分片版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-combined-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "01294c61dfa066451d14f43b301514ccc69f3da6524da3f024516c3bdfd76ccd"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-reference",
+      "title": "运行新快照确定性参考的全部方法",
+      "detail": "JVM原始JUnit 1404项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a49bd7c33aa631d7f8b2ee1eef19d2ff640802047a492177aaf7623a42013360"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-original",
+      "title": "运行新快照原版 JVM 全部方法",
+      "detail": "JVM原始JUnit 1404项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "61e773b4eb231461999cca8d08bc8e7d029dbede3ef8d4f39b000b16c230a0aa"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-scope",
+      "title": "检查指定 JVM 的正式标签与逐文件差异",
+      "detail": "567 个 JVM 文件和全部权限逐项核对。565 个文件内容相同，README 改为 0.2.2 标签，复建清单启用正式标签检查。原版与确定性参考各通过 1,404 个 JUnit 方法，各自 CLI 的 263 个归档条目均与上一版一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-scope/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "235579832927e1450c412eb0872af207e74f1591a2e05d6422b8927e32a93f98"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-ratio-soak-60m",
+      "title": "宽分数版 SDK 两小时长测的 60 分钟检查点",
+      "detail": "同一离线 SDK 运行 3,602.4 秒，累计 29,703 轮、542,419 次求值。原始事件前缀、程序和归档摘要已核验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-ratio-soak-60m/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "925cf827f4eb5f19d3c3fa3413a2f71a30df63038387988c03d75fd8ebba79b8"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-precision-clone-sites",
       "title": "核验 precision 版共享对象与值的复制入口",
