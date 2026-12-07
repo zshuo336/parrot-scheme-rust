@@ -1,0 +1,26 @@
+{
+  "patch": "patches/jvm/custom-port-read-all-20261201.patch",
+  "patch_sha256": "8fd29c69abb8807d7eda6d45090317773e553b6b347d866fde96b62d4c6be1f4",
+  "additional_junit_methods": 2,
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/PortOperations.java": [
+      "cb700238dcaddb9048b348c3e3a760476050bb88a988645ff6b71f11c2b864f6",
+      "441c76253a96d77dc6b04a6f634d8d793fd4f1893982329b6f03d1807f1d4185"
+    ],
+    "core/src/test/java/parrot/lang/scheme/CustomPortTest.java": [
+      "14772226a9307d6009696d72cfd6f1e60f88890df1b7e8baa96f864b3b984d8e",
+      "8635936358e8884505ee0b8e0ceeac64870f27e65f70d8d1e4016807379d1cc4"
+    ]
+  },
+  "methods": {
+    "CustomPortTest.readAllStopsAtFirstEofWithOrWithoutPrecedingData": "crates/scheme/tests/custom_port_read_all.rs::read_all_stops_at_first_eof_with_or_without_preceding_data",
+    "CustomPortTest.readAllChecksCapacityOnlyAtTheLimitAndPreservesTheNextByte": "crates/scheme/tests/custom_port_read_all.rs::read_all_checks_capacity_only_at_the_limit_and_preserves_the_next_byte"
+  },
+  "cases": {
+    "text-one": "\"A\"",
+    "text-empty": "eof",
+    "binary-one": "#vu8(65)",
+    "binary-empty": "eof",
+    "capacity": "(1048576 limit 0 #t)"
+  }
+}

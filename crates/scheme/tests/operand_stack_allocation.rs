@@ -1,0 +1,1788 @@
+use parrot_scheme_rust::{Datum, ErrorKind, Root, RunState, Vm};
+use std::alloc::{GlobalAlloc, Layout, System};
+use std::cell::Cell;
+
+#[derive(Clone, Copy, Default)]
+struct Injection {
+    at: usize,
+    persistent: bool,
+    requests: usize,
+    denied: usize,
+    first_size: usize,
+    first_denied_size: usize,
+    last_size: usize,
+    watch_size: usize,
+    reject_watched_size: bool,
+    first_match: usize,
+    last_match: usize,
+}
+
+thread_local! {
+    static ACTIVE: Cell<Option<Injection>> = const { Cell::new(None) };
+}
+
+fn deny(size: usize) -> bool {
+    ACTIVE.with(|cell| {
+        let Some(mut state) = cell.get() else {
+            return false;
+        };
+        state.requests += 1;
+        state.last_size = size;
+        if state.requests == 1 {
+            state.first_size = size;
+        }
+        if size == state.watch_size {
+            if state.first_match == 0 {
+                state.first_match = state.requests;
+            }
+            state.last_match = state.requests;
+        }
+        let reject = state.requests == state.at
+            || (state.reject_watched_size && size == state.watch_size && state.denied == 0)
+            || (state.persistent && state.denied != 0);
+        if reject && state.denied == 0 {
+            state.first_denied_size = size;
+        }
+        state.denied += usize::from(reject);
+        cell.set(Some(state));
+        reject
+    })
+}
+
+struct Allocator;
+#[global_allocator]
+static ALLOCATOR: Allocator = Allocator;
+
+unsafe impl GlobalAlloc for Allocator {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        if deny(layout.size()) {
+            std::ptr::null_mut()
+        } else {
+            unsafe { System.alloc(layout) }
+        }
+    }
+    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, size: usize) -> *mut u8 {
+        if deny(size) {
+            std::ptr::null_mut()
+        } else {
+            unsafe { System.realloc(ptr, layout, size) }
+        }
+    }
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        unsafe { System.dealloc(ptr, layout) }
+    }
+}
+
+const SOURCE: &str = "(set! retained #t)";
+
+#[test]
+fn closure_name_allocation_failure_preserves_bindings_and_allows_retry() {
+    let name = "p".repeat(277);
+    for interactive in [false, true] {
+        let import = if interactive { "" } else { "(import (rnrs))" };
+        let source = format!("{import} (define {name} (if #t (lambda () 42) #f)) ({name})");
+        let prepare = || {
+            let mut vm = Vm::default();
+            if interactive {
+                vm.enable_interaction().unwrap();
+            }
+            vm.eval("(define retained 'old)").unwrap();
+            vm.start(&source).unwrap();
+            vm
+        };
+        let mut vm = prepare();
+        let mut definition = None;
+        // A program declares its binding before it evaluates the initializer.
+        for step in 0..100 {
+            ACTIVE.set(Some(Injection {
+                watch_size: name.len(),
+                ..Injection::default()
+            }));
+            let result = vm.run_slice(1);
+            let trace = ACTIVE.replace(None).unwrap();
+            if trace.first_match != 0 {
+                definition = Some(step);
+            }
+            if let RunState::Complete(evaluation) = result.unwrap() {
+                assert_eq!(evaluation.values, ["42"]);
+                break;
+            }
+        }
+        let definition = definition.expect("definition must store the closure name");
+        for persistent in [false, true] {
+            let mut vm = prepare();
+            for _ in 0..definition {
+                assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            }
+            ACTIVE.set(Some(Injection {
+                watch_size: name.len(),
+                reject_watched_size: true,
+                persistent,
+                ..Injection::default()
+            }));
+            let result = vm.run_slice(1);
+            let trace = ACTIVE.replace(None).unwrap();
+            assert_eq!(trace.first_denied_size, name.len());
+            let error = result.unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Resource);
+            if !persistent {
+                assert_eq!(error.message, "Closure name allocation failed");
+            }
+            assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+            assert_eq!(vm.eval(&source).unwrap().values, ["42"]);
+        }
+    }
+}
+
+#[test]
+fn expansion_vm_allocation_failure_preserves_interaction_and_allows_retry() {
+    const MACRO: &str = "(import (for (rnrs) run expand))
+        (define-syntax answer (lambda (form) #'42)) (answer)";
+    for persistent in [false, true] {
+        let mut vm = Vm::default();
+        vm.eval("(define retained 'old)").unwrap();
+        ACTIVE.set(Some(Injection {
+            watch_size: std::mem::size_of::<Vm>(),
+            reject_watched_size: true,
+            persistent,
+            ..Injection::default()
+        }));
+        let result = vm.eval(MACRO);
+        let injection = ACTIVE.replace(None).unwrap();
+        assert_eq!(injection.first_denied_size, std::mem::size_of::<Vm>());
+        let error = result.unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        if !persistent {
+            assert_eq!(error.message, "Expansion VM allocation failed");
+        }
+        assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+        assert_eq!(vm.eval(MACRO).unwrap().values, ["42"]);
+    }
+}
+
+#[cfg(feature = "std")]
+#[test]
+fn dropping_a_vm_releases_owned_channels_without_allocating_discarded_errors() {
+    use parrot_scheme_rust::{
+        AsyncByteChannel, Channels, HostIoResult, IoCompletion, OwnedChannels, PendingState,
+    };
+    use std::sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    };
+    use std::time::Duration;
+
+    #[derive(Debug, Default)]
+    struct Observations {
+        closes: AtomicUsize,
+        drops: AtomicUsize,
+        requests: AtomicUsize,
+    }
+    #[derive(Debug)]
+    struct Cause(Arc<Observations>);
+    impl std::fmt::Display for Cause {
+        fn fmt(&self, fmt: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            fmt.write_str("close failure")
+        }
+    }
+    impl std::error::Error for Cause {}
+    impl Drop for Cause {
+        fn drop(&mut self) {
+            if self.0.drops.fetch_add(1, Ordering::SeqCst) == 1 {
+                if let Some(window) = ACTIVE.replace(None) {
+                    self.0.requests.store(window.requests, Ordering::SeqCst);
+                }
+            }
+        }
+    }
+    struct Driver {
+        position: usize,
+        panic: bool,
+        seen: Arc<Observations>,
+        cause: Mutex<Option<Box<Cause>>>,
+    }
+    impl AsyncByteChannel for Driver {
+        fn is_open(&self) -> bool {
+            true
+        }
+        fn read(&self, _: usize, _: IoCompletion) {}
+        fn write(&self, _: Arc<[u8]>, _: IoCompletion) {
+            unreachable!()
+        }
+        fn close(&self) -> HostIoResult<()> {
+            let _ = self
+                .seen
+                .closes
+                .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |order| {
+                    Some(order * 10 + self.position)
+                });
+            let Some(cause) = self.cause.lock().unwrap().take() else {
+                return Ok(());
+            };
+            if self.panic {
+                std::panic::resume_unwind(cause);
+            }
+            if self.position == 2 {
+                ACTIVE.set(Some(Injection::default()));
+            }
+            Err(cause)
+        }
+    }
+    for waiting in [false, true] {
+        for panic in [false, true] {
+            let seen = Arc::new(Observations::default());
+            seen.requests.store(usize::MAX, Ordering::SeqCst);
+            let driver = |position| {
+                Arc::new(Driver {
+                    position,
+                    panic: position == 1 && panic,
+                    seen: seen.clone(),
+                    cause: Mutex::new(Some(Box::new(Cause(seen.clone())))),
+                })
+            };
+            let output = driver(2);
+            let channels = Channels {
+                input: driver(1),
+                output: output.clone(),
+                error: output,
+            };
+            let host = Arc::new(
+                OwnedChannels::new(move || Ok(channels.clone()), Duration::from_secs(60)).unwrap(),
+            );
+            let mut vm = Vm::default();
+            vm.set_host_io(Some(host.clone())).unwrap();
+            vm.enable_interaction().unwrap();
+            vm.eval("(import (rnrs)) 42").unwrap();
+            let token = if waiting {
+                vm.start("(get-u8 (standard-input-port))").unwrap();
+                loop {
+                    match vm.run_slice(4096).unwrap() {
+                        RunState::Waiting { .. } => break,
+                        RunState::Yielded => continue,
+                        RunState::Complete(_) => panic!("expected a pending read"),
+                    }
+                }
+                Some(vm.pending_operation().unwrap())
+            } else {
+                None
+            };
+            drop(vm);
+            assert_eq!(seen.closes.load(Ordering::SeqCst), 12);
+            assert_eq!(seen.drops.load(Ordering::SeqCst), 2);
+            assert_eq!(seen.requests.load(Ordering::SeqCst), 0);
+            if let Some(token) = token {
+                assert!(token.is_retired());
+                assert_eq!(token.state(), PendingState::Cancelled);
+            }
+            let mut next = Vm::default();
+            next.set_host_io(Some(host)).unwrap();
+            assert_eq!(
+                next.eval("(import (rnrs)) (+ 40 2)").unwrap().values,
+                ["42"]
+            );
+            assert_eq!(seen.closes.load(Ordering::SeqCst), 1212);
+        }
+    }
+}
+
+#[test]
+fn wide_integer_copy_reports_allocation_failure_and_preserves_the_source() {
+    use num_bigint::BigInt;
+    use num_rational::BigRational;
+    use parrot_scheme_rust::Number;
+
+    let wide = (BigInt::from(1) << 4096usize) + 17u32;
+    for expected in [wide.clone(), -wide] {
+        let source = Number::Exact(BigRational::from_integer(expected.clone()));
+        for persistent in [false, true] {
+            ACTIVE.set(Some(Injection {
+                at: 1,
+                persistent,
+                ..Injection::default()
+            }));
+            let result = source.as_integer();
+            let injection = ACTIVE.replace(None).unwrap();
+            assert!(injection.denied > 0);
+            assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+            assert_eq!(source.as_integer().unwrap(), expected);
+        }
+    }
+}
+
+#[derive(Default)]
+struct DropCount(std::sync::Arc<std::sync::atomic::AtomicUsize>);
+
+impl Drop for DropCount {
+    fn drop(&mut self) {
+        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    }
+}
+
+#[test]
+fn native_library_growth_preserves_old_dispatch_and_drops_rejected_exports() {
+    use parrot_scheme_rust::{NativeFunction, NativeLibrary};
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+    let exports = |drops: &Arc<AtomicUsize>| {
+        let guard = DropCount(drops.clone());
+        let f = NativeFunction::new(0, 0, move |cx, _| {
+            let _hold = &guard;
+            Ok(vec![cx.integer(42)?])
+        })
+        .unwrap();
+        [("z".into(), f.clone()), ("a".into(), f)].into()
+    };
+    let construct = |at: usize, persistent: bool, drops: &Arc<AtomicUsize>| {
+        let entries = exports(drops);
+        let version = vec![1];
+        ACTIVE.set(Some(Injection {
+            at,
+            persistent,
+            ..Injection::default()
+        }));
+        let library = NativeLibrary::new("host candidate", version, entries);
+        let observed = ACTIVE.replace(None).unwrap();
+        (library, observed)
+    };
+    let drops = Arc::new(AtomicUsize::new(0));
+    let (library, calibration) = construct(0, false, &drops);
+    let library = library.unwrap();
+    assert_eq!(
+        library
+            .declarations()
+            .map(|(name, _)| name)
+            .collect::<Vec<_>>(),
+        ["a", "z"]
+    );
+    ACTIVE.set(Some(Injection {
+        at: 1,
+        persistent: true,
+        ..Injection::default()
+    }));
+    let copied = library.clone();
+    assert_eq!(ACTIVE.replace(None).unwrap().requests, 0);
+    drop((library, copied));
+    assert_eq!(drops.load(Ordering::SeqCst), 1);
+    for (offset, message) in [
+        "Native library name allocation failed",
+        "Native export table allocation failed",
+        "Native library storage allocation failed",
+    ]
+    .iter()
+    .enumerate()
+    {
+        for persistent in [false, true] {
+            let drops = Arc::new(AtomicUsize::new(0));
+            let (failed, observed) =
+                construct(calibration.requests - 2 + offset, persistent, &drops);
+            let error = failed.err().unwrap();
+            assert_eq!(error.kind, ErrorKind::Resource);
+            assert_eq!(error.message, if persistent { "" } else { *message });
+            assert!(observed.denied > 0);
+            assert_eq!(drops.load(Ordering::SeqCst), 1);
+        }
+    }
+    let fixture = || {
+        let drops = Arc::new(AtomicUsize::new(0));
+        let mut vm = Vm::default();
+        for name in ["host old", "host b", "host c", "host d"] {
+            vm.add_native_library(NativeLibrary::new(name, vec![1], exports(&drops)).unwrap())
+                .unwrap();
+        }
+        (vm, drops)
+    };
+    let register = |vm: &mut Vm, at: usize, persistent: bool, drops: &Arc<AtomicUsize>| {
+        let library = NativeLibrary::new("host candidate", vec![1], exports(drops)).unwrap();
+        ACTIVE.set(Some(Injection {
+            at,
+            persistent,
+            ..Injection::default()
+        }));
+        let result = vm.add_native_library(library);
+        let observed = ACTIVE.replace(None).unwrap();
+        (result, observed)
+    };
+    let (mut vm, _old) = fixture();
+    let (ok, sizes) = register(&mut vm, 0, false, &drops);
+    ok.unwrap();
+    assert_eq!(sizes.requests, 2);
+    for at in 1..=sizes.requests {
+        for persistent in [false, true] {
+            let (mut vm, old) = fixture();
+            let new = Arc::new(AtomicUsize::new(0));
+            let (result, observed) = register(&mut vm, at, persistent, &new);
+            let error = result.unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Resource);
+            assert!(observed.denied > 0);
+            assert_eq!(new.load(Ordering::SeqCst), 1);
+            assert_eq!(old.load(Ordering::SeqCst), 0);
+            assert_eq!(vm.eval("(import (host old)) (z)").unwrap().values, ["42"]);
+            assert!(vm.eval("(import (host candidate)) (a)").is_err());
+            register(&mut vm, 0, false, &new).0.unwrap();
+            assert_eq!(
+                vm.eval("(import (host candidate)) (a)").unwrap().values,
+                ["42"]
+            );
+            drop(vm);
+            assert_eq!(new.load(Ordering::SeqCst), 2);
+            assert_eq!(old.load(Ordering::SeqCst), 4);
+        }
+    }
+}
+
+#[cfg(feature = "std")]
+#[test]
+fn pending_creation_releases_unpublished_hooks_and_retires_published_hooks_once() {
+    use parrot_scheme_rust::{HostOutcome, NativeFunction, NativeLibrary, PendingState};
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+    use std::time::Duration;
+    for persistent in [false, true] {
+        let mut vm = Vm::default();
+        let site = Arc::new(AtomicUsize::new(0));
+        let cancels = Arc::new(AtomicUsize::new(0));
+        let closes = Arc::new(AtomicUsize::new(0));
+        let released = Arc::new(AtomicUsize::new(0));
+        let callback = {
+            let (site, cancels, closes, released) = (
+                site.clone(),
+                cancels.clone(),
+                closes.clone(),
+                released.clone(),
+            );
+            NativeFunction::asynchronous(0, 0, move |cx, _| {
+                let cancel = cancels.clone();
+                let close = closes.clone();
+                let first = DropCount(released.clone());
+                let second = DropCount(released.clone());
+                let at = site.load(Ordering::SeqCst);
+                ACTIVE.set(Some(Injection {
+                    at,
+                    persistent,
+                    ..Injection::default()
+                }));
+                let token = cx.pending(
+                    Duration::from_secs(60),
+                    move || {
+                        drop(first);
+                        cancel.fetch_add(1, Ordering::SeqCst);
+                        Ok(())
+                    },
+                    move || {
+                        drop(second);
+                        close.fetch_add(1, Ordering::SeqCst);
+                        Ok(())
+                    },
+                );
+                let observed = ACTIVE.replace(None).unwrap();
+                if at == 0 {
+                    assert_eq!(observed.requests, 3)
+                } else {
+                    assert!(observed.denied > 0)
+                }
+                token.map(HostOutcome::Pending)
+            })
+            .unwrap()
+        };
+        vm.add_native_library(
+            NativeLibrary::new(
+                "host delayed",
+                vec![1],
+                [("await-result".into(), callback)].into(),
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        const PROGRAM: &str = "(import (host delayed)) (await-result)";
+        for (i, message) in [
+            "Pending cancel hook allocation failed",
+            "Pending close hook allocation failed",
+            "Pending shared state allocation failed",
+        ]
+        .iter()
+        .enumerate()
+        {
+            site.store(i + 1, Ordering::SeqCst);
+            let error = vm.eval(PROGRAM).unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Resource);
+            assert_eq!(error.message, if persistent { "" } else { *message });
+            assert!(vm.pending_operation().is_none());
+            assert_eq!(released.load(Ordering::SeqCst), 2 * (i + 1));
+            assert_eq!(cancels.load(Ordering::SeqCst), 0);
+            assert_eq!(closes.load(Ordering::SeqCst), 0);
+        }
+        site.store(0, Ordering::SeqCst);
+        for cancelled in [false, true] {
+            vm.start(PROGRAM).unwrap();
+            while vm.pending_operation().is_none() {
+                vm.run_slice(64).unwrap();
+            }
+            let token = vm.pending_operation().unwrap();
+            let late = token.clone();
+            if cancelled {
+                vm.abort().unwrap();
+                assert_eq!(token.state(), PendingState::Cancelled);
+            } else {
+                assert!(token.succeed(vec![Datum::Boolean(true)]).unwrap());
+                loop {
+                    if let RunState::Complete(result) = vm.run_slice(64).unwrap() {
+                        assert_eq!(result.values, ["#t"]);
+                        break;
+                    }
+                }
+                assert_eq!(token.state(), PendingState::Succeeded);
+            }
+            assert!(late.is_retired());
+            assert!(!late.succeed(Vec::new()).unwrap());
+            assert!(vm.pending_operation().is_none());
+        }
+        assert_eq!(released.load(Ordering::SeqCst), 10);
+        assert_eq!(cancels.load(Ordering::SeqCst), 1);
+        assert_eq!(closes.load(Ordering::SeqCst), 2);
+    }
+}
+
+#[cfg(feature = "std")]
+#[test]
+fn interaction_close_reports_a_hook_failure_even_if_suppression_storage_is_denied() {
+    use parrot_scheme_rust::{
+        Engine, EngineConfig, Error, FiberState, HostOutcome, NativeFunction, NativeLibrary,
+    };
+    use std::sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    };
+    use std::time::Duration;
+
+    let exercise = |deny_at: usize, persistent: bool| {
+        let cancels = Arc::new(AtomicUsize::new(0));
+        let closes = Arc::new(AtomicUsize::new(0));
+        let observed_token = Arc::new(Mutex::new(None));
+        let releases = Arc::new(AtomicUsize::new(0));
+        let callback = {
+            let cancels = cancels.clone();
+            let closes = closes.clone();
+            let releases = releases.clone();
+            let observed_token = observed_token.clone();
+            NativeFunction::asynchronous(0, 0, move |cx, _| {
+                let cancels = cancels.clone();
+                let closes = closes.clone();
+                let cancel_guard = DropCount(releases.clone());
+                let close_guard = DropCount(releases.clone());
+                let cancel_error = Error::new(ErrorKind::Host, "probe cancel failed");
+                let failure = Error::new(ErrorKind::Io, "probe close failed");
+                let token = cx.pending(
+                    Duration::from_secs(60),
+                    move || {
+                        drop(cancel_guard);
+                        cancels.fetch_add(1, Ordering::SeqCst);
+                        Err(cancel_error)
+                    },
+                    move || {
+                        drop(close_guard);
+                        closes.fetch_add(1, Ordering::SeqCst);
+                        ACTIVE.set(Some(Injection {
+                            at: deny_at,
+                            persistent,
+                            watch_size: "Pending operation resource cleanup failed".len(),
+                            ..Injection::default()
+                        }));
+                        Err(failure)
+                    },
+                )?;
+                *observed_token.lock().unwrap() = Some(token.clone());
+                Ok(HostOutcome::Pending(token))
+            })
+            .unwrap()
+        };
+        let library = NativeLibrary::new(
+            "host close-probe",
+            vec![1],
+            [("hold".into(), callback)].into(),
+        )
+        .unwrap();
+        let mut engine = Engine::new(EngineConfig {
+            native_libraries: vec![library],
+            ..Default::default()
+        });
+        let session = engine.interaction().unwrap();
+        session
+            .start("hold.ss", "(import (host close-probe)) (hold)")
+            .unwrap();
+        for _ in 0..128 {
+            match session.pump(64).unwrap() {
+                FiberState::Ready => {}
+                FiberState::Waiting => break,
+                state => panic!("unexpected interaction state: {state:?}"),
+            }
+        }
+        assert_eq!(session.state().unwrap(), FiberState::Waiting);
+        let outcome = session.close();
+        let injection = ACTIVE.replace(None).unwrap();
+        let error = outcome.unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Cancelled);
+        if deny_at == 0 {
+            assert_eq!(error.suppressed.len(), 1);
+            assert_eq!(error.suppressed[0].kind, ErrorKind::Host);
+            let details = &error.suppressed[0].suppressed;
+            assert_eq!(details.len(), 2);
+            assert_eq!(details[0].message, "probe cancel failed");
+            assert_eq!(details[1].message, "probe close failed");
+        } else {
+            assert!(injection.denied > 0);
+            if !persistent {
+                assert_eq!(injection.denied, 1);
+            }
+        }
+        let token = observed_token.lock().unwrap().take().unwrap();
+        assert!(token.is_retired());
+        assert!(!token.succeed(vec![]).unwrap());
+        session.close().unwrap();
+        drop(session);
+        assert_eq!(cancels.load(Ordering::SeqCst), 1);
+        assert_eq!(closes.load(Ordering::SeqCst), 1);
+        assert_eq!(releases.load(Ordering::SeqCst), 2);
+        let replacement = engine.interaction().unwrap();
+        assert_eq!(
+            replacement.evaluate("fresh.ss", "(+ 40 2)").unwrap().values,
+            ["42"]
+        );
+        (injection, error.suppressed.is_empty())
+    };
+    let (trace, _) = exercise(0, false);
+    // Locate the allocation which appends the wrapper to the cancellation.
+    // Reserve sizes and the number of allocations inside the wrapper may vary.
+    assert!(trace.first_match > 0 && trace.first_match < trace.requests);
+    assert!((trace.first_match + 1..=trace.requests).any(|at| exercise(at, false).1));
+    let (persistent, truncated) = exercise(1, true);
+    assert!(truncated && persistent.denied > 1);
+}
+
+#[cfg(feature = "std")]
+#[test]
+fn owned_channel_sweep_releases_all_drivers_before_materializing_errors() {
+    use parrot_scheme_rust::{
+        AsyncByteChannel, Channels, Engine, EngineConfig, HostIoResult, IoCompletion, OwnedChannels,
+    };
+    use std::sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    };
+    use std::time::Duration;
+
+    struct Driver {
+        digit: usize,
+        last: usize,
+        order: Arc<AtomicUsize>,
+        allocations: Arc<AtomicUsize>,
+        failure: Mutex<Option<Box<std::io::Error>>>,
+    }
+    impl AsyncByteChannel for Driver {
+        fn is_open(&self) -> bool {
+            true
+        }
+        fn read(&self, _: usize, _: IoCompletion) {
+            unreachable!()
+        }
+        fn write(&self, _: Arc<[u8]>, _: IoCompletion) {
+            unreachable!()
+        }
+        fn close(&self) -> HostIoResult<()> {
+            let _ = self
+                .order
+                .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |order| {
+                    Some(order * 10 + self.digit)
+                });
+            let Some(failure) = self.failure.lock().unwrap().take() else {
+                return Ok(());
+            };
+            if self.digit == 1 {
+                ACTIVE.set(Some(Injection {
+                    at: 1,
+                    persistent: true,
+                    ..Injection::default()
+                }));
+            }
+            if self.digit == self.last {
+                self.allocations
+                    .store(ACTIVE.replace(None).unwrap().requests, Ordering::SeqCst);
+            }
+            Err(failure)
+        }
+    }
+
+    for shared in [false, true] {
+        let last = if shared { 1 } else { 3 };
+        let allocations = Arc::new(AtomicUsize::new(usize::MAX));
+        let order = Arc::new(AtomicUsize::new(0));
+        let driver = |digit| {
+            Arc::new(Driver {
+                digit,
+                last,
+                order: order.clone(),
+                allocations: allocations.clone(),
+                failure: Mutex::new(Some(Box::new(std::io::Error::from_raw_os_error(
+                    digit as i32,
+                )))),
+            })
+        };
+        let channels = if shared {
+            Channels::shared(driver(1))
+        } else {
+            Channels {
+                input: driver(1),
+                output: driver(2),
+                error: driver(3),
+            }
+        };
+        let host =
+            OwnedChannels::new(move || Ok(channels.clone()), Duration::from_secs(10)).unwrap();
+        let mut engine = Engine::new(EngineConfig {
+            host_io: Some(Arc::new(host)),
+            ..Default::default()
+        });
+        let session = engine.interaction().unwrap();
+        assert_eq!(session.evaluate("first.ss", "42").unwrap().values, ["42"]);
+        let error = session.close().unwrap_err();
+        assert_eq!(allocations.load(Ordering::SeqCst), 0);
+        assert_eq!(error.kind, ErrorKind::Io);
+        let causes: Vec<_> = std::iter::once(&error)
+            .chain(&error.suppressed)
+            .map(|failure| {
+                failure
+                    .cause
+                    .as_ref()
+                    .unwrap()
+                    .downcast_ref::<std::io::Error>()
+                    .unwrap()
+                    .raw_os_error()
+                    .unwrap()
+            })
+            .collect();
+        assert_eq!(causes, (1..=last as i32).collect::<Vec<_>>());
+        let expected = if shared { 1 } else { 123 };
+        session.close().unwrap();
+        assert_eq!(order.swap(0, Ordering::SeqCst), expected);
+        let next = engine.interaction().unwrap();
+        assert_eq!(next.evaluate("next.ss", "42").unwrap().values, ["42"]);
+        next.close().unwrap();
+        assert_eq!(order.load(Ordering::SeqCst), expected);
+    }
+}
+
+#[cfg(feature = "std")]
+#[test]
+fn owned_channel_close_keeps_its_error_kind_when_the_primary_message_is_denied() {
+    check_owned_close_diagnostic_allocation(1);
+}
+
+#[cfg(feature = "std")]
+#[test]
+fn owned_channel_close_keeps_its_message_when_shared_cause_storage_is_denied() {
+    check_owned_close_diagnostic_allocation(2);
+}
+
+#[cfg(feature = "std")]
+fn check_owned_close_diagnostic_allocation(denied_request: usize) {
+    use parrot_scheme_rust::{
+        AsyncByteChannel, Channels, Engine, EngineConfig, HostIoResult, IoCompletion, OwnedChannels,
+    };
+    use std::sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    };
+    use std::time::Duration;
+
+    #[derive(Debug)]
+    struct Cause(Arc<AtomicUsize>);
+    impl std::fmt::Display for Cause {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("driver failed")
+        }
+    }
+    impl std::error::Error for Cause {}
+    impl Drop for Cause {
+        fn drop(&mut self) {
+            self.0.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+    struct Driver {
+        position: usize,
+        fatal: bool,
+        persistent: bool,
+        denied_request: usize,
+        cause: Mutex<Option<Box<Cause>>>,
+        order: Arc<AtomicUsize>,
+    }
+    impl AsyncByteChannel for Driver {
+        fn is_open(&self) -> bool {
+            true
+        }
+        fn read(&self, _: usize, _: IoCompletion) {
+            unreachable!()
+        }
+        fn write(&self, _: Arc<[u8]>, _: IoCompletion) {
+            unreachable!()
+        }
+        fn close(&self) -> HostIoResult<()> {
+            let _ = self
+                .order
+                .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+                    Some(n * 10 + self.position)
+                });
+            let Some(cause) = self.cause.lock().unwrap().take() else {
+                return Ok(());
+            };
+            if self.fatal {
+                std::panic::resume_unwind(cause);
+            }
+            if self.position == 2 {
+                ACTIVE.set(Some(Injection {
+                    at: self.denied_request,
+                    persistent: self.persistent,
+                    ..Default::default()
+                }));
+            }
+            Err(cause)
+        }
+    }
+
+    for fatal in [false, true] {
+        for persistent in [false, true] {
+            let order = Arc::new(AtomicUsize::new(0));
+            let drops = Arc::new(AtomicUsize::new(0));
+            let driver = |position| {
+                Arc::new(Driver {
+                    position,
+                    fatal: fatal && position == 1,
+                    persistent,
+                    denied_request,
+                    cause: Mutex::new(Some(Box::new(Cause(drops.clone())))),
+                    order: order.clone(),
+                })
+            };
+            let last = driver(2);
+            let channels = Channels {
+                input: driver(1),
+                output: last.clone(),
+                error: last,
+            };
+            let host =
+                OwnedChannels::new(move || Ok(channels.clone()), Duration::from_secs(10)).unwrap();
+            let mut engine = Engine::new(EngineConfig {
+                host_io: Some(Arc::new(host)),
+                ..Default::default()
+            });
+            let session = engine.interaction().unwrap();
+            session.evaluate("open.ss", "42").unwrap();
+            let outcome = session.close();
+            let observed = ACTIVE.replace(None).unwrap();
+            let error = outcome.unwrap_err();
+            let (kind, text) = if fatal {
+                (ErrorKind::Fatal, "Native operation panicked")
+            } else {
+                (ErrorKind::Io, "Owned channel operation failed")
+            };
+            assert_eq!(observed.first_size, text.len());
+            assert!(observed.first_denied_size > 0);
+            assert_eq!(error.kind, kind);
+            assert_eq!(error.message, if denied_request == 1 { "" } else { text });
+            assert!(error.cause.is_none());
+            if persistent {
+                assert!(observed.denied >= 2 && error.suppressed.is_empty());
+                assert_eq!(drops.load(Ordering::SeqCst), 2);
+            } else {
+                assert_eq!(observed.denied, 1);
+                assert_eq!(error.suppressed.len(), 1);
+                assert!(error.suppressed[0].cause.as_ref().unwrap().is::<Cause>());
+                assert_eq!(drops.load(Ordering::SeqCst), 1);
+            }
+            drop(error);
+            assert_eq!(drops.load(Ordering::SeqCst), 2);
+            session.close().unwrap();
+            assert_eq!(order.swap(0, Ordering::SeqCst), 12);
+            let next = engine.interaction().unwrap();
+            assert_eq!(
+                next.evaluate("reused.ss", "(+ 40 2)").unwrap().values,
+                ["42"]
+            );
+            next.close().unwrap();
+            assert_eq!(order.load(Ordering::SeqCst), 12);
+        }
+    }
+}
+
+fn before_numeric_call(program: &str, operation: &str) -> Vm {
+    let call = format!("CALL {operation}");
+    let mut vm = Vm::default();
+    vm.eval("(define retained 'old)").unwrap();
+    vm.start(program).unwrap();
+    for _ in 0..64 {
+        if vm.debug_event().operation == call {
+            return vm;
+        }
+        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+    }
+    panic!("{operation} dispatch was not reached");
+}
+
+#[test]
+fn pending_numeric_state_recovers_when_its_box_cannot_be_allocated() {
+    const PROGRAM: &str = "(set! retained (gcd 121393 196418))";
+    let ready = || before_numeric_call(PROGRAM, "gcd");
+    // The pending state is allocated after validating and copying the inputs.
+    let (ok, trace) = dispatch(&mut ready(), 0, false);
+    assert!(matches!(ok, Ok(RunState::Yielded)));
+    assert!(trace.requests > 0);
+    for persistent in [false, true] {
+        let mut vm = ready();
+        let (outcome, injection) = dispatch(&mut vm, trace.requests, persistent);
+        assert!(injection.denied > 0);
+        let error = outcome.unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        if persistent {
+            assert!(injection.denied > 1 && error.message.is_empty());
+        } else {
+            assert_eq!(error.message, "Numeric work state allocation failed");
+        }
+        assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+        vm.try_collect_garbage().unwrap();
+        vm.eval(PROGRAM).unwrap();
+        assert_eq!(vm.eval("retained").unwrap().values, ["1"]);
+    }
+}
+
+#[test]
+fn numeric_operand_storage_recovers_at_each_growth_boundary() {
+    for (op, expected, width) in [
+        ("+", "144", size_of::<parrot_scheme_rust::Number>()),
+        ("gcd", "16", size_of::<parrot_scheme_rust::Number>()),
+        ("bitwise-ior", "16", size_of::<num_bigint::BigInt>()),
+    ] {
+        let program = format!("(set! retained ({op} 16 16 16 16 16 16 16 16 16))");
+        for capacity in [4, 8, 16] {
+            let mut vm = before_numeric_call(&program, op);
+            ACTIVE.set(Some(Injection {
+                watch_size: capacity * width,
+                ..Injection::default()
+            }));
+            let result = vm.run_slice(1);
+            let trace = ACTIVE.replace(None).unwrap();
+            assert!(matches!(result, Ok(RunState::Yielded)));
+            assert!(trace.last_match > 0, "{op}: {capacity}");
+            for persistent in [false, true] {
+                let mut vm = before_numeric_call(&program, op);
+                let (result, denial) = dispatch(&mut vm, trace.last_match, persistent);
+                let error = result.unwrap_err();
+                assert_eq!(error.kind, ErrorKind::Resource);
+                if persistent {
+                    assert!(denial.denied > 1 && error.message.is_empty());
+                } else {
+                    assert_eq!(error.message, "Numeric operand buffer allocation failed");
+                }
+                assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+                vm.try_collect_garbage().unwrap();
+                vm.eval(&program).unwrap();
+                assert_eq!(vm.eval("retained").unwrap().values, [expected]);
+            }
+        }
+    }
+}
+
+#[test]
+fn two_operand_integer_division_skips_numeric_buffer_allocation() {
+    for (name, expected) in [("quotient", "-3"), ("remainder", "-2"), ("modulo", "3")] {
+        let source = format!("(set! retained ({name} -17 5))");
+        let mut vm = before_numeric_call(&source, name);
+        ACTIVE.set(Some(Injection {
+            watch_size: 4 * size_of::<parrot_scheme_rust::Number>(),
+            ..Injection::default()
+        }));
+        let result = vm.run_slice(1);
+        let trace = ACTIVE.replace(None).unwrap();
+        assert!(matches!(result, Ok(RunState::Yielded)));
+        assert_eq!(trace.last_match, 0);
+        while matches!(vm.run_slice(1).unwrap(), RunState::Yielded) {}
+        assert_eq!(vm.eval("retained").unwrap().values, [expected]);
+    }
+}
+
+#[test]
+fn rectangular_number_storage_recovers_after_allocation_failure() {
+    use parrot_scheme_rust::Number;
+    const SOURCE: &str = "(set! retained (make-rectangular 3.0 4.0))";
+    let ready = || before_numeric_call(SOURCE, "make-rectangular");
+    let trace_at_size = |size| {
+        let mut vm = ready();
+        ACTIVE.set(Some(Injection {
+            watch_size: size,
+            ..Injection::default()
+        }));
+        let result = vm.run_slice(1);
+        let trace = ACTIVE.replace(None).unwrap();
+        assert!(matches!(result, Ok(RunState::Yielded)));
+        trace
+    };
+    assert_eq!(trace_at_size(4 * size_of::<Number>()).last_match, 0);
+    let boxes = trace_at_size(size_of::<(Number, Number)>());
+    assert!(boxes.first_match > 0);
+    let mut requests = vec![boxes.first_match, boxes.last_match];
+    requests.dedup();
+    for request in requests {
+        for persistent in [false, true] {
+            let mut vm = ready();
+            let (result, denial) = dispatch(&mut vm, request, persistent);
+            let error = result.unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Resource);
+            if persistent {
+                assert!(denial.denied > 1 && error.message.is_empty());
+            } else {
+                assert_eq!(error.message, "Complex number storage allocation failed");
+            }
+            assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+            vm.try_collect_garbage().unwrap();
+            vm.eval(SOURCE).unwrap();
+            assert_eq!(vm.eval("(= retained 3+4i)").unwrap().values, ["#t"]);
+        }
+    }
+}
+
+#[test]
+fn complex_operands_preserve_the_input_and_binding_after_allocation_failure() {
+    for input in [
+        "3.25-4.5i",
+        "3/7-4/9i",
+        "1208925819614629174706179/1208925819614629174706177-1208925819614629174706181/1208925819614629174706179i",
+    ] {
+        for op in ["+", "-"] {
+            let program = format!("(set! retained ({op} {input}))");
+            let ready = || before_numeric_call(&program, op);
+            let (outcome, normal) = dispatch(&mut ready(), 0, false);
+            assert!(matches!(outcome, Ok(RunState::Yielded)));
+            assert!(normal.requests > 0);
+            for request in 1..=normal.requests {
+                for persistent in [false, true] {
+                    let mut vm = ready();
+                    let (outcome, refusal) = dispatch(&mut vm, request, persistent);
+                    assert!(refusal.denied > 0);
+                    assert_eq!(outcome.unwrap_err().kind, ErrorKind::Resource);
+                    assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+                    vm.try_collect_garbage().unwrap();
+                    vm.eval(&program).unwrap();
+                    let check = format!("(= ({op} retained) {input})");
+                    assert_eq!(vm.eval(&check).unwrap().values, ["#t"]);
+                }
+            }
+        }
+    }
+}
+
+fn fixture() -> Vm {
+    let mut vm = Vm::default();
+    vm.eval("(define retained 'old)").unwrap();
+    vm.start(SOURCE).unwrap();
+    vm
+}
+
+fn dispatch(
+    vm: &mut Vm,
+    at: usize,
+    persistent: bool,
+) -> (parrot_scheme_rust::Result<RunState>, Injection) {
+    ACTIVE.set(Some(Injection {
+        at,
+        persistent,
+        ..Injection::default()
+    }));
+    let result = vm.run_slice(1);
+    let state = ACTIVE.replace(None).unwrap();
+    (result, state)
+}
+
+// Importing a Boolean needs no heap object. While growth is denied this counts
+// the exact number of root slots still available in this VM's registry.
+fn fill_root_slots(vm: &mut Vm) -> Vec<Root> {
+    let mut slots = Vec::new();
+    loop {
+        ACTIVE.set(Some(Injection {
+            at: 1,
+            ..Injection::default()
+        }));
+        let result = vm.import_value(&Datum::Boolean(true), false);
+        let attempt = ACTIVE.replace(None).unwrap();
+        match result {
+            Ok(root) => {
+                assert_eq!(attempt.requests, 0);
+                slots.push(root);
+            }
+            Err(error) => {
+                assert_eq!(error.message, "Host root registry allocation failed");
+                return slots;
+            }
+        }
+    }
+}
+
+#[test]
+fn uncaught_condition_root_and_snapshot_recover_independently() {
+    const PROGRAM: &str = "(set! retained (raise #t))";
+    let ready = || {
+        let mut vm = before_numeric_call(PROGRAM, "raise");
+        let first = vm.import_value(&Datum::Character('x'), false).unwrap();
+        let held = fill_root_slots(&mut vm);
+        (vm, first, held)
+    };
+    let (mut calibration, _first, _held) = ready();
+    ACTIVE.set(Some(Injection::default()));
+    let extra = calibration
+        .import_value(&Datum::Boolean(true), false)
+        .unwrap();
+    let growth = ACTIVE.replace(None).unwrap();
+    assert_eq!(growth.requests, 1);
+    drop(extra);
+    let expanded_free = fill_root_slots(&mut calibration).len();
+    let (mut baseline, _first, _held) = ready();
+    ACTIVE.set(Some(Injection {
+        watch_size: growth.first_size,
+        ..Injection::default()
+    }));
+    let normal = baseline.run_slice(1).unwrap_err();
+    let trace = ACTIVE.replace(None).unwrap();
+    assert_eq!(normal.kind, ErrorKind::Uncaught);
+    assert_eq!(normal.raised.as_deref(), Some(&Datum::Boolean(true)));
+    assert!(trace.first_match > 0);
+    for (after_growth, diagnostic) in [
+        (0, "Host root registry allocation failed"),
+        (1, "Condition root storage allocation failed"),
+        (2, "#t"),
+    ] {
+        for persistent in [false, true] {
+            let (mut vm, first, held) = ready();
+            let (result, trace) = dispatch(&mut vm, trace.first_match + after_growth, persistent);
+            let error = result.unwrap_err();
+            assert!(trace.denied > 0);
+            let expected_free = if after_growth == 0 { 0 } else { expanded_free };
+            if after_growth == 2 {
+                assert_eq!(error.kind, ErrorKind::Uncaught);
+                assert_eq!(error.message, diagnostic);
+                assert!(error.raised.is_none());
+                assert_eq!(
+                    vm.export_value(error.condition.as_ref().unwrap()).unwrap(),
+                    Datum::Boolean(true)
+                );
+                assert_eq!(fill_root_slots(&mut vm).len(), expected_free - 1);
+            } else {
+                assert_eq!(error.kind, ErrorKind::Resource);
+                assert!(error.condition.is_none());
+                assert_eq!(error.message, if persistent { "" } else { diagnostic });
+                assert_eq!(fill_root_slots(&mut vm).len(), expected_free);
+            }
+            drop(error);
+            assert_eq!(fill_root_slots(&mut vm).len(), expected_free);
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(vm.export_value(&first).unwrap(), Datum::Character('x'));
+            assert!(
+                held.iter()
+                    .all(|r| vm.export_value(r).unwrap() == Datum::Boolean(true))
+            );
+            assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+            assert_eq!(
+                vm.eval(PROGRAM).unwrap_err().raised.as_deref(),
+                Some(&Datum::Boolean(true))
+            );
+        }
+    }
+}
+
+#[test]
+fn compound_raised_datum_survives_every_snapshot_allocation_failure() {
+    let mut vm = Vm::default();
+    vm.eval(
+        "(define retained 'old)
+        (define leaf (vector \"λ🙂\" 'leaf #vu8(10 30 255) 123456789012345678901234567890/7))
+        (define graph (cons leaf (cons leaf '(a b c d e f g h i j . tail))))",
+    )
+    .unwrap();
+    let root = vm.eval("graph").unwrap().objects.pop().unwrap();
+    let prepare = |vm: &mut Vm| {
+        vm.start("(set! retained (raise graph))").unwrap();
+        for _ in 0..64 {
+            if vm.debug_event().operation == "CALL raise" {
+                return;
+            }
+            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        }
+        panic!("raise dispatch was not reached");
+    };
+    let expected = vm.export_value(&root).unwrap();
+    ACTIVE.set(Some(Injection::default()));
+    let exported = vm.export_value(&root);
+    let count = ACTIVE.replace(None).unwrap().requests;
+    assert_eq!(exported.unwrap(), expected);
+    assert!(count > 0);
+    for persistent in [false, true] {
+        for at in 1..=count {
+            ACTIVE.set(Some(Injection {
+                at,
+                persistent,
+                ..Injection::default()
+            }));
+            let outcome = vm.export_value(&root);
+            let attempt = ACTIVE.replace(None).unwrap();
+            assert!(attempt.denied > 0);
+            let error = outcome.unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Resource);
+            if persistent {
+                assert!(error.message.is_empty());
+            }
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(vm.export_value(&root).unwrap(), expected);
+        }
+    }
+    prepare(&mut vm);
+    let raised = vm.run_slice(1).unwrap_err();
+    assert_eq!(raised.kind, ErrorKind::Uncaught);
+    assert_eq!(raised.raised.as_deref(), Some(&expected));
+    assert_eq!(raised.condition.as_deref(), Some(&root));
+    assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+    let cycle = vm
+        .eval("(let ((p (cons #f '()))) (set-cdr! p p) p)")
+        .unwrap();
+    assert_eq!(
+        vm.export_value(&cycle.objects[0]).unwrap_err().message,
+        "Cyclic value cannot cross datum boundary"
+    );
+    eprintln!("snapshot_sites={count} rejection_modes=2");
+}
+
+#[test]
+fn uncaught_message_and_payload_allocation_have_distinct_recovery() {
+    for (binding, message_copy) in [
+        ("(make-bytevector 257 1)", false),
+        (
+            "(condition (make-warning) (make-message-condition (make-string 257 #\\x)) (make-message-condition \"later\"))",
+            true,
+        ),
+    ] {
+        let mut vm = Vm::default();
+        vm.eval(&format!(
+            "(define payload {binding}) (define retained 'old)"
+        ))
+        .unwrap();
+        let payload = vm.eval("payload").unwrap().objects.pop().unwrap();
+        for persistent in [false, true] {
+            vm.start("(set! retained (raise payload))").unwrap();
+            for _ in 0..64 {
+                if vm.debug_event().operation == "CALL raise" {
+                    break;
+                }
+                assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            }
+            assert_eq!(vm.debug_event().operation, "CALL raise");
+            ACTIVE.set(Some(Injection {
+                watch_size: 257,
+                reject_watched_size: true,
+                persistent,
+                ..Injection::default()
+            }));
+            let outcome = vm.run_slice(1);
+            let injection = ACTIVE.replace(None).unwrap();
+            assert_eq!(injection.first_denied_size, 257);
+            let error = outcome.unwrap_err();
+            vm.try_collect_garbage().unwrap();
+            if message_copy {
+                assert_eq!(error.kind, ErrorKind::Resource);
+                assert!(error.condition.is_none());
+                assert_eq!(error.message.is_empty(), persistent);
+            } else {
+                assert_eq!(error.kind, ErrorKind::Uncaught);
+                assert!(error.raised.is_none());
+                assert_eq!(error.condition.as_deref(), Some(&payload));
+                assert_eq!(
+                    vm.export_value(error.condition.as_ref().unwrap()).unwrap(),
+                    Datum::Bytevector(vec![1; 257])
+                );
+            }
+            drop(error);
+            assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+            let retry = vm.eval("(raise payload)").unwrap_err();
+            assert_eq!(retry.kind, ErrorKind::Uncaught);
+            assert_eq!(retry.condition.as_deref(), Some(&payload));
+            if message_copy {
+                assert_eq!(retry.message, "x".repeat(257));
+                assert!(retry.raised.is_none());
+            } else {
+                assert_eq!(
+                    retry.raised.as_deref(),
+                    Some(&Datum::Bytevector(vec![1; 257]))
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn a_second_single_operand_can_reuse_storage_during_allocator_failure() {
+    let mut vm = Vm::default();
+    vm.eval("(define flag #t)").unwrap();
+    vm.start("(if flag #t #f)").unwrap();
+    // Load the condition, then consume it in JumpFalse.
+    for _ in 0..2 {
+        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+    }
+    let (result, trace) = dispatch(&mut vm, 1, true);
+    assert!(matches!(result, Ok(RunState::Yielded)));
+    assert_eq!(trace.requests, 0);
+    match vm.run_slice(32).unwrap() {
+        RunState::Complete(result) => assert_eq!(result.values, ["#t"]),
+        other => panic!("unexpected result: {other:?}"),
+    }
+}
+
+#[test]
+fn allocation_failures_on_first_operand_leave_vm_reusable() {
+    let (result, profile) = dispatch(&mut fixture(), 0, false);
+    assert!(matches!(result, Ok(RunState::Yielded)));
+    let messages = [
+        "Operand value allocation failed",
+        "Operand stack allocation failed",
+    ];
+    assert_eq!(profile.requests, messages.len());
+    for (index, message) in messages.iter().enumerate() {
+        for persistent in [false, true] {
+            let mut vm = fixture();
+            let (result, state) = dispatch(&mut vm, index + 1, persistent);
+            let error = result.unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Resource);
+            if persistent {
+                assert!(state.denied > 1 && error.message.is_empty());
+            } else {
+                assert_eq!(state.denied, 1);
+                assert_eq!(&error.message, message);
+            }
+            assert!(!vm.is_running());
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+            vm.eval(SOURCE).unwrap();
+            assert_eq!(vm.eval("retained").unwrap().values, ["#t"]);
+        }
+    }
+    println!(
+        "checked {} allocation sites with both rejection policies",
+        profile.requests
+    );
+}
+
+fn assert_return_recovery(
+    vm: &mut Vm,
+    result: parrot_scheme_rust::Result<RunState>,
+    state: Injection,
+    source: &str,
+) {
+    let error = result.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Resource);
+    if state.persistent {
+        assert!(state.denied > 1 && error.message.is_empty());
+    } else {
+        assert_eq!(state.denied, 1);
+        assert_eq!(error.message, "Return values allocation failed");
+    }
+    assert!(!vm.is_running());
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+    vm.eval(source).unwrap();
+    assert_eq!(vm.eval("retained").unwrap().values, ["#t"]);
+}
+
+#[test]
+fn host_callback_result_allocation_leaves_vm_reusable() {
+    const HOST_SOURCE: &str = "(set! retained (host-value))";
+    for persistent in [false, true] {
+        let mut vm = Vm::default();
+        let mut inject = true;
+        vm.register("host-value", move |_| {
+            if inject {
+                inject = false;
+                ACTIVE.set(Some(Injection {
+                    at: 1,
+                    persistent,
+                    ..Injection::default()
+                }));
+            }
+            Ok(parrot_scheme_rust::Datum::Boolean(true))
+        })
+        .unwrap();
+        vm.eval("(define retained 'old)").unwrap();
+        vm.start(HOST_SOURCE).unwrap();
+        loop {
+            let result = vm.run_slice(1);
+            if let Some(state) = ACTIVE.replace(None) {
+                assert_return_recovery(&mut vm, result, state, HOST_SOURCE);
+                break;
+            }
+            assert!(matches!(result, Ok(RunState::Yielded)));
+        }
+    }
+}
+
+const COMPARISON: &str = "(set! retained (string=? text text))";
+
+#[test]
+fn host_registration_prepares_storage_before_publishing_the_binding() {
+    use parrot_scheme_rust::Datum;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    struct Capture([u8; 733], Arc<AtomicUsize>);
+    impl Drop for Capture {
+        fn drop(&mut self) {
+            self.1.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+    let fixture = || {
+        let mut vm = Vm::default();
+        for name in ["existing", "first", "second", "third"] {
+            vm.register(name, |_| Ok(Datum::Boolean(false))).unwrap();
+        }
+        vm.eval("(define original existing)").unwrap();
+        vm
+    };
+    let register = |vm: &mut Vm, name: &str, at, persistent, dropped: &Arc<AtomicUsize>| {
+        let capture = Capture([17; 733], dropped.clone());
+        let callback =
+            move |_: &[Datum]| Ok(Datum::Boolean(std::hint::black_box(&capture).0[732] == 17));
+        ACTIVE.set(Some(Injection {
+            at,
+            persistent,
+            watch_size: size_of_val(&callback),
+            ..Injection::default()
+        }));
+        let result = vm.register(name, callback);
+        (result, ACTIVE.replace(None).unwrap())
+    };
+    for name in ["fresh", "existing"] {
+        let mut control = fixture();
+        let count = Arc::new(AtomicUsize::new(0));
+        let (ok, trace) = register(&mut control, name, 0, false, &count);
+        ok.unwrap();
+        let boxed = trace.last_match;
+        assert!(boxed > 0 && boxed < trace.requests);
+        assert_eq!(count.load(Ordering::SeqCst), 0);
+        drop(control);
+        assert_eq!(count.load(Ordering::SeqCst), 1);
+        let mut sites = vec![
+            (
+                boxed,
+                trace.watch_size,
+                "Host callback storage allocation failed",
+            ),
+            (
+                boxed + 1,
+                8 * size_of::<Box<dyn Fn()>>(),
+                "Host callback table allocation failed",
+            ),
+        ];
+        if name == "fresh" {
+            sites.push((boxed + 2, name.len(), "Cannot allocate binding name"));
+            assert_eq!(trace.requests, boxed + 3);
+            sites.push((boxed + 3, trace.last_size, "Cannot allocate binding node"));
+        }
+        for (at, bytes, message) in sites {
+            for persistent in [false, true] {
+                let mut vm = fixture();
+                let dropped = Arc::new(AtomicUsize::new(0));
+                let globals = vm.debug_snapshot(None).globals;
+                let allocated = vm.resources().allocation_bytes;
+                let (result, injection) = register(&mut vm, name, at, persistent, &dropped);
+                assert_eq!(vm.resources().allocation_bytes, allocated);
+                assert_eq!(vm.debug_snapshot(None).globals, globals);
+                let error = result.unwrap_err();
+                assert_eq!(injection.first_denied_size, bytes);
+                assert_eq!(error.kind, ErrorKind::Resource);
+                if persistent {
+                    assert!(injection.denied > 1 && error.message.is_empty());
+                } else {
+                    assert_eq!(error.message, message);
+                }
+                assert_eq!(dropped.load(Ordering::SeqCst), 1);
+                vm.try_collect_garbage().unwrap();
+                assert_eq!(vm.eval("(original)").unwrap().values, ["#f"]);
+                if name == "fresh" {
+                    assert_eq!(vm.eval("fresh").unwrap_err().kind, ErrorKind::Unbound);
+                } else {
+                    assert_eq!(vm.eval("(existing)").unwrap().values, ["#f"]);
+                }
+                register(&mut vm, name, 0, false, &dropped).0.unwrap();
+                assert_eq!(vm.eval(&format!("({name})")).unwrap().values, ["#t"]);
+                assert_eq!(vm.eval("(original)").unwrap().values, ["#f"]);
+                drop(vm);
+                assert_eq!(dropped.load(Ordering::SeqCst), 2);
+            }
+        }
+    }
+}
+
+#[test]
+fn collection_allocation_failures_preserve_roots_code_and_unreleased_payloads() {
+    use parrot_scheme_rust::{HostType, LibrarySet, Limits};
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+
+    let program = format!("(if #t (kept) (vector {}))", "(lambda () 0) ".repeat(640));
+    let token = HostType::<DropCount>::new("gc.probe").unwrap();
+    let prepare = || {
+        let mut vm = Vm::with_libraries(Limits::default(), LibrarySet::only(&[]).unwrap()).unwrap();
+        let closure = vm.eval("(define kept (let ((v (vector 40 2))) (lambda () (+ (vector-ref v 0) (vector-ref v 1))))) kept")
+            .unwrap().objects.remove(0);
+        vm.start(&program).unwrap();
+        let live = Arc::new(AtomicUsize::new(0));
+        let dead = Arc::new(AtomicUsize::new(0));
+        let rooted = vm
+            .import_reference(token.wrap(DropCount(live.clone())))
+            .unwrap();
+        drop(
+            vm.import_reference(token.wrap(DropCount(dead.clone())))
+                .unwrap(),
+        );
+        (vm, closure, rooted, live, dead)
+    };
+    let collect = |vm: &mut Vm, at: usize, persistent: bool| {
+        ACTIVE.set(Some(Injection {
+            at,
+            persistent,
+            ..Injection::default()
+        }));
+        let result = vm.try_collect_garbage();
+        (result, ACTIVE.replace(None).unwrap())
+    };
+    let (mut control, _closure, _rooted, live, dead) = prepare();
+    let (result, baseline) = collect(&mut control, 0, false);
+    result.unwrap();
+    assert_eq!(dead.load(Ordering::SeqCst), 1);
+    assert_eq!(live.load(Ordering::SeqCst), 0);
+    assert!(baseline.requests > 2);
+    let mut saw_trace = false;
+    let mut saw_code_marks = false;
+    for at in 1..=baseline.requests {
+        for persistent in [false, true] {
+            let (mut vm, closure, rooted, live, dead) = prepare();
+            let budget = vm.resources().allocation_bytes;
+            let (result, observed) = collect(&mut vm, at, persistent);
+            let error = result.unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Resource, "request {at}");
+            if persistent {
+                assert!(observed.denied >= 2 && error.message.is_empty());
+            } else {
+                assert_eq!(observed.denied, 1);
+                if error.message == "GC trace workspace allocation failed" && !saw_trace {
+                    // The first failed root queue may allocate its diagnostic only.
+                    assert_eq!(observed.requests, at + 1);
+                    saw_trace = true;
+                }
+                saw_code_marks |= error.message == "GC code marks allocation failed";
+                assert!(
+                    matches!(
+                        error.message.as_str(),
+                        "GC trace workspace allocation failed"
+                            | "GC code marks allocation failed"
+                            | "GC code free slots allocation failed"
+                    ),
+                    "request {at}: {error:?}"
+                );
+            }
+            assert_eq!(vm.resources().allocation_bytes, budget);
+            assert_eq!(live.load(Ordering::SeqCst), 0);
+            assert_eq!(
+                dead.load(Ordering::SeqCst),
+                0,
+                "incomplete trace must not sweep"
+            );
+            assert!(token.accepts(&vm.export_reference(&rooted).unwrap()));
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(dead.load(Ordering::SeqCst), 1);
+            let result = loop {
+                match vm.run_slice(256).unwrap() {
+                    RunState::Yielded => continue,
+                    RunState::Complete(result) => break result,
+                    #[cfg(feature = "std")]
+                    RunState::Waiting { .. } => panic!("unexpected suspension"),
+                }
+            };
+            assert_eq!(result.values, ["42"]);
+            assert_eq!(vm.call_value(&closure, &[]).unwrap().values, ["42"]);
+            assert_eq!(vm.eval("(kept)").unwrap().values, ["42"]);
+            drop(rooted);
+            vm.try_collect_garbage().unwrap();
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(live.load(Ordering::SeqCst), 1);
+            assert_eq!(dead.load(Ordering::SeqCst), 1);
+        }
+    }
+    assert!(saw_trace && saw_code_marks);
+}
+
+fn comparison_vm() -> Vm {
+    let mut vm = Vm::default();
+    vm.eval("(define retained 'old) (define text (make-string 4096 #\\a))")
+        .unwrap();
+    vm.start(COMPARISON).unwrap();
+    vm
+}
+
+#[test]
+fn sliced_native_result_allocation_leaves_vm_reusable() {
+    // Comparison scans many blocks without allocating. Its first allocation
+    // after that scan packages the final boolean for the caller.
+    let mut calibration = comparison_vm();
+    let mut quiet = 0;
+    let mut target = None;
+    for step in 0..256 {
+        let (result, profile) = dispatch(&mut calibration, 0, false);
+        assert!(matches!(result, Ok(RunState::Yielded)));
+        if profile.requests == 0 {
+            quiet += 1;
+        } else if quiet >= 32 {
+            target = Some(step);
+            break;
+        } else {
+            quiet = 0;
+        }
+    }
+    let step = target.expect("missing return from sliced comparison");
+    for persistent in [false, true] {
+        let mut vm = comparison_vm();
+        for _ in 0..step {
+            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        }
+        let (result, state) = dispatch(&mut vm, 1, persistent);
+        assert_return_recovery(&mut vm, result, state, COMPARISON);
+    }
+}
+
+#[test]
+fn two_value_result_allocation_preserves_order_on_retry() {
+    const SOURCE: &str = "(div-and-mod x y)";
+    let start = || {
+        let mut vm = Vm::default();
+        vm.eval("(define x 17) (define y 5)").unwrap();
+        vm.start(SOURCE).unwrap();
+        vm
+    };
+    let mut vm = start();
+    let (_, operand) = dispatch(&mut fixture(), 0, false);
+    let mut target = None;
+    // The last pair-sized allocation in the tail call packages the results.
+    // run_slice may also export those results during the same dispatch.
+    for step in 0..128 {
+        ACTIVE.set(Some(Injection {
+            watch_size: 2 * operand.first_size,
+            ..Injection::default()
+        }));
+        let state = vm.run_slice(1);
+        let profile = ACTIVE.replace(None).unwrap();
+        match state.unwrap() {
+            RunState::Complete(result) => {
+                assert_eq!(result.values, ["3", "2"]);
+                assert!(profile.last_match > 0);
+                target = Some((step, profile.last_match));
+                break;
+            }
+            RunState::Yielded => {}
+            #[cfg(feature = "std")]
+            RunState::Waiting { .. } => panic!("unexpected wait for integer division"),
+        }
+    }
+    assert!(!vm.is_running());
+    let (step, request) = target.unwrap();
+    for persistent in [false, true] {
+        let mut vm = start();
+        for _ in 0..step {
+            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        }
+        let (result, profile) = dispatch(&mut vm, request, persistent);
+        let error = result.unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        if persistent {
+            assert!(profile.denied > 1 && error.message.is_empty());
+        } else {
+            assert_eq!(profile.denied, 1);
+            assert_eq!(error.message, "Return values allocation failed");
+        }
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.eval(SOURCE).unwrap().values, ["3", "2"]);
+    }
+}
+
+#[test]
+fn host_argument_storage_failure_skips_callback_and_allows_retry() {
+    use parrot_scheme_rust::Datum;
+    use std::sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    };
+
+    const N: usize = 256;
+    const SOURCE: &str = "(set! retained (apply host-arguments arguments))";
+    let start = || {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let observed = calls.clone();
+        let mut vm = Vm::default();
+        vm.register("host-arguments", move |args| {
+            observed.fetch_add(1, Ordering::Relaxed);
+            let ordered = args.len() == N
+                && args
+                    .iter()
+                    .enumerate()
+                    .all(|(i, v)| matches!(v, Datum::Boolean(b) if *b == (i % 2 == 1)));
+            Ok(Datum::Boolean(ordered))
+        })
+        .unwrap();
+        vm.eval("(define retained 'old) (define arguments (let loop ((n 256) (xs '())) (if (= n 0) xs (loop (- n 1) (cons (even? n) xs)))))").unwrap();
+        vm.start(SOURCE).unwrap();
+        (vm, calls)
+    };
+    let (mut vm, calls) = start();
+    let mut callback_dispatch = None;
+    for step in 0..1024 {
+        ACTIVE.set(Some(Injection {
+            watch_size: N * size_of::<Datum>(),
+            ..Injection::default()
+        }));
+        let result = vm.run_slice(1);
+        let profile = ACTIVE.replace(None).unwrap();
+        assert!(matches!(result, Ok(RunState::Yielded)));
+        if calls.load(Ordering::Relaxed) == 1 {
+            assert!(profile.last_match > 0);
+            callback_dispatch = Some((step, profile.last_match));
+            break;
+        }
+    }
+    let (step, request) = callback_dispatch.expect("host callback did not run");
+    for persistent in [false, true] {
+        let (mut vm, calls) = start();
+        for _ in 0..step {
+            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        }
+        let (result, state) = dispatch(&mut vm, request, persistent);
+        let error = result.unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        if persistent {
+            assert!(state.denied > 1 && error.message.is_empty());
+        } else {
+            assert_eq!(state.denied, 1);
+            assert_eq!(error.message, "Host argument storage allocation failed");
+        }
+        assert_eq!(calls.load(Ordering::Relaxed), 0);
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+        vm.eval(SOURCE).unwrap();
+        assert_eq!(calls.load(Ordering::Relaxed), 1);
+        assert_eq!(vm.eval("retained").unwrap().values, ["#t"]);
+    }
+}

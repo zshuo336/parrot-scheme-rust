@@ -1,25 +1,83 @@
-use super::{Compiler, Datum, Identifier, IdentifierBinding};
+use super::{Compiler, Datum, DefinitionReference, Identifier, IdentifierBinding};
 use crate::{Error, ErrorKind, Result};
-use alloc::{boxed::Box, collections::BTreeMap, string::String, vec, vec::Vec};
+use alloc::{boxed::Box, collections::BTreeMap, string::String, sync::Arc, vec::Vec};
+
+#[path = "capture_copy_work.rs"]
+pub(super) mod copy_work;
 
 #[derive(Clone, Debug)]
 enum Pattern {
     Any,
     Variable(String),
-    Literal(IdentifierBinding),
+    Literal(Datum),
     Constant(crate::Datum),
     List(Vec<(Pattern, bool)>, Option<Box<Pattern>>),
     Vector(Vec<(Pattern, bool)>),
 }
-#[derive(Clone, Debug)]
-enum Capture {
-    One(Datum),
-    Many(Vec<Capture>),
+#[derive(Clone, Copy, Debug)]
+enum Input<'a> {
+    Datum(&'a Datum),
+    Remainder(&'a [Datum], Option<&'a Datum>),
 }
-type Captures = BTreeMap<String, Capture>;
+impl<'a> From<&'a Datum> for Input<'a> {
+    fn from(value: &'a Datum) -> Self {
+        Self::Datum(value)
+    }
+}
+impl Input<'_> {
+    fn copy(self, c: &Compiler<'_>) -> Result<Datum> {
+        match self {
+            Self::Datum(d) => {
+                copy_work::datum(c, d)?;
+                Ok(d.clone())
+            }
+            Self::Remainder(items, tail) => {
+                copy_work::forms(c, items, tail)?;
+                Ok(Datum::List(
+                    items.to_vec(),
+                    tail.cloned().map(Box::new),
+                    None,
+                ))
+            }
+        }
+    }
+}
+#[derive(Clone, Debug)]
+enum Capture<'a> {
+    One(Input<'a>),
+    Many(Vec<Capture<'a>>),
+}
+impl Pattern {
+    fn roots(
+        &self,
+        out: &mut impl crate::gc_work::TraceSink<crate::heap::Value>,
+        scan: &mut crate::gc_work::RootScan<'_>,
+    ) -> Result<()> {
+        scan.visit()?;
+        match self {
+            Self::Literal(datum) => datum.trace_roots(out, scan)?,
+            Self::List(items, tail) => {
+                for (item, _) in items {
+                    item.roots(out, scan)?;
+                }
+                if let Some(tail) = tail {
+                    tail.roots(out, scan)?;
+                }
+            }
+            Self::Vector(items) => {
+                for (item, _) in items {
+                    item.roots(out, scan)?;
+                }
+            }
+            Self::Any | Self::Variable(_) | Self::Constant(_) => {}
+        }
+        Ok(())
+    }
+}
+type Captures<'a> = BTreeMap<String, Capture<'a>>;
 struct TemplateState<'a> {
     rule: &'a Rule,
-    captures: &'a Captures,
+    captures: &'a Captures<'a>,
     path: Vec<usize>,
     introduced: BTreeMap<String, String>,
 }
@@ -29,26 +87,94 @@ struct Rule {
     template: Datum,
     dimensions: BTreeMap<String, usize>,
 }
+impl Rule {
+    fn with_template(
+        c: &Compiler<'_>,
+        pattern: Pattern,
+        template: &Datum,
+        dimensions: BTreeMap<String, usize>,
+    ) -> Result<Self> {
+        copy_work::datum(c, template)?;
+        Ok(Self {
+            pattern,
+            template: template.clone(),
+            dimensions,
+        })
+    }
+}
 #[derive(Clone, Debug)]
 pub(crate) struct Transformer {
+    pub(super) source: Option<crate::SourceSpan>,
     rules: Vec<Rule>,
     getter: Option<Rule>,
     setter: Option<Rule>,
     enumeration: Option<(Vec<String>, Option<String>)>,
     definitions: BTreeMap<String, IdentifierBinding>,
+    definition_references: BTreeMap<String, DefinitionReference>,
+    definition_context: Arc<crate::syntax::Context>,
     ellipsis: Vec<String>,
     procedure: Option<(String, bool)>,
 }
 fn syntax(message: &str) -> Error {
     Error::new(ErrorKind::Syntax, message)
 }
+const GENERATED_KEY_BYTES: u64 = "\0generated/".len() as u64 + usize::MAX.ilog10() as u64 + 1;
 impl Compiler<'_> {
+    pub(super) fn template_repetitions(
+        &self,
+        following: &[Datum],
+        escaped: bool,
+        is_ellipsis: impl Fn(&Datum) -> bool,
+    ) -> Result<usize> {
+        if escaped {
+            return Ok(0);
+        }
+        let mut count = 0;
+        for datum in following {
+            if !is_ellipsis(datum) {
+                break;
+            }
+            count += 1;
+            if count % 64 == 0 {
+                self.expansion.cancellation.check()?;
+            }
+        }
+        Ok(count)
+    }
+
+    pub(super) fn fresh_syntax_key(&mut self) -> Result<String> {
+        let mut cursor = self.fresh;
+        let reserved = self.reserve_generated_key(&mut cursor);
+        self.fresh = cursor;
+        let key = reserved?;
+        self.identifiers.insert(key.clone());
+        Ok(key)
+    }
+    pub(super) fn reserve_generated_key(&self, cursor: &mut usize) -> Result<String> {
+        loop {
+            copy_work::charge(self, 32 + GENERATED_KEY_BYTES, GENERATED_KEY_BYTES)?;
+            if *cursor == usize::MAX {
+                return Err(Error::new(
+                    ErrorKind::Resource,
+                    "Template identifier space exhausted",
+                ));
+            }
+            let candidate = Self::fresh_candidate(cursor);
+            if !self.identifiers.contains(&candidate) {
+                copy_work::entry(self, &candidate)?;
+                return Ok(candidate);
+            }
+        }
+    }
     pub(super) fn expansion_tick(&mut self) -> Result<()> {
         self.expansion.cancellation.check()?;
+        if let Some(budget) = &self.expansion.budget {
+            budget.work(1)?;
+        }
         self.expansion_work = self.expansion_work.saturating_add(1);
         if self.expansion_work > self.limits.syntax_nodes {
             Err(Error::new(
-                ErrorKind::Resource,
+                ErrorKind::Restriction,
                 "Macro expansion work limit exceeded",
             ))
         } else {
@@ -59,7 +185,7 @@ impl Compiler<'_> {
 fn pattern(
     c: &mut Compiler<'_>,
     datum: &Datum,
-    literals: &BTreeMap<String, IdentifierBinding>,
+    literals: &BTreeMap<String, Datum>,
     dimensions: &mut BTreeMap<String, usize>,
     depth: usize,
     nesting: usize,
@@ -73,31 +199,37 @@ fn pattern(
         ));
     }
     if let Some(name) = datum.as_symbol() {
-        if head || c.keyword(datum).as_deref() == Some("_") {
+        if head || c.keyword_ref(datum) == Some("_") {
             return Ok(Pattern::Any);
         }
         if let Some(binding) = literals.get(name) {
+            copy_work::datum(c, binding)?;
             return Ok(Pattern::Literal(binding.clone()));
         }
-        if c.keyword(datum).as_deref() == Some("...") {
+        if c.keyword_ref(datum) == Some("...") {
             return Err(syntax("Misplaced ellipsis in pattern"));
         }
-        if dimensions.insert(name.into(), depth).is_some() {
+        if dimensions.contains_key(name) {
             return Err(syntax("Duplicate pattern variable"));
         }
+        copy_work::entry(c, name)?;
+        copy_work::text(c, name)?;
+        dimensions.insert(name.into(), depth);
         return Ok(Pattern::Variable(name.into()));
     }
     match datum {
-        Datum::List(xs, tail) => {
+        Datum::List(xs, tail, _) => {
             let elements = pattern_sequence(c, xs, literals, dimensions, depth, nesting + 1, head)?;
-            let tail = tail
-                .as_deref()
-                .map(|tail| pattern(c, tail, literals, dimensions, depth, nesting + 1, false))
-                .transpose()?
-                .map(Box::new);
+            let tail = if let Some(tail) = tail {
+                let item = pattern(c, tail, literals, dimensions, depth, nesting + 1, false)?;
+                copy_work::charge(c, core::mem::size_of::<Pattern>() as u64, 1)?;
+                Some(Box::new(item))
+            } else {
+                None
+            };
             Ok(Pattern::List(elements, tail))
         }
-        Datum::Vector(xs) => Ok(Pattern::Vector(pattern_sequence(
+        Datum::Vector(xs, _) => Ok(Pattern::Vector(pattern_sequence(
             c,
             xs,
             literals,
@@ -106,13 +238,16 @@ fn pattern(
             nesting + 1,
             false,
         )?)),
-        _ => Ok(Pattern::Constant(datum.runtime()?)),
+        _ => {
+            copy_work::datum(c, datum)?;
+            Ok(Pattern::Constant(datum.runtime()?))
+        }
     }
 }
 fn pattern_sequence(
     c: &mut Compiler<'_>,
     xs: &[Datum],
-    literals: &BTreeMap<String, IdentifierBinding>,
+    literals: &BTreeMap<String, Datum>,
     dimensions: &mut BTreeMap<String, usize>,
     depth: usize,
     nesting: usize,
@@ -120,203 +255,289 @@ fn pattern_sequence(
 ) -> Result<Vec<(Pattern, bool)>> {
     let mut out = Vec::new();
     let mut i = 0;
+    let mut repeated = false;
     while i < xs.len() {
         let repeat = xs
             .get(i + 1)
-            .is_some_and(|d| c.keyword(d).as_deref() == Some("..."));
-        out.push((
-            pattern(
-                c,
-                &xs[i],
-                literals,
-                dimensions,
-                depth + usize::from(repeat),
-                nesting,
-                root && i == 0,
-            )?,
-            repeat,
-        ));
+            .is_some_and(|d| c.keyword_ref(d) == Some("..."));
+        if repeat && repeated {
+            return Err(syntax(
+                "Only one repeated subpattern is permitted in a sequence",
+            ));
+        }
+        repeated |= repeat;
+        let element = pattern(
+            c,
+            &xs[i],
+            literals,
+            dimensions,
+            depth + usize::from(repeat),
+            nesting,
+            root && i == 0,
+        )?;
+        copy_work::reserve_slots(c, &mut out, 1)?;
+        out.push((element, repeat));
         i += 1 + usize::from(repeat);
     }
     Ok(out)
 }
-fn variables(pattern: &Pattern, out: &mut Vec<String>) {
+fn variables<'a>(c: &Compiler<'_>, pattern: &'a Pattern, out: &mut Vec<&'a str>) -> Result<()> {
+    copy_work::charge(c, 0, 1)?;
     match pattern {
-        Pattern::Variable(name) => out.push(name.clone()),
+        Pattern::Variable(name) => {
+            copy_work::reserve_slots(c, out, 1)?;
+            out.push(name);
+        }
         Pattern::List(xs, tail) => {
             for (p, _) in xs {
-                variables(p, out);
+                variables(c, p, out)?;
             }
             if let Some(p) = tail {
-                variables(p, out);
+                variables(c, p, out)?;
             }
         }
         Pattern::Vector(xs) => {
             for (p, _) in xs {
-                variables(p, out);
+                variables(c, p, out)?;
             }
         }
         _ => {}
     }
+    Ok(())
 }
-fn matches(
+fn matches<'a>(
     c: &mut Compiler<'_>,
     pattern: &Pattern,
-    datum: &Datum,
-    captures: &mut Captures,
+    input: impl Into<Input<'a>>,
+    captures: &mut Captures<'a>,
 ) -> Result<bool> {
     c.expansion_tick()?;
+    let input = input.into();
     match pattern {
         Pattern::Any => Ok(true),
         Pattern::Variable(name) => {
-            captures.insert(name.clone(), Capture::One(datum.clone()));
+            copy_work::entry(c, name)?;
+            captures.insert(name.clone(), Capture::One(input));
             Ok(true)
         }
         Pattern::Literal(binding) => {
-            Ok(datum.as_symbol().is_some() && c.identifier_binding(datum) == *binding)
-        }
-        Pattern::Constant(expected) => Ok(datum.runtime().is_ok_and(|actual| actual == *expected)),
-        Pattern::List(pattern, tail) => {
-            let Datum::List(xs, rest) = datum else {
+            let Input::Datum(datum) = input else {
                 return Ok(false);
             };
-            sequence_match(c, pattern, tail.as_deref(), xs, rest.as_deref(), captures)
+            c.remember_expansion_use(datum)?;
+            Ok(datum.as_symbol().is_some()
+                && c.identifier_binding(datum) == c.identifier_binding(binding))
+        }
+        Pattern::Constant(expected) => {
+            let list;
+            let datum = match input {
+                Input::Datum(d) => d,
+                Input::Remainder(_, _) => {
+                    list = input.copy(c)?;
+                    &list
+                }
+            };
+            copy_work::datum(c, datum)?;
+            Ok(datum.runtime().is_ok_and(|actual| actual == *expected))
+        }
+        Pattern::List(pattern, tail) => {
+            let (xs, rest) = match input {
+                Input::Datum(Datum::List(xs, rest, _)) => (xs.as_slice(), rest.as_deref()),
+                Input::Remainder(xs, rest) => (xs, rest),
+                _ => return Ok(false),
+            };
+            sequence_match(c, pattern, tail.as_deref(), xs, rest, captures)
         }
         Pattern::Vector(pattern) => {
-            let Datum::Vector(xs) = datum else {
+            let Input::Datum(Datum::Vector(xs, _)) = input else {
                 return Ok(false);
             };
             sequence_match(c, pattern, None, xs, None, captures)
         }
     }
 }
-fn remainder(xs: &[Datum], tail: Option<&Datum>) -> Datum {
-    if xs.is_empty() {
-        if let Some(tail) = tail {
-            return tail.clone();
-        }
-    }
-    Datum::List(xs.to_vec(), tail.cloned().map(Box::new))
-}
-fn sequence_match(
+fn sequence_match<'a>(
     c: &mut Compiler<'_>,
-    patterns: &[(Pattern, bool)],
+    mut patterns: &[(Pattern, bool)],
     tail: Option<&Pattern>,
-    xs: &[Datum],
-    rest: Option<&Datum>,
-    captures: &mut Captures,
+    mut xs: &'a [Datum],
+    rest: Option<&'a Datum>,
+    captures: &mut Captures<'a>,
 ) -> Result<bool> {
-    c.expansion_tick()?;
-    let Some((first, repeat)) = patterns.first() else {
-        return if let Some(tail) = tail {
-            matches(c, tail, &remainder(xs, rest), captures)
-        } else {
-            Ok(xs.is_empty() && rest.is_none())
+    let first = loop {
+        c.expansion_tick()?;
+        let Some(((item, repeat), remaining)) = patterns.split_first() else {
+            return if let Some(tail) = tail {
+                let remainder = match (xs, rest) {
+                    ([], Some(d)) => Input::Datum(d),
+                    _ => Input::Remainder(xs, rest),
+                };
+                matches(c, tail, remainder, captures)
+            } else {
+                Ok(xs.is_empty() && rest.is_none())
+            };
         };
-    };
-    if !repeat {
-        let Some(datum) = xs.first() else {
+        if *repeat {
+            break item;
+        }
+        let Some((datum, remaining_input)) = xs.split_first() else {
             return Ok(false);
         };
-        return Ok(matches(c, first, datum, captures)?
-            && sequence_match(c, &patterns[1..], tail, &xs[1..], rest, captures)?);
-    }
+        if !matches(c, item, datum, captures)? {
+            return Ok(false);
+        }
+        patterns = remaining;
+        xs = remaining_input;
+    };
+    // The dotted tail matches the final cdr. Each suffix pattern consumes one pair.
+    let suffix = &patterns[1..];
+    let Some(count) = xs.len().checked_sub(suffix.len()) else {
+        return Ok(false);
+    };
     let mut names = Vec::new();
-    variables(first, &mut names);
-    for count in (0..=xs.len()).rev() {
-        let mut repeated = names
-            .iter()
-            .map(|n| (n.clone(), Vec::new()))
-            .collect::<BTreeMap<_, _>>();
-        let mut matched = true;
-        for datum in &xs[..count] {
-            let mut item = Captures::new();
-            if !matches(c, first, datum, &mut item)? {
-                matched = false;
-                break;
-            }
-            for name in &names {
-                repeated.get_mut(name).unwrap().push(
-                    item.remove(name)
-                        .ok_or_else(|| syntax("Missing repetition capture"))?,
-                );
-            }
+    variables(c, first, &mut names)?;
+    let mut repeated = BTreeMap::new();
+    for &name in &names {
+        copy_work::entry(c, name)?;
+        repeated.insert(name, Vec::new());
+    }
+    for datum in &xs[..count] {
+        let mut item = Captures::new();
+        if !matches(c, first, datum, &mut item)? {
+            return Ok(false);
         }
-        if !matched {
-            continue;
-        }
-        let mut candidate = captures.clone();
-        for (name, items) in repeated {
-            candidate.insert(name, Capture::Many(items));
-        }
-        if sequence_match(c, &patterns[1..], tail, &xs[count..], rest, &mut candidate)? {
-            *captures = candidate;
-            return Ok(true);
+        for &name in &names {
+            let items = repeated.get_mut(name).unwrap();
+            copy_work::reserve_slots(c, items, 1)?;
+            items.push(
+                item.remove(name)
+                    .ok_or_else(|| syntax("Missing repetition capture"))?,
+            );
         }
     }
-    Ok(false)
+    if !sequence_match(c, suffix, tail, &xs[count..], rest, captures)? {
+        return Ok(false);
+    }
+    for (name, items) in repeated {
+        copy_work::entry(c, name)?;
+        captures.insert(name.into(), Capture::Many(items));
+    }
+    Ok(true)
 }
 fn collect_identifiers(
     c: &Compiler<'_>,
     d: &Datum,
     definitions: &mut BTreeMap<String, IdentifierBinding>,
     ellipsis: &mut Vec<String>,
-) {
+) -> Result<()> {
+    copy_work::charge(c, 0, 1)?;
     if let Some(name) = d.as_symbol() {
-        definitions
-            .entry(name.into())
-            .or_insert_with(|| c.identifier_binding(d));
-        if c.keyword(d).as_deref() == Some("...") && !ellipsis.iter().any(|key| key == name) {
-            ellipsis.push(name.into());
+        copy_work::charge(c, 0, name.len() as u64)?;
+        if !definitions.contains_key(name) {
+            copy_work::entry(c, name)?;
+            definitions.insert(name.into(), c.owned_syntax_binding(d)?);
+        }
+        if c.keyword_ref(d) == Some("...") {
+            let mut seen = false;
+            for key in ellipsis.iter() {
+                copy_work::charge(
+                    c,
+                    0,
+                    if key.len() == name.len() {
+                        (name.len() as u64).saturating_add(1)
+                    } else {
+                        1
+                    },
+                )?;
+                if key == name {
+                    seen = true;
+                    break;
+                }
+            }
+            if !seen {
+                copy_work::text(c, name)?;
+                copy_work::reserve_slots(c, ellipsis, 1)?;
+                ellipsis.push(name.into());
+            }
         }
     }
     match d {
-        Datum::List(xs, tail) => {
+        Datum::List(xs, tail, _) => {
             for d in xs {
-                collect_identifiers(c, d, definitions, ellipsis);
+                collect_identifiers(c, d, definitions, ellipsis)?;
             }
             if let Some(d) = tail {
-                collect_identifiers(c, d, definitions, ellipsis);
+                collect_identifiers(c, d, definitions, ellipsis)?;
             }
         }
-        Datum::Vector(xs) => {
+        Datum::Vector(xs, _) => {
             for d in xs {
-                collect_identifiers(c, d, definitions, ellipsis);
+                collect_identifiers(c, d, definitions, ellipsis)?;
             }
         }
         _ => {}
     }
+    Ok(())
 }
-impl Transformer {
-    pub(crate) fn roots(&self, out: &mut Vec<crate::heap::Value>) {
-        fn visit(d: &Datum, out: &mut Vec<crate::heap::Value>) {
-            match d {
-                Datum::Embedded(v) => out.push(v.clone()),
-                Datum::SyntaxPlan(plan) => plan.roots(out),
-                Datum::List(items, tail) => {
-                    for item in items {
-                        visit(item, out);
-                    }
-                    if let Some(tail) = tail {
-                        visit(tail, out);
-                    }
+fn template_references(
+    c: &Compiler<'_>,
+    forms: &[Datum],
+) -> Result<BTreeMap<String, DefinitionReference>> {
+    fn visit(
+        c: &Compiler<'_>,
+        datum: &Datum,
+        out: &mut BTreeMap<String, DefinitionReference>,
+    ) -> Result<()> {
+        copy_work::charge(c, 0, 1)?;
+        if let Some(key) = datum.as_symbol() {
+            copy_work::charge(c, 0, key.len() as u64)?;
+            if !out.contains_key(key) {
+                if let Some(reference) = c.definition_reference(datum)? {
+                    copy_work::entry(c, key)?;
+                    out.insert(key.into(), reference);
                 }
-                Datum::Vector(items) => {
-                    for item in items {
-                        visit(item, out);
-                    }
-                }
-                _ => {}
             }
         }
+        match datum {
+            Datum::List(items, tail, _) => {
+                for item in items {
+                    visit(c, item, out)?;
+                }
+                if let Some(tail) = tail {
+                    visit(c, tail, out)?;
+                }
+            }
+            Datum::Vector(items, _) => {
+                for item in items {
+                    visit(c, item, out)?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+    let mut out = BTreeMap::new();
+    for form in forms {
+        visit(c, form, &mut out)?;
+    }
+    Ok(out)
+}
+impl Transformer {
+    pub(crate) fn roots(
+        &self,
+        out: &mut impl crate::gc_work::TraceSink<crate::heap::Value>,
+        scan: &mut crate::gc_work::RootScan<'_>,
+    ) -> Result<()> {
         for rule in self
             .rules
             .iter()
             .chain(self.getter.iter())
             .chain(self.setter.iter())
         {
-            visit(&rule.template, out);
+            rule.pattern.roots(out, scan)?;
+            rule.template.trace_roots(out, scan)?;
         }
+        Ok(())
     }
     pub(super) fn references(&self) -> impl Iterator<Item = &IdentifierBinding> {
         self.definitions.values()
@@ -326,26 +547,37 @@ impl Transformer {
             Ok(xs) => xs,
             Err(_) => return c.procedural_transformer(source),
         };
-        if xs.first().and_then(|d| c.keyword(d)).as_deref() == Some("identifier-syntax") {
-            return Self::identifier(c, xs);
+        if let Some(head) = xs.first() {
+            if matches!(
+                c.keyword_ref(head),
+                Some("identifier-syntax" | "syntax-rules")
+            ) {
+                c.remember_expansion_use(head)?;
+            }
         }
-        if xs.first().and_then(|d| c.keyword(d)).as_deref() != Some("syntax-rules") {
+        if xs.first().and_then(|d| c.keyword_ref(d)) == Some("identifier-syntax") {
+            return Self::identifier(c, source, xs);
+        }
+        if xs.first().and_then(|d| c.keyword_ref(d)) != Some("syntax-rules") {
             return c.procedural_transformer(source);
         }
-        if xs.len() < 3 {
-            return Err(syntax("syntax-rules requires at least one rule"));
+        if xs.len() < 2 {
+            return Err(syntax("syntax-rules requires literal list"));
         }
         let mut literals = BTreeMap::new();
         for literal in xs[1].proper()? {
             let name = literal
                 .as_symbol()
                 .ok_or_else(|| syntax("Expected literal identifier"))?;
-            if literals
-                .insert(name.into(), c.identifier_binding(literal))
-                .is_some()
-            {
-                return Err(syntax("Duplicate literal identifier"));
+            if matches!(c.keyword_ref(literal), Some("_" | "...")) {
+                return Err(syntax("Invalid literal identifier"));
             }
+            let mut captured = c.syntax_datum(literal, 0)?;
+            copy_work::entry(c, name)?;
+            if let Datum::Identifier(id) = &mut captured {
+                id.key = c.fresh_syntax_key()?;
+            }
+            literals.insert(name.into(), captured);
         }
         let mut rules = Vec::new();
         let mut definitions = BTreeMap::new();
@@ -355,7 +587,7 @@ impl Transformer {
             if parts.len() != 2 {
                 return Err(syntax("Rule requires pattern and template"));
             }
-            let Datum::List(elements, _) = &parts[0] else {
+            let Datum::List(elements, _, _) = &parts[0] else {
                 return Err(syntax("Transformer pattern requires a macro name"));
             };
             if elements.first().and_then(Datum::as_symbol).is_none() {
@@ -363,19 +595,19 @@ impl Transformer {
             }
             let mut dimensions = BTreeMap::new();
             let pattern = pattern(c, &parts[0], &literals, &mut dimensions, 0, 0, true)?;
-            collect_identifiers(c, &parts[1], &mut definitions, &mut ellipsis);
-            rules.push(Rule {
-                pattern,
-                template: parts[1].clone(),
-                dimensions,
-            });
+            collect_identifiers(c, &parts[1], &mut definitions, &mut ellipsis)?;
+            copy_work::reserve_slots(c, &mut rules, 1)?;
+            rules.push(Rule::with_template(c, pattern, &parts[1], dimensions)?);
         }
         let transformer = Self {
+            source: c.datum_location(source),
             rules,
             getter: None,
             setter: None,
             enumeration: None,
             definitions,
+            definition_references: template_references(c, &xs[2..])?,
+            definition_context: Arc::new(c.syntax_context_for(source)?),
             ellipsis,
             procedure: None,
         };
@@ -384,7 +616,9 @@ impl Transformer {
         }
         Ok(transformer)
     }
-    fn identifier(c: &mut Compiler<'_>, xs: &[Datum]) -> Result<Self> {
+    fn identifier(c: &mut Compiler<'_>, source: &Datum, xs: &[Datum]) -> Result<Self> {
+        let mut getter_dimensions = BTreeMap::new();
+        let mut getter_pattern = Pattern::Any;
         let (template, setter) = match xs.len() {
             2 => (&xs[1], None),
             3 => {
@@ -401,6 +635,24 @@ impl Transformer {
                     return Err(super::error("Invalid identifier-syntax assignment pattern"));
                 }
                 let mut dimensions = BTreeMap::new();
+                getter_pattern = pattern(
+                    c,
+                    &get[0],
+                    &BTreeMap::new(),
+                    &mut getter_dimensions,
+                    0,
+                    0,
+                    false,
+                )?;
+                let target = pattern(
+                    c,
+                    &assignment[1],
+                    &BTreeMap::new(),
+                    &mut dimensions,
+                    0,
+                    0,
+                    false,
+                )?;
                 let value = pattern(
                     c,
                     &assignment[2],
@@ -410,17 +662,12 @@ impl Transformer {
                     0,
                     false,
                 )?;
-                (
-                    &get[1],
-                    Some(Rule {
-                        pattern: Pattern::List(
-                            vec![(Pattern::Any, false), (Pattern::Any, false), (value, false)],
-                            None,
-                        ),
-                        template: set[1].clone(),
-                        dimensions,
-                    }),
-                )
+                let mut assignment = Vec::new();
+                copy_work::reserve_slots(c, &mut assignment, 3)?;
+                assignment.extend([(Pattern::Any, false), (target, false), (value, false)]);
+                let setter =
+                    Rule::with_template(c, Pattern::List(assignment, None), &set[1], dimensions)?;
+                (&get[1], Some(setter))
             }
             _ => {
                 return Err(super::error(
@@ -428,23 +675,22 @@ impl Transformer {
                 ));
             }
         };
-        let getter = Rule {
-            pattern: Pattern::Any,
-            template: template.clone(),
-            dimensions: BTreeMap::new(),
-        };
+        let getter = Rule::with_template(c, getter_pattern, template, getter_dimensions)?;
         let mut definitions = BTreeMap::new();
         let mut ellipsis = Vec::new();
-        collect_identifiers(c, template, &mut definitions, &mut ellipsis);
+        collect_identifiers(c, template, &mut definitions, &mut ellipsis)?;
         if let Some(set) = &setter {
-            collect_identifiers(c, &set.template, &mut definitions, &mut ellipsis);
+            collect_identifiers(c, &set.template, &mut definitions, &mut ellipsis)?;
         }
         let transformer = Self {
+            source: c.datum_location(source),
             rules: Vec::new(),
             getter: Some(getter),
             setter,
             enumeration: None,
             definitions,
+            definition_references: template_references(c, &xs[1..])?,
+            definition_context: Arc::new(c.syntax_context_for(source)?),
             ellipsis,
             procedure: None,
         };
@@ -482,11 +728,14 @@ impl Transformer {
             }
         }
         let (xs, tail) = match d {
-            Datum::List(xs, tail) => (xs.as_slice(), tail.as_deref()),
-            Datum::Vector(xs) => (xs.as_slice(), None),
+            Datum::List(xs, tail, _) => (xs.as_slice(), tail.as_deref()),
+            Datum::Vector(xs, _) => (xs.as_slice(), None),
             _ => return Ok(()),
         };
-        if !escaped && xs.first().is_some_and(|d| self.is_ellipsis(d)) {
+        if !escaped
+            && matches!(d, Datum::List(..))
+            && xs.first().is_some_and(|d| self.is_ellipsis(d))
+        {
             if xs.len() != 2 || tail.is_some() {
                 return Err(syntax("Ellipsis escape requires one template"));
             }
@@ -494,22 +743,26 @@ impl Transformer {
         }
         let mut i = 0;
         while i < xs.len() {
-            let mut repeats = 0;
-            if !escaped {
-                while xs.get(i + 1 + repeats).is_some_and(|d| self.is_ellipsis(d)) {
-                    repeats += 1;
-                }
-            }
+            let repeats = c.template_repetitions(&xs[i + 1..], escaped, |d| self.is_ellipsis(d))?;
+            self.validate(c, &xs[i], dimensions, depth + repeats, escaped, nesting + 1)?;
             if repeats > 0 {
                 let mut vars = Vec::new();
-                template_variables(&xs[i], dimensions, &mut vars);
-                if !vars.iter().any(|name| dimensions[*name] >= depth + repeats) {
-                    return Err(syntax(
-                        "Template repetition has no variable with enough dimensions",
-                    ));
+                self.template_variables(
+                    c,
+                    &xs[i],
+                    dimensions,
+                    depth + repeats,
+                    escaped,
+                    &mut vars,
+                )?;
+                for axis in depth..depth + repeats {
+                    if !vars.iter().any(|(_, axes)| axes.contains(&axis)) {
+                        return Err(syntax(
+                            "Template repetition has no variable with enough dimensions",
+                        ));
+                    }
                 }
             }
-            self.validate(c, &xs[i], dimensions, depth + repeats, escaped, nesting + 1)?;
             i += 1 + repeats;
         }
         if let Some(tail) = tail {
@@ -522,6 +775,12 @@ impl Transformer {
             return c.apply_transformer(slot, *variable, datum);
         }
         if let Some((names, runtime)) = &self.enumeration {
+            if datum.as_symbol().is_some() {
+                return Err(Error::new(
+                    ErrorKind::Compile,
+                    "Enumeration syntax requires application",
+                ));
+            }
             let xs = datum
                 .proper()
                 .map_err(|_| syntax("Enumeration syntax requires application"))?;
@@ -536,29 +795,53 @@ impl Transformer {
                     d.as_symbol()
                         .ok_or_else(|| syntax("Expected enumeration member name"))?
                 };
-                if !names.iter().any(|n| n == name) {
-                    return Err(syntax("Unknown enumeration member"));
+                let mut known = false;
+                for member in names {
+                    let compared = if member.len() == name.len() {
+                        name.len()
+                    } else {
+                        0
+                    };
+                    copy_work::charge(c, 0, 1 + compared as u64)?;
+                    if member == name {
+                        known = true;
+                        break;
+                    }
                 }
+                if !known {
+                    let mut error = syntax("Unknown enumeration member");
+                    if let Some(span) = d.source() {
+                        error.set_diagnostic_span(span.clone());
+                    }
+                    return Err(error);
+                }
+                copy_work::text(c, name)?;
+                copy_work::reserve_slots(c, &mut members, 1)?;
                 members.push(crate::Datum::symbol(name));
             }
             return if let Some(slot) = runtime {
-                Ok(Compiler::intrinsic(
-                    "%enum-create",
-                    vec![
-                        Datum::Identifier(Box::new(Identifier {
-                            name: slot.clone(),
-                            key: c.fresh(),
-                            binding: IdentifierBinding::Runtime(slot.clone()),
-                        })),
-                        Datum::Constant(crate::Datum::list(members)),
-                    ],
-                ))
+                copy_work::text(c, slot)?;
+                copy_work::text(c, slot)?;
+                copy_work::charge(c, core::mem::size_of::<Identifier>() as u64, 1)?;
+                let mut call = Vec::new();
+                copy_work::reserve_slots(c, &mut call, 3)?;
+                call.push(Datum::Builtin("%enum-create"));
+                call.push(Datum::Identifier(Box::new(Identifier {
+                    name: slot.clone(),
+                    key: c.fresh_syntax_key()?,
+                    binding: IdentifierBinding::Runtime(slot.clone()),
+                    reference: None,
+                    definition: None,
+                    source: None,
+                })));
+                call.push(Datum::Constant(crate::Datum::list(members)));
+                Ok(Datum::list(call))
             } else {
                 Ok(Datum::Constant(members.remove(0)))
             };
         }
         if let Some(getter) = &self.getter {
-            if let Datum::List(xs, tail) = datum {
+            if let Datum::List(xs, tail, _) = datum {
                 if xs.first().and_then(|d| c.keyword(d)).as_deref() == Some("set!") {
                     let setter = self.setter.as_ref().ok_or_else(|| {
                         super::error("Identifier macro does not support assignment")
@@ -570,9 +853,12 @@ impl Transformer {
                 let operator = self
                     .apply(c, getter, &xs[0])?
                     .ok_or_else(|| syntax("Identifier getter did not match"))?;
-                let mut out = vec![operator];
+                copy_work::forms(c, &xs[1..], tail.as_deref())?;
+                let mut out = Vec::new();
+                copy_work::reserve_slots(c, &mut out, xs.len())?;
+                out.push(operator);
                 out.extend_from_slice(&xs[1..]);
-                return Ok(Datum::List(out, tail.clone()));
+                return Ok(Datum::List(out, tail.clone(), datum.source().cloned()));
             }
             return self
                 .apply(c, getter, datum)?
@@ -581,7 +867,7 @@ impl Transformer {
         if !matches!(datum, Datum::List(..)) {
             return Err(super::error("Pattern macro requires an application"));
         }
-        if let Datum::List(xs, _) = datum {
+        if let Datum::List(xs, _, _) = datum {
             if xs.first().and_then(|d| c.keyword(d)).as_deref() == Some("set!") {
                 return Err(super::error("Pattern macro does not support assignment"));
             }
@@ -614,11 +900,14 @@ impl Transformer {
     }
     pub(super) fn enumeration(names: Vec<String>, runtime: Option<String>) -> Self {
         Self {
+            source: None,
             rules: Vec::new(),
             getter: None,
             setter: None,
             enumeration: Some((names, runtime)),
             definitions: BTreeMap::new(),
+            definition_references: BTreeMap::new(),
+            definition_context: Arc::new(crate::syntax::Context::default()),
             ellipsis: Vec::new(),
             procedure: None,
         }
@@ -628,19 +917,22 @@ impl Transformer {
         source: &Datum,
         slot: String,
         variable: bool,
-    ) -> Self {
+    ) -> Result<Self> {
         let mut definitions = BTreeMap::new();
         let mut ellipsis = Vec::new();
-        collect_identifiers(c, source, &mut definitions, &mut ellipsis);
-        Self {
+        collect_identifiers(c, source, &mut definitions, &mut ellipsis)?;
+        Ok(Self {
+            source: c.datum_location(source),
             rules: Vec::new(),
             getter: None,
             setter: None,
             enumeration: None,
             definitions,
+            definition_references: template_references(c, core::slice::from_ref(source))?,
+            definition_context: Arc::new(c.syntax_context_for(source)?),
             ellipsis,
             procedure: Some((slot, variable)),
-        }
+        })
     }
     fn render(
         &self,
@@ -659,57 +951,93 @@ impl Transformer {
         }
         if let Some(name) = d.as_symbol() {
             if let Some(capture) = state.captures.get(name) {
-                return match navigate(capture, &state.path)? {
-                    Capture::One(d) => Ok(d.clone()),
+                if let Capture::One(input) = capture {
+                    return input.copy(c);
+                }
+                let rank = state
+                    .rule
+                    .dimensions
+                    .get(name)
+                    .ok_or_else(|| syntax("Missing pattern variable dimensions"))?;
+                let start = state
+                    .path
+                    .len()
+                    .checked_sub(*rank)
+                    .ok_or_else(|| syntax("Pattern variable used outside repetition"))?;
+                return match navigate(capture, &state.path[start..])? {
+                    Capture::One(input) => input.copy(c),
                     Capture::Many(_) => Err(syntax("Pattern variable used outside repetition")),
                 };
             }
-            let key = state
-                .introduced
-                .entry(name.into())
-                .or_insert_with(|| c.fresh())
-                .clone();
             let original = if let Datum::Identifier(id) = d {
-                id.name.clone()
+                id.name.as_str()
             } else {
-                name.into()
+                name
             };
-            let group = state
-                .introduced
-                .values()
-                .find_map(|key| c.introductions.get(key).map(|(_, group)| group.clone()))
-                .unwrap_or_else(|| key.clone());
-            c.introductions
-                .insert(key.clone(), (original.clone(), group));
             let binding = self
                 .definitions
                 .get(name)
-                .cloned()
                 .ok_or_else(|| syntax("Missing template identifier context"))?;
+            let definition = self.definition_references.get(name);
+            copy_work::binding(c, binding)?;
+            if let Some(reference) = definition {
+                copy_work::definition(c, reference)?;
+            }
+            copy_work::text(c, original)?;
+            copy_work::charge(c, core::mem::size_of::<Identifier>() as u64, 1)?;
+            let key = if let Some(key) = state.introduced.get(name) {
+                copy_work::text(c, key)?;
+                let changed = c.introductions[key].0 != original;
+                if changed {
+                    copy_work::text(c, original)?;
+                    c.introductions.get_mut(key).unwrap().0 = original.into();
+                }
+                key.clone()
+            } else {
+                copy_work::entry(c, name)?;
+                copy_work::text(c, original)?;
+                // 上界包括身份表、分组表及输出所持的生成名。碰撞每次单独收费。
+                copy_work::charge(c, 2 * 96 + 5 * GENERATED_KEY_BYTES, 5 * GENERATED_KEY_BYTES)?;
+                let key = c.fresh_syntax_key()?;
+                // 同次规则应用的所有引入项共享首个标识符的分组。
+                let group = match state.introduced.first_key_value() {
+                    Some((_, first)) => c.introductions[first].1.clone(),
+                    None => key.clone(),
+                };
+                c.introductions
+                    .insert(key.clone(), (original.into(), group.clone()));
+                c.introduction_contexts
+                    .entry(group)
+                    .or_insert_with(|| self.definition_context.clone());
+                state.introduced.insert(name.into(), key.clone());
+                key
+            };
             return Ok(Datum::Identifier(Box::new(Identifier {
-                name: original,
+                name: original.into(),
                 key,
-                binding,
+                binding: binding.clone(),
+                reference: None,
+                definition: definition.cloned(),
+                source: d.source().cloned(),
             })));
         }
         let (xs, tail, vector) = match d {
-            Datum::List(xs, tail) => (xs.as_slice(), tail.as_deref(), false),
-            Datum::Vector(xs) => (xs.as_slice(), None, true),
-            _ => return Ok(d.clone()),
+            Datum::List(xs, tail, _) => (xs.as_slice(), tail.as_deref(), false),
+            Datum::Vector(xs, _) => (xs.as_slice(), None, true),
+            _ => {
+                copy_work::datum(c, d)?;
+                return Ok(d.clone());
+            }
         };
-        if !escaped && xs.first().is_some_and(|d| self.is_ellipsis(d)) {
+        if !escaped && !vector && xs.first().is_some_and(|d| self.is_ellipsis(d)) {
             return self.render(c, &xs[1], true, nesting + 1, state);
         }
         let mut out = Vec::new();
         let mut i = 0;
         while i < xs.len() {
-            let mut repeats = 0;
-            if !escaped {
-                while xs.get(i + 1 + repeats).is_some_and(|d| self.is_ellipsis(d)) {
-                    repeats += 1;
-                }
-            }
+            let repeats = c.template_repetitions(&xs[i + 1..], escaped, |d| self.is_ellipsis(d))?;
             if repeats == 0 {
+                copy_work::reserve_slots(c, &mut out, 1)?;
                 out.push(self.render(c, &xs[i], escaped, nesting + 1, state)?);
             } else {
                 self.repeat(c, &xs[i], repeats, nesting + 1, &mut out, state)?;
@@ -717,16 +1045,25 @@ impl Transformer {
             i += 1 + repeats;
         }
         if vector {
-            return Ok(Datum::Vector(out));
+            return Ok(Datum::Vector(out, d.source().cloned()));
         }
         let tail = tail
             .map(|d| self.render(c, d, escaped, nesting + 1, state))
             .transpose()?;
-        if let Some(Datum::List(more, rest)) = tail {
+        if out.is_empty() {
+            if let Some(tail) = tail {
+                return Ok(tail);
+            }
+        }
+        if let Some(Datum::List(more, rest, _)) = tail {
+            copy_work::reserve_slots(c, &mut out, more.len())?;
             out.extend(more);
-            Ok(Datum::List(out, rest))
+            Ok(Datum::List(out, rest, d.source().cloned()))
         } else {
-            Ok(Datum::List(out, tail.map(Box::new)))
+            if tail.is_some() {
+                copy_work::charge(c, core::mem::size_of::<Datum>() as u64, 1)?;
+            }
+            Ok(Datum::List(out, tail.map(Box::new), d.source().cloned()))
         }
     }
     fn repeat(
@@ -739,17 +1076,26 @@ impl Transformer {
         state: &mut TemplateState<'_>,
     ) -> Result<()> {
         if count == 0 {
+            copy_work::reserve_slots(c, out, 1)?;
             out.push(self.render(c, d, false, nesting + 1, state)?);
             return Ok(());
         }
         let mut names = Vec::new();
-        template_variables(d, &state.rule.dimensions, &mut names);
+        self.template_variables(
+            c,
+            d,
+            &state.rule.dimensions,
+            state.path.len() + count,
+            false,
+            &mut names,
+        )?;
         let mut length = None;
-        for name in names {
-            if state.rule.dimensions[name] <= state.path.len() {
+        for (name, axes) in names {
+            if !axes.contains(&state.path.len()) {
                 continue;
             }
-            let Capture::Many(items) = navigate(&state.captures[name], &state.path)? else {
+            let Capture::Many(items) = navigate(&state.captures[name], &state.path[axes.start..])?
+            else {
                 return Err(syntax("Invalid repetition dimensions"));
             };
             if length.is_some_and(|length| length != items.len()) {
@@ -759,6 +1105,7 @@ impl Transformer {
         }
         let length = length.ok_or_else(|| syntax("Repetition has no driving pattern variable"))?;
         for index in 0..length {
+            copy_work::reserve_slots(c, &mut state.path, 1)?;
             state.path.push(index);
             let result = self.repeat(c, d, count - 1, nesting + 1, out, state);
             state.path.pop();
@@ -767,7 +1114,10 @@ impl Transformer {
         Ok(())
     }
 }
-fn navigate<'a>(capture: &'a Capture, path: &[usize]) -> Result<&'a Capture> {
+fn navigate<'a, 'input>(
+    capture: &'a Capture<'input>,
+    path: &[usize],
+) -> Result<&'a Capture<'input>> {
     let mut capture = capture;
     for &index in path {
         if let Capture::Many(items) = capture {
@@ -780,30 +1130,53 @@ fn navigate<'a>(capture: &'a Capture, path: &[usize]) -> Result<&'a Capture> {
     }
     Ok(capture)
 }
-fn template_variables<'a>(
-    d: &'a Datum,
-    dimensions: &'a BTreeMap<String, usize>,
-    out: &mut Vec<&'a str>,
-) {
-    if let Some(name) = d.as_symbol() {
-        if dimensions.contains_key(name) {
-            out.push(name);
-        }
-    }
-    match d {
-        Datum::List(xs, tail) => {
-            for d in xs {
-                template_variables(d, dimensions, out);
+impl Transformer {
+    fn template_variables<'a>(
+        &self,
+        c: &Compiler<'_>,
+        d: &'a Datum,
+        dimensions: &BTreeMap<String, usize>,
+        level: usize,
+        escaped: bool,
+        out: &mut Vec<(&'a str, core::ops::Range<usize>)>,
+    ) -> Result<()> {
+        copy_work::charge(c, 0, 1)?;
+        if let Some(name) = d.as_symbol() {
+            if let Some(rank) = dimensions.get(name) {
+                let start = level
+                    .checked_sub(*rank)
+                    .ok_or_else(|| syntax("Pattern variable requires more ellipses"))?;
+                copy_work::reserve_slots(c, out, 1)?;
+                out.push((name, start..level));
             }
-            if let Some(tail) = tail {
-                template_variables(tail, dimensions, out);
-            }
+            return Ok(());
         }
-        Datum::Vector(xs) => {
-            for d in xs {
-                template_variables(d, dimensions, out);
-            }
+        let (items, tail) = match d {
+            Datum::List(items, tail, _) => (items, tail.as_deref()),
+            Datum::Vector(items, _) => (items, None),
+            _ => return Ok(()),
+        };
+        if !escaped
+            && matches!(d, Datum::List(..))
+            && items.first().is_some_and(|x| self.is_ellipsis(x))
+        {
+            // validate checks the escape's arity before collecting its variables.
+            return self.template_variables(c, &items[1], dimensions, level, true, out);
         }
-        _ => {}
+        let mut i = 0;
+        while i < items.len() {
+            let repeats =
+                c.template_repetitions(&items[i + 1..], escaped, |d| self.is_ellipsis(d))?;
+            self.template_variables(c, &items[i], dimensions, level + repeats, escaped, out)?;
+            i += 1 + repeats;
+        }
+        if let Some(tail) = tail {
+            self.template_variables(c, tail, dimensions, level, escaped, out)?;
+        }
+        Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "capture_workspace_tests.rs"]
+mod capture_workspace_tests;

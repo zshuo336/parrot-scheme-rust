@@ -1,0 +1,11 @@
+{
+  "schema_version":1,
+  "groups":[
+    {"method":"VerifierTest#machineReadableContractCoversTheWholeEnumExactlyOnce","assertions":[1,2,3],"rust_test":"unit::instruction_set::tests::immutable_contract_covers_each_actual_opcode_once"},
+    {"method":"VerifierTest#rejectsScalarAndDynamicBundlesAsCaseLambdaClauses","assertions":[1,2,3],"rust_test":"unit::compiler::verifier::tests::rejects_scalars_dynamic_bundles_and_case_procedures_as_clauses"},
+    {"method":"VerifierTest#propagatesClosureTypesThroughDupSwapAndBranches","assertions":[1,2,3],"rust_test":"unit::compiler::verifier::tests::closure_types_survive_dup_swap_and_branch_merges"},
+    {"method":"VerifierTest#revisitsAlreadyCheckedJoinWhenABackedgeWidensAType","assertions":[1,2],"rust_test":"unit::compiler::verifier::tests::a_widening_backedge_requeues_an_already_checked_join"},
+    {"method":"VerifierTest#sharedLongStacksAvoidQuadraticCopiesAndStillRespectAllocationLimits","assertions":[1,2,3,4],"rust_test":"unit::compiler::verifier::tests::long_persistent_stacks_have_linear_allocation_and_respect_small_budgets"},
+    {"method":"NumberResourceTest#verifierReservesFlowAnalysisStorageBeforeAllocatingIt","assertions":[1],"rust_test":"unit::compiler::verifier::tests::flow_storage_is_reserved_before_allocating_and_cancel_precedes_the_budget"}
+  ]
+}

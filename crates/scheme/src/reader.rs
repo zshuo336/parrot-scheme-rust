@@ -1,12 +1,15 @@
 use crate::{Error, ErrorKind, Limits, Number, Result};
+mod location_copy;
+mod retirement;
 use alloc::{
     borrow::Cow,
     boxed::Box,
     format,
     string::{String, ToString},
-    vec,
     vec::Vec,
 };
+use core::{num::NonZeroUsize, task::Poll};
+use location_copy::LocationCopy;
 
 /// datum 的源位置树。缩写的合成关键字与其原始符号共享来源。
 #[derive(Clone, Debug, PartialEq)]
@@ -16,18 +19,84 @@ pub struct LocatedDatum {
     pub children: Vec<LocatedDatum>,
 }
 
+/// 只进行词法和 datum 解析，不展开宏或执行表达式。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum InputStatus {
+    Empty,
+    Incomplete,
+    Complete,
+}
+
 /// 输入按 Unicode 标量计数；peek 不消费输入，take 恰好消费一个标量。
 pub trait DatumInput {
     fn peek(&mut self, ahead: usize) -> Result<Option<char>>;
     fn take(&mut self) -> Result<Option<char>>;
 }
 
+#[derive(Clone, Copy)]
+struct StreamPosition {
+    byte: usize,
+    line: usize,
+    column: usize,
+    cr_column: Option<usize>,
+}
+impl Default for StreamPosition {
+    fn default() -> Self {
+        Self {
+            byte: 0,
+            line: 1,
+            column: 1,
+            cr_column: None,
+        }
+    }
+}
+impl StreamPosition {
+    fn advance(&mut self, c: char) -> Result<()> {
+        let overflow = || Error::new(ErrorKind::Restriction, "Source position limit exceeded");
+        let mut next = *self;
+        next.byte = next.byte.checked_add(c.len_utf8()).ok_or_else(overflow)?;
+        let paired = next.cr_column.take().is_some() && matches!(c, '\n' | '\u{85}');
+        if c == '\r' {
+            next.cr_column = Some(next.column.checked_add(1).ok_or_else(overflow)?);
+            next.line = next.line.checked_add(1).ok_or_else(overflow)?;
+            next.column = 1;
+        } else if !paired && matches!(c, '\n' | '\u{85}' | '\u{2028}') {
+            next.line = next.line.checked_add(1).ok_or_else(overflow)?;
+            next.column = 1;
+        } else if !paired {
+            next.column = next.column.checked_add(1).ok_or_else(overflow)?;
+        }
+        *self = next;
+        Ok(())
+    }
+    fn span(self, name: &crate::SourceName, end: usize, next: Option<char>) -> crate::SourceSpan {
+        // CRLF/CRNEL 在第二个标量之后才切换物理行。
+        let (line, column) = match (self.cr_column, next) {
+            (Some(column), Some('\n' | '\u{85}')) => (self.line - 1, column),
+            _ => (self.line, self.column),
+        };
+        crate::SourceSpan::synthetic_shared(name.clone(), self.byte, end, line, column)
+    }
+}
+pub(crate) fn port_coordinates(consumed: &str) -> Result<(usize, usize)> {
+    let mut position = StreamPosition::default();
+    for c in consumed.chars() {
+        position.advance(c)?;
+    }
+    Ok((position.line, position.column))
+}
+struct StreamLocation<'a> {
+    name: &'a crate::SourceName,
+    origin: usize,
+    position: StreamPosition,
+}
+
 /// 增量输入不声明完整内容摘要；与文本 Reader 共用同一词法、语法实现。
 pub struct StreamDatumReader<I> {
     input: I,
-    name: String,
+    name: crate::SourceName,
     buffer: String,
-    at: usize,
+    position: StreamPosition,
     nodes: usize,
     limits: Limits,
     cancellation: crate::Cancellation,
@@ -40,84 +109,74 @@ impl<I: DatumInput> StreamDatumReader<I> {
         cancellation: crate::Cancellation,
     ) -> Result<Self> {
         cancellation.check()?;
+        let name: String = name.into();
         Ok(Self {
             input,
             name: name.into(),
             buffer: String::new(),
-            at: 0,
+            position: StreamPosition::default(),
             nodes: 0,
             limits,
             cancellation,
         })
     }
     pub fn read_next(&mut self) -> Result<Option<LocatedDatum>> {
-        let begin = self.at;
         let mut parser = Reader {
             source: Cow::Owned(core::mem::take(&mut self.buffer)),
-            at: self.at,
+            at: 0,
             nodes: self.nodes,
             limits: &self.limits,
             cancellation: Some(&self.cancellation),
-            locations: None,
+            located: true,
             source_text: None,
+            stream: Some(StreamLocation {
+                name: &self.name,
+                origin: self.position.byte,
+                position: self.position,
+            }),
             input: Some(&mut self.input),
-            input_error: None,
+
+            budget: None,
         };
         let parsed = (|| {
             parser.skip(0)?;
-            if parser.peek().is_none() {
+            if parser.peek()?.is_none() {
                 return Ok(None);
             }
-            parser.datum(0).map(Some)
+            Ok(Some(parser.datum(0)?.into_located()))
         })();
-        self.at = parser.at;
+        self.position = parser.stream.as_ref().unwrap().position;
         self.nodes = parser.nodes;
-        let input_error = parser.input_error.take();
-        self.buffer = parser.source.into_owned();
-        let span = |offset| {
-            let text = crate::SourceText::new(&self.name, self.buffer.as_str());
-            let mut span = text.span(offset, offset);
-            span.source = None;
-            span
-        };
-        self.cancellation
-            .check()
-            .map_err(|e| e.with_span(span(self.at)))?;
-        if let Some(error) = input_error {
-            return Err(error.with_span(span(self.at)));
-        }
-        let Some(_) = parsed.map_err(|e: Error| {
-            let offset = e.offset.unwrap_or(self.at);
-            e.with_span(span(offset))
-        })?
-        else {
-            return Ok(None);
-        };
-        // 只重读本次消费的片段以建立位置树；每个标量最多解析两次，不按字符重新解析。
-        let mut reader = DatumReader::with_cancellation(
-            &self.name,
-            &self.buffer[begin..self.at],
-            self.limits.clone(),
-            self.cancellation.clone(),
-        )?;
-        let mut node = reader
-            .read_next()?
-            .ok_or_else(|| Error::new(ErrorKind::State, "Missing streamed datum"))?;
-        let source = crate::SourceText::new(&self.name, &self.buffer[..self.at]);
-        fn relocate(node: &mut LocatedDatum, source: &crate::SourceText, begin: usize) {
-            let mut span = source.span(begin + node.span.start_byte, begin + node.span.end_byte);
-            span.source = None;
-            node.span = span;
-            for child in &mut node.children {
-                relocate(child, source, begin);
+        let consumed = parser.at;
+        let mut buffer = parser.source.into_owned();
+        buffer.drain(..consumed);
+        // Reuse short lookahead buffers. Release large token storage when possible.
+        if buffer.capacity() > 8192 && buffer.len() < buffer.capacity() / 4 {
+            let mut tail = String::new();
+            if tail.try_reserve_exact(buffer.len()).is_ok() {
+                tail.push_str(&buffer);
+                buffer = tail;
             }
         }
-        relocate(&mut node, &source, begin);
-        Ok(Some(node))
+        self.buffer = buffer;
+        let span = || {
+            self.position
+                .span(&self.name, self.position.byte, self.buffer.chars().next())
+        };
+        self.cancellation.check().map_err(|e| e.with_span(span()))?;
+        parsed.map_err(|e: Error| {
+            if e.diagnostic_allocation_failed {
+                e.at(self.position.byte)
+            } else {
+                e.with_span(span())
+            }
+        })
     }
 }
 
 pub struct DatumReader {
+    pending: Option<(TextPhase, DatumState)>,
+    pub(crate) budget: Option<crate::resources::ResourceBudget>,
     source: crate::SourceText,
     at: usize,
     nodes: usize,
@@ -125,6 +184,21 @@ pub struct DatumReader {
     cancellation: crate::Cancellation,
 }
 impl DatumReader {
+    /// 为独立工具解析创建累计资源账本；同一 Reader 的连续读取共享该账本。
+    pub fn with_resources(
+        name: impl Into<String>,
+        text: &str,
+        limits: Limits,
+        cancellation: crate::Cancellation,
+    ) -> Result<Self> {
+        cancellation.check()?;
+        let name = name.into();
+        let budget = crate::resources::ResourceBudget::new(limits.resources)?;
+        budget.source(&name, text, &cancellation)?;
+        let mut reader = Self::with_cancellation(name, text, limits, cancellation)?;
+        reader.budget = Some(budget);
+        Ok(reader)
+    }
     pub fn from_utf8(name: impl Into<String>, bytes: &[u8], limits: Limits) -> Result<Self> {
         Self::from_utf8_with_cancellation(name, bytes, limits, crate::Cancellation::default())
     }
@@ -134,22 +208,9 @@ impl DatumReader {
         limits: Limits,
         cancellation: crate::Cancellation,
     ) -> Result<Self> {
-        let name = name.into();
-        cancellation
-            .check()
-            .map_err(|e| e.with_span(crate::SourceSpan::synthetic(name.clone(), 0, 0, 1, 1)))?;
-        let text = core::str::from_utf8(bytes).map_err(|error| {
-            Error::new(ErrorKind::Reader, "Invalid UTF-8 source").with_span(
-                crate::SourceSpan::synthetic(
-                    name.clone(),
-                    error.valid_up_to(),
-                    error.valid_up_to(),
-                    1,
-                    1,
-                ),
-            )
-        })?;
-        Self::with_cancellation(name, text, limits, cancellation)
+        let source =
+            crate::SourceText::from_utf8(name.into(), bytes, limits.source_bytes, &cancellation)?;
+        Ok(Self::from_source(source, limits, cancellation))
     }
     pub fn new(name: impl Into<String>, text: &str, limits: Limits) -> Result<Self> {
         Self::with_cancellation(name, text, limits, crate::Cancellation::default())
@@ -165,58 +226,164 @@ impl DatumReader {
             .check()
             .map_err(|e| e.with_span(crate::SourceSpan::synthetic(name.clone(), 0, 0, 1, 1)))?;
         if text.len() > limits.source_bytes {
-            return Err(Error::new(ErrorKind::Resource, "Source exceeds byte limit"));
+            return Err(Error::new(
+                ErrorKind::Restriction,
+                "Source exceeds byte limit",
+            ));
         }
-        Ok(Self {
-            source: crate::SourceText::new(name, text),
+        Ok(Self::from_source(
+            crate::SourceText::with_cancellation(name, text, &cancellation)?,
+            limits,
+            cancellation,
+        ))
+    }
+
+    pub(crate) fn from_source(
+        source: crate::SourceText,
+        limits: Limits,
+        cancellation: crate::Cancellation,
+    ) -> Self {
+        Self {
+            source,
+            pending: None,
+            budget: None,
             at: 0,
             nodes: 0,
             limits,
             cancellation,
-        })
+        }
     }
     pub fn source(&self) -> &crate::SourceText {
         &self.source
     }
     pub fn read_next(&mut self) -> Result<Option<LocatedDatum>> {
-        self.cancellation.check()?;
+        loop {
+            if let Poll::Ready(item) = self.read_slice(NonZeroUsize::MAX)? {
+                return Ok(item);
+            }
+        }
+    }
+
+    /// 最多执行指定次数的语法树解析循环。Pending 后可再次调用，也可用 read_next 读完。
+    /// 空白与注释的扫描、容器位置值的复制也消耗解析步数。长标量的解析、复制及释放仍可同步占用线程。
+    pub fn read_slice(&mut self, steps: NonZeroUsize) -> Result<Poll<Option<LocatedDatum>>> {
+        self.read_with_budget(&mut steps.get(), false)
+    }
+
+    fn read_with_budget(
+        &mut self,
+        remaining: &mut usize,
+        retain_on_error: bool,
+    ) -> Result<Poll<Option<LocatedDatum>>> {
+        if let Err(cancelled) = self.cancellation.check() {
+            if !retain_on_error {
+                self.pending = None;
+            }
+            return Err(cancelled);
+        }
+        let (mut phase, mut state) = self.pending.take().unwrap_or_default();
         let mut parser = Reader {
             source: Cow::Borrowed(self.source.text()),
             at: self.at,
             nodes: self.nodes,
             limits: &self.limits,
             cancellation: Some(&self.cancellation),
-            locations: Some(Vec::new()),
+            located: true,
             source_text: Some(&self.source),
+            stream: None,
+            budget: self.budget.as_ref(),
             input: None,
-            input_error: None,
         };
-        let result = (|| {
-            parser.skip(0)?;
-            if parser.peek().is_none() {
-                return Ok(None);
+        let result = (|| loop {
+            if *remaining == 0 {
+                return Ok(Poll::Pending);
             }
-            parser.datum(0)?;
-            Ok(parser.locations.as_mut().unwrap().pop())
+            if matches!(phase, TextPhase::Between) {
+                phase = match parser.skip_slice(0, &mut state.trivia)? {
+                    Poll::Pending => {
+                        *remaining -= 1;
+                        continue;
+                    }
+                    Poll::Ready(true) => TextPhase::Comment,
+                    Poll::Ready(false) if parser.peek()?.is_some() => TextPhase::Datum,
+                    Poll::Ready(false) => return Ok(Poll::Ready(None)),
+                };
+            }
+            let discarded = matches!(phase, TextPhase::Comment);
+            parser.located = !discarded;
+            match parser.datum_slice(usize::from(discarded), &mut state, remaining)? {
+                Poll::Pending => return Ok(Poll::Pending),
+                Poll::Ready(_) if discarded => {
+                    phase = TextPhase::Between;
+                    state = DatumState::default();
+                }
+                Poll::Ready(item) => return Ok(Poll::Ready(Some(item.into_located()))),
+            }
         })();
         self.at = parser.at;
         self.nodes = parser.nodes;
-        self.cancellation.check()?;
-        result.map_err(|error: Error| {
-            if error.span.is_some() {
-                error
+        if let Err(cancelled) = self.cancellation.check() {
+            if retain_on_error {
+                if let Ok(Poll::Ready(Some(form))) = result {
+                    state.attachment = Some(ParsedDatum::from_located(form));
+                }
+                self.pending = Some((phase, state));
+            }
+            return Err(cancelled);
+        }
+        if matches!(result, Ok(Poll::Pending)) || retain_on_error && result.is_err() {
+            self.pending = Some((phase, state));
+        }
+        result.map_err(|failure: Error| {
+            if failure.diagnostic_allocation_failed {
+                let offset = failure.offset.unwrap_or(self.at);
+                failure.at(offset)
+            } else if failure.span.is_some() {
+                failure
             } else {
-                let offset = error.offset.unwrap_or(self.at);
-                error.with_span(self.source.span(offset, offset))
+                let offset = failure.offset.unwrap_or(self.at);
+                failure.with_span(self.source.span(offset, offset))
             }
         })
     }
     pub fn read_all(&mut self) -> Result<Vec<LocatedDatum>> {
         let mut forms = Vec::new();
-        while let Some(form) = self.read_next()? {
-            forms.push(form);
-        }
+        while self
+            .read_forms(&mut forms, NonZeroUsize::MAX, false)?
+            .is_pending()
+        {}
         Ok(forms)
+    }
+
+    pub(crate) fn read_forms(
+        &mut self,
+        forms: &mut Vec<LocatedDatum>,
+        steps: NonZeroUsize,
+        retain_on_error: bool,
+    ) -> Result<Poll<()>> {
+        let mut remaining = steps.get();
+        while remaining > 0 {
+            match self.read_with_budget(&mut remaining, retain_on_error)? {
+                Poll::Ready(Some(form)) => {
+                    if forms.try_reserve(1).is_err() {
+                        if retain_on_error {
+                            self.pending = Some((
+                                TextPhase::Datum,
+                                DatumState {
+                                    attachment: Some(ParsedDatum::from_located(form)),
+                                    ..DatumState::default()
+                                },
+                            ));
+                        }
+                        return Err(Error::allocation_failed("Reader forms allocation failed"));
+                    }
+                    forms.push(form);
+                }
+                Poll::Ready(None) => return Ok(Poll::Ready(())),
+                Poll::Pending => break,
+            }
+        }
+        Ok(Poll::Pending)
     }
 }
 
@@ -233,7 +400,85 @@ pub enum Datum {
     Bytevector(Vec<u8>),
 }
 
+fn boxed_tail(value: Datum) -> Result<Box<Datum>> {
+    <Box<Datum> as fallible_collections::FallibleBox<Datum>>::try_new(value)
+        .map_err(|_| Error::allocation_failed("Reader dotted tail allocation failed"))
+}
+
+fn location_copy_error(_: alloc::collections::TryReserveError) -> Error {
+    Error::allocation_failed("Reader location value allocation failed")
+}
+
+fn copied_text(text: &str) -> Result<String> {
+    let mut copy = String::new();
+    copy.try_reserve_exact(text.len())
+        .map_err(location_copy_error)?;
+    copy.push_str(text);
+    Ok(copy)
+}
+
+fn check_reader_work(cancellation: Option<&crate::Cancellation>, consumed: usize) -> Result<()> {
+    if let Some(token) = cancellation.filter(|_| consumed % 256 == 0) {
+        token.check()?;
+    }
+    Ok(())
+}
+
+fn render_text(
+    text: &str,
+    emit: &mut impl FnMut(char) -> Result<()>,
+    check: &mut impl FnMut() -> Result<()>,
+) -> Result<()> {
+    for character in text.chars() {
+        check()?;
+        emit(character)?;
+    }
+    Ok(())
+}
+
 impl Datum {
+    #[cfg(any(feature = "std", test))]
+    pub(crate) fn copy_for_location(
+        &self,
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<Self> {
+        let mut cursor = LocationCopy::default();
+        loop {
+            let mut remaining = usize::MAX;
+            if let Poll::Ready(value) = cursor.read(self, cancellation, None, &mut remaining)? {
+                return Ok(value);
+            }
+        }
+    }
+    /// 此 datum 自己持有的额外存储。枚举本体由调用方的容器计算。
+    pub(crate) fn payload_bytes(&self) -> usize {
+        let mut datum = self;
+        let mut bytes = 0usize;
+        loop {
+            let (items, tail) = match datum {
+                Self::Vector(items) => (items, None),
+                Self::List(items, tail) => (items, tail.as_deref()),
+                Self::Number(number) => return bytes.saturating_add(number.bytes()),
+                Self::String(text) | Self::Symbol(text) => {
+                    return bytes.saturating_add(text.capacity());
+                }
+                Self::Bytevector(data) => return bytes.saturating_add(data.capacity()),
+                Self::Unspecified | Self::Boolean(_) | Self::Character(_) => return bytes,
+            };
+            bytes = bytes.saturating_add(
+                items
+                    .capacity()
+                    .saturating_mul(core::mem::size_of::<Self>()),
+            );
+            for item in items {
+                bytes = bytes.saturating_add(item.payload_bytes());
+            }
+            let Some(next) = tail else { return bytes };
+            bytes = bytes.saturating_add(core::mem::size_of::<Self>());
+            datum = next;
+        }
+    }
+
     pub fn symbol(name: impl Into<String>) -> Self {
         Self::Symbol(name.into())
     }
@@ -247,7 +492,16 @@ impl Datum {
         self.render(true)
     }
     pub(crate) fn render(&self, display: bool) -> String {
-        match self {
+        self.render_checked(display, &mut || Ok(()))
+            .expect("infallible datum renderer")
+    }
+    pub(crate) fn render_checked(
+        &self,
+        display: bool,
+        check: &mut impl FnMut() -> Result<()>,
+    ) -> Result<String> {
+        check()?;
+        Ok(match self {
             Self::Unspecified => "#<unspecified>".into(),
             Self::Boolean(b) => if *b { "#t" } else { "#f" }.into(),
             Self::Number(n) => n.write(),
@@ -258,32 +512,17 @@ impl Datum {
                     format!("#\\x{:x}", *c as u32)
                 }
             }
-            Self::String(s) if display => s.clone(),
-            Self::String(s) => {
-                let mut out = String::from("\"");
-                for c in s.chars() {
-                    match c {
-                        '"' => out.push_str("\\\""),
-                        '\\' => out.push_str("\\\\"),
-                        '\n' => out.push_str("\\n"),
-                        '\r' => out.push_str("\\r"),
-                        '\t' => out.push_str("\\t"),
-                        c if c.is_control() => out.push_str(&format!("\\x{:x};", c as u32)),
-                        c => out.push(c),
-                    }
-                }
-                out.push('"');
-                out
-            }
-            Self::Symbol(s) => {
-                let plain = s.chars().next().is_some_and(initial)
-                    || matches!(s.as_str(), "+" | "-" | "...")
-                    || s.starts_with("->");
-                if plain && s.chars().skip(1).all(subsequent) {
-                    s.clone()
-                } else {
-                    s.chars().map(|c| format!("\\x{:x};", c as u32)).collect()
-                }
+            Self::String(_) | Self::Symbol(_) => {
+                let mut text = String::new();
+                self.render_to(
+                    display,
+                    &mut |c| {
+                        text.push(c);
+                        Ok(())
+                    },
+                    check,
+                )?;
+                text
             }
             Self::List(xs, tail) => {
                 let mut s = String::from("(");
@@ -296,7 +535,7 @@ impl Datum {
                             s.push(' ');
                         }
                         first = false;
-                        s.push_str(&x.render(display));
+                        s.push_str(&x.render_checked(display, check)?);
                     }
                     if let Some(Self::List(xs, tail)) = rest {
                         elements = xs;
@@ -307,24 +546,162 @@ impl Datum {
                 }
                 if let Some(t) = rest {
                     s.push_str(" . ");
-                    s.push_str(&t.render(display));
+                    s.push_str(&t.render_checked(display, check)?);
                 }
                 s.push(')');
                 s
             }
-            Self::Vector(xs) => format!("#{}", Self::list(xs.clone()).render(display)),
-            Self::Bytevector(xs) => format!(
-                "#vu8({})",
-                xs.iter()
-                    .map(ToString::to_string)
-                    .collect::<Vec<_>>()
-                    .join(" ")
-            ),
+            Self::Vector(xs) => {
+                let mut out = String::from("#(");
+                for (i, x) in xs.iter().enumerate() {
+                    if i > 0 {
+                        out.push(' ');
+                    }
+                    out.push_str(&x.render_checked(display, check)?);
+                }
+                out.push(')');
+                out
+            }
+            Self::Bytevector(xs) => {
+                let mut out = String::from("#vu8(");
+                for (i, byte) in xs.iter().enumerate() {
+                    check()?;
+                    if i > 0 {
+                        out.push(' ');
+                    }
+                    out.push_str(&byte.to_string());
+                }
+                out.push(')');
+                out
+            }
+        })
+    }
+    pub(crate) fn render_to(
+        &self,
+        display: bool,
+        emit: &mut impl FnMut(char) -> Result<()>,
+        check: &mut impl FnMut() -> Result<()>,
+    ) -> Result<()> {
+        check()?;
+        match self {
+            Self::Unspecified => render_text("#<unspecified>", emit, check)?,
+            Self::Boolean(value) => render_text(if *value { "#t" } else { "#f" }, emit, check)?,
+            Self::Number(value) => render_text(&value.write(), emit, check)?,
+            Self::Character(value) => {
+                if display {
+                    emit(*value)?
+                } else {
+                    render_text(&format!("#\\x{:x}", *value as u32), emit, check)?
+                }
+            }
+            Self::String(value) => {
+                if display {
+                    for character in value.chars() {
+                        check()?;
+                        emit(character)?;
+                    }
+                } else {
+                    emit('"')?;
+                    for character in value.chars() {
+                        check()?;
+                        match character {
+                            '"' => render_text("\\\"", emit, check)?,
+                            '\\' => render_text("\\\\", emit, check)?,
+                            '\n' => render_text("\\n", emit, check)?,
+                            '\r' => render_text("\\r", emit, check)?,
+                            '\t' => render_text("\\t", emit, check)?,
+                            c if c.is_control() || c == '\u{2028}' => {
+                                render_text(&format!("\\x{:x};", c as u32), emit, check)?
+                            }
+                            c => emit(c)?,
+                        }
+                    }
+                    emit('"')?;
+                }
+            }
+            Self::Symbol(value) => {
+                let mut buffer = [0; 9];
+                for (offset, character) in value.char_indices() {
+                    check()?;
+                    let spelling = symbol_character(value, offset, character, &mut buffer);
+                    for c in spelling.chars() {
+                        emit(c)?;
+                    }
+                }
+            }
+            Self::List(values, tail) => {
+                emit('(')?;
+                let mut first = true;
+                let mut elements = values.as_slice();
+                let mut rest = tail.as_deref();
+                loop {
+                    for value in elements {
+                        if !first {
+                            emit(' ')?;
+                        }
+                        first = false;
+                        value.render_to(display, emit, check)?;
+                    }
+                    if let Some(Self::List(next, next_tail)) = rest {
+                        elements = next;
+                        rest = next_tail.as_deref();
+                    } else {
+                        break;
+                    }
+                }
+                if let Some(value) = rest {
+                    render_text(" . ", emit, check)?;
+                    value.render_to(display, emit, check)?;
+                }
+                emit(')')?;
+            }
+            Self::Vector(values) => {
+                render_text("#(", emit, check)?;
+                for (index, value) in values.iter().enumerate() {
+                    if index > 0 {
+                        emit(' ')?;
+                    }
+                    value.render_to(display, emit, check)?;
+                }
+                emit(')')?;
+            }
+            Self::Bytevector(values) => {
+                render_text("#vu8(", emit, check)?;
+                for (index, value) in values.iter().enumerate() {
+                    if index > 0 {
+                        emit(' ')?;
+                    }
+                    render_text(&value.to_string(), emit, check)?;
+                }
+                emit(')')?;
+            }
         }
+        Ok(())
     }
 }
 
-fn initial(c: char) -> bool {
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct HexScalar(Option<u32>);
+
+impl HexScalar {
+    pub(crate) fn push(&mut self, c: char) -> bool {
+        let Some(digit) = c.to_digit(16) else {
+            return false;
+        };
+        let value = self.0.unwrap_or(0) * 16 + digit;
+        if value > char::MAX as u32 {
+            return false;
+        }
+        self.0 = Some(value);
+        true
+    }
+
+    pub(crate) fn finish(self) -> Option<char> {
+        self.0.and_then(char::from_u32)
+    }
+}
+
+pub(crate) fn initial(c: char) -> bool {
     if c as u32 >= 128 {
         return matches!(crate::unicode::category(c), 1..=6 | 10 | 11 | 17 | 19 | 22..=27);
     }
@@ -334,18 +711,52 @@ fn initial(c: char) -> bool {
             '!' | '$' | '%' | '&' | '*' | '/' | ':' | '<' | '=' | '>' | '?' | '~' | '_' | '^'
         )
 }
-fn subsequent(c: char) -> bool {
+pub(crate) fn subsequent(c: char) -> bool {
     initial(c)
         || c.is_ascii_digit()
         || matches!(crate::unicode::category(c), 7..=9)
         || matches!(c, '+' | '-' | '.' | '@')
 }
+pub(crate) fn symbol_literal(name: &str, offset: usize, c: char) -> bool {
+    if offset == 0 {
+        initial(c) || matches!(name, "+" | "-" | "...") || name.starts_with("->")
+    } else {
+        subsequent(c)
+    }
+}
+
+// A scalar escape needs at most six hex digits, plus its prefix and terminator.
+pub(crate) fn symbol_character<'a>(
+    name: &str,
+    offset: usize,
+    c: char,
+    buffer: &'a mut [u8; 9],
+) -> &'a str {
+    if symbol_literal(name, offset, c) {
+        return c.encode_utf8(buffer);
+    }
+    let mut value = u32::from(c);
+    let mut start = buffer.len() - 1;
+    buffer[start] = b';';
+    loop {
+        start -= 1;
+        buffer[start] = b"0123456789abcdef"[(value & 15) as usize];
+        value >>= 4;
+        if value == 0 {
+            break;
+        }
+    }
+    buffer[start - 2..start].copy_from_slice(b"\\x");
+    core::str::from_utf8(&buffer[start - 2..]).expect("ASCII scalar escape")
+}
 fn delimiter(c: char) -> bool {
-    crate::unicode::whitespace(c)
-        || matches!(
-            c,
-            '(' | ')' | '[' | ']' | '"' | ';' | '\'' | '`' | ',' | '#'
-        )
+    crate::unicode::whitespace(c) || matches!(c, '(' | ')' | '[' | ']' | '"' | ';' | '#')
+}
+fn intraline(c: char) -> bool {
+    c == '\t' || crate::unicode::category(c) == 12
+}
+fn line_ending(c: char) -> bool {
+    matches!(c, '\n' | '\r' | '\u{85}' | '\u{2028}')
 }
 
 pub fn read(source: &str, limits: &Limits) -> Result<Vec<Datum>> {
@@ -368,7 +779,10 @@ pub(crate) fn read_controlled(
     }
     let result = (|| {
         if source.len() > limits.source_bytes {
-            return Err(Error::new(ErrorKind::Resource, "Source exceeds byte limit"));
+            return Err(Error::new(
+                ErrorKind::Restriction,
+                "Source exceeds byte limit",
+            ));
         }
         let mut reader = Reader {
             source: Cow::Borrowed(source),
@@ -376,15 +790,17 @@ pub(crate) fn read_controlled(
             nodes: 0,
             limits,
             cancellation,
-            locations: None,
+            located: false,
             source_text: None,
+            stream: None,
             input: None,
-            input_error: None,
+
+            budget: None,
         };
         let mut result = Vec::new();
         reader.skip(0)?;
-        while reader.peek().is_some() {
-            result.push(reader.datum(0)?);
+        while reader.peek()?.is_some() {
+            push_form(&mut result, reader.datum(0)?.value)?;
             reader.skip(0)?;
         }
         Ok(result)
@@ -395,10 +811,16 @@ pub(crate) fn read_controlled(
     result
 }
 
-/// 返回单个 datum 及其消耗的 UTF-8 字节数，不吞掉 datum 后的空白。
-pub(crate) fn read_one(source: &str, limits: &Limits) -> Result<(Option<Datum>, usize)> {
+/// 发生词法错误时也返回已消费的字节数，端口可从该位置继续读取。
+pub(crate) fn read_port_one(source: &str, limits: &Limits) -> (Result<Option<Datum>>, usize) {
     if source.len() > limits.source_bytes {
-        return Err(Error::new(ErrorKind::Resource, "Source exceeds byte limit"));
+        return (
+            Err(Error::new(
+                ErrorKind::Restriction,
+                "Source exceeds byte limit",
+            )),
+            0,
+        );
     }
     let mut reader = Reader {
         source: Cow::Borrowed(source),
@@ -406,36 +828,95 @@ pub(crate) fn read_one(source: &str, limits: &Limits) -> Result<(Option<Datum>, 
         nodes: 0,
         limits,
         cancellation: None,
-        locations: None,
+        located: false,
         source_text: None,
+        stream: None,
         input: None,
-        input_error: None,
+
+        budget: None,
     };
-    reader.skip(0)?;
-    let datum = if reader.peek().is_some() {
-        Some(reader.datum(0)?)
-    } else {
-        None
-    };
-    Ok((datum, reader.at))
+    let result = (|| {
+        reader.skip(0)?;
+        match reader.peek()? {
+            None => Ok(None),
+            Some(')' | ']') => {
+                reader.take()?;
+                Err(reader.error("Unexpected closing bracket"))
+            }
+            Some(_) => Ok(Some(reader.datum(0)?.value)),
+        }
+    })();
+    (result, reader.at)
 }
 
 struct Reader<'a> {
+    budget: Option<&'a crate::resources::ResourceBudget>,
     source: Cow<'a, str>,
     at: usize,
     nodes: usize,
     limits: &'a Limits,
     cancellation: Option<&'a crate::Cancellation>,
-    locations: Option<Vec<LocatedDatum>>,
+    located: bool,
     source_text: Option<&'a crate::SourceText>,
+    stream: Option<StreamLocation<'a>>,
     input: Option<&'a mut dyn DatumInput>,
-    input_error: Option<Error>,
+}
+fn push_form<T>(forms: &mut Vec<T>, value: T) -> Result<()> {
+    forms
+        .try_reserve(1)
+        .map_err(|_| Error::allocation_failed("Reader forms allocation failed"))?;
+    forms.push(value);
+    Ok(())
+}
+
+fn reserve_text(out: &mut String, bytes: usize) -> Result<()> {
+    out.try_reserve(bytes)
+        .map_err(|_| Error::allocation_failed("Reader text allocation failed"))
+}
+
+fn push_char(out: &mut String, c: char) -> Result<()> {
+    reserve_text(out, c.len_utf8())?;
+    out.push(c);
+    Ok(())
+}
+
+enum Elements {
+    List(Vec<Datum>),
+    Vector(Vec<Datum>),
+    Bytes { bytes: Vec<u8>, invalid: bool },
+}
+impl Elements {
+    fn push(&mut self, value: &mut Datum) -> Result<()> {
+        match self {
+            Self::List(values) | Self::Vector(values) => {
+                values
+                    .try_reserve(1)
+                    .map_err(|_| Error::allocation_failed("Reader sequence allocation failed"))?;
+                values.push(core::mem::replace(value, Datum::Unspecified));
+            }
+            Self::Bytes { bytes, invalid } if !*invalid => {
+                if let Datum::Number(n) = value {
+                    if let Ok(octet) = n.as_index(255) {
+                        bytes.try_reserve(1).map_err(|_| {
+                            Error::allocation_failed("Reader bytevector allocation failed")
+                        })?;
+                        bytes.push(octet as u8);
+                        return Ok(());
+                    }
+                }
+                // Finish reading the literal so bracket and lexical errors retain precedence.
+                *invalid = true;
+            }
+            Self::Bytes { .. } => {}
+        }
+        Ok(())
+    }
 }
 enum Compound {
+    Discard,
     Sequence {
         close: char,
-        kind: u8,
-        values: Vec<Datum>,
+        values: Elements,
         tail: Option<Box<Datum>>,
         dotted: u8,
     },
@@ -443,92 +924,175 @@ enum Compound {
 }
 struct ReadFrame {
     start: usize,
+    position: Option<StreamPosition>,
     head_end: usize,
     form: Compound,
     children: Vec<LocatedDatum>,
 }
+
+impl ReadFrame {
+    // 引用和点对先取得所有必要的存储，成功后才转移源值的所有权。
+    fn assemble(&mut self, value: &mut Datum, reader: &Reader<'_>) -> Result<()> {
+        match &mut self.form {
+            Compound::Discard => {}
+            Compound::Sequence {
+                values,
+                tail,
+                dotted,
+                ..
+            } => {
+                if *dotted == 1 {
+                    let mut slot = boxed_tail(Datum::Unspecified)?;
+                    *slot = core::mem::replace(value, Datum::Unspecified);
+                    *tail = Some(slot);
+                    *dotted = 2;
+                } else {
+                    values.push(value)?;
+                }
+            }
+            Compound::Abbreviation(name) => {
+                let mut pair = Vec::new();
+                pair.try_reserve_exact(2).map_err(location_copy_error)?;
+                pair.push(Datum::Symbol(copied_text(name)?));
+                if !self.children.is_empty() {
+                    let keyword = LocatedDatum {
+                        value: Datum::Symbol(copied_text(name)?),
+                        span: reader.location_span(self.start, self.head_end, self.position),
+                        children: Vec::new(),
+                    };
+                    self.children.insert(0, keyword);
+                }
+                pair.push(core::mem::replace(value, Datum::Unspecified));
+                *value = Datum::list(pair);
+            }
+        }
+        Ok(())
+    }
+}
+#[derive(Default)]
+enum TextPhase {
+    #[default]
+    Between,
+    Comment,
+    Datum,
+}
+
+#[derive(Default)]
+enum Trivia {
+    #[default]
+    Between,
+    Line,
+    Block(usize),
+}
+
+#[derive(Default)]
+struct DatumState {
+    trivia: Trivia,
+    stack: Vec<ReadFrame>,
+    discards: usize,
+    resume_after_comment: bool,
+    attachment: Option<ParsedDatum>,
+    copy: LocationCopy,
+}
+struct ParsedDatum {
+    value: Datum,
+    location: Option<(crate::SourceSpan, Vec<LocatedDatum>)>,
+}
+impl ParsedDatum {
+    fn from_located(form: LocatedDatum) -> Self {
+        Self {
+            value: form.value,
+            location: Some((form.span, form.children)),
+        }
+    }
+    fn into_located(self) -> LocatedDatum {
+        let (span, children) = self.location.expect("Reader requested source locations");
+        LocatedDatum {
+            value: self.value,
+            span,
+            children,
+        }
+    }
+}
 impl Reader<'_> {
-    fn ensure(&mut self, count: usize) {
-        if self.input_error.is_some()
-            || self
-                .cancellation
-                .is_some_and(crate::Cancellation::is_cancelled)
-        {
-            return;
+    fn ensure(&mut self, count: usize) -> Result<()> {
+        if let Some(token) = self.cancellation {
+            if token.is_cancelled() {
+                token.check()?;
+            }
         }
         let Some(input) = &mut self.input else {
-            return;
+            return Ok(());
         };
         let mut buffered = self.source[self.at..].chars().count();
         while buffered < count {
-            match input.peek(buffered) {
-                Ok(Some(c)) => {
-                    if self.source.len().saturating_add(c.len_utf8()) > self.limits.source_bytes {
-                        self.input_error =
-                            Some(Error::new(ErrorKind::Resource, "Source exceeds byte limit"));
-                        break;
-                    }
-                    self.source.to_mut().push(c);
-                    buffered += 1;
-                }
-                Ok(None) => break,
-                Err(error) => {
-                    self.input_error = Some(error);
-                    break;
-                }
+            let next = input.peek(buffered)?;
+            if let Some(token) = self.cancellation {
+                token.check()?;
             }
+            let Some(c) = next else {
+                break;
+            };
+            let origin = self.stream.as_ref().map_or(0, |stream| stream.origin);
+            let length = origin
+                .checked_add(self.source.len())
+                .and_then(|n| n.checked_add(c.len_utf8()));
+            if length.is_none_or(|n| n > self.limits.source_bytes) {
+                return Err(Error::new(
+                    ErrorKind::Restriction,
+                    "Source exceeds byte limit",
+                ));
+            }
+            let buffer = self.source.to_mut();
+            buffer
+                .try_reserve(c.len_utf8())
+                .map_err(|_| Error::allocation_failed("Reader stream buffer allocation failed"))?;
+            buffer.push(c);
+            buffered += 1;
         }
+        Ok(())
     }
-    fn peek(&mut self) -> Option<char> {
-        self.ensure(1);
-        if self
-            .cancellation
-            .is_some_and(crate::Cancellation::is_cancelled)
-        {
-            return None;
-        }
-        if self.input_error.is_some() {
-            None
-        } else {
-            self.source[self.at..].chars().next()
-        }
+    fn peek(&mut self) -> Result<Option<char>> {
+        self.ensure(1)?;
+        Ok(self.source[self.at..].chars().next())
     }
-    fn take(&mut self) -> Option<char> {
-        let c = self.peek()?;
+    fn take(&mut self) -> Result<Option<char>> {
+        let Some(c) = self.peek()? else {
+            return Ok(None);
+        };
+        let mut position = self.stream.as_ref().map(|stream| stream.position);
+        if let Some(next) = &mut position {
+            next.advance(c)?;
+        }
         if let Some(input) = &mut self.input {
-            match input.take() {
-                Ok(Some(actual)) if actual == c => {}
-                Ok(_) => {
-                    self.input_error = Some(Error::new(
-                        ErrorKind::Reader,
-                        "Input changed between peek and take",
-                    ));
-                    return None;
-                }
-                Err(error) => {
-                    self.input_error = Some(error);
-                    return None;
-                }
+            if input.take()? != Some(c) {
+                return Err(Error::new(
+                    ErrorKind::Reader,
+                    "Input changed between peek and take",
+                ));
             }
         }
         self.at += c.len_utf8();
-        Some(c)
+        if let (Some(stream), Some(position)) = (&mut self.stream, position) {
+            stream.position = position;
+        }
+        Ok(Some(c))
     }
-    fn starts(&mut self, s: &str) -> bool {
-        self.ensure(s.chars().count());
-        !self
-            .cancellation
-            .is_some_and(crate::Cancellation::is_cancelled)
-            && self.input_error.is_none()
-            && self.source[self.at..].starts_with(s)
+    fn starts(&mut self, s: &str) -> Result<bool> {
+        self.ensure(s.chars().count())?;
+        Ok(self.source[self.at..].starts_with(s))
     }
-    fn after(&mut self, ascii_bytes: usize) -> Option<char> {
-        self.ensure(ascii_bytes + 1);
-        self.source.get(self.at + ascii_bytes..)?.chars().next()
+    fn after(&mut self, ascii_bytes: usize) -> Result<Option<char>> {
+        self.ensure(ascii_bytes + 1)?;
+        Ok(self
+            .source
+            .get(self.at + ascii_bytes..)
+            .and_then(|text| text.chars().next()))
     }
-    fn advance(&mut self, bytes: usize) {
+    fn advance(&mut self, bytes: usize) -> Result<()> {
         let end = self.at + bytes;
-        while self.at < end && self.take().is_some() {}
+        while self.at < end && self.take()?.is_some() {}
+        Ok(())
     }
     fn error(&self, message: &str) -> Error {
         Error::new(ErrorKind::Reader, message).at(self.at)
@@ -540,150 +1104,276 @@ impl Reader<'_> {
     }
     fn depth(&self, depth: usize) -> Result<()> {
         if depth > self.limits.syntax_depth {
-            Err(Error::new(ErrorKind::Resource, "Datum nesting limit exceeded").at(self.at))
+            Err(Error::new(ErrorKind::Restriction, "Datum nesting limit exceeded").at(self.at))
         } else {
             Ok(())
         }
     }
+    fn compact_skipped_stream(&mut self, depth: usize) {
+        if depth == 0 && self.at >= 4096 {
+            if let Some(stream) = &mut self.stream {
+                self.source.to_mut().drain(..self.at);
+                stream.origin += self.at;
+                self.at = 0;
+            }
+        }
+    }
+    fn location_span(
+        &self,
+        start: usize,
+        end: usize,
+        position: Option<StreamPosition>,
+    ) -> crate::SourceSpan {
+        if let Some(source) = self.source_text {
+            source.span(start, end)
+        } else {
+            let stream = self.stream.as_ref().unwrap();
+            position.unwrap().span(
+                stream.name,
+                stream.origin + end,
+                self.source[start..].chars().next(),
+            )
+        }
+    }
     fn skip(&mut self, depth: usize) -> Result<()> {
-        self.depth(depth)?;
-        loop {
-            while self.peek().is_some_and(crate::unicode::whitespace) {
-                self.take();
-            }
-            if self.starts(";") {
-                while self
-                    .take()
-                    .is_some_and(|c| !matches!(c, '\n' | '\r' | '\u{85}' | '\u{2028}' | '\u{2029}'))
-                {
-                }
-            } else if self.starts("#|") {
-                self.advance(2);
-                let mut nesting = 1;
-                while nesting > 0 {
-                    if self.starts("#|") {
-                        nesting += 1;
-                        self.depth(depth + nesting)?;
-                        self.advance(2);
-                    } else if self.starts("|#") {
-                        nesting -= 1;
-                        self.advance(2);
-                    } else if self.take().is_none() {
-                        return Err(self.incomplete("Unclosed block comment"));
-                    }
-                }
-            } else if self.starts("#;") {
-                self.advance(2);
-                let retained = self.locations.as_ref().map_or(0, Vec::len);
-                self.datum(depth + 1)?;
-                if let Some(nodes) = &mut self.locations {
-                    nodes.truncate(retained);
-                }
-            } else if self.starts("#!r6rs") && self.after(6).is_none_or(delimiter) {
-                self.advance(6);
-            } else {
-                break;
-            }
+        while self.skip_to_datum_or_comment(depth)? {
+            let located = core::mem::replace(&mut self.located, false);
+            let discarded = self.datum(depth + 1);
+            self.located = located;
+            discarded?;
+            self.compact_skipped_stream(depth);
         }
         Ok(())
     }
-    fn datum(&mut self, depth: usize) -> Result<Datum> {
-        let mut stack: Vec<ReadFrame> = Vec::new();
+    // A consumed #; leaves its datum to the caller's parser.
+    fn skip_to_datum_or_comment(&mut self, depth: usize) -> Result<bool> {
+        let mut trivia = Trivia::Between;
         loop {
+            if let Poll::Ready(discard) = self.skip_slice(depth, &mut trivia)? {
+                return Ok(discard);
+            }
+        }
+    }
+
+    fn skip_slice(&mut self, depth: usize, trivia: &mut Trivia) -> Result<Poll<bool>> {
+        self.depth(depth)?;
+        for _ in 0..256 {
+            match trivia {
+                Trivia::Line => {
+                    if self.take()?.is_none_or(|c| {
+                        matches!(c, '\n' | '\r' | '\u{85}' | '\u{2028}' | '\u{2029}')
+                    }) {
+                        *trivia = Trivia::Between;
+                    }
+                }
+                Trivia::Block(nesting) => {
+                    if self.starts("#|")? {
+                        self.depth(*nesting + 1)?;
+                        self.advance(2)?;
+                        *nesting += 1;
+                    } else if self.starts("|#")? {
+                        self.advance(2)?;
+                        *nesting -= 1;
+                        if *nesting == 0 {
+                            *trivia = Trivia::Between;
+                        }
+                    } else if self.take()?.is_none() {
+                        return Err(self.incomplete("Unclosed block comment"));
+                    }
+                }
+                Trivia::Between => {
+                    if self.peek()?.is_some_and(crate::unicode::whitespace) {
+                        self.take()?;
+                    } else if self.starts(";")? {
+                        self.take()?;
+                        *trivia = Trivia::Line;
+                    } else if self.starts("#|")? {
+                        self.advance(2)?;
+                        *trivia = Trivia::Block(1);
+                    } else if self.starts("#;")? {
+                        self.advance(2)?;
+                        return Ok(Poll::Ready(true));
+                    } else if self.starts("#!r6rs")? {
+                        self.advance(6)?;
+                    } else {
+                        return Ok(Poll::Ready(false));
+                    }
+                }
+            }
+            self.compact_skipped_stream(depth);
+        }
+        Ok(Poll::Pending)
+    }
+    fn datum(&mut self, depth: usize) -> Result<ParsedDatum> {
+        let mut state = DatumState::default();
+        loop {
+            let mut remaining = usize::MAX;
+            if let Poll::Ready(item) = self.datum_slice(depth, &mut state, &mut remaining)? {
+                return Ok(item);
+            }
+        }
+    }
+    fn datum_slice(
+        &mut self,
+        depth: usize,
+        state: &mut DatumState,
+        remaining: &mut usize,
+    ) -> Result<Poll<ParsedDatum>> {
+        loop {
+            if *remaining == 0 {
+                return Ok(Poll::Pending);
+            }
+            if let Some(item) = state.attachment.take() {
+                if let Some(done) = self.attach_datum(state, item, remaining)? {
+                    return Ok(Poll::Ready(done));
+                }
+                continue;
+            }
+            let DatumState {
+                stack,
+                discards,
+                resume_after_comment,
+                trivia,
+                ..
+            } = state;
+            *remaining -= 1;
             self.depth(depth + stack.len())?;
-            self.skip(depth + stack.len())?;
+            if let Some(budget) = self.budget.filter(|_| !*resume_after_comment) {
+                budget.work(1)?;
+                budget.allocate(core::mem::size_of::<LocatedDatum>() as u64)?;
+            }
+            *resume_after_comment = false;
+            let Poll::Ready(discard) = self.skip_slice(depth + stack.len(), trivia)? else {
+                *resume_after_comment = true;
+                continue;
+            };
+            if discard {
+                stack.try_reserve(1).map_err(|_| {
+                    Error::allocation_failed("Reader comment stack allocation failed")
+                })?;
+                stack.push(ReadFrame {
+                    start: self.at,
+                    head_end: self.at,
+                    position: None,
+                    form: Compound::Discard,
+                    children: Vec::new(),
+                });
+                *discards += 1;
+                continue;
+            }
             let start = self.at;
-            let c = self
-                .peek()
-                .ok_or_else(|| self.incomplete("Expected datum"))?;
+            let position = self.stream.as_ref().map(|stream| stream.position);
+            let c = self.peek()?.ok_or_else(|| {
+                let message = match stack.last().map(|frame| &frame.form) {
+                    Some(Compound::Sequence { dotted: 0, .. }) => "Unclosed list",
+                    Some(Compound::Sequence { dotted: 2, .. }) => {
+                        "Expected closing bracket after dotted tail"
+                    }
+                    _ => "Expected datum",
+                };
+                self.incomplete(message)
+            })?;
             let mut completed = None;
             if matches!(c, ')' | ']') {
-                let Some(frame) = stack.pop() else {
+                if stack.is_empty() {
+                    return Err(self.error("Unexpected closing bracket"));
+                }
+                let Some(Compound::Sequence {
+                    close,
+                    dotted: dotted @ (0 | 2),
+                    ..
+                }) = stack.last().map(|frame| &frame.form)
+                else {
+                    self.take()?;
                     return Err(self.error("Unexpected closing bracket"));
                 };
-                let Compound::Sequence {
-                    close,
-                    kind,
-                    values,
-                    tail,
-                    dotted,
-                } = frame.form
-                else {
-                    return Err(self.error("Expected datum before closing bracket"));
-                };
-                if c != close {
+                if c != *close {
+                    if *dotted == 2 {
+                        return Err(self.error("Expected closing bracket after dotted tail"));
+                    }
                     return Err(self.error("Mismatched brackets"));
                 }
-                if dotted == 1 {
-                    return Err(self.error("Expected dotted tail"));
-                }
-                self.take();
-                let value = match kind {
-                    0 => Datum::List(values, tail),
-                    1 => Datum::Vector(values),
-                    _ => {
-                        let mut bytes = Vec::with_capacity(values.len());
-                        for value in values {
-                            let Datum::Number(n) = value else {
-                                return Err(self.error("Bytevector requires exact octets"));
-                            };
-                            bytes.push(
-                                n.as_index(255)
-                                    .map_err(|_| self.error("Bytevector requires exact octets"))?
-                                    as u8,
-                            );
-                        }
-                        Datum::Bytevector(bytes)
+                self.take()?;
+                let frame = stack.pop().unwrap();
+                let Compound::Sequence { values, tail, .. } = frame.form else {
+                    unreachable!()
+                };
+                let value = match values {
+                    Elements::List(items) => Datum::List(items, tail),
+                    Elements::Vector(items) => Datum::Vector(items),
+                    Elements::Bytes {
+                        bytes,
+                        invalid: false,
+                    } => Datum::Bytevector(bytes),
+                    Elements::Bytes { invalid: true, .. } => {
+                        return Err(self.error("Bytevector literal requires exact octets"));
                     }
                 };
-                completed = Some((frame.start, value, frame.children));
+                completed = Some((frame.start, frame.position, value, frame.children));
             } else {
                 if let Some(ReadFrame {
-                    form:
-                        Compound::Sequence {
-                            values,
-                            kind,
-                            dotted,
-                            ..
-                        },
+                    form: Compound::Sequence { values, dotted, .. },
                     ..
                 }) = stack.last_mut()
                 {
                     if *dotted == 2 {
                         return Err(self.error("Expected closing bracket after dotted tail"));
                     }
-                    if c == '.' && self.after(1).is_none_or(delimiter) {
-                        if *kind != 0 || values.is_empty() || *dotted != 0 {
-                            return Err(self.error("Invalid dotted tail"));
+                    if *dotted == 0 && c == '.' && self.after(1)?.is_none_or(delimiter) {
+                        let Elements::List(items) = values else {
+                            return Err(self.error("Dot is not allowed in a vector or bytevector"));
+                        };
+                        if items.is_empty() {
+                            self.take()?;
+                            return Err(self.error("Dot requires preceding element"));
                         }
                         *dotted = 1;
-                        self.take();
+                        self.take()?;
                         continue;
                     }
                 }
-                self.nodes += 1;
-                if self.nodes > self.limits.syntax_nodes {
+                if self.nodes >= self.limits.syntax_nodes {
                     return Err(Error::new(
                         ErrorKind::Resource,
                         "Syntax node limit exceeded",
                     ));
                 }
                 let sequence = match c {
-                    '(' => Some((')', 0, 1)),
-                    '[' => Some((']', 0, 1)),
-                    '#' if self.starts("#(") => Some((')', 1, 2)),
-                    '#' if self.starts("#vu8(") => Some((')', 2, 5)),
+                    '(' => Some((')', Elements::List(Vec::new()), 1)),
+                    '[' => Some((']', Elements::List(Vec::new()), 1)),
+                    '#' if self.starts("#(")? => Some((')', Elements::Vector(Vec::new()), 2)),
+                    '#' if self.starts("#vu8(")? => Some((
+                        ')',
+                        Elements::Bytes {
+                            bytes: Vec::new(),
+                            invalid: false,
+                        },
+                        5,
+                    )),
                     _ => None,
                 };
-                if let Some((close, kind, length)) = sequence {
-                    self.advance(length);
+                let mark = if c == '#' && sequence.is_none() {
+                    self.after(1)?
+                } else {
+                    Some(c)
+                };
+                let abbreviation = mark.filter(|c| matches!(c, '\'' | '`' | ','));
+                if sequence.is_some() || abbreviation.is_some() {
+                    // A rejected frame leaves both the opening token and its node allowance available.
+                    stack.try_reserve(1).map_err(|_| {
+                        Error::allocation_failed("Reader frame stack allocation failed")
+                    })?;
+                }
+                self.nodes += 1;
+                if let Some((close, values, length)) = sequence {
+                    self.advance(length)?;
                     stack.push(ReadFrame {
                         start,
+                        position,
                         head_end: self.at,
                         form: Compound::Sequence {
                             close,
-                            kind,
-                            values: Vec::new(),
+                            values,
                             tail: None,
                             dotted: 0,
                         },
@@ -691,19 +1381,12 @@ impl Reader<'_> {
                     });
                     continue;
                 }
-                let syntax = c == '#' && matches!(self.after(1), Some('\'' | '`' | ','));
-                let abbreviation = if syntax {
-                    self.after(1)
-                } else if matches!(c, '\'' | '`' | ',') {
-                    Some(c)
-                } else {
-                    None
-                };
                 if let Some(mark) = abbreviation {
-                    self.advance(if syntax { 2 } else { 1 });
-                    let splice = mark == ',' && self.starts("@");
+                    let syntax = c == '#';
+                    self.advance(if syntax { 2 } else { 1 })?;
+                    let splice = mark == ',' && self.starts("@")?;
                     if splice {
-                        self.advance(1);
+                        self.advance(1)?;
                     }
                     let name = match (syntax, mark, splice) {
                         (false, '\'', _) => "quote",
@@ -717,6 +1400,7 @@ impl Reader<'_> {
                     };
                     stack.push(ReadFrame {
                         start,
+                        position,
                         head_end: self.at,
                         form: Compound::Abbreviation(name),
                         children: Vec::new(),
@@ -724,59 +1408,94 @@ impl Reader<'_> {
                     continue;
                 }
             }
-            let (mut start, mut value, children) = match completed {
+            let (start, position, value, children) = match completed {
                 Some(value) => value,
-                None => (start, self.scalar()?, Vec::new()),
+                None => (start, position, self.scalar()?, Vec::new()),
             };
-            let mut node = self.source_text.map(|source| LocatedDatum {
-                value: value.clone(),
-                span: source.span(start, self.at),
-                children,
-            });
-            loop {
-                let Some(frame) = stack.last_mut() else {
-                    if let (Some(locations), Some(node)) = (&mut self.locations, node) {
-                        locations.push(node);
-                    }
-                    return Ok(value);
+            let location = (self.located && *discards == 0)
+                .then(|| (self.location_span(start, self.at, position), children));
+            if let Some(done) =
+                self.attach_datum(state, ParsedDatum { value, location }, remaining)?
+            {
+                return Ok(Poll::Ready(done));
+            }
+        }
+    }
+
+    fn attach_datum(
+        &self,
+        state: &mut DatumState,
+        item: ParsedDatum,
+        remaining: &mut usize,
+    ) -> Result<Option<ParsedDatum>> {
+        let ParsedDatum {
+            mut value,
+            mut location,
+        } = item;
+        let DatumState {
+            stack,
+            discards,
+            resume_after_comment,
+            attachment,
+            copy,
+            ..
+        } = state;
+        loop {
+            let Some(frame) = stack.last_mut() else {
+                return Ok(Some(ParsedDatum { value, location }));
+            };
+            if let Some((span, children)) = location.take() {
+                let reserve = if matches!(frame.form, Compound::Abbreviation(_)) {
+                    frame.children.try_reserve_exact(2)
+                } else {
+                    frame.children.try_reserve(1)
                 };
-                match &mut frame.form {
-                    Compound::Sequence {
-                        values,
-                        tail,
-                        dotted,
-                        ..
-                    } => {
-                        if *dotted == 1 {
-                            *tail = Some(Box::new(value));
-                            *dotted = 2;
-                        } else {
-                            values.push(value);
-                        }
-                        if let Some(node) = node {
-                            frame.children.push(node);
-                        }
-                        break;
-                    }
-                    Compound::Abbreviation(_) => {
-                        let frame = stack.pop().unwrap();
-                        let Compound::Abbreviation(name) = frame.form else {
-                            unreachable!()
-                        };
-                        value = Datum::list(vec![Datum::symbol(name), value]);
-                        start = frame.start;
-                        node = self.source_text.map(|source| {
-                            let keyword = LocatedDatum {
-                                value: Datum::symbol(name),
-                                span: source.span(start, frame.head_end),
-                                children: Vec::new(),
-                            };
-                            LocatedDatum {
-                                value: value.clone(),
-                                span: source.span(start, self.at),
-                                children: vec![keyword, node.unwrap()],
-                            }
+                let copied = if reserve.is_err() {
+                    Err(Error::allocation_failed(
+                        "Reader child locations allocation failed",
+                    ))
+                } else {
+                    copy.read(&value, self.cancellation, self.budget, remaining)
+                };
+                match copied {
+                    Ok(Poll::Ready(value)) => frame.children.push(LocatedDatum {
+                        value,
+                        span,
+                        children,
+                    }),
+                    incomplete => {
+                        *attachment = Some(ParsedDatum {
+                            value,
+                            location: Some((span, children)),
                         });
+                        return incomplete.map(|_| None);
+                    }
+                }
+            }
+            if let Err(error) = frame.assemble(&mut value, self) {
+                *attachment = Some(ParsedDatum { value, location });
+                return Err(error);
+            }
+            match &mut frame.form {
+                Compound::Discard => {
+                    stack.pop();
+                    *discards -= 1;
+                    // Continue the datum whose work was charged before its comment.
+                    *resume_after_comment = true;
+                    return Ok(None);
+                }
+                Compound::Sequence { .. } => return Ok(None),
+                Compound::Abbreviation(_) => {
+                    let frame = stack.pop().unwrap();
+                    location = (!frame.children.is_empty()).then(|| {
+                        (
+                            self.location_span(frame.start, self.at, frame.position),
+                            frame.children,
+                        )
+                    });
+                    if *remaining == 0 && !stack.is_empty() {
+                        *attachment = Some(ParsedDatum { value, location });
+                        return Ok(None);
                     }
                 }
             }
@@ -784,12 +1503,12 @@ impl Reader<'_> {
     }
     fn scalar(&mut self) -> Result<Datum> {
         let c = self
-            .take()
+            .take()?
             .ok_or_else(|| self.incomplete("Expected datum"))?;
         match c {
             '"' => Ok(Datum::String(self.string()?)),
-            '#' if self.starts("\\") => {
-                self.advance(1);
+            '#' if self.starts("\\")? => {
+                self.advance(1)?;
                 Ok(Datum::Character(self.character()?))
             }
             _ => {
@@ -800,77 +1519,96 @@ impl Reader<'_> {
                 if token.eq_ignore_ascii_case("#f") {
                     return Ok(Datum::Boolean(false));
                 }
-                if let Some(n) = Number::parse(&token, self.limits.number_bits)? {
+                if let Some(n) = Number::parse_radix_with_resources(
+                    &token,
+                    self.limits.number_bits,
+                    10,
+                    self.budget,
+                    self.cancellation,
+                )? {
                     return Ok(Datum::Number(n));
                 }
-                Ok(Datum::Symbol(self.identifier(&token)?))
+                Ok(Datum::Symbol(self.identifier(token)?))
             }
         }
     }
-    fn hex(&mut self, terminated: bool) -> Result<char> {
-        let start = self.at;
-        while self.peek().is_some_and(|c| c.is_ascii_hexdigit()) {
-            self.take();
+    fn inline_scalar(&mut self, mut token_units: Option<&mut usize>) -> Result<char> {
+        let mut scalar = HexScalar::default();
+        while let Some(c) = self.take()? {
+            if let Some(units) = token_units.as_deref_mut() {
+                *units += c.len_utf16();
+                if *units > 65536 {
+                    return Err(
+                        Error::new(ErrorKind::Restriction, "Token exceeds length limit")
+                            .at(self.at),
+                    );
+                }
+            }
+            if c == ';' {
+                return scalar
+                    .finish()
+                    .ok_or_else(|| self.error("Invalid Unicode scalar"));
+            }
+            if !scalar.push(c) {
+                return Err(self.error("Invalid Unicode escape"));
+            }
         }
-        if start == self.at {
-            return Err(self.error("Expected Unicode scalar hex digits"));
-        }
-        let n = u32::from_str_radix(&self.source[start..self.at], 16)
-            .map_err(|_| self.error("Invalid Unicode scalar"))?;
-        if terminated && self.take() != Some(';') {
-            return Err(self.error("Expected semicolon after hex escape"));
-        }
-        char::from_u32(n).ok_or_else(|| self.error("Invalid Unicode scalar"))
+        Err(self.incomplete("Unclosed inline hex escape"))
     }
     fn string(&mut self) -> Result<String> {
         let mut out = String::new();
         loop {
-            match self
-                .take()
+            let decoded = match self
+                .take()?
                 .ok_or_else(|| self.incomplete("Unclosed string"))?
             {
                 '"' => return Ok(out),
                 '\\' => {
                     let c = self
-                        .take()
-                        .ok_or_else(|| self.incomplete("Unclosed escape"))?;
+                        .take()?
+                        .ok_or_else(|| self.incomplete("Unclosed string escape"))?;
                     match c {
-                        'a' => out.push('\u{7}'),
-                        'b' => out.push('\u{8}'),
-                        't' => out.push('\t'),
-                        'n' => out.push('\n'),
-                        'v' => out.push('\u{b}'),
-                        'f' => out.push('\u{c}'),
-                        'r' => out.push('\r'),
-                        '"' | '\\' => out.push(c),
-                        'x' => {
-                            let h = self.hex(true)?;
-                            out.push(h);
-                        }
-                        c if c.is_whitespace() => {
-                            let mut newline = matches!(c, '\r' | '\n' | '\u{85}' | '\u{2028}');
-                            while self.peek().is_some_and(char::is_whitespace) {
-                                newline |= matches!(
-                                    self.take(),
-                                    Some('\r' | '\n' | '\u{85}' | '\u{2028}')
-                                );
+                        'a' => '\u{7}',
+                        'b' => '\u{8}',
+                        't' => '\t',
+                        'n' => '\n',
+                        'v' => '\u{b}',
+                        'f' => '\u{c}',
+                        'r' => '\r',
+                        '"' | '\\' => c,
+                        'x' => self.inline_scalar(None)?,
+                        mut c if intraline(c) || line_ending(c) => {
+                            while intraline(c) {
+                                c = self.take()?.ok_or_else(|| {
+                                    self.error("Expected continuation line ending")
+                                })?;
                             }
-                            if !newline {
-                                return Err(self.error("String continuation requires newline"));
+                            if !line_ending(c) {
+                                return Err(self.error("Expected continuation line ending"));
                             }
+                            if c == '\r'
+                                && self.peek()?.is_some_and(|c| matches!(c, '\n' | '\u{85}'))
+                            {
+                                self.take()?;
+                            }
+                            while self.peek()?.is_some_and(intraline) {
+                                self.take()?;
+                            }
+                            continue;
                         }
-                        _ => return Err(self.error("Invalid string escape")),
+                        _ => return Err(self.error("Unknown string escape")),
                     }
                 }
                 '\r' => {
-                    if self.starts("\n") || self.starts("\u{85}") {
-                        self.take();
+                    if self.starts("\n")? || self.starts("\u{85}")? {
+                        self.take()?;
                     }
-                    out.push('\n');
+                    '\n'
                 }
-                '\u{85}' | '\u{2028}' => out.push('\n'),
-                c => out.push(c),
-            }
+                '\u{85}' | '\u{2028}' => '\n',
+                c => c,
+            };
+            push_char(&mut out, decoded)?;
             if out.len() > self.limits.source_bytes {
                 return Err(Error::new(
                     ErrorKind::Resource,
@@ -880,85 +1618,126 @@ impl Reader<'_> {
         }
     }
     fn token(&mut self, first: char) -> Result<String> {
-        let mut out = first.to_string();
+        self.token_with_escapes(first, true)
+    }
+    fn token_with_escapes(&mut self, first: char, escapes: bool) -> Result<String> {
+        let mut out = String::new();
+        push_char(&mut out, first)?;
+        let mut units = first.len_utf16();
+        let mut numeric_prefix = first == '#';
+        if escapes && first == '\\' {
+            self.identifier_escape(&mut out, &mut units)?;
+        }
         loop {
-            if out.ends_with('\\') {
-                if self.take() != Some('x') {
-                    return Err(self.error("Expected identifier hex escape"));
-                }
-                out.push('x');
-                let start = self.at;
-                self.hex(true)?;
-                out.push_str(&self.source[start..self.at]);
-            }
-            match self.peek() {
-                Some(c) if !delimiter(c) || c == '#' && out.starts_with('#') => {
-                    out.push(c);
-                    self.take();
+            match self.peek()? {
+                Some(c) if !delimiter(c) || c == '#' && numeric_prefix && units % 2 == 0 => {
+                    push_char(&mut out, c)?;
+                    units += c.len_utf16();
+                    numeric_prefix &= if units % 2 == 0 {
+                        matches!(
+                            c,
+                            'e' | 'E' | 'i' | 'I' | 'b' | 'B' | 'o' | 'O' | 'd' | 'D' | 'x' | 'X'
+                        )
+                    } else {
+                        c == '#'
+                    };
+                    self.take()?;
+                    if escapes && c == '\\' {
+                        self.identifier_escape(&mut out, &mut units)?;
+                    }
                 }
                 _ => break,
             }
-            if out.len() > 65536 {
+            if units > 65536 {
                 return Err(Error::new(
-                    ErrorKind::Resource,
+                    ErrorKind::Restriction,
                     "Token exceeds length limit",
                 ));
             }
         }
         Ok(out)
     }
-    fn identifier(&self, token: &str) -> Result<String> {
-        if matches!(token, "+" | "-" | "...") {
-            return Ok(token.into());
+    fn identifier_escape(&mut self, out: &mut String, units: &mut usize) -> Result<()> {
+        if self.peek()?.is_none() {
+            return Err(self.incomplete("Expected inline identifier hex escape"));
         }
-        let mut chars = token.chars().peekable();
-        let mut result = String::new();
-        let mut i = 0;
-        while let Some(c) = chars.next() {
+        if self.peek()? != Some('x') {
+            return Err(self.error("Expected inline identifier hex escape"));
+        }
+        let start = self.at;
+        self.take()?;
+        *units += 1;
+        self.inline_scalar(Some(units))?;
+        let digits = &self.source[start..self.at];
+        reserve_text(out, digits.len())?;
+        out.push_str(digits);
+        Ok(())
+    }
+    fn identifier(&self, token: String) -> Result<String> {
+        if token.is_empty() {
+            return Err(self.error("Empty identifier"));
+        }
+        let mut chars = token.char_indices().enumerate();
+        let mut next = || -> Result<Option<(usize, char)>> {
+            let Some((index, scalar)) = chars.next() else {
+                return Ok(None);
+            };
+            check_reader_work(self.cancellation, index + 1)?;
+            Ok(Some(scalar))
+        };
+        let mut decoded = None;
+        while let Some((offset, c)) = next()? {
             if c == '\\' {
-                if chars.next() != Some('x') {
+                if !matches!(next()?, Some((_, 'x'))) {
                     return Err(self.error("Invalid identifier escape"));
                 }
-                let mut h = String::new();
-                for c in chars.by_ref() {
+                let mut scalar = HexScalar::default();
+                while let Some((_, c)) = next()? {
                     if c == ';' {
                         break;
                     }
-                    h.push(c);
+                    if !scalar.push(c) {
+                        return Err(self.error("Invalid Unicode escape"));
+                    }
                 }
-                let c = u32::from_str_radix(&h, 16)
-                    .ok()
-                    .and_then(char::from_u32)
-                    .ok_or_else(|| self.error("Invalid identifier escape"))?;
-                result.push(c);
+                let c = scalar
+                    .finish()
+                    .ok_or_else(|| self.error("Invalid Unicode scalar"))?;
+                let result = match &mut decoded {
+                    Some(result) => result,
+                    None => {
+                        let mut prefix = String::new();
+                        reserve_text(&mut prefix, offset)?;
+                        prefix.push_str(&token[..offset]);
+                        decoded.insert(prefix)
+                    }
+                };
+                push_char(result, c)?;
             } else {
-                if !(if i == 0 {
-                    initial(c) || token.starts_with("->")
-                } else {
-                    subsequent(c)
-                }) {
-                    return Err(self.error("Invalid R6RS identifier"));
+                if !symbol_literal(&token, offset, c) {
+                    let mut error = self.error("Invalid R6RS identifier: ");
+                    reserve_text(&mut error.message, token.len())?;
+                    error.message.push_str(&token);
+                    return Err(error);
                 }
-                result.push(c);
+                if let Some(result) = &mut decoded {
+                    push_char(result, c)?;
+                }
             }
-            i += 1;
         }
-        if result.is_empty() {
-            return Err(self.error("Empty identifier"));
-        }
-        Ok(result)
+        Ok(decoded.unwrap_or(token))
     }
     fn character(&mut self) -> Result<char> {
         let first = self
-            .take()
+            .take()?
             .ok_or_else(|| self.incomplete("Expected character"))?;
-        let mut text = first.to_string();
-        while self.peek().is_some_and(|c| !delimiter(c)) {
-            text.push(self.take().unwrap());
-        }
-        if text.chars().count() == 1 {
+        if self.peek()?.is_none_or(delimiter) {
             return Ok(first);
         }
+        if delimiter(first) {
+            return Err(self.error("Character must be delimited"));
+        }
+        let text = self.token_with_escapes(first, false)?;
         let value = match text.as_str() {
             "nul" => '\0',
             "alarm" => '\u{7}',
@@ -971,12 +1750,864 @@ impl Reader<'_> {
             "esc" => '\u{1b}',
             "space" => ' ',
             "delete" => '\u{7f}',
-            s if s.starts_with('x') => u32::from_str_radix(&s[1..], 16)
-                .ok()
-                .and_then(char::from_u32)
-                .ok_or_else(|| self.error("Invalid character scalar"))?,
+            s if s.starts_with('x') && s[1..].bytes().all(|c| c.is_ascii_hexdigit()) => {
+                u32::from_str_radix(&s[1..], 16)
+                    .ok()
+                    .and_then(char::from_u32)
+                    .ok_or_else(|| self.error("Invalid character scalar"))?
+            }
             _ => return Err(self.error("Unknown character name")),
         };
         Ok(value)
+    }
+}
+
+#[cfg(test)]
+mod stream_tests {
+    use super::*;
+
+    #[test]
+    fn sliced_trivia_resumes_at_the_same_span_and_charges_each_datum_once() {
+        let mut text = format!("({}#; 123 #!r6rs #|", " ".repeat(767));
+        text.push_str(&"界".repeat(511));
+        text.push_str("#|nested|#|#;");
+        text.push_str(&"x".repeat(512));
+        text.push_str("\r\u{85}  #t) 42");
+        let mut reader = DatumReader::with_resources(
+            "trivia.ss",
+            &text,
+            Limits::default(),
+            crate::Cancellation::default(),
+        )
+        .unwrap();
+        let mut baseline = DatumReader::with_resources(
+            "trivia.ss",
+            &text,
+            Limits::default(),
+            crate::Cancellation::default(),
+        )
+        .unwrap();
+        let mut pending = 0;
+        let form = loop {
+            match reader.read_slice(NonZeroUsize::MIN).unwrap() {
+                Poll::Pending => pending += 1,
+                Poll::Ready(form) => break form.unwrap(),
+            }
+        };
+        assert!(pending >= 7);
+        assert_eq!(form, baseline.read_next().unwrap().unwrap());
+        assert_eq!(form.value.write(), "(#t)");
+        assert_eq!(form.children[0].span.start_byte, text.find("#t").unwrap());
+        assert_eq!(
+            (form.children[0].span.line, form.children[0].span.column),
+            (2, 3)
+        );
+        assert_eq!(reader.read_all().unwrap(), baseline.read_all().unwrap());
+        let usage = reader.budget.as_ref().unwrap().usage();
+        assert_eq!(usage, baseline.budget.as_ref().unwrap().usage());
+        let compact = "(#; 123 #t) 42";
+        let mut short = DatumReader::with_resources(
+            "trivia.ss",
+            compact,
+            Limits::default(),
+            crate::Cancellation::default(),
+        )
+        .unwrap();
+        let before_short = short.budget.as_ref().unwrap().usage();
+        short.read_all().unwrap();
+        let after_short = short.budget.as_ref().unwrap().usage();
+        let fresh = DatumReader::with_resources(
+            "trivia.ss",
+            &text,
+            Limits::default(),
+            crate::Cancellation::default(),
+        )
+        .unwrap();
+        let before_long = fresh.budget.as_ref().unwrap().usage();
+        assert_eq!(
+            usage.work_units - before_long.work_units,
+            after_short.work_units - before_short.work_units
+        );
+        assert_eq!(
+            usage.allocation_bytes - before_long.allocation_bytes,
+            after_short.allocation_bytes - before_short.allocation_bytes
+        );
+    }
+
+    #[test]
+    fn long_trivia_can_be_cancelled_or_finished_with_read_next() {
+        for text in [
+            " ".repeat(2048),
+            format!(";{}", "x".repeat(2048)),
+            format!("#|{}|#", "x".repeat(2048)),
+        ] {
+            let token = crate::Cancellation::default();
+            let mut reader = DatumReader::with_cancellation(
+                "trivia.ss",
+                &text,
+                Limits::default(),
+                token.clone(),
+            )
+            .unwrap();
+            assert!(reader.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+            assert!(reader.at > 0 && reader.at < text.len());
+            token.cancel();
+            assert_eq!(reader.read_next().unwrap_err().kind, ErrorKind::Cancelled);
+            let mut reader = DatumReader::new("trivia.ss", &text, Limits::default()).unwrap();
+            assert!(reader.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+            assert!(reader.read_next().unwrap().is_none());
+        }
+    }
+
+    #[test]
+    fn post_scan_identifier_checks_literal_and_escaped_scalars() {
+        let limits = Limits::default();
+        for (text, expected) in [
+            ("λ".repeat(1024), "λ".repeat(1024)),
+            (format!("x\\x{}41;尾", "0".repeat(1024)), "xA尾".into()),
+            (
+                format!("{}\\x3bb;", "a".repeat(1024)),
+                format!("{}λ", "a".repeat(1024)),
+            ),
+        ] {
+            let cancel = crate::Cancellation::after_polls(2).0;
+            let mut parser = Reader {
+                source: Cow::Borrowed(""),
+                at: 0,
+                nodes: 0,
+                limits: &limits,
+                cancellation: Some(&cancel),
+                located: false,
+                source_text: None,
+                stream: None,
+                input: None,
+                budget: None,
+            };
+            assert_eq!(
+                parser.identifier(text.clone()).unwrap_err().kind,
+                ErrorKind::Cancelled
+            );
+            parser.cancellation = None;
+            assert_eq!(parser.identifier(text).unwrap(), expected);
+        }
+    }
+
+    #[test]
+    fn post_scan_location_copy_can_cancel_and_retry_a_wide_dotted_list() {
+        let value = Datum::List(
+            alloc::vec![Datum::Boolean(true); 2048],
+            Some(Box::new(Datum::Vector(alloc::vec![Datum::Character('尾')]))),
+        );
+        let cancel = crate::Cancellation::after_polls(3).0;
+        assert_eq!(
+            value.copy_for_location(Some(&cancel)).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
+        assert_eq!(value.copy_for_location(None).unwrap(), value);
+    }
+
+    struct Input {
+        text: String,
+        at: usize,
+        peeks: usize,
+        takes: usize,
+        cancellation: crate::Cancellation,
+        cancel_at: usize,
+        cancel_peek_at: usize,
+    }
+    impl Input {
+        fn new(text: &str) -> Self {
+            Self {
+                text: text.into(),
+                at: 0,
+                peeks: 0,
+                takes: 0,
+                cancellation: crate::Cancellation::default(),
+                cancel_at: usize::MAX,
+                cancel_peek_at: usize::MAX,
+            }
+        }
+    }
+    impl DatumInput for Input {
+        fn peek(&mut self, ahead: usize) -> Result<Option<char>> {
+            assert!(ahead < 6, "unbounded lookahead");
+            self.peeks += 1;
+            if self.at == self.cancel_peek_at {
+                self.cancellation.cancel();
+            }
+            Ok(self.text[self.at..].chars().nth(ahead))
+        }
+        fn take(&mut self) -> Result<Option<char>> {
+            let next = self.text[self.at..].chars().next();
+            if let Some(c) = next {
+                self.at += c.len_utf8();
+                self.takes += 1;
+                if self.at == self.cancel_at {
+                    self.cancellation.cancel();
+                }
+            }
+            Ok(next)
+        }
+    }
+    fn reader(text: &str, limits: Limits) -> StreamDatumReader<Input> {
+        StreamDatumReader::new(
+            "stream.ss",
+            Input::new(text),
+            limits,
+            crate::Cancellation::default(),
+        )
+        .unwrap()
+    }
+    fn same_tree(actual: &LocatedDatum, expected: &LocatedDatum) {
+        assert_eq!(actual.value, expected.value);
+        let mut span = expected.span.clone();
+        span.source = None;
+        assert_eq!(actual.span, span);
+        assert_eq!(actual.children.len(), expected.children.len());
+        for (a, b) in actual.children.iter().zip(&expected.children) {
+            same_tree(a, b);
+        }
+    }
+    #[test]
+    fn one_pass_stream_matches_every_text_location_after_compaction() {
+        let prefix = format!(
+            ";{}\r\n#|{}#| nested |#{}|# #;({}) ",
+            "中😀".repeat(1500),
+            " x\r\u{85}".repeat(1600),
+            " y\u{2028}".repeat(1600),
+            "ignored ".repeat(600)
+        );
+        let mut text = prefix;
+        for ending in [
+            "\n", "\r", "\r\n", "\u{85}", "\r\u{85}", "\u{2028}", "\u{2029}",
+        ] {
+            text.push_str(&format!(
+                "(a '(中 . b) #(#vu8(1 2) \"😀\")){ending}#`(a #,b #,@'(c)) "
+            ));
+        }
+        let expected = DatumReader::new("stream.ss", &text, Limits::default())
+            .unwrap()
+            .read_all()
+            .unwrap();
+        let mut stream = reader(&text, Limits::default());
+        for node in expected {
+            same_tree(&stream.read_next().unwrap().unwrap(), &node);
+        }
+        assert!(stream.read_next().unwrap().is_none());
+        assert!(stream.read_next().unwrap().is_none());
+        assert!(stream.buffer.is_empty());
+        assert_eq!(stream.input.takes, text.chars().count());
+        assert!(stream.input.peeks < text.chars().count() * 8);
+    }
+    #[test]
+    fn invalid_octets_defer_to_syntax_and_preserve_the_following_delimiter() {
+        for (prefix, suffix, message) in [
+            ("#vu8(256 ", "]", "Mismatched brackets"),
+            (
+                "#vu8(-1 ",
+                ". 2)",
+                "Dot is not allowed in a vector or bytevector",
+            ),
+            (
+                "#vu8(1/3)",
+                " 42",
+                "Bytevector literal requires exact octets",
+            ),
+            (
+                "#vu8(#t 1.0 256)",
+                " 42",
+                "Bytevector literal requires exact octets",
+            ),
+        ] {
+            let text = format!("{prefix}{suffix}");
+            let mut direct = DatumReader::new("stream.ss", &text, Limits::default()).unwrap();
+            let a = direct.read_next().unwrap_err();
+            let mut stream = reader(&text, Limits::default());
+            let b = stream.read_next().unwrap_err();
+            for error in [a, b] {
+                assert_eq!(error.kind, ErrorKind::Reader);
+                assert_eq!(error.message, message);
+                assert_eq!(error.offset, Some(prefix.len()));
+            }
+            assert_eq!(stream.input.takes, prefix.len());
+            if suffix == " 42" {
+                assert_eq!(direct.read_next().unwrap().unwrap().value.write(), "42");
+                assert_eq!(stream.read_next().unwrap().unwrap().value.write(), "42");
+            }
+        }
+    }
+
+    #[test]
+    fn long_sequences_retain_only_lookahead_and_use_linear_input_work() {
+        let text = "1 ".repeat(20_000);
+        let mut stream = reader(&text, Limits::default());
+        for index in 0..20_000 {
+            let datum = stream.read_next().unwrap().unwrap();
+            assert_eq!(datum.value.write(), "1");
+            assert_eq!(datum.span.start_byte, index * 2);
+            assert_eq!(datum.span.column, index * 2 + 1);
+            assert!(stream.buffer.len() <= 6);
+            assert!(stream.buffer.capacity() <= 16);
+        }
+        assert!(stream.read_next().unwrap().is_none());
+        assert_eq!(stream.input.takes, text.len());
+        assert!(stream.input.peeks <= 4 * text.len());
+    }
+    #[test]
+    fn skipped_comments_and_whitespace_have_bounded_active_buffer() {
+        for text in [
+            " \r\n".repeat(20_000),
+            format!(";{}\n", "a".repeat(60_000)),
+            format!("#|{}|#", "中\r\n".repeat(20_000)),
+        ] {
+            let mut input = Input::new(&text);
+            let limits = Limits::default();
+            let name = crate::SourceName::from("stream.ss");
+            let mut parser = Reader {
+                budget: None,
+                source: Cow::Owned(String::new()),
+                at: 0,
+                nodes: 0,
+                limits: &limits,
+                cancellation: None,
+                located: true,
+                source_text: None,
+                stream: Some(StreamLocation {
+                    name: &name,
+                    origin: 0,
+                    position: StreamPosition::default(),
+                }),
+                input: Some(&mut input),
+            };
+            parser.skip(0).unwrap();
+            assert!(parser.peek().unwrap().is_none());
+            assert!(parser.source.len() < 4102);
+            assert!(parser.source.to_mut().capacity() < 16_384);
+            assert_eq!(parser.stream.as_ref().unwrap().position.byte, text.len());
+        }
+    }
+    #[test]
+    fn compaction_preserves_cumulative_byte_and_node_limits() {
+        for limits in [
+            Limits {
+                source_bytes: 12,
+                ..Limits::default()
+            },
+            Limits {
+                syntax_nodes: 4,
+                ..Limits::default()
+            },
+        ] {
+            let mut stream = reader("1 2 3 4 5 6 7 8 9", limits);
+            let mut seen = 0;
+            let error = loop {
+                match stream.read_next() {
+                    Ok(Some(_)) => seen += 1,
+                    Err(error) => break error,
+                    Ok(None) => panic!("cumulative limit was reset"),
+                }
+            };
+            assert!(seen > 0 && seen < 9);
+            assert!(matches!(
+                error.kind,
+                ErrorKind::Restriction | ErrorKind::Resource
+            ));
+            assert!(error.span.unwrap().start_byte > 0);
+        }
+    }
+    #[test]
+    fn nested_datum_comments_preserve_enclosing_dots_quotes_and_locations() {
+        let source = "(#;'(#; 10 20) keep #;#;1 2 . #; 3 tail) '#;4 kept";
+        let limits = Limits::default();
+        let mut stream = reader(source, limits.clone());
+        let mut located = DatumReader::new("stream.ss", source, limits).unwrap();
+        for expected in ["(keep . tail)", "(quote kept)"] {
+            let a = stream.read_next().unwrap().unwrap();
+            let b = located.read_next().unwrap().unwrap();
+            assert_eq!(a.value.write(), expected);
+            same_tree(&a, &b);
+            assert_eq!(a.children.len(), 2);
+        }
+        assert!(stream.read_next().unwrap().is_none());
+        assert!(located.read_next().unwrap().is_none());
+    }
+
+    #[test]
+    fn cancellation_inside_lookahead_leaves_the_scalar_unconsumed() {
+        let mut stream = reader("\"abcdefgh\"", Limits::default());
+        stream.input.cancel_peek_at = 6;
+        stream.cancellation = stream.input.cancellation.clone();
+        let error = stream.read_next().unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Cancelled);
+        assert_eq!(error.offset, Some(6));
+        assert_eq!(stream.input.at, 6);
+    }
+
+    #[test]
+    fn cancellation_and_malformed_input_keep_absolute_physical_positions() {
+        let prefix = "1\r\n2\r\u{85}3\u{2028}";
+        let text = format!("{prefix}bad");
+        let mut stream = reader(&text, Limits::default());
+        stream.input.cancel_at = prefix.len() + 2;
+        stream.cancellation = stream.input.cancellation.clone();
+        for value in ["1", "2", "3"] {
+            assert_eq!(stream.read_next().unwrap().unwrap().value.write(), value);
+        }
+        let error = stream.read_next().unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Cancelled);
+        assert_eq!(
+            *error.span.unwrap(),
+            crate::SourceSpan::synthetic("stream.ss", prefix.len() + 2, prefix.len() + 2, 4, 3)
+        );
+        let text = format!("{prefix}(a]");
+        let mut stream = reader(&text, Limits::default());
+        for _ in 0..3 {
+            stream.read_next().unwrap();
+        }
+        let error = stream.read_next().unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Reader);
+        assert_eq!(
+            *error.span.unwrap(),
+            crate::SourceSpan::synthetic("stream.ss", prefix.len() + 2, prefix.len() + 2, 4, 3)
+        );
+    }
+
+    #[test]
+    fn string_continuations_remove_exactly_one_physical_line_ending() {
+        let endings = ["\n", "\r", "\r\n", "\u{85}", "\r\u{85}", "\u{2028}"];
+        for first in endings {
+            for second in endings {
+                let text = format!("\"a\\\t \u{a0}{first} {second}b\"");
+                let expected = Datum::String(String::from("a\nb"));
+                let mut source = DatumReader::new("line.ss", &text, Limits::default()).unwrap();
+                assert_eq!(
+                    source.read_next().unwrap().unwrap().value,
+                    expected,
+                    "{text:?}"
+                );
+                let mut stream = reader(&text, Limits::default());
+                assert_eq!(
+                    stream.read_next().unwrap().unwrap().value,
+                    expected,
+                    "{text:?}"
+                );
+                assert!(stream.read_next().unwrap().is_none());
+            }
+        }
+        for character in ['\u{b}', '\u{c}', '\u{2029}'] {
+            let invalid = format!("\"a\\{character}\nb\"");
+            assert_eq!(
+                read(&invalid, &Limits::default()).unwrap_err().kind,
+                ErrorKind::Reader
+            );
+            assert_eq!(
+                reader(&invalid, Limits::default())
+                    .read_next()
+                    .unwrap_err()
+                    .kind,
+                ErrorKind::Reader
+            );
+            let raw = format!("\"a\\\n{character}b\"");
+            let expected = Datum::String(format!("a{character}b"));
+            assert_eq!(
+                read(&raw, &Limits::default()).unwrap(),
+                core::slice::from_ref(&expected)
+            );
+            assert_eq!(
+                reader(&raw, Limits::default())
+                    .read_next()
+                    .unwrap()
+                    .unwrap()
+                    .value,
+                expected
+            );
+        }
+    }
+
+    #[test]
+    fn numeric_prefixes_do_not_swallow_following_hash_datums() {
+        for (text, expected) in [
+            ("(#t#f)", "(#t #f)"),
+            ("(#e1#i2)", "(1 2.0)"),
+            ("(#e#x10#i2)", "(16 2.0)"),
+            ("(#t#;ignored#f)", "(#t #f)"),
+        ] {
+            assert_eq!(read(text, &Limits::default()).unwrap()[0].write(), expected);
+            assert_eq!(
+                reader(text, Limits::default())
+                    .read_next()
+                    .unwrap()
+                    .unwrap()
+                    .value
+                    .write(),
+                expected
+            );
+        }
+    }
+
+    #[test]
+    fn unicode_token_limit_counts_utf16_without_repeated_scans() {
+        for (character, count) in [('中', 65536), ('\u{1f600}', 32768)] {
+            let text = character.to_string().repeat(count);
+            let mut source = DatumReader::new("token.ss", &text, Limits::default()).unwrap();
+            assert_eq!(
+                source.read_next().unwrap().unwrap().value,
+                Datum::Symbol(text.clone())
+            );
+            let mut stream = reader(&text, Limits::default());
+            assert_eq!(
+                stream.read_next().unwrap().unwrap().value,
+                Datum::Symbol(text.clone())
+            );
+            let invalid = format!("{text}{character}");
+            assert_eq!(
+                read(&invalid, &Limits::default()).unwrap_err().kind,
+                ErrorKind::Restriction
+            );
+            assert_eq!(
+                reader(&invalid, Limits::default())
+                    .read_next()
+                    .unwrap_err()
+                    .kind,
+                ErrorKind::Restriction
+            );
+        }
+    }
+
+    #[test]
+    fn streamed_symbols_escape_only_the_characters_that_need_it() {
+        let datum = Datum::Vector(alloc::vec![
+            Datum::symbol("a b\tc"),
+            Datum::symbol("->x"),
+            Datum::symbol("+")
+        ]);
+        let mut text = String::new();
+        datum
+            .render_to(
+                false,
+                &mut |c| {
+                    text.push(c);
+                    Ok(())
+                },
+                &mut || Ok(()),
+            )
+            .unwrap();
+        assert_eq!(text, r"#(a\x20;b\x9;c ->x +)");
+        assert_eq!(read(&text, &Limits::default()).unwrap(), [datum]);
+    }
+
+    #[test]
+    fn character_hex_is_unsigned_ascii_and_tokens_are_bounded() {
+        for text in ["#\\x+41", "#\\x+0", "#\\x-0", "#\\xg", "#\\;suffix"] {
+            assert_eq!(
+                read(text, &Limits::default()).unwrap_err().kind,
+                ErrorKind::Reader
+            );
+            assert_eq!(
+                reader(text, Limits::default())
+                    .read_next()
+                    .unwrap_err()
+                    .kind,
+                ErrorKind::Reader
+            );
+        }
+        let valid = format!("#\\x{}41", "0".repeat(65520));
+        assert_eq!(
+            read(&valid, &Limits::default()).unwrap(),
+            [Datum::Character('A')]
+        );
+        assert_eq!(
+            reader(&valid, Limits::default())
+                .read_next()
+                .unwrap()
+                .unwrap()
+                .value,
+            Datum::Character('A')
+        );
+        for token in [
+            format!("#\\x{}41", "0".repeat(65540)),
+            format!("#\\{}", "a".repeat(65540)),
+        ] {
+            assert_eq!(
+                read(&token, &Limits::default()).unwrap_err().kind,
+                ErrorKind::Restriction
+            );
+            assert_eq!(
+                reader(&token, Limits::default())
+                    .read_next()
+                    .unwrap_err()
+                    .kind,
+                ErrorKind::Restriction
+            );
+        }
+    }
+
+    #[test]
+    fn identifier_escape_limits_count_utf16_units() {
+        for c in ['\u{ff11}', '\u{1d7ce}'] {
+            let token = format!("a\\x{};", c.to_string().repeat(22000));
+            assert_eq!(
+                read(&token, &Limits::default()).unwrap_err().kind,
+                ErrorKind::Reader
+            );
+            assert_eq!(
+                reader(&token, Limits::default())
+                    .read_next()
+                    .unwrap_err()
+                    .kind,
+                ErrorKind::Reader
+            );
+        }
+        let over = format!("a\\x{};", "\u{1d7ce}".repeat(33000));
+        assert_eq!(
+            read(&over, &Limits::default()).unwrap_err().kind,
+            ErrorKind::Reader
+        );
+        let initial = format!("\\x{}41;", "0".repeat(65531));
+        assert_eq!(
+            read(&initial, &Limits::default()).unwrap(),
+            [Datum::Symbol("A".into())]
+        );
+        let over = format!("\\x{}41;", "0".repeat(65532));
+        assert_eq!(
+            read(&over, &Limits::default()).unwrap_err().kind,
+            ErrorKind::Restriction
+        );
+    }
+
+    #[test]
+    fn callback_identifier_escape_leaves_delimiter_after_invalid_digit() {
+        for c in ['\u{ff21}', '\u{661}', '\u{1d7ce}'] {
+            let literal = Datum::String(format!("\\x{c};Z")).write();
+            let mut vm = crate::Vm::default();
+            let result = vm.eval(&format!("(import (rnrs) (rnrs mutable-strings)) (let* ((s {literal}) (at 0) (p (make-custom-textual-input-port \"escape\" (lambda (b start count) (if (= at (string-length s)) 0 (begin (string-set! b start (string-ref s at)) (set! at (+ at 1)) 1))) #f #f #f))) (let ((kind (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (get-datum p) #f))) (list kind (char->integer (lookahead-char p)))))")).unwrap();
+            assert_eq!(result.values, ["(#t 59)"]);
+        }
+    }
+
+    #[test]
+    fn final_identifier_escape_cannot_bypass_token_limit() {
+        let valid = format!("{}\\x41;", "a".repeat(65530));
+        assert_eq!(
+            read(&valid, &Limits::default()).unwrap(),
+            [Datum::Symbol(format!("{}A", "a".repeat(65530)))]
+        );
+        let invalid = format!("{}\\x41;", "a".repeat(65535));
+        assert_eq!(
+            read(&invalid, &Limits::default()).unwrap_err().kind,
+            ErrorKind::Restriction
+        );
+        assert_eq!(
+            reader(&invalid, Limits::default())
+                .read_next()
+                .unwrap_err()
+                .kind,
+            ErrorKind::Restriction
+        );
+    }
+
+    #[test]
+    fn lexical_regressions_keep_actual_port_conditions_through_callbacks() {
+        for custom in [false, true] {
+            for text in ["#\\x+41", "#\\x+0", "#\\;suffix", "\"a\\\u{b}\nb\""] {
+                let literal = Datum::String(text.into()).write();
+                let port = if custom {
+                    format!(
+                        "(let ((s {literal}) (at 0)) (make-custom-textual-input-port \"one-scalar\" (lambda (b start count) (if (or (= count 0) (= at (string-length s))) 0 (begin (string-set! b start (string-ref s at)) (set! at (+ at 1)) 1))) #f #f #f))"
+                    )
+                } else {
+                    format!("(open-string-input-port {literal})")
+                };
+                let mut vm = crate::Vm::default();
+                let result = vm.eval(&format!("(import (rnrs) (rnrs mutable-strings)) (let ((p {port})) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (get-datum p) #f))")).unwrap();
+                assert_eq!(result.values, ["#t"], "custom={custom}: {text:?}");
+                assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+            }
+        }
+    }
+
+    #[test]
+    fn block_comment_depth_is_independent_of_surrounding_datum_depth() {
+        for depth in [0, 1, 20] {
+            let prefix = "(".repeat(depth);
+            let suffix = ")".repeat(depth);
+            let text = format!(
+                "{prefix}{} ignored {}42{suffix}",
+                "#|".repeat(128),
+                "|#".repeat(128)
+            );
+            let expected = read(&format!("{prefix}42{suffix}"), &Limits::default()).unwrap();
+            assert_eq!(read(&text, &Limits::default()).unwrap(), expected);
+            assert_eq!(
+                reader(&text, Limits::default())
+                    .read_next()
+                    .unwrap()
+                    .unwrap()
+                    .value,
+                expected[0]
+            );
+            let invalid = format!(
+                "{prefix}{} ignored {}42{suffix}",
+                "#|".repeat(129),
+                "|#".repeat(129)
+            );
+            assert_eq!(
+                read(&invalid, &Limits::default()).unwrap_err().kind,
+                ErrorKind::Restriction
+            );
+            assert_eq!(
+                reader(&invalid, Limits::default())
+                    .read_next()
+                    .unwrap_err()
+                    .kind,
+                ErrorKind::Restriction
+            );
+        }
+    }
+
+    #[test]
+    fn partial_hex_escapes_preserve_input_status_and_stream_errors() {
+        for text in ["\"\\x", "\"\\x41", "\\", "\\x", "\\x41", "a\\x41"] {
+            let source = read(text, &Limits::default()).unwrap_err();
+            let stream = reader(text, Limits::default()).read_next().unwrap_err();
+            for error in [source, stream] {
+                assert_eq!(error.kind, ErrorKind::Reader, "{text:?}");
+                assert!(error.incomplete, "{text:?}");
+            }
+            let mut vm = crate::Vm::default();
+            assert_eq!(
+                vm.inspect_input("partial.ss", text).unwrap(),
+                InputStatus::Incomplete
+            );
+            assert_eq!(
+                vm.inspect_input("recovery.ss", "42").unwrap(),
+                InputStatus::Complete
+            );
+        }
+        for text in [
+            "\"\\xg",
+            "\"\\x110000",
+            "\\x\u{ff21}",
+            "\\x\u{0661}",
+            "\"\\xg;",
+            "\"\\x;",
+            "\"\\x110000;",
+            "\\xg",
+            "\\X",
+            "\\x;",
+            "\\x\u{ff21};",
+            "\\x\u{0661};",
+        ] {
+            for error in [
+                read(text, &Limits::default()).unwrap_err(),
+                reader(text, Limits::default()).read_next().unwrap_err(),
+            ] {
+                assert_eq!(error.kind, ErrorKind::Reader, "{text:?}");
+                assert!(!error.incomplete, "{text:?}");
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod position_boundary_tests {
+    use super::*;
+
+    #[test]
+    fn position_overflow_leaves_all_counters_unchanged() {
+        for (mut position, scalar) in [
+            (
+                StreamPosition {
+                    byte: usize::MAX - 1,
+                    ..Default::default()
+                },
+                '\u{1f600}',
+            ),
+            (
+                StreamPosition {
+                    line: usize::MAX,
+                    ..Default::default()
+                },
+                '\n',
+            ),
+            (
+                StreamPosition {
+                    column: usize::MAX,
+                    ..Default::default()
+                },
+                'a',
+            ),
+            (
+                StreamPosition {
+                    column: usize::MAX,
+                    ..Default::default()
+                },
+                '\r',
+            ),
+        ] {
+            let before = position;
+            let _ = position.advance(scalar);
+            assert_eq!(position.byte, before.byte);
+            assert_eq!(position.line, before.line);
+            assert_eq!(position.column, before.column);
+            assert_eq!(position.cr_column, before.cr_column);
+        }
+    }
+
+    struct Input {
+        remaining: Option<char>,
+        consumed: usize,
+    }
+    impl DatumInput for Input {
+        fn peek(&mut self, _: usize) -> Result<Option<char>> {
+            Ok(self.remaining)
+        }
+        fn take(&mut self) -> Result<Option<char>> {
+            self.consumed += 1;
+            Ok(self.remaining.take())
+        }
+    }
+
+    #[test]
+    fn overflowing_stream_length_is_rejected_before_taking_input() {
+        let mut reader = StreamDatumReader::new(
+            "max.ss",
+            Input {
+                remaining: Some(' '),
+                consumed: 0,
+            },
+            Limits {
+                source_bytes: usize::MAX,
+                ..Default::default()
+            },
+            crate::Cancellation::default(),
+        )
+        .unwrap();
+        reader.position.byte = usize::MAX;
+        let error = reader.read_next().unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Restriction);
+        assert_eq!(reader.position.byte, usize::MAX);
+        assert_eq!(reader.input.consumed, 0);
+        assert!(reader.buffer.is_empty());
+    }
+
+    #[test]
+    fn overflowing_scalar_column_does_not_consume_external_input() {
+        let mut reader = StreamDatumReader::new(
+            "column.ss",
+            Input {
+                remaining: Some(' '),
+                consumed: 0,
+            },
+            Limits::default(),
+            crate::Cancellation::default(),
+        )
+        .unwrap();
+        reader.position.column = usize::MAX;
+        let error = reader.read_next().unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Restriction);
+        assert_eq!(reader.position.byte, 0);
+        assert_eq!(reader.position.column, usize::MAX);
+        assert_eq!(reader.input.consumed, 0);
     }
 }

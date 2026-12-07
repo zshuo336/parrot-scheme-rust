@@ -1,0 +1,315 @@
+diff --git a/core/src/main/java/parrot/lang/scheme/Engine.java b/core/src/main/java/parrot/lang/scheme/Engine.java
+index d2e1db1..43da1a1 100644
+--- a/core/src/main/java/parrot/lang/scheme/Engine.java
++++ b/core/src/main/java/parrot/lang/scheme/Engine.java
+@@ -751,6 +751,7 @@ public final class Engine implements AutoCloseable {
+         public ResourceLimits.Usage resources() { checkOwner(); return resources.usage(); }
+         public List<Throwable> cleanupFailures() { checkOwner(); return List.copyOf(cleanupFailures); }
+         public long pendingNanos() { checkOwner(); return pending==null ? 0 : pending.remainingNanos(); }
++        boolean hasPendingOperation() { checkOwner(); return pending!=null; }
+         private List<Frame> debugFrames() {
+             List<Frame> frames=new ArrayList<>();
+             if(current!=null)frames.add(current);
+diff --git a/core/src/main/java/parrot/lang/scheme/SchemeExecutor.java b/core/src/main/java/parrot/lang/scheme/SchemeExecutor.java
+index a7c38c2..cd958fd 100644
+--- a/core/src/main/java/parrot/lang/scheme/SchemeExecutor.java
++++ b/core/src/main/java/parrot/lang/scheme/SchemeExecutor.java
+@@ -122,6 +122,7 @@ public final class SchemeExecutor implements AutoCloseable {
+         private Engine.Fiber fiber;
+         private FiberSetup setup;
+         private AutoCloseable scope;
++        private Pause pause;
+         private Execution(String name,String source,long budget,List<String> commandLine,FiberSetup setup) {
+             this.name=name; this.source=source; this.budget=budget; this.commandLine=commandLine;
+             this.setup=setup;
+@@ -134,6 +135,48 @@ public final class SchemeExecutor implements AutoCloseable {
+         }
+         public boolean isFinished() { return completion.isDone(); }
+         public boolean isCancellationRequested() { return cancelled.get(); }
++        /** Repeated requests share a receipt until resume. The current slice or host call may still be running. */
++        public Pause requestPause() {
++            synchronized(monitor) {
++                if(closing || cancelled.get() || completion.isDone())
++                    throw new IllegalStateException("Execution is closing, cancelled or finished");
++                if(pause==null) {
++                    pause=new Pause();
++                    pause.acknowledged=queued.contains(this);
++                    signal();
++                }
++                return pause;
++            }
++        }
++        public final class Pause {
++            private boolean acknowledged;
++            private Pause() {}
++            private boolean active() {
++                return pause==this && !closing && !cancelled.get();
++            }
++            /** A timeout leaves the request active. Cancellation, completion or resume wakes every waiter. */
++            public boolean awaitPaused(Duration timeout) throws InterruptedException {
++                if(Thread.currentThread()==owner)throw new IllegalStateException("VM owner cannot wait for a pause");
++                long deadline=System.nanoTime()+nanos(timeout);
++                synchronized(monitor) {
++                    while(active() && !acknowledged) {
++                        long remaining=deadline-System.nanoTime();
++                        if(remaining<=0)return false;
++                        TimeUnit.NANOSECONDS.timedWait(monitor,remaining);
++                    }
++                    return active() && acknowledged;
++                }
++            }
++            /** Withdraw this request, including one that has not yet reached a safe point. */
++            public boolean resume() {
++                synchronized(monitor) {
++                    if(!active())return false;
++                    pause=null;
++                    signal();
++                    return true;
++                }
++            }
++        }
+         public Engine.Result await(Duration timeout) throws InterruptedException,ExecutionException,TimeoutException {
+             if(Thread.currentThread()==owner)throw new IllegalStateException("VM owner cannot wait for an execution");
+             return completion.get(nanos(timeout),TimeUnit.NANOSECONDS);
+@@ -150,6 +193,17 @@ public final class SchemeExecutor implements AutoCloseable {
+         synchronized(monitor) { notification++; monitor.notifyAll(); }
+     }
+ 
++    private Execution pollRunnable() {
++        for(var it=queued.iterator();it.hasNext();) {
++            Execution execution=it.next();
++            if(execution.pause==null || execution.cancelled.get()) {
++                it.remove();
++                return execution;
++            }
++        }
++        return null;
++    }
++
+     private Throwable complete(Execution execution,Engine.Result result,Throwable failure) {
+         AutoCloseable scope=execution.scope;
+         execution.scope=null; execution.setup=null;
+@@ -159,8 +213,10 @@ public final class SchemeExecutor implements AutoCloseable {
+             if(failure instanceof Error)closing=true;
+             execution.fiber=null; execution.name=null; execution.source=null; execution.commandLine=null;
+             outstanding.remove(execution);
++            execution.pause=null;
+             if(failure==null)execution.completion.complete(result);
+             else execution.completion.completeExceptionally(failure);
++            signal();
+         }
+         return failure;
+     }
+@@ -186,7 +242,7 @@ public final class SchemeExecutor implements AutoCloseable {
+                     Execution execution;
+                     synchronized(monitor) {
+                         if(closing)break;
+-                        execution=queued.pollFirst();
++                        execution=pollRunnable();
+                     }
+                     if(execution==null)break;
+                     if(execution.cancelled.get()) {
+@@ -210,9 +266,23 @@ public final class SchemeExecutor implements AutoCloseable {
+                 boolean ready=false;
+                 long wait=Long.MAX_VALUE/4;
+                 for(Execution execution:List.copyOf(active)) {
+-                    synchronized(monitor) { if(closing)break; }
+                     Engine.Fiber fiber=execution.fiber;
+-                    fiber.runSlice(slice);
++                    long quantum=slice;
++                    synchronized(monitor) {
++                        if(closing)break;
++                        if(execution.pause!=null && !execution.cancelled.get()) {
++                            if(!fiber.hasPendingOperation()) {
++                                if(!execution.pause.acknowledged) {
++                                    execution.pause.acknowledged=true;
++                                    monitor.notifyAll();
++                                }
++                                continue;
++                            }
++                            // Deliver or expire the outstanding operation and retire it on the owner.
++                            quantum=1;
++                        }
++                    }
++                    fiber.runSlice(quantum);
+                     if(fiber.isTerminal()) {
+                         Engine.Result result=null; Throwable error=null;
+                         try { result=fiber.result(); } catch(RuntimeException problem) { error=problem; }
+@@ -224,7 +294,7 @@ public final class SchemeExecutor implements AutoCloseable {
+                 }
+                 synchronized(monitor) {
+                     if(closing)break;
+-                    if(ready||notification!=observed||(!queued.isEmpty()&&active.size()<parallelism))continue;
++                    if(ready||notification!=observed)continue;
+                     if(active.isEmpty())monitor.wait();
+                     else if(wait>0)TimeUnit.NANOSECONDS.timedWait(monitor,wait);
+                 }
+diff --git a/core/src/test/java/parrot/lang/scheme/SchemeExecutorTest.java b/core/src/test/java/parrot/lang/scheme/SchemeExecutorTest.java
+index 5b8d5b5..6462f64 100644
+--- a/core/src/test/java/parrot/lang/scheme/SchemeExecutorTest.java
++++ b/core/src/test/java/parrot/lang/scheme/SchemeExecutorTest.java
+@@ -47,6 +47,110 @@ class SchemeExecutorTest {
+         return Engine.write(execution.await(TIMEOUT).value);
+     }
+ 
++    @Test void queuedPauseSkipsAdmissionAndStaleReceiptCannotResumeTheNextPause() throws Exception {
++        SchemeExecutor executor=executor(4,1);
++        try {
++            var holding=executor.submit("holding.ss",IMPORT+"(await)");
++            var gate=token();
++            AtomicInteger setups=new AtomicInteger();
++            var queued=executor.submit("queued.ss","(+ 20 22)",f->{setups.incrementAndGet(); return ()->{};});
++            var first=queued.requestPause();
++            assertSame(first,queued.requestPause());
++            assertTrue(first.awaitPaused(Duration.ZERO));
++            assertTrue(first.resume());
++            var second=queued.requestPause();
++            assertFalse(first.resume());
++            assertFalse(first.awaitPaused(Duration.ZERO));
++            var sibling=executor.submit("sibling.ss","7");
++            assertTrue(gate.succeed(List.of(Value.TRUE)));
++            assertEquals("#t",result(holding));
++            assertEquals("7",result(sibling));
++            assertEquals(0,setups.get());
++            assertTrue(second.awaitPaused(Duration.ZERO));
++            assertTrue(second.resume());
++            assertEquals("42",result(queued));
++            assertEquals(1,setups.get());
++            assertThrows(IllegalStateException.class,queued::requestPause);
++        } finally { stop(executor); }
++    }
++
++    @Test void pendingPauseWaitsForRetirementAndResumeContinuesTheSameComputation() throws Exception {
++        SchemeExecutor executor=executor(4,2);
++        try {
++            var execution=executor.submit("sum.ss",IMPORT+"(+ (await) (await))");
++            var first=token();
++            var receipt=execution.requestPause();
++            assertFalse(receipt.awaitPaused(Duration.ZERO));
++            assertTrue(first.succeed(List.of(new Value.Int(17))));
++            assertTrue(receipt.awaitPaused(TIMEOUT));
++            assertEquals(1,closes.get());
++            assertSame(calling.get(),closing.get());
++            assertEquals("9",result(executor.submit("sibling.ss","9")));
++            assertNull(pending.poll());
++            assertTrue(receipt.resume());
++            assertTrue(token().succeed(List.of(new Value.Int(25))));
++            assertEquals("42",result(execution));
++            assertEquals(2,closes.get());
++        } finally { stop(executor); }
++    }
++
++    @Test void pauseDuringSetupAndCancellationRetireTheAcquiredScopeWithoutRunningTheProgram() throws Exception {
++        SchemeExecutor executor=executor(3,2);
++        CountDownLatch entered=new CountDownLatch(1),release=new CountDownLatch(1);
++        AtomicInteger retired=new AtomicInteger();
++        try {
++            var execution=executor.submit("setup.ss",IMPORT+"(await)",f->{
++                entered.countDown();
++                if(!release.await(10,TimeUnit.SECONDS))throw new IllegalStateException("setup stalled");
++                return retired::incrementAndGet;
++            });
++            assertTrue(entered.await(10,TimeUnit.SECONDS));
++            var receipt=execution.requestPause();
++            assertFalse(receipt.awaitPaused(Duration.ZERO));
++            release.countDown();
++            assertTrue(receipt.awaitPaused(TIMEOUT));
++            assertTrue(execution.cancel());
++            assertFalse(receipt.resume());
++            assertThrows(ExecutionException.class,()->execution.await(TIMEOUT));
++            assertEquals(1,retired.get());
++            assertNull(pending.poll());
++        } finally { release.countDown(); stop(executor); }
++    }
++
++    @Test void pendingDeadlineRemainsLiveDuringPauseRequest() throws Exception {
++        var executor=new SchemeExecutor(s->{},Map.of(),List.of(library(Duration.ofMillis(400))));
++        try {
++            var execution=executor.submit("deadline.ss",IMPORT+"(await)");
++            token();
++            var receipt=execution.requestPause();
++            assertFalse(receipt.awaitPaused(TIMEOUT));
++            var problem=assertThrows(ExecutionException.class,()->execution.await(TIMEOUT));
++            assertEquals("host-timeout",((Source.Error)problem.getCause()).code);
++            assertEquals(1,cancels.get());
++            assertEquals(1,closes.get());
++            assertFalse(receipt.resume());
++        } finally { stop(executor); }
++    }
++
++    @Test void shutdownWakesAnOutstandingPauseAndRetiresPendingOperations() throws Exception {
++        SchemeExecutor executor=executor(3,1);
++        try {
++            var execution=executor.submit("pending.ss",IMPORT+"(await)");
++            token();
++            var receipt=execution.requestPause();
++            var queued=executor.submit("later.ss","(");
++            var queuedReceipt=queued.requestPause();
++            assertTrue(queuedReceipt.awaitPaused(Duration.ZERO));
++            executor.close();
++            assertFalse(receipt.awaitPaused(TIMEOUT));
++            assertFalse(queuedReceipt.resume());
++            assertTrue(executor.awaitTermination(TIMEOUT));
++            assertTrue(execution.isFinished() && queued.isFinished());
++            assertEquals(1,closes.get());
++            assertEquals(1,cancels.get());
++        } finally { stop(executor); }
++    }
++
+     @Test void concurrentSubmissionsUseOneOwnerAndKeepTheirGlobalsIndependent() throws Exception {
+         SchemeExecutor executor=executor(8,4);
+         try {
+diff --git a/host-api/src/main/java/parrot/lang/scheme/platform/HostExecution.java b/host-api/src/main/java/parrot/lang/scheme/platform/HostExecution.java
+index 02aee85..132e255 100644
+--- a/host-api/src/main/java/parrot/lang/scheme/platform/HostExecution.java
++++ b/host-api/src/main/java/parrot/lang/scheme/platform/HostExecution.java
+@@ -91,6 +91,10 @@ public final class HostExecution implements AutoCloseable {
+     }
+ 
+     public boolean isFinished() { return execution.isFinished(); }
++
++    /** Quiesce this Scheme execution at a VM safe point while retaining its registered bindings. */
++    public SchemeExecutor.Execution.Pause requestPause() { return execution.requestPause(); }
++
+     public boolean isCancellationRequested() {
+         synchronized (gate) { return cancellationRequested || execution.isCancellationRequested(); }
+     }
+diff --git a/host-api/src/test/java/parrot/lang/scheme/platform/ManagedHostExecutionTest.java b/host-api/src/test/java/parrot/lang/scheme/platform/ManagedHostExecutionTest.java
+index 2ddce93..548a54a 100644
+--- a/host-api/src/test/java/parrot/lang/scheme/platform/ManagedHostExecutionTest.java
++++ b/host-api/src/test/java/parrot/lang/scheme/platform/ManagedHostExecutionTest.java
+@@ -55,6 +55,34 @@ class ManagedHostExecutionTest {
+             assertFalse(execution.cancel()); assertEquals(1, revoked.get());
+         } finally { executor.close(); assertTrue(executor.awaitTermination(WAIT)); }
+     }
++    @Test void pausedExecutionKeepsItsScopeUntilCancellation() throws Exception {
++        CountDownLatch enrolled = new CountDownLatch(1);
++        AtomicInteger revoked = new AtomicInteger(), retired = new AtomicInteger();
++        SchemeExecutor executor = new SchemeExecutor(text -> {}, Map.of(), List.of());
++        try {
++            HostExecution execution = submit(executor, "(let loop () (loop))", (fiber, cancelled) -> {
++                enrolled.countDown();
++                return new HostExecution.Scope() {
++                    @Override public void revoke() { revoked.incrementAndGet(); }
++                    @Override public void close() { assertEquals(1, revoked.get()); retired.incrementAndGet(); }
++                };
++            });
++            assertTrue(enrolled.await(WAIT.toMillis(), TimeUnit.MILLISECONDS));
++            var first = execution.requestPause();
++            assertTrue(first.awaitPaused(WAIT));
++            assertTrue(first.resume());
++            var second = execution.requestPause();
++            assertTrue(second.awaitPaused(WAIT));
++            assertFalse(first.resume());
++            assertEquals(0, revoked.get());
++            assertEquals(0, retired.get());
++            assertTrue(execution.cancel());
++            assertFalse(second.resume());
++            assertThrows(ExecutionException.class, () -> execution.await(WAIT));
++            assertEquals(1, revoked.get());
++            assertEquals(1, retired.get());
++        } finally { executor.close(); assertTrue(executor.awaitTermination(WAIT)); }
++    }
+     @Test void compileAndOpenFailureDoNotInventRetirementOrLeakCapacity() throws Exception {
+         AtomicInteger opens = new AtomicInteger(); IOException problem = new IOException("denied");
+         SchemeExecutor executor = new SchemeExecutor(text -> {}, Map.of(), List.of());

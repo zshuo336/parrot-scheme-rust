@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "id": "file-redirection/closed-outer-output-values",
+      "file_workspace": true,
+      "program": "(import (rnrs)) (define result (with-output-to-file \"outer\" (lambda () (let* ((outer (current-output-port)) (v (call-with-values (lambda () (with-output-to-file \"inner\" (lambda () (close-port outer) (values 17 42)))) list))) (list v (eq? outer (current-output-port)) (guard (c ((assertion-violation? c) #t)) (display \"closed\") #f)))))) (delete-file \"inner\") (delete-file \"outer\") result",
+      "expect": {"output": "", "values": ["((17 42) #t #t)"], "error": null, "exit_status": null}
+    },
+    {
+      "id": "file-redirection/closed-outer-input-exception",
+      "file_workspace": true,
+      "program": "(import (rnrs)) (call-with-output-file \"input\" (lambda (p) (display \"A\" p))) (let ((result (with-input-from-file \"input\" (lambda () (let* ((outer (current-input-port)) (marker (list 'original)) (seen (guard (c (else c)) (with-input-from-file \"input\" (lambda () (close-port outer) (raise marker)))))) (list (eq? seen marker) (eq? outer (current-input-port)) (guard (c ((assertion-violation? c) #t)) (read-char) #f))))))) (delete-file \"input\") result)",
+      "expect": {"output": "", "values": ["(#t #t #t)"], "error": null, "exit_status": null}
+    }
+  ]
+}

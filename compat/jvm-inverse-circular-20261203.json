@@ -1,0 +1,20 @@
+{
+  "parent": "compat/jvm-blocked-file-operations-20261203.json",
+  "patch": "patches/jvm/inverse-circular-20261203.patch",
+  "patch_sha256": "ab18c1e488ff97fd400278674a30cc4caa0a5b3056d8da6d450aaedeea034619",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/NumericLibrary.java": [
+      "bc10a8d31e360327f1184a7ed3e1973f9138149029a7b57f77b6e32267125d33",
+      "daa5cc01b00c500f8c4cdc6e0c2eff22957947ccadcd6416e5bfca3b0bb9760c"
+    ],
+    "core/src/test/java/parrot/lang/scheme/ExactComplexRangeTest.java": [
+      "254ba01f3c614519ddea361b4983ba1eef049f0190ce7e9fc64a972ca8e19588",
+      "a4e560251cf3e5b19e37af6a2b76a965e7b4f50d646ed5b9439165a3ea3e4c9a"
+    ]
+  },
+  "additional_junit_methods": 2,
+  "rust_methods": {
+    "ExactComplexRangeTest#exactOffsetsFromInverseCircularBranchPointsSurviveRounding": "java_numeric_representation::inverse_circular_exact_offsets_survive_rounding",
+    "ExactComplexRangeTest#realInverseCircularCutsAndExplicitImaginaryZeroKeepTheirOwnSides": "java_numeric_representation::inverse_circular_real_and_explicit_zero_branch_sides"
+  }
+}

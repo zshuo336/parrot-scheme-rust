@@ -1,0 +1,2 @@
+[patch.crates-io]
+num-bigint = { path = "third_party/num-bigint-0.4.8" }

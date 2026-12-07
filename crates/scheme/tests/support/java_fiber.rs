@@ -1,6 +1,7 @@
 use parrot_scheme_rust::{
-    Cancellation, Clock, Datum, Error, ErrorKind, Evaluation, HostOutcome, Limits, NativeContext,
-    NativeFunction, NativeLibrary, PendingState, PendingToken, Result, Root, RunState, Vm,
+    Cancellation, Clock, Datum, Engine, EngineConfig, Error, ErrorKind, Evaluation, HostOutcome,
+    Limits, NativeContext, NativeFunction, NativeLibrary, PendingState, PendingToken, Result, Root,
+    RunState, Vm,
 };
 use std::{
     collections::BTreeMap,
@@ -11,6 +12,26 @@ use std::{
     time::Duration,
 };
 const IMPORT: &str = "(import (rnrs) (parrot async)) ";
+struct Callback<T> {
+    thread: std::thread::JoinHandle<()>,
+    result: std::sync::mpsc::Receiver<T>,
+}
+impl<T> Callback<T> {
+    fn join(self) -> std::thread::Result<T> {
+        let result = self
+            .result
+            .recv_timeout(Duration::from_secs(5))
+            .expect("callback did not finish within the original five-second deadline");
+        self.thread.join().map(|()| result)
+    }
+}
+fn spawn_callback<T: Send + 'static>(action: impl FnOnce() -> T + Send + 'static) -> Callback<T> {
+    let (sender, result) = std::sync::mpsc::sync_channel(1);
+    let thread = std::thread::spawn(move || {
+        let _ = sender.send(action());
+    });
+    Callback { thread, result }
+}
 #[path = "java_engine.rs"]
 mod java_engine;
 fn integer(value: i64) -> Datum {
@@ -117,33 +138,30 @@ fn finish(vm: &mut Vm) -> Result<Evaluation> {
 }
 #[test]
 fn bounded_slices_and_independent_globals() {
-    let mut a = Vm::default();
-    let mut b = Vm::default();
-    a.start(
+    let mut engine = Engine::default();
+    let a = engine.start(
         "(define n 0) (let loop ((i 1000)) (if (= i 0) n (begin (set! n (+ n 1)) (loop (- i 1)))))",
     )
     .unwrap();
-    b.start("(define n 90) (let loop ((i 1000)) (if (= i 0) n (begin (set! n (+ n 2)) (loop (- i 1)))))").unwrap();
-    let mut results = [None, None];
+    let b = engine.start("(define n 90) (let loop ((i 1000)) (if (= i 0) n (begin (set! n (+ n 2)) (loop (- i 1)))))").unwrap();
     let mut turns = 0;
-    while a.is_running() || b.is_running() {
-        for (i, vm) in [&mut a, &mut b].into_iter().enumerate() {
-            if vm.is_running() {
-                let before = vm.statistics().instructions;
-                if let RunState::Complete(result) = vm.run_slice(17).unwrap() {
-                    results[i] = Some(result);
-                }
-                assert!(vm.statistics().instructions - before <= 17);
+    while !a.is_terminal() || !b.is_terminal() {
+        for fiber in [&a, &b] {
+            if !fiber.is_terminal() {
+                let before = fiber.statistics().instructions;
+                fiber.run_slice(17).unwrap();
+                assert!(fiber.statistics().instructions - before <= 17);
             }
         }
         turns += 1;
         assert!(turns < 10_000);
     }
-    for (result, value) in results.into_iter().zip(["1000", "2090"]) {
-        let result = result.unwrap();
+    for (fiber, value) in [&a, &b].into_iter().zip(["1000", "2090"]) {
+        let result = fiber.result().unwrap();
         assert_eq!(result.values, [value]);
         assert!(result.statistics.max_frames <= 2);
     }
+    engine.close().unwrap();
 }
 #[test]
 fn waiting_polls_do_not_charge_or_repeat() {
@@ -186,7 +204,7 @@ fn callback_threads_only_publish() {
     let before = vm.statistics().instructions;
     let token = f.token(0);
     assert!(
-        std::thread::spawn(move || token.succeed(vec![integer(41)]).unwrap())
+        spawn_callback(move || token.succeed(vec![integer(41)]).unwrap())
             .join()
             .unwrap()
     );
@@ -196,6 +214,41 @@ fn callback_threads_only_publish() {
     assert_eq!(finish(&mut vm).unwrap().values, ["42"]);
     assert_eq!(*closer.lock().unwrap(), Some(std::thread::current().id()));
 }
+#[test]
+fn repeated_immediate_completions_keep_one_shot_results_and_retirement() {
+    let fixture = Fixture::new();
+    let operations = Arc::new(AtomicUsize::new(0));
+    let calls = operations.clone();
+    let cancels = fixture.cancels.clone();
+    let closes = fixture.closes.clone();
+    let mut vm = fixture.vm_with(move |context, _| {
+        let number = calls.fetch_add(1, Ordering::SeqCst) + 1;
+        let cancels = cancels.clone();
+        let closes = closes.clone();
+        let token = context.pending(
+            Duration::from_secs(2),
+            move || {
+                cancels.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            },
+            move || {
+                closes.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            },
+        )?;
+        assert!(token.succeed(vec![integer(number as i64)])?);
+        assert!(!token.succeed(vec![integer(-1)])?);
+        Ok(HostOutcome::Pending(token))
+    });
+    start(
+        &mut vm,
+        "(let loop ((n 1000) (sum 0)) (if (= n 0) sum (loop (- n 1) (+ sum (wait-value)))))",
+    );
+    assert_eq!(finish(&mut vm).unwrap().values, ["500500"]);
+    assert_eq!(operations.load(Ordering::SeqCst), 1000);
+    fixture.counts(0, 1000);
+}
+
 #[test]
 fn immediate_completion_is_not_lost() {
     let f = Fixture::new();
@@ -342,7 +395,7 @@ fn deadline_and_late_callback() {
         if late {
             let callback = token.clone();
             assert!(
-                !std::thread::spawn(move || callback.succeed(vec![Datum::Boolean(true)]).unwrap())
+                !spawn_callback(move || callback.succeed(vec![Datum::Boolean(true)]).unwrap())
                     .join()
                     .unwrap()
             );
@@ -365,7 +418,15 @@ fn deadline_and_late_callback() {
     );
     waiting(&mut vm);
     f.clock.0.store(110, Ordering::SeqCst);
-    assert!(!f.token(0).succeed(vec![]).unwrap());
+    let token = f.token(0);
+    let callback = token.clone();
+    assert!(
+        !spawn_callback(move || callback.succeed(vec![Datum::Boolean(true)]).unwrap())
+            .join()
+            .unwrap()
+    );
+    assert_eq!(token.state(), PendingState::TimedOut);
+    f.counts(0, 0);
     assert_eq!(finish(&mut vm).unwrap().values, ["timeout"]);
     f.counts(1, 1);
 }
@@ -385,25 +446,30 @@ fn completion_before_deadline_wins() {
 fn cancellation_discards_publication_and_prevents_submission() {
     for published in [false, true] {
         let f = Fixture::new();
-        let mut vm = f.vm();
-        let cancellation = Cancellation::default();
-        vm.set_cancellation(cancellation.clone()).unwrap();
-        start(
-            &mut vm,
-            "(guard (e (else 'caught)) (wait-value) (wait-value))",
-        );
-        waiting(&mut vm);
+        let mut engine = Engine::new(java_engine::configuration(&f));
+        let source = if published {
+            "(wait-value) (wait-value)"
+        } else {
+            "(guard (e (else 'caught)) (wait-value) (wait-value))"
+        };
+        let fiber = engine.start(&format!("{IMPORT}{source}")).unwrap();
+        java_engine::fiber_waiting(&fiber);
         if published {
             assert!(f.token(0).succeed(vec![Datum::Boolean(true)]).unwrap());
         }
-        std::thread::spawn(move || cancellation.cancel())
+        let cancellation = fiber.cancellation();
+        spawn_callback(move || cancellation.cancel())
             .join()
             .unwrap();
-        assert_eq!(finish(&mut vm).unwrap_err().kind, ErrorKind::Cancelled);
+        assert_eq!(
+            java_engine::fiber_finish(&fiber).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
+        assert_eq!(fiber.state(), parrot_scheme_rust::FiberState::Cancelled);
         assert_eq!(f.tokens.lock().unwrap().len(), 1);
         f.counts(usize::from(!published), 1);
         assert!(!f.token(0).succeed(vec![]).unwrap());
-        assert!(!vm.is_running());
+        engine.close().unwrap();
     }
 }
 #[test]
@@ -419,7 +485,7 @@ fn duplicate_callbacks_race_once() {
             .map(|n| {
                 let token = token.clone();
                 let barrier = barrier.clone();
-                std::thread::spawn(move || {
+                spawn_callback(move || {
                     barrier.wait();
                     token.succeed(vec![integer(n)]).unwrap()
                 })
@@ -428,7 +494,6 @@ fn duplicate_callbacks_race_once() {
         barrier.wait();
         let wins = workers
             .into_iter()
-            .filter(|worker| worker.thread().id() != std::thread::current().id())
             .map(|worker| usize::from(worker.join().unwrap()))
             .sum::<usize>();
         assert_eq!(wins, 1);
@@ -453,6 +518,57 @@ fn foreign_pending_does_not_touch_other_operation() {
     f.counts(0, 0);
     assert!(token.succeed(vec![integer(42)]).unwrap());
     assert_eq!(finish(&mut a).unwrap().values, ["42"]);
+
+    let f = Fixture::new();
+    let first = Arc::new(Mutex::new(None::<PendingToken>));
+    let (tokens, cancels, closes) = (f.tokens.clone(), f.cancels.clone(), f.closes.clone());
+    let function = NativeFunction::asynchronous(0, 0, move |context, _| {
+        let mut first = first.lock().unwrap();
+        if let Some(token) = first.as_ref() {
+            return Ok(HostOutcome::Pending(token.clone()));
+        }
+        let (cancels, closes) = (cancels.clone(), closes.clone());
+        let token = context.pending(
+            Duration::from_nanos(10),
+            move || {
+                cancels.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            },
+            move || {
+                closes.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            },
+        )?;
+        tokens.lock().unwrap().push(token.clone());
+        *first = Some(token.clone());
+        Ok(HostOutcome::Pending(token))
+    })
+    .unwrap();
+    let mut engine = Engine::new(EngineConfig {
+        clock: Some(f.clock.clone()),
+        native_libraries: vec![
+            NativeLibrary::new(
+                "parrot async",
+                vec![1],
+                BTreeMap::from([("wait-value".into(), function)]),
+            )
+            .unwrap(),
+        ],
+        ..Default::default()
+    });
+    let a = engine.start(&format!("{IMPORT}(wait-value)")).unwrap();
+    java_engine::fiber_waiting(&a);
+    let b = engine.start(&format!("{IMPORT}(wait-value)")).unwrap();
+    assert_eq!(
+        java_engine::fiber_finish(&b).unwrap_err().kind,
+        ErrorKind::Host
+    );
+    assert_eq!(f.token(0).state(), PendingState::Pending);
+    f.counts(0, 0);
+    assert!(f.token(0).succeed(vec![integer(42)]).unwrap());
+    assert_eq!(java_engine::fiber_finish(&a).unwrap().values, ["42"]);
+    f.counts(0, 1);
+    engine.close().unwrap();
 }
 #[test]
 fn abandoned_registrations_are_retired() {
@@ -474,7 +590,9 @@ fn abandoned_registrations_are_retired() {
             )?;
             tokens.lock().unwrap().push(token.clone());
             match mode {
-                0 => Ok(HostOutcome::Done(vec![])),
+                0 => Ok(HostOutcome::Done(vec![
+                    context.import(&Datum::Boolean(true))?,
+                ])),
                 1 => Err(Error::host(std::io::Error::other("failure"))),
                 _ => {
                     context.pending(Duration::from_nanos(10), || Ok(()), || Ok(()))?;
@@ -626,7 +744,7 @@ fn blocking_embedding_waits_for_scheduled_callback() {
             },
         )?;
         let callback = token.clone();
-        *saved.lock().unwrap() = Some(std::thread::spawn(move || {
+        *saved.lock().unwrap() = Some(spawn_callback(move || {
             std::thread::sleep(Duration::from_millis(20));
             assert!(callback.succeed(vec![integer(41)]).unwrap());
         }));
@@ -644,9 +762,15 @@ fn blocking_embedding_waits_for_scheduled_callback() {
 #[test]
 fn arity_never_submits() {
     let f = Fixture::new();
-    let mut vm = f.vm();
+    let calls = Arc::new(AtomicUsize::new(0));
+    let observed = calls.clone();
+    let mut vm = f.vm_with(move |_, _| {
+        observed.fetch_add(1, Ordering::SeqCst);
+        Ok(HostOutcome::Done(vec![]))
+    });
     start(&mut vm, "(wait-value 1)");
     assert_eq!(finish(&mut vm).unwrap_err().kind, ErrorKind::Arity);
+    assert_eq!(calls.load(Ordering::SeqCst), 0);
     assert!(f.tokens.lock().unwrap().is_empty());
 }
 #[test]
@@ -710,7 +834,7 @@ fn cancellation_completion_race_retires_once() {
         let callback = token.clone();
         let go = Arc::new(Barrier::new(2));
         let saved = go.clone();
-        let worker = std::thread::spawn(move || {
+        let worker = spawn_callback(move || {
             saved.wait();
             callback.succeed(vec![Datum::Boolean(true)]).unwrap()
         });

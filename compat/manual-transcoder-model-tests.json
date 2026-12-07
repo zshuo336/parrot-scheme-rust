@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"TranscoderContractTest#malformedUtf8ConsumesMaximalSubpartsAndAlwaysPreservesTheValidSuffix","assertions":[1],"rust_test":"java_transcoder_models::malformed_utf8_and_utf16_preserve_maximal_subparts_and_suffixes"},
+    {"method":"TranscoderContractTest#malformedUtf16PreservesWholeFollowingUnitsAndReportsEveryTruncatedTail","assertions":[1],"rust_test":"java_transcoder_models::malformed_utf8_and_utf16_preserve_maximal_subparts_and_suffixes"},
+    {"method":"TranscoderContractTest#oneByteCallbacksRetainPartialSequencesAcrossSuspensionErrorsAndEof","assertions":[1,2,3],"rust_test":"java_transcoder_models::one_byte_callbacks_and_ignored_prefixes_preserve_bom_and_codec_state"},
+    {"method":"TranscoderContractTest#utf8BomIsOnlySpecialAtTheBeginningEvenAfterAnIgnoredMalformedPrefix","assertions":[1,2],"rust_test":"java_transcoder_models::one_byte_callbacks_and_ignored_prefixes_preserve_bom_and_codec_state"},
+    {"method":"TranscoderContractTest#sampledUnicodeScalarsMatchIndependentCharsetEncodingInBothUtf16Orders","assertions":[1],"rust_test":"java_transcoder_models::seeded_unicode_matches_independent_utf8_and_both_utf16_encodings"},
+    {"method":"TranscoderContractTest#utf16FilesRoundTripLeadingFeffAndStoreBothBomAndData","assertions":[1,2],"rust_test":"java_transcoder_models::utf16_os_file_keeps_both_encoding_bom_and_leading_data_bom"},
+    {"method":"TranscoderContractTest#codecDomainsAndEveryProcedureCallShapeRaiseAssertionConditions","assertions":[1],"rust_test":"java_transcoder_models::every_codec_call_shape_and_argument_domain_raises_assertion"}
+  ]
+}

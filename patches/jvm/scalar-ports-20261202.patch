@@ -1,0 +1,255 @@
+--- a/core/src/main/java/parrot/lang/scheme/AsyncStreamPorts.java
++++ b/core/src/main/java/parrot/lang/scheme/AsyncStreamPorts.java
+@@ -106,7 +106,7 @@
+         return call(callback,List.of(),values-> {
+             open(span);
+             if(!revision.equals(expected))throw Ports.assertion("Host port changed during callback or continuation reentry",span);
+-            changed(); return resume.apply(((Value.Int)single(values)).value.intValueExact());
++            changed(); return resume.apply(((Value.Int)single(values)).intValueExact());
+         });
+     }
+     Step peekStep(int offset,Source.Span span) { return peekStep(offset,span,this); }
+--- a/core/src/main/java/parrot/lang/scheme/Bootstrap.java
++++ b/core/src/main/java/parrot/lang/scheme/Bootstrap.java
+@@ -1,5 +1,6 @@
+ package parrot.lang.scheme;
+ 
++import java.io.ByteArrayOutputStream;
+ import java.io.IOException;
+ import java.io.InputStream;
+ import java.nio.charset.StandardCharsets;
+@@ -18,7 +19,11 @@
+     private static Compiler.Code compile() {
+         try (InputStream input = Bootstrap.class.getResourceAsStream("bootstrap.scm")) {
+             if (input == null) throw new IllegalStateException("Missing Scheme bootstrap resource");
+-            return new Compiler().compile(new Reader("<stdlib/bootstrap>", new String(input.readAllBytes(), StandardCharsets.UTF_8)).readAll());
++            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
++            byte[] buffer = new byte[8192];
++            int count;
++            while ((count = input.read(buffer)) != -1) bytes.write(buffer, 0, count);
++            return new Compiler().compile(new Reader("<stdlib/bootstrap>", new String(bytes.toByteArray(), StandardCharsets.UTF_8)).readAll());
+         } catch (IOException error) { throw new ExceptionInInitializerError(error); }
+     }
+ }
+--- a/core/src/main/java/parrot/lang/scheme/BytevectorLibrary.java
++++ b/core/src/main/java/parrot/lang/scheme/BytevectorLibrary.java
+@@ -141,7 +141,13 @@
+                 boolean le=a.size()==2&&little(a.get(1),s);String text=string(a.get(0),s).text();
+                 if(width==16)return new Value.Bytes(text.getBytes(le?StandardCharsets.UTF_16LE:StandardCharsets.UTF_16BE),true);
+                 ByteBuffer result=ByteBuffer.allocate(ResourceBudget.array(text.codePointCount(0,text.length())*4,1)).order(le?ByteOrder.LITTLE_ENDIAN:ByteOrder.BIG_ENDIAN);
+-                text.codePoints().forEach(cp->{ RuntimeChecks.check(); result.putInt(cp); });return new Value.Bytes(result.array(),true);
++                for (int i = 0; i < text.length();) {
++                    RuntimeChecks.check();
++                    int cp = text.codePointAt(i);
++                    result.putInt(cp);
++                    i += Character.charCount(cp);
++                }
++                return new Value.Bytes(result.array(),true);
+             }));
+             bindings.put("utf"+width+"->string",new Primitives.Native(2,3,(a,s) -> {
+                 byte[] data=copy(bytes(a.get(0),s));boolean le=little(a.get(1),s);int start=0;
+--- a/core/src/main/java/parrot/lang/scheme/CallbackDatumReader.java
++++ b/core/src/main/java/parrot/lang/scheme/CallbackDatumReader.java
+@@ -11,7 +11,7 @@
+     private int bytes,line=1,column=1,previous=-1;
+     CallbackDatumReader(Ports.Port port,Source.Span operation) { this.port=port; this.operation=operation; }
+     Step next() { return skip(0).then(ignored->peek(0).then(cp->unit(cp)<0 ? done(Value.EOF) : read(0))); }
+-    private static int unit(Value value) { return ((Value.Int)value).value.intValueExact(); }
++    private static int unit(Value value) { return ((Value.Int)value).intValueExact(); }
+     private Source.Span span() { return new Source.Span("<input-port>",bytes,bytes,line,column); }
+     private Source.Error failure(String message) {
+         Value condition=new Value.Condition(List.of(Conditions.simple("&lexical",List.of()),Conditions.simple("&i/o-read",List.of()),
+--- a/core/src/main/java/parrot/lang/scheme/CallbackTranscoded.java
++++ b/core/src/main/java/parrot/lang/scheme/CallbackTranscoded.java
+@@ -34,7 +34,7 @@
+             return binary.takeStep(span,this).then(value-> {
+                 open(span);
+                 if(!expected.equals(revision))throw Ports.assertion("Transcoded port changed during callback",span);
+-                changed(); int unit=((Value.Int)value).value.intValueExact();
++                changed(); int unit=((Value.Int)value).intValueExact();
+                 if(unit<0)eof=true; else bytes.addLast(unit);
+                 return defer(()->peekStep(ahead,span));
+             });
+--- a/core/src/main/java/parrot/lang/scheme/HostIO.java
++++ b/core/src/main/java/parrot/lang/scheme/HostIO.java
+@@ -1,5 +1,6 @@
+ package parrot.lang.scheme;
+ 
++import java.io.ByteArrayInputStream;
+ import java.io.IOException;
+ import java.io.InputStream;
+ import java.io.OutputStream;
+@@ -49,7 +50,7 @@
+     }
+     static HostIO callback(Consumer<String> output) {
+         CallbackStream sink=new CallbackStream(output);
+-        return new HostIO(InputStream.nullInputStream(),sink,sink);
++        return new HostIO(new ByteArrayInputStream(new byte[0]),sink,sink);
+     }
+     private static final class CallbackStream extends OutputStream {
+         private final Consumer<String> output;
+--- a/core/src/main/java/parrot/lang/scheme/PortOperations.java
++++ b/core/src/main/java/parrot/lang/scheme/PortOperations.java
+@@ -9,7 +9,7 @@
+ /** Public port operations yield at callback boundaries and bounded loop steps. */
+ final class PortOperations {
+     private PortOperations() {}
+-    private static int unit(Value value) { return ((Value.Int)value).value.intValueExact(); }
++    private static int unit(Value value) { return ((Value.Int)value).intValueExact(); }
+     private static void put(Map<String,Value.Procedure> b,String name,int min,int max,Body body) { b.put(name,new Procedure(min,max,body)); }
+     static void install(Map<String,Value.Procedure> b,Port[] current) {
+         put(b,"close-port",1,1,(a,s)->port(a.get(0),s).closeStep(s));
+--- a/core/src/main/java/parrot/lang/scheme/Ports.java
++++ b/core/src/main/java/parrot/lang/scheme/Ports.java
+@@ -49,7 +49,13 @@
+         abstract int peek(int ahead,Source.Span span);
+         abstract int take(Source.Span span);
+         abstract void put(int unit,Source.Span span);
+-        void text(String value,Source.Span span) { value.codePoints().forEach(cp->put(cp,span)); }
++        void text(String value,Source.Span span) {
++            for (int i = 0; i < value.length();) {
++                int cp = value.codePointAt(i);
++                put(cp, span);
++                i += Character.charCount(cp);
++            }
++        }
+         boolean positioned() { return false; }
+         boolean callbacks() { return false; }
+         boolean setPositioned() { return positioned(); }
+@@ -211,7 +217,7 @@
+         put(b,"buffer-mode?",1,(a,s)->Value.bool(a.get(0) instanceof Value.Sym && List.of("none","line","block").contains(((Value.Sym)a.get(0)).name)));
+         put(b,"output-port-buffer-mode",1,(a,s)->new Value.Sym(direction(a.get(0),false,s).bufferMode()));
+         put(b,"port-has-port-position?",1,(a,s)->Value.bool(port(a.get(0),s).positioned()));
+-        put(b,"open-string-input-port",1,(a,s)->new Memory(string(a.get(0),s).text().codePoints().toArray(),true,false));
++        put(b,"open-string-input-port",1,(a,s)->new Memory(string(a.get(0),s).copyScalars(),true,false));
+         b.put("open-bytevector-input-port",new Primitives.Native(1,2,(a,s)->converted(byteInput(bytevector(a.get(0),s)),a.size()==2 ? a.get(1) : Value.FALSE,s)));
+         b.put("open-string-output-port",new Primitives.Multiple(0,(a,s)-> {
+             Memory p=new Memory(new int[0],true,true);
+--- a/core/src/main/java/parrot/lang/scheme/Primitives.java
++++ b/core/src/main/java/parrot/lang/scheme/Primitives.java
+@@ -247,7 +247,7 @@
+         def("exit", 0, 1, (a,s) -> {
+             Value status = a.isEmpty() ? Value.TRUE : a.get(0);
+             if (status instanceof Value.Int) {
+-                try { throw new Engine.Exit(integer(status,s).intValueExact()); }
++                try { throw new Engine.Exit(Value.Int.intValueExact(integer(status,s))); }
+                 catch (ArithmeticException ex) { throw new Source.Error("range", "Exit status outside int range", s); }
+             }
+             throw new Engine.Exit(status == Value.FALSE ? 1 : 0);
+@@ -376,7 +376,7 @@
+         });
+         fixed("string->symbol",1,(a,s) -> new Value.Sym(string(a.get(0),s).text()));
+         fixed("char->integer",1,(a,s) -> new Value.Int(character(a.get(0),s)));
+-        fixed("integer->char",1,(a,s) -> new Value.Chr(integer(a.get(0),s).intValueExact()));
++        fixed("integer->char",1,(a,s) -> new Value.Chr(Value.Int.intValueExact(integer(a.get(0),s))));
+         def("string",0,Integer.MAX_VALUE,(a,s) -> { StringBuilder b=new StringBuilder(); for(Value v:a)b.appendCodePoint(character(v,s));return new Value.Str(b.toString(),true); });
+         def("make-string",1,2,(a,s) -> {
+             int n=boundedLength(a.get(0),s), cp=a.size()==2?character(a.get(1),s):0;
+@@ -418,12 +418,12 @@
+         fixed("vector->list",1,(a,s) -> { Value.Vec v=vector(a.get(0),s);List<Value> xs=new ArrayList<>();for(int i=0;i<v.length();i++)xs.add(v.ref(i));return Value.list(xs,true); });
+         fixed("list->vector",1,(a,s) -> new Value.Vec(list(a.get(0),s),true));
+         def("make-bytevector",1,2,(a,s) -> {
+-            byte[] b=new byte[ResourceBudget.array(boundedLength(a.get(0),s),1)];int fill=a.size()==2?integer(a.get(1),s).intValueExact():0;
++            byte[] b=new byte[ResourceBudget.array(boundedLength(a.get(0),s),1)];int fill=a.size()==2?Value.Int.intValueExact(integer(a.get(1),s)):0;
+             if(fill< -128||fill>255)throw new IllegalArgumentException("Invalid byte fill");java.util.Arrays.fill(b,(byte)fill);return new Value.Bytes(b,true);
+         });
+         fixed("bytevector-length",1,(a,s) -> new Value.Int(bytes(a.get(0),s).length()));
+         fixed("bytevector-u8-ref",2,(a,s) -> new Value.Int(bytes(a.get(0),s).ref(index(a.get(1),s))));
+-        fixed("bytevector-u8-set!",3,(a,s) -> { bytes(a.get(0),s).set(index(a.get(1),s),integer(a.get(2),s).intValueExact());return Value.UNSPECIFIED; });
++        fixed("bytevector-u8-set!",3,(a,s) -> { bytes(a.get(0),s).set(index(a.get(1),s),Value.Int.intValueExact(integer(a.get(2),s)));return Value.UNSPECIFIED; });
+         fixed("bytevector-copy",1,(a,s) -> { Value.Bytes v=bytes(a.get(0),s);byte[] b=new byte[ResourceBudget.array(v.length(),1)];for(int i=0;i<b.length;i++)b[i]=(byte)v.ref(i);return new Value.Bytes(b,true); });
+         fixed("bytevector=?",2,(a,s) -> { bytes(a.get(0),s);bytes(a.get(1),s);return Value.bool(equal(a.get(0),a.get(1))); });
+         bindings.put("exact->inexact",bindings.get("inexact"));
+@@ -452,8 +452,14 @@
+             || a instanceof Value.Chr && b instanceof Value.Chr && ((Value.Chr)a).scalar==((Value.Chr)b).scalar;
+     }
+     static int scalarCompare(String a,String b) {
+-        int[] x=a.codePoints().toArray(),y=b.codePoints().toArray();
+-        for(int i=0;i<Math.min(x.length,y.length);i++) { RuntimeChecks.check(); if(x[i]!=y[i])return Integer.compare(x[i],y[i]); }
+-        return Integer.compare(x.length,y.length);
++        int i = 0, j = 0;
++        while (i < a.length() && j < b.length()) {
++            RuntimeChecks.check();
++            int x = a.codePointAt(i), y = b.codePointAt(j);
++            if (x != y) return Integer.compare(x, y);
++            i += Character.charCount(x);
++            j += Character.charCount(y);
++        }
++        return Integer.compare(a.length() - i, b.length() - j);
+     }
+ }
+--- a/core/src/main/java/parrot/lang/scheme/Printer.java
++++ b/core/src/main/java/parrot/lang/scheme/Printer.java
+@@ -59,7 +59,9 @@
+                     if (display) out.append(text);
+                     else {
+                         out.append('"');
+-                        text.codePoints().forEach(cp -> {
++                        for (int i = 0; i < text.length();) {
++                            int cp = text.codePointAt(i);
++                            i += Character.charCount(cp);
+                             ResourceBudget.allocate(24);
+                             RuntimeChecks.check();
+                             if (cp == '"' || cp == '\\') out.append('\\').appendCodePoint(cp);
+@@ -68,7 +70,8 @@
+                             else if (cp == '\t') out.append("\\t");
+                             else if (Character.isISOControl(cp) || Reader.lineEnding(cp)) out.append("\\x").append(Integer.toHexString(cp)).append(';');
+                             else out.appendCodePoint(cp);
+-                        }); out.append('"');
++                        }
++                        out.append('"');
+                     }
+                 } else if (v instanceof Value.Vec) {
+                     if (active.put(v, true) != null) throw new IllegalArgumentException("Cannot print cyclic vector");
+--- a/core/src/main/java/parrot/lang/scheme/TextCodecs.java
++++ b/core/src/main/java/parrot/lang/scheme/TextCodecs.java
+@@ -189,7 +189,8 @@
+                 case "cr":text="\r";break; case "crlf":text="\r\n";break;case "nel":text="\u0085";break;
+                 case "crnel":text="\r\u0085";break;case "ls":text="\u2028";break;default:break;
+             }
+-            if(transcoder.codec==LATIN1 && text.codePoints().anyMatch(c->c>255)) {
++            // The two multi-character EOL sequences (CRLF and CRNEL) both fit in Latin-1.
++            if(transcoder.codec==LATIN1 && text.codePointAt(0)>255) {
+                 if(transcoder.errors.equals("raise"))throw ioError("&i/o-encoding",port,new Value.Chr(cp),"Character cannot be encoded",span);
+                 if(transcoder.errors.equals("ignore"))return new byte[0];
+                 text="?";
+--- a/core/src/main/java/parrot/lang/scheme/Value.java
++++ b/core/src/main/java/parrot/lang/scheme/Value.java
+@@ -37,6 +37,12 @@
+             this.value = Objects.requireNonNull(value); ResourceBudget.allocate(16L+((long)value.bitLength()+7)/8);
+         }
+         public Int(long value) { this(BigInteger.valueOf(value)); }
++        /** Extract a signed 32-bit integer, including on Android versions before API 31. */
++        public int intValueExact() { return intValueExact(value); }
++        static int intValueExact(BigInteger value) {
++            if (value.bitLength() > 31) throw new ArithmeticException("BigInteger out of int range");
++            return value.intValue();
++        }
+         @Override public Object toJava() { return value; }
+     }
+     public static final class Rat extends Value {
+@@ -87,6 +93,10 @@
+             }
+         }
+         public int length() { return scalars.length; }
++        int[] copyScalars() {
++            ResourceBudget.array(scalars.length, 4);
++            return scalars.clone();
++        }
+         public int ref(int index) { RuntimeChecks.check(); return scalars[index]; }
+         public void set(int index, int cp) {
+             RuntimeChecks.check();
+@@ -101,7 +111,12 @@
+         public Sym(String name) {
+             this.name = Objects.requireNonNull(name);
+             ResourceBudget.allocate(16L+2L*name.length());
+-            name.codePoints().forEach(cp -> { RuntimeChecks.check(); checkScalar(cp); });
++            for (int i = 0; i < name.length();) {
++                RuntimeChecks.check();
++                int cp = name.codePointAt(i);
++                checkScalar(cp);
++                i += Character.charCount(cp);
++            }
+         }
+     }
+     public static final class Pair extends Value {

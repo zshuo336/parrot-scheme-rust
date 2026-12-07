@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "scope": "JVM私有ThreadLocal作用域以显式VM账本和取消令牌验证，跨线程Engine、Fiber和NativeContext访问另由编译合同拒绝。没有仿造Java作用域API；标准Scheme行为保持一致。",
+  "groups": [
+    {"method":"CompilationResourceTest#lexicalScopeCopiesReserveBeforeTouchingTheSuppliedMap","assertions":[1,2],"rust_test":"unit::syntax_context_resource_tests::lexical_and_imported_scope_copies_reserve_before_cloning"},
+    {"method":"CompilationResourceTest#importedScopeCopiesReserveBeforeEnumeratingBindings","assertions":[1,2],"rust_test":"unit::syntax_context_resource_tests::lexical_and_imported_scope_copies_reserve_before_cloning"},
+    {"method":"CompilationResourceTest#syntaxDecompositionHonorsCancellationDuringTraversal","assertions":[1,2],"rust_test":"unit::owner_contract_tests::syntax_decomposition_cancels_inside_traversal"},
+    {"method":"PrimitiveCancellationTest#primitiveScopesRestoreNestingEnforceOwnerAndDoNotLeakToCallbackThreads","assertions":[1,2,3,4,5,6,7,8,9,10],"rust_test":"unit::owner_contract_tests::nested_vm_owners_isolate_cancellation_budget_and_callback_threads","rust_tests":["unit::owner_contract_tests::nested_vm_owners_isolate_cancellation_budget_and_callback_threads","contract::engine_thread","contract::fiber_thread","contract::native_context_escape","contract::native_context_thread"]},
+    {"method":"PrimitiveCancellationTest#numericBitFieldReverseChecksInsideThePrimitiveInsteadOfAfterAll65536Bits","assertions":[1,2,3,4,5,6,7],"rust_test":"unit::owner_contract_tests::primitive_cancellation_propagates_through_runtime_macro_and_eval_and_retires_cleanly","rust_tests":["unit::owner_contract_tests::primitive_cancellation_propagates_through_runtime_macro_and_eval_and_retires_cleanly","unit::primitive_cancellation_tests::bit_field_reverse_polls_before_completing_the_field_and_cycles_keep_semantics"]},
+    {"method":"PrimitiveCancellationTest#macroExpansionPrimitiveAndRuntimeEvalBothObserveTheirCallersCancellation","assertions":[1,2,3,4,5],"rust_test":"unit::owner_contract_tests::primitive_cancellation_propagates_through_runtime_macro_and_eval_and_retires_cleanly"},
+    {"method":"PrimitiveCancellationTest#cancelledPrimitiveDoesNotInterruptHostFinalizationOrLeavePartialOwnerScope","assertions":[1,2,3,4,5,6],"rust_test":"unit::owner_contract_tests::primitive_cancellation_propagates_through_runtime_macro_and_eval_and_retires_cleanly"},
+    {"method":"ResourceBudgetTest#commandLineIsFrozenAndValidatedOnlyOnceBeforeCompilation","assertions":[1,2],"rust_test":"unit::owner_contract_tests::owned_command_line_is_frozen_before_compilation"},
+    {"method":"ResourceBudgetTest#proceduralMacroAndRuntimeShareTheSameEvaluationLedger","assertions":[4],"rust_test":"unit::owner_contract_tests::macro_and_runtime_keep_the_identical_explicit_ledger"},
+    {"method":"RetainedInputHygieneTest#retainedNamesCannotRedefineImportedBindingsInAnyDeclarationShape","assertions":[2],"rust_test":"java_final_language::retained_bindings_preserve_each_public_contract_and_reject_imported_declarations"}
+  ]
+}

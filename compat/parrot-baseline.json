@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "revision": "cd964df86707ce10d36d68bcbe21fa21da1a96e9",
+  "archive_sha256": "3befbcc859889d69c5a19368c29c0150d0f47c79780add9177b1487019710996",
+  "source": "Git提交快照，排除活动工作区的未提交内容",
+  "snapshot": ".runtime/parrot/cd964df86707ce10d36d68bcbe21fa21da1a96e9"
+}

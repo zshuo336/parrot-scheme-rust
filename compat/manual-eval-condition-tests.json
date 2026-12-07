@@ -1,0 +1,12 @@
+{
+ "schema_version":1,
+ "groups":[
+  {"method":"EvalConditionTest#immutableEnvironmentAssignmentIsAnAssertionEvenInUncalledCode","assertions":[1],"rust_test":"java_eval_conditions::immutable_environment_assignments_are_assertions_even_in_uncalled_code"},
+  {"method":"EvalConditionTest#importTransformationsPreserveTheAssertionResponsibility","assertions":[1,2,3],"rust_test":"java_eval_conditions::transformed_imports_preserve_assertion_responsibility"},
+  {"method":"EvalConditionTest#macroExpansionAndIdentifierSettersCannotChangeTheConditionType","assertions":[1],"rust_test":"java_eval_conditions::macro_expansion_and_identifier_setters_preserve_condition_classification"},
+  {"method":"EvalConditionTest#localAssignmentsAndMutationThroughImportedObjectsRemainLegal","assertions":[1,2,3,4],"rust_test":"java_eval_conditions::local_assignments_and_quoted_forms_remain_legal"},
+  {"method":"EvalConditionTest#syntaxErrorsKeepSyntaxConditionsAndOriginalForms","assertions":[1],"rust_test":"java_eval_conditions::syntax_errors_keep_syntax_conditions"},
+  {"method":"EvalConditionTest#transformerCompilationHasItsOwnSyntaxContext","assertions":[1],"rust_test":"java_eval_conditions::transformer_compilation_has_an_independent_syntax_context"},
+  {"method":"EvalConditionTest#nestedEvalAndReportEnvironmentsUseAssertionsAndRemainReusable","assertions":[1],"rust_test":"java_eval_conditions::nested_eval_preserves_assertion_classification"}
+ ]
+}

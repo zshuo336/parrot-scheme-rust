@@ -1,0 +1,20 @@
+{
+  "parent": "compat/jvm-native-eol-20261202.json",
+  "patch": "patches/jvm/file-redirection-20261202.patch",
+  "patch_sha256": "7b8bc01ce2e2602c2b8146da3278694dfd3a17d78ab3dc00ceb946a1cf92c416",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/Ports.java": [
+      "62cae14f36eca4866ed252f3d0071158ba895ba992cbf150ae3ec5ce2289ad8d",
+      "f0b8d86c1b20d787b44c47ec4d7c5ace8d080c00388b68e58d5de3ed3b26082c"
+    ],
+    "core/src/test/java/parrot/lang/scheme/FilePortTest.java": [
+      "0c42dc615294d321c040fb981ae2a05129177554f7f8f585145c4aed010f12bf",
+      "4da05ca8b8ebe5483262d3d31e180f3cf8c7d01a9c6bc80fa37cdfebaa0e762f"
+    ]
+  },
+  "additional_junit_methods": 2,
+  "rust_methods": {
+    "FilePortTest#redirectionRestoresAClosedOuterPortAndPreservesMultipleValues": "java_files::closed_outer_port_preserves_multiple_values_on_output_redirection",
+    "FilePortTest#inputRedirectionRestoresAClosedOuterPortWhenAnExceptionEscapes": "java_files::closed_outer_port_preserves_original_input_exception"
+  }
+}

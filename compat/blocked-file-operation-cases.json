@@ -1,0 +1,11 @@
+{
+  "revised_values": {"nondirectory-prefix/open-condition": ["missing"]},
+  "cases": [
+    {
+      "id": "blocked-file-operations/open-and-delete",
+      "file_workspace": true,
+      "program": "(import (rnrs)) (define (check op path) (guard (c ((i/o-filename-error? c) (and (i/o-file-does-not-exist-error? c) (equal? path (i/o-error-filename c))))) (op path) #f)) (call-with-output-file \"file\" (lambda (p) (display \"keep\" p))) (let ((ops (list open-input-file (lambda (p) (open-file-output-port p (file-options no-create))) (lambda (p) (open-file-input/output-port p (file-options no-create))) delete-file))) (list (for-all (lambda (op) (for-all (lambda (p) (check op p)) '(\"file/child\" \"file/../file\" \"file/child/grandchild\"))) ops) (call-with-input-file \"file\" get-string-all)))",
+      "expect": {"output": "", "values": ["(#t \"keep\")"], "error": null, "exit_status": null}
+    }
+  ]
+}

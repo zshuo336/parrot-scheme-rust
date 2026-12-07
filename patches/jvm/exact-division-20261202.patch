@@ -1,0 +1,82 @@
+diff --git a/core/src/main/java/parrot/lang/scheme/NumericLibrary.java b/core/src/main/java/parrot/lang/scheme/NumericLibrary.java
+index 0efd37f..552b5de 100644
+--- a/core/src/main/java/parrot/lang/scheme/NumericLibrary.java
++++ b/core/src/main/java/parrot/lang/scheme/NumericLibrary.java
+@@ -40,17 +40,27 @@ final class NumericLibrary {
+         if (y instanceof Value.Real && !Double.isFinite(Primitives.real(y)))
+             return List.of(new Value.Real(Double.NaN),new Value.Real(Double.NaN));
+         Value a = exact(x, span), b = exact(y, span);
+-        Value ratio = Primitives.calculate(a, b, '/', span);
+-        Value q = round(ratio, Primitives.numerator(b).signum() < 0 ? "ceiling" : "floor", span);
+-        Value r = Primitives.calculate(a, Primitives.calculate(b, q, '*', span), '-', span);
+-        if (balanced) {
+-            Value abs = Primitives.numerator(b).signum() < 0 ? Primitives.calculate(new Value.Int(0), b, '-', span) : b;
+-            Value half = Primitives.calculate(abs, new Value.Int(2), '/', span);
+-            if (Primitives.compare(r, half) >= 0) {
+-                q = Primitives.calculate(q, new Value.Int(Primitives.numerator(b).signum()), '+', span);
+-                r = Primitives.calculate(r, abs, '-', span);
+-            }
++        // Lift both inputs to a common denominator. Only returned Scheme values have the public size limit.
++        BigInteger left = Primitives.numerator(a), right = Primitives.numerator(b);
++        BigInteger leftDen = Primitives.denominator(a), rightDen = Primitives.denominator(b);
++        RuntimeCosts.integers(left, right, leftDen, rightDen);
++        BigInteger gcd = leftDen.gcd(rightDen);
++        BigInteger leftScale = rightDen.divide(gcd);
++        BigInteger dividend = left.multiply(leftScale);
++        BigInteger divisor = right.abs().multiply(leftDen.divide(gcd));
++        RuntimeCosts.integers(dividend, divisor);
++        BigInteger[] qr = dividend.divideAndRemainder(divisor);
++        BigInteger quotient = qr[0], remainder = qr[1];
++        if (remainder.signum() < 0) {
++            quotient = quotient.subtract(BigInteger.ONE);
++            remainder = remainder.add(divisor);
++        }
++        if (balanced && remainder.shiftLeft(1).compareTo(divisor) >= 0) {
++            quotient = quotient.add(BigInteger.ONE);
++            remainder = remainder.subtract(divisor);
+         }
++        Value q = new Value.Int(right.signum() < 0 ? quotient.negate() : quotient);
++        Value r = remainder.signum() == 0 ? new Value.Int(0) : Value.rational(remainder, leftDen.multiply(leftScale));
+         if (!Primitives.exact(x) || !Primitives.exact(y)) return List.of(new Value.Real(Primitives.real(q)), new Value.Real(Primitives.real(r)));
+         return List.of(q, r);
+     }
+@@ -59,9 +69,14 @@ final class NumericLibrary {
+         for (String mode : List.of("floor", "ceiling", "truncate", "round"))
+             bindings.put(mode, new Primitives.Native(1, 1, (a,s) -> round(a.get(0), mode, s)));
+         for (String mode : List.of("div", "mod", "div0", "mod0"))
+-            bindings.put(mode, new Primitives.Native(2, 2, (a,s) -> division(a.get(0), a.get(1), mode.endsWith("0"), s).get(mode.startsWith("div") ? 0 : 1)));
++            bindings.put(mode, new Primitives.Native(2, 2, (a,s) -> Primitives.bounded(
++                division(a.get(0), a.get(1), mode.endsWith("0"), s).get(mode.startsWith("div") ? 0 : 1), s)));
+         for (String mode : List.of("div-and-mod", "div0-and-mod0"))
+-            bindings.put(mode, new Primitives.Multiple(2, (a,s) -> division(a.get(0), a.get(1), mode.startsWith("div0"), s)));
++            bindings.put(mode, new Primitives.Multiple(2, (a,s) -> {
++                List<Value> results = division(a.get(0), a.get(1), mode.startsWith("div0"), s);
++                for (Value result : results) Primitives.bounded(result,s);
++                return results;
++            }));
+         bindings.put("exact-integer-sqrt", new Primitives.Multiple(1, (a,s) -> {
+             BigInteger n = Primitives.integer(a.get(0), s);
+             if (n.signum() < 0) throw new Source.Error("assertion", "Expected nonnegative exact integer", s);
+diff --git a/core/src/test/java/parrot/lang/scheme/NumericLibraryTest.java b/core/src/test/java/parrot/lang/scheme/NumericLibraryTest.java
+index 13ae114..5f93015 100644
+--- a/core/src/test/java/parrot/lang/scheme/NumericLibraryTest.java
++++ b/core/src/test/java/parrot/lang/scheme/NumericLibraryTest.java
+@@ -36,6 +36,18 @@ class NumericLibraryTest {
+         assertEquals("(3 1)", eval("(call-with-values (lambda () (exact-integer-sqrt 10)) list)"));
+         assertEquals("1/1024", eval("(expt 2 -10)"));
+     }
++    @Test void exactDivisionLimitsOnlyRequestedResults() {
++        String inputs = "(define n (bitwise-arithmetic-shift-left 1 33000)) "
++            + "(define s (/ 1 n)) (define t (/ 1 (+ n 1))) ";
++        assertEquals("(0 0 1 -1)", eval(inputs + "(list (mod n s) (mod0 (- n) (- s)) (div s t) (div0 (- s) t))"));
++        for (String mode : new String[]{"div-and-mod", "div0-and-mod0"})
++            assertEquals("#t", eval(inputs + "(call-with-values (lambda () (" + mode + " s (+ n 1))) "
++                + "(lambda (q r) (and (= q 0) (= r s))))"));
++        for (String call : new String[]{"(div n s)", "(div0 n s)", "(mod s t)", "(mod0 s t)",
++                "(div-and-mod n s)", "(div0-and-mod0 s t)"})
++            assertEquals("limited", eval(inputs + "(guard (c ((implementation-restriction-violation? c) 'limited)) "
++                + "(call-with-values (lambda () " + call + ") list))"));
++    }
+     @Test void arbitraryPrecisionBitFieldsFollowTwosComplementSemantics() {
+         assertEquals("(-1 0 7 3 -4 4 -1)", eval("(list (bitwise-and) (bitwise-ior) (bitwise-ior 3 4) (bitwise-if 3 3 0) (bitwise-bit-count -8) (bitwise-length -9) (bitwise-first-bit-set 0))"));
+         assertEquals("(6 5 3 12 -2)", eval("(list (bitwise-bit-field #b11010 2 5) (bitwise-copy-bit-field 0 0 3 5) (bitwise-rotate-bit-field #b1001 0 4 1) (bitwise-reverse-bit-field #b0011 0 4) (bitwise-arithmetic-shift -8 -2))"));

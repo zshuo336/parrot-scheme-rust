@@ -1,5 +1,12 @@
+// Division, exponential special cases, logarithm and inverse trigonometric kernels adapted from Apache
+// Commons Numbers Complex 1.2. See docs/COMPLEX-NUMERICS.md and NOTICE.
+// The Hull asin/acos kernels retain John Maddock's Boost Software License.
+// Licensed to the Apache Software Foundation (ASF) under one or more
+// contributor license agreements: http://www.apache.org/licenses/LICENSE-2.0
+// (C) Copyright John Maddock 2005.
+// Distributed under the Boost Software License, Version 1.0.
 use crate::{Error, ErrorKind, Number, Result, heap::Value, primitives::Action, vm::Vm};
-use alloc::{vec, vec::Vec};
+use alloc::vec::Vec;
 use core::cmp::Ordering;
 use num_rational::BigRational;
 use num_traits::{One, Signed, ToPrimitive, Zero};
@@ -31,18 +38,6 @@ impl Approx {
     fn number(self) -> Result<Number> {
         Number::rectangular(Number::Inexact(self.re), Number::Inexact(self.im))
     }
-    fn add(self, b: Self) -> Self {
-        Self {
-            re: self.re + b.re,
-            im: self.im + b.im,
-        }
-    }
-    fn neg(self) -> Self {
-        Self {
-            re: -self.re,
-            im: -self.im,
-        }
-    }
     fn mul(self, b: Self) -> Self {
         Self {
             re: self.re * b.re - self.im * b.im,
@@ -50,35 +45,162 @@ impl Approx {
         }
     }
     fn div(self, b: Self) -> Self {
-        let scale = b.re.abs().max(b.im.abs());
-        if scale.is_finite() && scale > 0.0 {
-            let c = b.re / scale;
-            let d = b.im / scale;
-            let denominator = c * c + d * d;
-            Self {
-                re: ((self.re / scale) * c + (self.im / scale) * d) / denominator,
-                im: ((self.im / scale) * c - (self.re / scale) * d) / denominator,
-            }
-        } else {
-            let denominator = b.re * b.re + b.im * b.im;
-            Self {
-                re: (self.re * b.re + self.im * b.im) / denominator,
-                im: (self.im * b.re - self.re * b.im) / denominator,
+        let (mut a, mut b, mut c, mut d) = (self.re, self.im, b.re, b.im);
+        let bits = (c.to_bits() & 0x7fff_ffff_ffff_ffff).max(d.to_bits() & 0x7fff_ffff_ffff_ffff);
+        let mut exponent = (bits >> 52) as i32 - 1023;
+        if exponent == -1023 {
+            exponent = if bits == 0 {
+                1024
+            } else {
+                exponent - (bits << 12).leading_zeros() as i32
+            };
+        }
+        let mut scale = 0;
+        if exponent <= 1023 {
+            scale = exponent;
+            c = libm::scalbn(c, -scale);
+            d = libm::scalbn(d, -scale);
+        }
+        let denominator = c * c + d * d;
+        let max_exponent =
+            ((a.to_bits() >> 52) & 0x7ff).max((b.to_bits() >> 52) & 0x7ff) as i32 - 1023;
+        if max_exponent > 1021 {
+            scale -= 2;
+            a /= 4.0;
+            b /= 4.0;
+        }
+        let mut re = libm::scalbn((a * c + b * d) / denominator, -scale);
+        let mut im = libm::scalbn((b * c - a * d) / denominator, -scale);
+        if re.is_nan() && im.is_nan() {
+            let boxed = |x: f64| libm::copysign(if x.is_infinite() { 1.0 } else { 0.0 }, x);
+            if denominator == 0.0 && (!a.is_nan() || !b.is_nan()) {
+                let infinity = libm::copysign(f64::INFINITY, c);
+                re = infinity * a;
+                im = infinity * b;
+            } else if (a.is_infinite() || b.is_infinite()) && c.is_finite() && d.is_finite() {
+                a = boxed(a);
+                b = boxed(b);
+                re = f64::INFINITY * (a * c + b * d);
+                im = f64::INFINITY * (b * c - a * d);
+            } else if (c.is_infinite() || d.is_infinite()) && a.is_finite() && b.is_finite() {
+                c = boxed(c);
+                d = boxed(d);
+                re = 0.0 * (a * c + b * d);
+                im = 0.0 * (b * c - a * d);
             }
         }
+        Self { re, im }
     }
     fn exp(self) -> Self {
         let r = libm::exp(self.re);
         Self {
-            re: r * libm::cos(self.im),
-            im: r * libm::sin(self.im),
+            re: r * crate::strict_math::cos(self.im),
+            im: r * crate::strict_math::sin(self.im),
+        }
+    }
+    fn public_exp(self) -> Self {
+        if self.re.is_infinite() {
+            if self.re.is_sign_negative() && !self.im.is_finite() {
+                return Self {
+                    re: 0.0,
+                    im: libm::copysign(0.0, self.im),
+                };
+            }
+            if self.re.is_sign_positive() && (self.im == 0.0 || !self.im.is_finite()) {
+                return Self {
+                    re: self.re,
+                    im: if self.im == 0.0 { self.im } else { f64::NAN },
+                };
+            }
+        } else if self.re.is_nan() {
+            return if self.im == 0.0 {
+                self
+            } else {
+                Self {
+                    re: f64::NAN,
+                    im: f64::NAN,
+                }
+            };
+        } else if !self.im.is_finite() {
+            return Self {
+                re: f64::NAN,
+                im: f64::NAN,
+            };
+        }
+        // Preserve the imaginary zero even when the real exponential overflows.
+        if self.im == 0.0 {
+            return Self {
+                re: libm::exp(self.re),
+                im: self.im,
+            };
+        }
+        self.exp()
+    }
+    fn scaled_exp(self) -> Self {
+        if !self.re.is_finite() || !self.im.is_finite() || self.re <= 709.782712893384 {
+            return self.public_exp();
+        }
+        let component = |factor: f64| {
+            if factor == 0.0 {
+                return factor;
+            }
+            if self.re >= 1500.0 {
+                return libm::copysign(f64::INFINITY, factor);
+            }
+            // Split the exponent before multiplication so a finite component survives.
+            let scale = libm::floor(self.re / core::f64::consts::LN_2) as i32;
+            let remainder = (self.re - f64::from(scale) * 0.693_147_180_369_123_8)
+                - f64::from(scale) * 1.908_214_929_270_587_7e-10;
+            let (fraction, exponent) = libm::frexp(factor);
+            libm::scalbn(libm::exp(remainder) * fraction, scale + exponent)
+        };
+        Self {
+            re: component(crate::strict_math::cos(self.im)),
+            im: component(crate::strict_math::sin(self.im)),
         }
     }
     fn log(self) -> Self {
-        Self {
-            re: libm::log(libm::hypot(self.re, self.im)),
-            im: libm::atan2(self.im, self.re),
+        if self.re.is_nan() || self.im.is_nan() {
+            return Self {
+                re: if self.re.is_infinite() || self.im.is_infinite() {
+                    f64::INFINITY
+                } else {
+                    f64::NAN
+                },
+                im: f64::NAN,
+            };
         }
+        let (mut x, mut y) = (self.re.abs(), self.im.abs());
+        if x < y {
+            core::mem::swap(&mut x, &mut y);
+        }
+        let im = libm::atan2(self.im, self.re);
+        if x == 0.0 {
+            return Self {
+                re: f64::NEG_INFINITY,
+                im,
+            };
+        }
+        let re = if x > 0.5 && x < core::f64::consts::SQRT_2 {
+            libm::log1p(square_sum_minus_one(x, y)) * 0.5
+        } else if x > f64::MAX / 2.0 {
+            if x.is_infinite() {
+                x
+            } else {
+                libm::log(libm::hypot(x / 2.0, y / 2.0)) + core::f64::consts::LN_2
+            }
+        } else if y < f64::MIN_POSITIVE {
+            if y == 0.0 {
+                libm::log(x)
+            } else {
+                x *= 18014398509481984.0;
+                y *= 18014398509481984.0;
+                -54.0 * core::f64::consts::LN_2 + libm::log(libm::hypot(x, y))
+            }
+        } else {
+            libm::log(libm::hypot(x, y))
+        };
+        Self { re, im }
     }
     fn sqrt(self) -> Self {
         if self.im.is_infinite() {
@@ -124,62 +246,373 @@ impl Approx {
     }
     fn sin(self) -> Self {
         Self {
-            re: libm::sin(self.re) * libm::cosh(self.im),
-            im: libm::cos(self.re) * libm::sinh(self.im),
+            re: crate::strict_math::sin(self.re) * libm::cosh(self.im),
+            im: crate::strict_math::cos(self.re) * libm::sinh(self.im),
         }
     }
     fn cos(self) -> Self {
         Self {
-            re: libm::cos(self.re) * libm::cosh(self.im),
-            im: -libm::sin(self.re) * libm::sinh(self.im),
+            re: crate::strict_math::cos(self.re) * libm::cosh(self.im),
+            im: -crate::strict_math::sin(self.re) * libm::sinh(self.im),
         }
     }
     fn asin(self) -> Self {
-        let iz = Self {
-            re: -self.im,
-            im: self.re,
-        };
-        let root = Self { re: 1.0, im: 0.0 }.add(self.mul(self).neg()).sqrt();
-        let log = iz.add(root).log();
-        Self {
-            re: log.im,
-            im: -log.re,
-        }
+        self.inverse_sine_cosine(false)
     }
     fn acos(self) -> Self {
-        let a = self.asin();
-        Self {
-            re: core::f64::consts::FRAC_PI_2 - a.re,
-            im: -a.im,
-        }
+        self.inverse_sine_cosine(true)
     }
     fn atan(self) -> Self {
-        let iz = Self {
+        let a = Self {
             re: -self.im,
             im: self.re,
-        };
-        let a = Self { re: 1.0, im: 0.0 }.add(iz.neg()).log();
-        let b = Self { re: 1.0, im: 0.0 }.add(iz).log();
+        }
+        .atanh();
         Self {
-            re: (b.im - a.im) / 2.0,
-            im: (a.re - b.re) / 2.0,
+            re: a.im,
+            im: -a.re,
+        }
+    }
+
+    fn inverse_sine_cosine(self, cosine: bool) -> Self {
+        use core::f64::consts::{FRAC_PI_2, FRAC_PI_4, LN_2, PI};
+        let (x, y) = (self.re.abs(), self.im.abs());
+        let (re, im);
+        if cosine && x.is_infinite() {
+            if y.is_nan() {
+                return Self {
+                    re: self.im,
+                    im: self.re,
+                };
+            }
+            re = if y.is_infinite() { FRAC_PI_4 } else { 0.0 };
+            im = f64::INFINITY;
+        } else if x.is_nan() {
+            return if y.is_infinite() {
+                Self {
+                    re: x,
+                    im: if cosine { -self.im } else { self.im },
+                }
+            } else {
+                Self {
+                    re: f64::NAN,
+                    im: f64::NAN,
+                }
+            };
+        } else if y.is_nan() {
+            return if cosine {
+                Self {
+                    re: if x == 0.0 { FRAC_PI_2 } else { y },
+                    im: y,
+                }
+            } else if x == 0.0 {
+                Self { re: self.re, im: y }
+            } else if x.is_infinite() {
+                Self {
+                    re: y,
+                    im: libm::copysign(x, self.im),
+                }
+            } else {
+                Self {
+                    re: f64::NAN,
+                    im: f64::NAN,
+                }
+            };
+        } else if x.is_infinite() {
+            re = if y.is_infinite() {
+                FRAC_PI_4
+            } else {
+                FRAC_PI_2
+            };
+            im = x;
+        } else if y.is_infinite() {
+            re = if cosine { FRAC_PI_2 } else { 0.0 };
+            im = y;
+        } else if y == 0.0 && x <= 1.0 {
+            return Self {
+                re: if cosine {
+                    libm::acos(self.re)
+                } else {
+                    libm::asin(self.re)
+                },
+                im: if cosine { -self.im } else { self.im },
+            };
+        } else {
+            let safe_min = libm::sqrt(f64::MIN_POSITIVE) * 4.0;
+            let safe_max = libm::sqrt(f64::MAX) / 8.0;
+            let epsilon = f64::EPSILON / 2.0;
+            let xp1 = x + 1.0;
+            let xm1 = x - 1.0;
+            if x > safe_min && x < safe_max && y > safe_min && y < safe_max {
+                let yy = y * y;
+                let r = libm::sqrt(xp1 * xp1 + yy);
+                let s = libm::sqrt(xm1 * xm1 + yy);
+                let a = 0.5 * (r + s);
+                let b = x / a;
+                re = if b <= 0.6471 {
+                    if cosine { libm::acos(b) } else { libm::asin(b) }
+                } else {
+                    let apx = a + x;
+                    let denominator = if x <= 1.0 {
+                        libm::sqrt(0.5 * apx * (yy / (r + xp1) + (s - xm1)))
+                    } else {
+                        y * libm::sqrt(0.5 * (apx / (r + xp1) + apx / (s + xm1)))
+                    };
+                    libm::atan(if cosine {
+                        denominator / x
+                    } else {
+                        x / denominator
+                    })
+                };
+                im = if a <= 10.0 {
+                    let am1 =
+                        0.5 * (yy / (r + xp1) + if x < 1.0 { yy / (s - xm1) } else { s + xm1 });
+                    libm::log1p(am1 + libm::sqrt(am1 * (a + 1.0)))
+                } else {
+                    libm::log(a + libm::sqrt(a * a - 1.0))
+                };
+            } else if y <= epsilon * xm1.abs() {
+                if x < 1.0 {
+                    re = if cosine { libm::acos(x) } else { libm::asin(x) };
+                    im = y / libm::sqrt(xp1 * (1.0 - x));
+                } else if f64::MAX / xp1 > xm1 {
+                    re = if cosine {
+                        y / libm::sqrt(xm1 * xp1)
+                    } else {
+                        FRAC_PI_2
+                    };
+                    im = libm::log1p(xm1 + libm::sqrt(xp1 * xm1));
+                } else {
+                    re = if cosine { y / x } else { FRAC_PI_2 };
+                    im = LN_2 + libm::log(x);
+                }
+            } else if y <= safe_min {
+                re = if cosine {
+                    libm::sqrt(y)
+                } else {
+                    FRAC_PI_2 - libm::sqrt(y)
+                };
+                im = libm::sqrt(y);
+            } else if epsilon * y - 1.0 >= x {
+                re = if cosine { FRAC_PI_2 } else { x / y };
+                im = LN_2 + libm::log(y);
+            } else if x > 1.0 {
+                re = libm::atan(if cosine { y / x } else { x / y });
+                let ratio = x / y;
+                im = LN_2 + libm::log(y) + 0.5 * libm::log1p(ratio * ratio);
+            } else {
+                let a = libm::sqrt(1.0 + y * y);
+                re = if cosine { FRAC_PI_2 } else { x / a };
+                im = 0.5 * libm::log1p(2.0 * y * (y + a));
+            }
+        }
+        Self {
+            re: if cosine {
+                if self.re.is_sign_negative() {
+                    PI - re
+                } else {
+                    re
+                }
+            } else {
+                libm::copysign(re, self.re)
+            },
+            im: libm::copysign(im, if cosine { -self.im } else { self.im }),
+        }
+    }
+
+    fn atanh(self) -> Self {
+        use core::f64::consts::{FRAC_PI_2, LN_2, PI};
+        let (mut x, mut y) = (self.re.abs(), self.im.abs());
+        if x.is_nan() {
+            return if y.is_infinite() {
+                Self {
+                    re: 0.0,
+                    im: libm::copysign(FRAC_PI_2, self.im),
+                }
+            } else {
+                Self {
+                    re: f64::NAN,
+                    im: f64::NAN,
+                }
+            };
+        }
+        if y.is_nan() {
+            return Self {
+                re: if x.is_infinite() {
+                    libm::copysign(0.0, self.re)
+                } else if x == 0.0 {
+                    self.re
+                } else {
+                    f64::NAN
+                },
+                im: f64::NAN,
+            };
+        }
+        let lower = libm::sqrt(f64::MIN_POSITIVE) * 2.0;
+        let upper = libm::sqrt(f64::MAX) / 2.0;
+        let (re, im);
+        if x > lower && x < upper && y > lower && y < upper {
+            let mxp1 = 1.0 - x;
+            re = libm::log1p(4.0 * x / (mxp1 * mxp1 + y * y));
+            let numerator = 2.0 * y;
+            if x < y {
+                core::mem::swap(&mut x, &mut y);
+            }
+            let denominator = if x >= 1.0 {
+                (1.0 - x) * (1.0 + x) - y * y
+            } else {
+                -square_sum_minus_one(x, y)
+            };
+            im = libm::atan2(numerator, denominator);
+        } else {
+            if x == 0.0 {
+                return Self {
+                    re: self.re,
+                    im: libm::atan(self.im),
+                };
+            }
+            re = if x >= upper {
+                if x.is_infinite() || y.is_infinite() {
+                    0.0
+                } else if y >= upper {
+                    libm::log1p((4.0 / y) / (x / y + y / x))
+                } else if y > 1.0 {
+                    libm::log1p(4.0 / (x + y * y / x))
+                } else {
+                    libm::log1p(4.0 / x)
+                }
+            } else if y >= upper {
+                if x > 1.0 {
+                    let mxp1 = 1.0 - x;
+                    libm::log1p((4.0 * x / y) / (mxp1 * mxp1 / y + y))
+                } else {
+                    4.0 * x / y / y
+                }
+            } else if x == 1.0 {
+                2.0 * (LN_2 - libm::log(y))
+            } else {
+                let mxp1 = 1.0 - x;
+                libm::log1p(4.0 * x / (mxp1 * mxp1 + y * y))
+            };
+            im = if x >= upper || y >= upper {
+                PI
+            } else if x <= lower {
+                libm::atan2(2.0 * y, if y <= lower { 1.0 } else { 1.0 - y * y })
+            } else {
+                libm::atan2(2.0 * y, (1.0 - x) * (1.0 + x))
+            };
+        }
+        Self {
+            re: libm::copysign(re / 4.0, self.re),
+            im: libm::copysign(im / 2.0, self.im),
         }
     }
 }
-pub(crate) fn polar(radius: Number, angle: Number) -> Result<Number> {
+
+fn square_sum_minus_one(x: f64, y: f64) -> f64 {
+    let xx = x * x;
+    let yy = y * y;
+    if x >= 1.0 || xx + yy <= 0.5 {
+        return (x - 1.0) * (x + 1.0) + yy;
+    }
+    let low_square = |a: f64, square: f64| {
+        let c = 134217729.0 * a;
+        let high = c - (c - a);
+        let low = a - high;
+        let lh = low * high;
+        low * low - (((square - high * high) - lh) - lh)
+    };
+    let sum_low = |a: f64, b: f64, sum: f64| {
+        let virtual_b = sum - a;
+        (a - (sum - virtual_b)) + (b - virtual_b)
+    };
+    let xl = low_square(x, xx);
+    let yl = low_square(y, yy);
+    let mut q = xl - 1.0;
+    let mut e1 = xl - (q + 1.0);
+    let mut e3 = q + xx;
+    let mut e2 = sum_low(q, xx, e3);
+    q = yl + e1;
+    e1 = sum_low(yl, e1, q);
+    let mut p = q + e2;
+    e2 = sum_low(q, e2, p);
+    let mut e4 = p + e3;
+    e3 = sum_low(p, e3, e4);
+    q = yy + e2;
+    e2 = sum_low(yy, e2, q);
+    p = q + e3;
+    e3 = sum_low(q, e3, p);
+    let e5 = p + e4;
+    e4 = sum_low(p, e4, e5);
+    e1 + e2 + e3 + e4 + e5
+}
+pub(crate) fn polar(
+    radius: Number,
+    angle: Number,
+    budget: Option<&crate::resources::ResourceBudget>,
+    cancel: Option<&crate::Cancellation>,
+) -> Result<Number> {
     radius.real()?;
     angle.real()?;
     if angle.is_exact() && angle.is_zero() {
         return Ok(radius);
     }
-    let (r, t) = (radius.as_f64(), angle.as_f64());
+    let r = radius.as_f64();
+    let reduced = crate::reduced_angle::ReducedAngle::new(&angle, budget, cancel)?;
+    let component = |cosine| {
+        let direction = reduced.component(cosine);
+        if let Some((tiny, negative)) = reduced.tiny_component(cosine) {
+            if !radius.is_zero() && (radius.is_exact() || r.is_finite()) {
+                let product = match &radius {
+                    Number::Exact(exact_radius) => Number::Exact(exact_radius * tiny).as_f64(),
+                    _ => approximation_product(r, tiny),
+                };
+                return if negative { -product } else { product };
+            }
+        }
+        match &radius {
+            Number::Exact(exact_radius) if r.is_infinite() && direction.is_finite() => {
+                if direction == 0.0 {
+                    return if r.is_sign_negative() {
+                        -direction
+                    } else {
+                        direction
+                    };
+                }
+                approximation_product(direction, exact_radius)
+            }
+            _ => r * direction,
+        }
+    };
     Approx {
-        re: r * libm::cos(t),
-        im: r * libm::sin(t),
+        re: component(true),
+        im: component(false),
     }
     .number()
 }
 pub(crate) fn calculate(x: &Number, y: &Number, op: char, bits: u64) -> Result<Number> {
+    let finite = |n: &Number| {
+        let (a, b) = n.parts();
+        [a, b]
+            .iter()
+            .all(|v| v.is_exact() || v.as_f64().is_finite())
+    };
+    let loses_component = |n: &Number| {
+        let (a, b) = n.parts();
+        [a, b].iter().any(|v| {
+            let f = v.as_f64();
+            !f.is_finite() || !v.numeric_equal(&Number::Inexact(f))
+        })
+    };
+    if matches!(op, '*' | '/')
+        && x.is_exact() != y.is_exact()
+        && finite(x)
+        && finite(y)
+        && loses_component(if x.is_exact() { x } else { y })
+        && (op == '*' || !y.is_zero())
+    {
+        return calculate(&x.converted(true)?, &y.converted(true)?, op, u64::MAX)?.converted(false);
+    }
     let (a, b) = x.parts();
     let (c, d) = y.parts();
     if matches!(op, '*' | '/') && (!x.is_exact() || !y.is_exact()) {
@@ -246,26 +679,31 @@ fn angle(n: &Number) -> f64 {
     let (re, im) = n.parts();
     crate::numeric::atan2(&im, &re)
 }
-fn approximation_product(approximation: f64, exact: &BigRational) -> f64 {
-    Number::Exact(BigRational::from_float(approximation).expect("finite approximation") * exact)
-        .as_f64()
+fn unrounded_product(approximation: f64, exact: &BigRational) -> BigRational {
+    BigRational::from_float(approximation).expect("finite approximation") * exact
 }
-fn log_product(positive: &BigRational, multiplier: &BigRational) -> f64 {
+fn approximation_product(approximation: f64, exact: &BigRational) -> f64 {
+    Number::Exact(unrounded_product(approximation, exact)).as_f64()
+}
+fn unrounded_log_product(positive: &BigRational, multiplier: &BigRational) -> BigRational {
     if positive.numer() << 1usize >= *positive.denom()
         && *positive.numer() <= positive.denom() << 1usize
     {
         let offset = positive - BigRational::one();
         let x = Number::Exact(offset.clone()).as_f64();
-        approximation_product(
+        unrounded_product(
             if x == 0.0 { 1.0 } else { libm::log1p(x) / x },
             &(offset * multiplier),
         )
     } else {
-        approximation_product(
+        unrounded_product(
             crate::numeric::log_positive(&Number::Exact(positive.clone())),
             multiplier,
         )
     }
+}
+fn log_product(positive: &BigRational, multiplier: &BigRational) -> f64 {
+    Number::Exact(unrounded_log_product(positive, multiplier)).as_f64()
 }
 fn angle_product(y: &Number, x: &Number, multiplier: &BigRational) -> Result<f64> {
     let (a, b) = (crate::numeric::exact(y)?, crate::numeric::exact(x)?);
@@ -282,6 +720,36 @@ fn angle_product(y: &Number, x: &Number, multiplier: &BigRational) -> Result<f64
             multiplier,
         ))
     }
+}
+fn exact_complex_atan(x: &BigRational, y: &BigRational) -> Result<Approx> {
+    let one = BigRational::one();
+    let abs_y = y.abs();
+    let offset = &abs_y - &one;
+    let x2 = x * x;
+    // Keep the distance to the nearer pole exact even when y rounds to +/-1.
+    let near = &x2 + &offset * &offset;
+    let sign = if y.is_negative() { -1.0 } else { 1.0 };
+    if near.is_zero() {
+        return Ok(Approx { re: 0.0, im: sign }.atan());
+    }
+    let real = if x.is_zero() {
+        if offset.is_positive() {
+            sign * core::f64::consts::FRAC_PI_2
+        } else {
+            0.0
+        }
+    } else {
+        angle_product(
+            &Number::Exact(crate::numeric::scale(x, 1)),
+            &Number::Exact(&one - (x2 + y * y)),
+            &crate::numeric::scale(&one, -1),
+        )?
+    };
+    let ratio = &one + crate::numeric::scale(&abs_y, 2) / near;
+    Ok(Approx {
+        re: real,
+        im: libm::copysign(log_product(&ratio, &crate::numeric::scale(&one, -2)), sign),
+    })
 }
 fn pi_multiple(turn: &BigRational) -> BigRational {
     let period = turn.denom() << 1usize;
@@ -326,7 +794,10 @@ fn pi_phase_power(log_magnitude: f64, turn: &BigRational) -> Result<Number> {
     }
     let distance = Number::Exact(residual.abs());
     let theta = core::f64::consts::PI * distance.as_f64();
-    let (sin, cos) = (libm::sin(theta), libm::cos(theta));
+    let (sin, cos) = (
+        crate::strict_math::sin(theta),
+        crate::strict_math::cos(theta),
+    );
     let log_sin = crate::numeric::log_positive(&distance)
         + libm::log(core::f64::consts::PI)
         + if theta == 0.0 {
@@ -359,7 +830,86 @@ fn pi_phase_power(log_magnitude: f64, turn: &BigRational) -> Result<Number> {
     }
     .number()
 }
+fn exact_axis_power(
+    magnitude: &BigRational,
+    phase: &BigRational,
+    p: &BigRational,
+    q: &BigRational,
+) -> Result<Number> {
+    let real =
+        log_product(magnitude, p) - approximation_product(core::f64::consts::PI, &(phase * q));
+    let turn = phase * p;
+    if q.is_zero() || magnitude.is_one() {
+        return pi_phase_power(real, &turn);
+    }
+    let rotation = unrounded_log_product(magnitude, q);
+    let radians = Number::Exact(rotation.clone()).as_f64();
+    if radians.abs() <= core::f64::consts::PI {
+        // A rotation smaller than binary64 can still have a finite scaled projection.
+        let pi = BigRational::from_float(core::f64::consts::PI).expect("finite pi");
+        return pi_phase_power(real, &(turn + rotation / pi));
+    }
+    Approx {
+        re: real,
+        im: radians + core::f64::consts::PI * Number::Exact(pi_multiple(&turn)).as_f64(),
+    }
+    .exp()
+    .number()
+}
 pub(crate) fn power(base: &Number, exponent: &Number) -> Result<Number> {
+    if let (Number::Complex(parts), Number::Exact(q)) = (base, exponent) {
+        let (x, y) = (parts.0.as_f64(), parts.1.as_f64());
+        if !base.is_exact() && q.is_integer() && x.is_finite() && x > 0.0 && y == 0.0 {
+            let real = power(&Number::Inexact(x), exponent)?;
+            let imaginary = if q.is_zero() {
+                0.0
+            } else if q.is_negative() {
+                -y
+            } else {
+                y
+            };
+            return Number::rectangular(real, Number::Inexact(imaginary));
+        }
+    }
+    if let (Number::Inexact(x), Number::Exact(q)) = (base, exponent) {
+        if q.is_integer() {
+            let magnitude = if x.abs() == 1.0 {
+                1.0
+            } else {
+                libm::pow(x.abs(), exponent.as_f64())
+            };
+            // Conversion to binary64 can erase the low bit of an exact integer.
+            return Ok(Number::Inexact(if *x < 0.0 && q.numer().bit(0) {
+                -magnitude
+            } else {
+                magnitude
+            }));
+        }
+    }
+    if !base.is_exact() && exponent.is_exact() {
+        let z = Approx::from(base);
+        // Keep the signed side of the branch cut and reduce the exact turn before rounding.
+        if z.re.is_finite() && z.im.is_finite() && (z.re == 0.0 || z.im == 0.0 && z.re < 0.0) {
+            let (radius, phase) = if z.re == 0.0 {
+                (
+                    z.im.abs(),
+                    BigRational::new(if z.im < 0.0 { -1 } else { 1 }.into(), 2.into()),
+                )
+            } else {
+                (
+                    z.re.abs(),
+                    BigRational::from_integer(if z.im.is_sign_negative() { -1 } else { 1 }.into()),
+                )
+            };
+            let (p, q) = exponent.parts();
+            return exact_axis_power(
+                &crate::numeric::exact(&Number::Inexact(radius))?,
+                &phase,
+                &crate::numeric::exact(&p)?,
+                &crate::numeric::exact(&q)?,
+            );
+        }
+    }
     if base.real().is_ok() && exponent.real().is_ok() {
         let (a, b) = (base.as_f64(), exponent.as_f64());
         if !base.is_exact()
@@ -400,19 +950,7 @@ pub(crate) fn power(base: &Number, exponent: &Number) -> Result<Number> {
                     2.into(),
                 )
             };
-            let real = log_product(&magnitude, &p)
-                - approximation_product(core::f64::consts::PI, &(&phase * &q));
-            let turn = &phase * &p;
-            if q.is_zero() || magnitude.is_one() {
-                return pi_phase_power(real, &turn);
-            }
-            return Approx {
-                re: real,
-                im: log_product(&magnitude, &q)
-                    + core::f64::consts::PI * Number::Exact(pi_multiple(&turn)).as_f64(),
-            }
-            .exp()
-            .number();
+            return exact_axis_power(&magnitude, &phase, &p, &q);
         }
         let norm = crate::numeric::exact(&norm(base)?)?;
         let half_p = crate::numeric::scale(&p, -1);
@@ -433,7 +971,7 @@ fn logarithm(n: &Number) -> Result<Approx> {
         } else {
             crate::numeric::log_positive(&if n.compare(&Number::integer(0)) == Some(Ordering::Less)
             {
-                n.negated()
+                n.clone().negated()
             } else {
                 n.clone()
             })
@@ -445,6 +983,13 @@ fn logarithm(n: &Number) -> Result<Approx> {
 }
 pub(crate) fn transcendental(name: &str, ns: &[Number]) -> Result<Number> {
     let n = &ns[0];
+    if name == "atan" && ns.len() == 1 {
+        if let Number::Complex(parts) = n {
+            if let (Number::Exact(x), Number::Exact(y)) = (&parts.0, &parts.1) {
+                return exact_complex_atan(x, y)?.number();
+            }
+        }
+    }
     let z = Approx::from(n);
     if name == "sqrt" && n.is_exact() {
         if !matches!(n, Number::Complex(_)) {
@@ -487,7 +1032,7 @@ pub(crate) fn transcendental(name: &str, ns: &[Number]) -> Result<Number> {
         }
     }
     let value = match name {
-        "exp" => z.exp(),
+        "exp" => z.scaled_exp(),
         "log" => {
             let value = logarithm(n)?;
             if ns.len() == 2 {
@@ -556,38 +1101,45 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         name,
         "real-valued?" | "rational-valued?" | "integer-valued?"
     ) {
-        let yes = vm.number(&args[0]).is_ok_and(|n| {
-            let (a, b) = n.parts();
-            b.is_zero()
+        let yes = vm.number_optional(&args[0]).is_some_and(|n| {
+            let (a, imaginary_zero) = match n {
+                Number::Complex(parts) => (&parts.0, parts.1.is_zero()),
+                n => (n, true),
+            };
+            imaginary_zero
                 && match name {
                     "real-valued?" => true,
                     "rational-valued?" => a.is_exact() || a.as_f64().is_finite(),
-                    _ => {
-                        a.as_integer().is_ok() || a.as_f64().is_finite() && a.as_f64() % 1.0 == 0.0
-                    }
+                    _ => match a {
+                        Number::Exact(n) => n.is_integer(),
+                        Number::Inexact(n) => n.is_finite() && *n % 1.0 == 0.0,
+                        Number::Complex(_) => false,
+                    },
                 }
         });
-        return Ok(Action::Return(vec![Value::Boolean(yes)]));
+        return Action::return_values([Value::Boolean(yes)]);
     }
-    let ns = args
-        .iter()
-        .map(|v| vm.number(v))
-        .collect::<Result<Vec<_>>>()?;
+    let first = vm.number(&args[0])?;
     let n = match name {
-        "make-rectangular" => Number::rectangular(ns[0].clone(), ns[1].clone())?,
-        "make-polar" => polar(ns[0].clone(), ns[1].clone())?,
-        "real-part" => ns[0].parts().0,
-        "imag-part" => ns[0].parts().1,
+        "make-rectangular" => Number::rectangular(first, vm.number(&args[1])?)?,
+        "make-polar" => polar(
+            first,
+            vm.number(&args[1])?,
+            vm.heap.budget.as_ref(),
+            Some(&vm.cancellation),
+        )?,
+        "real-part" => first.parts().0,
+        "imag-part" => first.parts().1,
         "magnitude" => {
-            if ns[0].is_exact() {
-                sqrt_real(&norm(&ns[0])?)?
+            if first.is_exact() {
+                sqrt_real(&norm(&first)?)?
             } else {
-                let z = Approx::from(&ns[0]);
+                let z = Approx::from(&first);
                 Number::Inexact(libm::hypot(z.re, z.im))
             }
         }
-        "angle" => Number::Inexact(angle(&ns[0])),
+        "angle" => Number::Inexact(angle(&first)),
         _ => return Err(Error::new(ErrorKind::State, "Unknown complex operation")),
     };
-    Ok(Action::Return(vec![vm.num(n)?]))
+    Action::return_values([vm.num(n)?])
 }

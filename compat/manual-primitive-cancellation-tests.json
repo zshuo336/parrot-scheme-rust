@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"PrimitiveCancellationTest#listBuildingAndTraversalStopInsideTheLoopAndPreserveExistingCells","assertions":[1,2,3],"rust_test":"unit::primitive_cancellation_tests::list_construction_and_traversal_cancel_inside_loops_preserving_existing_cells"},
+    {"method":"PrimitiveCancellationTest#printerChecksListVectorBytevectorStringAndEscapedSymbolLoops","assertions":[1],"rust_test":"unit::primitive_cancellation_tests::printer_cancels_list_vector_bytes_string_and_escaped_symbol_loops"},
+    {"method":"PrimitiveCancellationTest#equalityChecksNestedAndFlatSequencesBeforeCompletingLargeComparisons","assertions":[1,2],"rust_test":"unit::primitive_cancellation_tests::equality_cancels_flat_and_nested_sequences_without_changing_results"},
+    {"method":"PrimitiveCancellationTest#stringScalarVectorAndBytevectorConversionLoopsObserveCancellation","assertions":[1,2,3,4,5,6,7],"rust_test":"unit::primitive_cancellation_tests::string_vector_and_bytevector_conversion_mutation_and_comparison_cancel"},
+    {"method":"PrimitiveCancellationTest#customCodecIgnoreAndUtf16Utf32DecodingLoopsObserveCancellation","assertions":[1,2,3,4],"rust_test":"unit::primitive_cancellation_tests::codec_ignore_utf16_utf32_and_encoding_cancel_inside_loops"},
+    {"method":"PrimitiveCancellationTest#hashtableCopyEntriesAndStructuralHashUseTheSamePrimitiveCancellationScope","assertions":[1,2,3,4],"rust_test":"unit::primitive_cancellation_tests::hashtable_copy_keys_and_structural_hash_cancel_preserving_original_table"},
+    {"method":"PrimitiveCancellationTest#normalPrimitiveResultsAndCyclesRetainTheirExistingSemantics","assertions":[2,3],"rust_test":"unit::primitive_cancellation_tests::bit_field_reverse_polls_before_completing_the_field_and_cycles_keep_semantics"}
+  ]
+}

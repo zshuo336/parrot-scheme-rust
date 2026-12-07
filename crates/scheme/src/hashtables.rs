@@ -6,6 +6,12 @@ use crate::{
 use alloc::{collections::BTreeMap, vec, vec::Vec};
 use num_traits::ToPrimitive;
 
+mod text;
+#[cfg(test)]
+mod text_hash_tests;
+pub(crate) use text::TextHash;
+const MAX_ENTRIES: usize = 65_536;
+
 pub(crate) const NAMES: &[&str] = &[
     "hashtable?",
     "hashtable-size",
@@ -22,7 +28,9 @@ pub(crate) const NAMES: &[&str] = &[
 ];
 pub(crate) const INTERNAL: &[&str] = &[
     "%make-table",
+    "%make-custom-table",
     "%table-info",
+    "%table-field",
     "%table-check",
     "%table-set",
     "%table-delete",
@@ -39,32 +47,87 @@ pub(crate) struct Table {
     entries: Vec<(Value, Value, Value)>,
 }
 impl Table {
+    pub(crate) fn debug_mutable(&self) -> bool {
+        self.mutable
+    }
+    pub(crate) fn debug_revision(&self) -> u64 {
+        self.version
+    }
     pub(crate) fn debug_entries(&self) -> &[(Value, Value, Value)] {
         &self.entries
     }
     pub fn bytes(&self) -> usize {
         self.entries.capacity() * core::mem::size_of::<(Value, Value, Value)>()
     }
-    pub fn roots(&self, out: &mut Vec<Value>) {
+    pub(crate) fn trace_procedures(&self, out: &mut impl crate::gc_work::TraceSink<Value>) {
         out.push(self.hash.clone());
         out.push(self.equivalence.clone());
-        for (hash, key, value) in &self.entries {
+    }
+    pub(crate) fn trace_entries(
+        &self,
+        start: usize,
+        out: &mut impl crate::gc_work::TraceSink<Value>,
+    ) -> Option<usize> {
+        let end = (start + 16).min(self.entries.len());
+        for (hash, key, value) in &self.entries[start..end] {
             out.extend([hash.clone(), key.clone(), value.clone()]);
         }
+        (end < self.entries.len()).then_some(end)
     }
 }
 fn assertion(message: &str) -> Error {
     Error::new(ErrorKind::Assertion, message)
 }
 fn natural(vm: &Vm, v: &Value) -> Result<u64> {
-    vm.number(v)?
-        .as_integer()?
+    vm.number_ref(v)?
+        .integer_ref()?
         .to_u64()
         .ok_or_else(|| assertion("Expected nonnegative integer"))
 }
+fn reserve_hint(vm: &Vm, value: Option<&Value>) -> Result<()> {
+    let Some(value) = value else { return Ok(()) };
+    let hint = vm.number_ref(value)?.integer_ref()?;
+    if hint.sign() == num_bigint::Sign::Minus {
+        return Err(Error::new(
+            ErrorKind::Range,
+            "Expected nonnegative hashtable capacity",
+        ));
+    }
+    // Charge the reference bucket array; Rust stores only occupied entries.
+    let entries = hint.to_usize().unwrap_or(MAX_ENTRIES).min(MAX_ENTRIES);
+    let buckets = entries.max(1).next_power_of_two();
+    crate::runtime_costs::reserve(vm, 0, 16 + 8 * buckets as u64)
+}
+fn table_ref<'a>(vm: &'a Vm, value: &Value) -> Result<&'a Table> {
+    match vm.heap.get(value) {
+        Ok(Object::Hashtable(table)) => Ok(table),
+        _ => Err(assertion("Expected hashtable")),
+    }
+}
 fn table(vm: &Vm, v: &Value) -> Result<Table> {
-    match vm.heap.get(v)? {
-        Object::Hashtable(t) => Ok(t.clone()),
+    match vm.heap.get(v) {
+        Ok(Object::Hashtable(t)) => {
+            let mut entries = Vec::new();
+            crate::runtime_costs::reserve(
+                vm,
+                t.entries.len() as u64,
+                16u64.saturating_add((t.entries.len() as u64).saturating_mul(24)),
+            )?;
+            entries.try_reserve_exact(t.entries.len()).map_err(|_| {
+                Error::allocation_failed("Hashtable copy workspace allocation failed")
+            })?;
+            for entry in &t.entries {
+                vm.charge_work(0)?;
+                entries.push(entry.clone());
+            }
+            Ok(Table {
+                entries,
+                hash: t.hash.clone(),
+                equivalence: t.equivalence.clone(),
+                mutable: t.mutable,
+                version: t.version,
+            })
+        }
         _ => Err(assertion("Expected hashtable")),
     }
 }
@@ -79,7 +142,7 @@ fn check(t: &Table, version: u64) -> Result<()> {
 }
 fn write(t: &mut Table) -> Result<()> {
     if !t.mutable {
-        return Err(assertion("Immutable hashtable"));
+        return Err(assertion("Cannot modify immutable hashtable"));
     }
     t.version = t
         .version
@@ -87,11 +150,47 @@ fn write(t: &mut Table) -> Result<()> {
         .ok_or_else(|| Error::new(ErrorKind::Resource, "Hashtable version limit exceeded"))?;
     Ok(())
 }
-fn mix(a: u64, b: u64) -> u64 {
-    (a ^ b).wrapping_mul(1099511628211)
+fn add_scalar(vm: &Vm, hash: &mut u32, c: char) -> Result<()> {
+    vm.charge_work(1)?;
+    for unit in c.encode_utf16(&mut [0; 2]) {
+        *hash = hash.wrapping_mul(31).wrapping_add(u32::from(*unit));
+    }
+    Ok(())
 }
-fn text_hash(chars: impl Iterator<Item = char>) -> u64 {
-    chars.fold(14695981039346656037, |h, c| mix(h, c as u64))
+fn text_hash(vm: &Vm, chars: impl Iterator<Item = char>) -> Result<u32> {
+    let mut hash = 0u32;
+    for c in chars {
+        add_scalar(vm, &mut hash, c)?;
+    }
+    Ok(hash)
+}
+
+fn integer_hash(vm: &Vm, number: &num_bigint::BigInt) -> Result<u32> {
+    let mut hash = 0u32;
+    for word in number.iter_u32_digits().rev() {
+        vm.charge_work(1)?;
+        hash = hash.wrapping_mul(31).wrapping_add(word);
+    }
+    Ok(if number.sign() == num_bigint::Sign::Minus {
+        hash.wrapping_neg()
+    } else {
+        hash
+    })
+}
+
+fn number_hash(vm: &Vm, number: &Number) -> Result<u32> {
+    Ok(match number {
+        Number::Exact(ratio) => integer_hash(vm, ratio.numer())?
+            .wrapping_mul(31)
+            .wrapping_add(integer_hash(vm, ratio.denom())?),
+        Number::Inexact(value) => {
+            let bits = value.to_bits();
+            (bits ^ (bits >> 32)) as u32
+        }
+        Number::Complex(parts) => number_hash(vm, &parts.0)?
+            .wrapping_mul(31)
+            .wrapping_add(number_hash(vm, &parts.1)?),
+    })
 }
 
 // Bounded unfolding makes the hash independent of graph sharing and cycle length.
@@ -99,70 +198,94 @@ fn structural(
     vm: &Vm,
     v: &Value,
     depth: u8,
-    memo: &mut BTreeMap<(usize, u8), u64>,
+    memo: &mut BTreeMap<(usize, u8), u32>,
     fuel: &mut usize,
-) -> Result<u64> {
+) -> Result<u32> {
+    vm.charge_work(1)?;
     if *fuel == 0 {
         return Err(Error::new(
-            ErrorKind::Resource,
+            ErrorKind::Restriction,
             "Structural hash traversal limit exceeded",
         ));
     }
     *fuel -= 1;
+    if depth == 0 {
+        return Ok(1);
+    }
     if let Value::Object(id) = v {
         if let Some(hash) = memo.get(&(*id, depth)) {
             return Ok(*hash);
         }
         let hash = match vm.heap.get(v)? {
-            Object::Number(n) => text_hash(n.write().chars()),
-            Object::HostReference(reference) => reference.identity() as u64,
-            Object::String(s, _) => text_hash(s.iter().copied()),
-            Object::Bytevector(b, _) => b.iter().fold(17, |h, b| mix(h, *b as u64)),
-            Object::Pair(a, b, _) => {
-                if depth == 0 {
-                    23
-                } else {
-                    mix(
-                        structural(vm, a, depth - 1, memo, fuel)?,
-                        structural(vm, b, depth - 1, memo, fuel)?,
-                    )
+            Object::Number(n) => number_hash(vm, n)?,
+            Object::HostReference(reference) => reference.identity() as u32,
+            Object::String(s, _) => text_hash(vm, s.iter().copied())?,
+            Object::Bytevector(b, _) => {
+                if b.len() > *fuel {
+                    return Err(Error::new(
+                        ErrorKind::Restriction,
+                        "Structural hash traversal limit exceeded",
+                    ));
                 }
+                *fuel -= b.len();
+                let mut hash = b.len() as u32;
+                for b in b {
+                    vm.charge_work(1)?;
+                    hash = hash.wrapping_mul(31).wrapping_add(u32::from(*b));
+                }
+                hash
             }
+            Object::Pair(a, b, _) => structural(vm, a, depth - 1, memo, fuel)?
+                .wrapping_mul(31)
+                .wrapping_add(structural(vm, b, depth - 1, memo, fuel)?)
+                .wrapping_add(7),
             Object::Vector(xs, _) => {
-                if depth == 0 {
-                    29
-                } else {
-                    let mut h = 29;
-                    for x in xs {
-                        h = mix(h, structural(vm, x, depth - 1, memo, fuel)?);
-                    }
-                    h
+                let mut h = xs.len() as u32;
+                for x in xs {
+                    h = h
+                        .wrapping_mul(31)
+                        .wrapping_add(structural(vm, x, depth - 1, memo, fuel)?);
                 }
+                h
             }
-            _ => *id as u64,
+            _ => *id as u32,
         };
+        crate::runtime_costs::reserve(vm, 1, 64)?;
         memo.insert((*id, depth), hash);
         Ok(hash)
     } else {
         Ok(match v {
-            Value::Symbol(s) => text_hash(s.chars()),
-            Value::Character(c) => *c as u64,
-            Value::Boolean(b) => u64::from(*b),
+            Value::Symbol(s) => text_hash(vm, s.chars())?,
+            Value::Character(c) => *c as u32,
+            Value::Boolean(b) => u32::from(*b),
             Value::Nil => 31,
             Value::Unspecified => 37,
-            Value::Primitive(s) => text_hash(s.chars()),
-            Value::Host(id) => *id as u64,
-            Value::NativeHost(id) => (*id as u64).wrapping_add(0x10000),
+            Value::Primitive(s) => text_hash(vm, s.chars())?,
+            Value::Host(id) => *id as u32,
+            Value::NativeHost(id) => (*id as u32).wrapping_add(0x10000),
             Value::Object(_) => unreachable!(),
         })
     }
 }
+pub(crate) fn dispatch(
+    vm: &mut Vm,
+    name: &str,
+    args: Vec<Value>,
+) -> Result<crate::primitives::Action> {
+    match name {
+        "string-hash" => TextHash::start(vm, "string-hash", args),
+        "string-ci-hash" => TextHash::start(vm, "string-ci-hash", args),
+        "symbol-hash" => TextHash::start(vm, "symbol-hash", args),
+        _ => crate::primitives::Action::return_values([call(vm, name, args)?]),
+    }
+}
 pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
     let (min, max) = match name {
-        "%make-table" => (3, 3),
+        "%make-table" | "%make-custom-table" => (2, 3),
         "%table-set" => (6, 6),
         "%table-delete" => (3, 3),
         "%table-check" => (3, 3),
+        "%table-field" => (4, 4),
         "hashtable-copy" | "hashtable-clear!" => (1, 2),
         _ => (1, 1),
     };
@@ -179,51 +302,22 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
         )));
     }
     if name == "%table-hash-code" {
-        let n = vm.number(&args[0])?.as_integer()?;
+        let n = vm.number_ref(&args[0])?.integer_ref()?;
         if n.sign() == num_bigint::Sign::Minus {
             return Err(assertion("Hash procedure returned negative integer"));
         }
         return Ok(args[0].clone());
     }
-    if matches!(
-        name,
-        "equal-hash" | "symbol-hash" | "string-hash" | "string-ci-hash"
-    ) {
-        let h = match name {
-            "equal-hash" => structural(
-                vm,
-                &args[0],
-                32,
-                &mut BTreeMap::new(),
-                &mut vm.limits.stack_values.clone(),
-            )?,
-            "symbol-hash" => {
-                if let Value::Symbol(s) = &args[0] {
-                    text_hash(s.chars())
-                } else {
-                    return Err(assertion("Expected symbol"));
-                }
-            }
-            _ => {
-                if let Object::String(s, _) = vm.heap.get(&args[0])? {
-                    if name == "string-ci-hash" {
-                        text_hash(crate::unicode::fold(s).into_iter())
-                    } else {
-                        text_hash(s.iter().copied())
-                    }
-                } else {
-                    return Err(assertion("Expected string"));
-                }
-            }
-        };
-        return vm.num(Number::integer((h & ((1 << 60) - 1)) as i64));
+    if name == "equal-hash" {
+        let h = structural(vm, &args[0], 32, &mut BTreeMap::new(), &mut 262144)?;
+        return vm.num(Number::integer(i64::from(h)));
     }
-    if name == "%make-table" {
-        if args[0] != Value::Boolean(false) {
+    if matches!(name, "%make-table" | "%make-custom-table") {
+        if name == "%make-custom-table" || args[0] != Value::Boolean(false) {
             crate::primitives::check_procedure(vm, &args[0])?;
         }
         crate::primitives::check_procedure(vm, &args[1])?;
-        natural(vm, &args[2])?;
+        reserve_hint(vm, args.get(2))?;
         return vm.heap.alloc(Object::Hashtable(Table {
             hash: args[0].clone(),
             equivalence: args[1].clone(),
@@ -232,12 +326,87 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
             entries: Vec::new(),
         }));
     }
+    if matches!(
+        name,
+        "hashtable-size"
+            | "hashtable-mutable?"
+            | "hashtable-hash-function"
+            | "hashtable-equivalence-function"
+            | "%table-info"
+            | "%table-field"
+            | "%table-check"
+    ) {
+        vm.charge_work(0)?;
+        let table = table_ref(vm, &args[0])?;
+        return match name {
+            "hashtable-size" => {
+                let size = table.entries.len();
+                vm.num(Number::integer(size as i64))
+            }
+            "hashtable-mutable?" => Ok(Value::Boolean(table.mutable)),
+            "hashtable-hash-function" => Ok(table.hash.clone()),
+            "hashtable-equivalence-function" => Ok(table.equivalence.clone()),
+            "%table-info" => {
+                let hash = table.hash.clone();
+                let equivalence = table.equivalence.clone();
+                let version = table.version;
+                let length = table.entries.len();
+                vm.check_vector_allocation(4)?;
+                let mut fields = Vec::new();
+                fields
+                    .try_reserve_exact(4)
+                    .map_err(|_| Error::allocation_failed("Hashtable header allocation failed"))?;
+                let version = vm.num(Number::Exact(num_rational::BigRational::from_integer(
+                    version.into(),
+                )))?;
+                let length = vm.num(Number::integer(length as i64))?;
+                fields.extend([hash, equivalence, version, length]);
+                vm.heap.alloc(Object::Vector(fields, false))
+            }
+            "%table-field" => {
+                vm.charge_work(1)?;
+                check(table, natural(vm, &args[1])?)?;
+                let index = usize::try_from(natural(vm, &args[2])?)
+                    .map_err(|_| assertion("Invalid table entry index"))?;
+                let entry = table
+                    .entries
+                    .get(index)
+                    .ok_or_else(|| assertion("Stale table entry index"))?;
+                match natural(vm, &args[3])? {
+                    0 => Ok(entry.0.clone()),
+                    1 => Ok(entry.1.clone()),
+                    2 => Ok(entry.2.clone()),
+                    _ => Err(assertion("Invalid table entry field")),
+                }
+            }
+            _ => {
+                check(table, natural(vm, &args[1])?)?;
+                if args[2].truth() && !table.mutable {
+                    return Err(assertion("Cannot modify immutable hashtable"));
+                }
+                Ok(Value::Unspecified)
+            }
+        };
+    }
+    if name == "hashtable-clear!" {
+        let original = table_ref(vm, &args[0])?;
+        if !original.mutable {
+            return Err(assertion("Cannot modify immutable hashtable"));
+        }
+        reserve_hint(vm, args.get(1))?;
+        let mut empty = Table {
+            hash: original.hash.clone(),
+            equivalence: original.equivalence.clone(),
+            mutable: true,
+            version: original.version,
+            entries: Vec::new(),
+        };
+        write(&mut empty)?;
+        vm.heap.replace(&args[0], Object::Hashtable(empty))?;
+        return Ok(Value::Unspecified);
+    }
     let mut t = table(vm, &args[0])?;
     Ok(match name {
-        "hashtable-size" => vm.num(Number::integer(t.entries.len() as i64))?,
-        "hashtable-mutable?" => Value::Boolean(t.mutable),
-        "hashtable-hash-function" => t.hash,
-        "hashtable-equivalence-function" => t.equivalence,
         "hashtable-keys" => vm.heap.alloc(Object::Vector(
             t.entries.iter().map(|e| e.1.clone()).collect(),
             true,
@@ -258,60 +427,46 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
             t.version = 0;
             vm.heap.alloc(Object::Hashtable(t))?
         }
-        "%table-info" => {
-            let mut entries = Vec::new();
-            for (hash, key, value) in t.entries {
-                entries.push(
-                    vm.heap
-                        .alloc(Object::Vector(vec![hash, key, value], false))?,
-                );
-            }
-            let entries = vm.heap.alloc(Object::Vector(entries, false))?;
-            let version = vm.num(Number::Exact(num_rational::BigRational::from_integer(
-                t.version.into(),
-            )))?;
-            vm.heap.alloc(Object::Vector(
-                vec![
-                    t.hash,
-                    t.equivalence,
-                    version,
-                    Value::Boolean(t.mutable),
-                    entries,
-                ],
-                false,
-            ))?
-        }
-        "%table-check" => {
-            check(&t, natural(vm, &args[1])?)?;
-            if args[2].truth() && !t.mutable {
-                return Err(assertion("Immutable hashtable"));
-            }
-            Value::Unspecified
-        }
-        "hashtable-clear!" => {
-            if let Some(size) = args.get(1) {
-                natural(vm, size)?;
-            }
-            write(&mut t)?;
-            t.entries.clear();
-            vm.heap.replace(&args[0], Object::Hashtable(t))?;
-            Value::Unspecified
-        }
         "%table-set" | "%table-delete" => {
             check(&t, natural(vm, &args[1])?)?;
-            write(&mut t)?;
+            if !t.mutable {
+                return Err(assertion("Cannot modify immutable hashtable"));
+            }
             let index = vm
-                .number(&args[2])?
-                .as_integer()?
+                .number_ref(&args[2])?
+                .integer_ref()?
                 .to_i64()
                 .ok_or_else(|| assertion("Invalid table entry index"))?;
             if index < -1 || index >= t.entries.len() as i64 {
                 return Err(assertion("Stale table entry index"));
             }
+            if name == "%table-delete" && index == -1 {
+                return Ok(Value::Unspecified);
+            }
+            write(&mut t)?;
             if name == "%table-set" {
                 let entry = (args[3].clone(), args[4].clone(), args[5].clone());
                 if index < 0 {
-                    t.entries.push(entry);
+                    if t.entries.len() >= MAX_ENTRIES {
+                        return Err(Error::new(
+                            ErrorKind::Restriction,
+                            "Hashtable entry limit exceeded",
+                        ));
+                    }
+                    // 保持冻结实现按hash桶首次出现、桶内按插入次序枚举的行为。
+                    let hash = vm.number_ref(&entry.0)?;
+                    let mut insertion = t.entries.len();
+                    for (i, (stored, _, _)) in t.entries.iter().enumerate() {
+                        vm.charge_work(1)?;
+                        if crate::runtime_costs::equivalent(vm, vm.number_ref(stored)?, hash)? {
+                            insertion = i + 1;
+                        }
+                    }
+                    crate::runtime_costs::reserve(vm, 0, 24)?;
+                    t.entries.try_reserve(1).map_err(|_| {
+                        Error::allocation_failed("Hashtable insertion workspace allocation failed")
+                    })?;
+                    t.entries.insert(insertion, entry);
                 } else {
                     t.entries[index as usize].2 = args[5].clone();
                 }
@@ -323,4 +478,356 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
         }
         _ => return Err(Error::new(ErrorKind::State, "Unknown table operation")),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Cancellation, ResourceLimits, resources::ResourceBudget};
+
+    fn ownership_table(vm: &mut Vm, count: usize, hash: Value) -> Value {
+        vm.heap
+            .alloc(Object::Hashtable(Table {
+                hash: Value::Boolean(false),
+                equivalence: Value::Primitive("eqv?"),
+                mutable: true,
+                version: 0,
+                entries: vec![(hash, Value::Boolean(false), Value::Boolean(true)); count],
+            }))
+            .unwrap()
+    }
+    fn ownership_budget(vm: &mut Vm, allocation: u64, work: u64) {
+        vm.attach_budget(Some(
+            ResourceBudget::new(ResourceLimits {
+                allocation_bytes: allocation,
+                source_bytes: 0,
+                snapshot_bytes: 0,
+                work_units: work,
+            })
+            .unwrap(),
+        ));
+    }
+    #[test]
+    fn ownership_copy_reserves_before_copying_table_entries() {
+        let mut vm = Vm::default();
+        let hash = vm.num(Number::integer(1)).unwrap();
+        let value = ownership_table(&mut vm, 256, hash);
+        ownership_budget(&mut vm, 1024, 1_000_000);
+        let error = table(&vm, &value).unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(error.message.contains("Allocation"));
+        assert_eq!(table_ref(&vm, &value).unwrap().entries.len(), 256);
+    }
+    #[test]
+    fn ownership_structural_hash_reserves_memo_entries() {
+        let mut vm = Vm::default();
+        let value = vm
+            .heap
+            .alloc(Object::Pair(Value::Boolean(true), Value::Nil, true))
+            .unwrap();
+        ownership_budget(&mut vm, 1, 1_000_000);
+        let error = structural(&vm, &value, 32, &mut BTreeMap::new(), &mut 1000).unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(error.message.contains("Allocation"));
+    }
+    #[test]
+    fn ownership_string_ci_hash_reserves_case_fold_workspace() {
+        let mut vm = Vm::default();
+        let value = vm
+            .heap
+            .alloc(Object::String(vec!['A'; 10000], true))
+            .unwrap();
+        ownership_budget(&mut vm, 1024, 1_000_000);
+        let error = dispatch(&mut vm, "string-ci-hash", vec![value])
+            .err()
+            .expect("fold budget");
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(error.message.contains("Allocation"));
+    }
+    #[test]
+    fn ownership_bucket_hash_comparison_obeys_work_budget() {
+        use num_bigint::BigInt;
+        use num_rational::BigRational;
+        let mut vm = Vm::default();
+        let hash = vm
+            .num(Number::Exact(BigRational::from_integer(
+                BigInt::from(1u8) << 10000,
+            )))
+            .unwrap();
+        let value = ownership_table(&mut vm, 1, hash.clone());
+        let version = vm.num(Number::integer(0)).unwrap();
+        let index = vm.num(Number::integer(-1)).unwrap();
+        let new_hash = vm
+            .num(Number::Exact(BigRational::from_integer(
+                BigInt::from(1u8) << 10000,
+            )))
+            .unwrap();
+        ownership_budget(&mut vm, 1 << 20, 100);
+        let error = call(
+            &mut vm,
+            "%table-set",
+            vec![
+                value.clone(),
+                version,
+                index,
+                new_hash,
+                Value::Boolean(true),
+                Value::Boolean(false),
+            ],
+        )
+        .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(error.message.contains("Work"));
+        assert_eq!(table_ref(&vm, &value).unwrap().entries.len(), 1);
+        assert_eq!(table_ref(&vm, &value).unwrap().version, 0);
+    }
+
+    #[test]
+    fn lookup_header_and_fields_fit_a_fixed_budget_for_a_full_table() {
+        let mut vm = Vm::default();
+        let zero = vm.num(Number::integer(0)).unwrap();
+        let one = vm.num(Number::integer(1)).unwrap();
+        let two = vm.num(Number::integer(2)).unwrap();
+        let last = vm.num(Number::integer(65535)).unwrap();
+        let table = ownership_table(&mut vm, 65536, zero.clone());
+        ownership_budget(&mut vm, 1024, 16);
+        let header = call(&mut vm, "%table-info", vec![table.clone()]).unwrap();
+        let Ok(Object::Vector(fields, false)) = vm.heap.get(&header) else {
+            panic!("expected immutable lookup header")
+        };
+        assert_eq!(vm.number_ref(&fields[3]).unwrap(), &Number::integer(65536));
+        let usage = vm.resources().allocation_bytes;
+        let live = vm.heap.live;
+        for (field, expected) in [
+            (zero.clone(), zero.clone()),
+            (one, Value::Boolean(false)),
+            (two, Value::Boolean(true)),
+        ] {
+            assert_eq!(
+                call(
+                    &mut vm,
+                    "%table-field",
+                    vec![table.clone(), zero.clone(), last.clone(), field]
+                )
+                .unwrap(),
+                expected
+            );
+        }
+        assert_eq!(vm.resources().allocation_bytes, usage);
+        assert_eq!(vm.heap.live, live);
+    }
+
+    #[test]
+    fn lookup_field_rejects_stale_versions_and_out_of_range_indices() {
+        let mut vm = Vm::default();
+        let zero = vm.num(Number::integer(0)).unwrap();
+        let one = vm.num(Number::integer(1)).unwrap();
+        let table = ownership_table(&mut vm, 1, zero.clone());
+        for (version, index) in [(one.clone(), zero.clone()), (zero.clone(), one)] {
+            let error = call(
+                &mut vm,
+                "%table-field",
+                vec![table.clone(), version, index, zero.clone()],
+            )
+            .unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Assertion);
+        }
+        vm.cancellation = Cancellation::after_polls(0).0;
+        let error = call(
+            &mut vm,
+            "%table-field",
+            vec![table, zero.clone(), zero.clone(), zero],
+        )
+        .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Cancelled);
+    }
+
+    #[test]
+    fn metadata_queries_do_not_copy_or_scan_table_entries() {
+        let mut vm = Vm::default();
+        let zero = vm.num(Number::integer(0)).unwrap();
+        let table = vm
+            .heap
+            .alloc(Object::Hashtable(Table {
+                hash: Value::Boolean(false),
+                equivalence: Value::Primitive("eq?"),
+                mutable: true,
+                version: 0,
+                entries: vec![(zero.clone(), zero.clone(), zero.clone()); 65536],
+            }))
+            .unwrap();
+        let budget = ResourceBudget::new(ResourceLimits {
+            allocation_bytes: 4096,
+            source_bytes: 0,
+            snapshot_bytes: 0,
+            work_units: 1,
+        })
+        .unwrap();
+        vm.heap.budget = Some(budget.clone());
+        for (name, expected) in [
+            ("hashtable-mutable?", Value::Boolean(true)),
+            ("hashtable-hash-function", Value::Boolean(false)),
+            ("hashtable-equivalence-function", Value::Primitive("eq?")),
+        ] {
+            assert_eq!(call(&mut vm, name, vec![table.clone()]).unwrap(), expected);
+        }
+        let size = call(&mut vm, "hashtable-size", vec![table.clone()]).unwrap();
+        assert_eq!(vm.number_ref(&size).unwrap(), &Number::integer(65536));
+        assert_eq!(
+            call(
+                &mut vm,
+                "%table-check",
+                vec![table.clone(), zero, Value::Boolean(true)]
+            )
+            .unwrap(),
+            Value::Unspecified
+        );
+        assert_eq!(budget.usage().work_units, 0);
+        vm.cancellation = Cancellation::after_polls(0).0;
+        assert_eq!(
+            call(&mut vm, "hashtable-size", vec![table])
+                .unwrap_err()
+                .kind,
+            ErrorKind::Cancelled
+        );
+    }
+
+    #[test]
+    fn stable_hash_values_follow_the_frozen_jvm() {
+        let mut vm = Vm::default();
+        for (source, expected) in [
+            ("(string-hash \"\")", "0"),
+            ("(string-hash \"abc\")", "96354"),
+            ("(string-hash \"\\x1f600;\")", "1772899"),
+            ("(symbol-hash 'abc)", "96354"),
+            ("(equal-hash 18446744073709551616)", "29792"),
+            ("(equal-hash -2/3)", "4294967237"),
+            ("(equal-hash 1.0)", "1072693248"),
+            ("(equal-hash 1+2i)", "1055"),
+            ("(equal-hash '(1 . 2))", "1062"),
+            ("(equal-hash '#(1 2))", "2977"),
+            ("(equal-hash #vu8(1 255))", "2208"),
+        ] {
+            assert_eq!(vm.eval(source).unwrap().values, [expected], "{source}");
+        }
+    }
+
+    #[test]
+    fn hash_depth_boundary_and_shared_cycle_unfolding_are_consistent() {
+        let mut vm = Vm::default();
+        assert_eq!(
+            structural(&vm, &Value::Character('x'), 0, &mut BTreeMap::new(), &mut 1).unwrap(),
+            1
+        );
+        assert_eq!(vm.eval("(let ((a (cons 7 0)) (b (cons 7 0)) (c (cons 7 0))) (set-cdr! a a) (set-cdr! b c) (set-cdr! c b) (= (equal-hash a) (equal-hash b)))").unwrap().values, ["#t"]);
+    }
+
+    #[test]
+    fn structural_hash_work_limit_counts_bytevector_elements() {
+        let mut vm = Vm::default();
+        let value = vm
+            .heap
+            .alloc(Object::Bytevector(vec![0; 262144], false))
+            .unwrap();
+        assert_eq!(
+            structural(&vm, &value, 32, &mut BTreeMap::new(), &mut 262144)
+                .unwrap_err()
+                .kind,
+            ErrorKind::Restriction
+        );
+    }
+
+    #[test]
+    fn collector_visits_last_hash_key_and_value_in_bounded_batches() {
+        let mut heap = crate::heap::Heap::new(16, 2_000_000);
+        let mut pair = || {
+            heap.alloc(Object::Pair(Value::Nil, Value::Nil, false))
+                .unwrap()
+        };
+        let garbage = pair();
+        let held = [pair(), pair(), pair(), pair(), pair()];
+        let mut table = Table {
+            hash: held[0].clone(),
+            equivalence: held[1].clone(),
+            mutable: true,
+            version: 0,
+            entries: vec![(Value::Nil, Value::Nil, Value::Nil); 4096],
+        };
+        table
+            .entries
+            .push((held[2].clone(), held[3].clone(), held[4].clone()));
+        let mut start = 0;
+        let mut seen = 0;
+        let mut batch = Vec::new();
+        loop {
+            batch.clear();
+            let next = table.trace_entries(start, &mut batch);
+            assert!(batch.len() <= 48);
+            seen += batch.len();
+            if let Some(next) = next {
+                start = next;
+            } else {
+                break;
+            }
+        }
+        assert_eq!(seen, 3 * 4097);
+        assert_eq!(batch, held[2..]);
+        let table = heap.alloc(Object::Hashtable(table)).unwrap();
+        heap.collect(vec![table]);
+        assert!(held.iter().all(|v| heap.get(v).is_ok()));
+        assert!(heap.get(&garbage).is_err());
+    }
+
+    #[test]
+    fn full_table_rejects_insert_without_mutation_and_allows_update() {
+        let mut vm = Vm::default();
+        let zero = vm.num(Number::integer(0)).unwrap();
+        let table = vm
+            .heap
+            .alloc(Object::Hashtable(Table {
+                hash: Value::Boolean(false),
+                equivalence: Value::Primitive("eq?"),
+                mutable: true,
+                version: 0,
+                entries: vec![(zero.clone(), Value::Boolean(false), Value::Boolean(false)); 65536],
+            }))
+            .unwrap();
+        let missing = vm.num(Number::integer(-1)).unwrap();
+        let args = vec![
+            table.clone(),
+            zero.clone(),
+            missing,
+            zero.clone(),
+            Value::Boolean(true),
+            Value::Boolean(true),
+        ];
+        assert_eq!(
+            call(&mut vm, "%table-set", args).unwrap_err().kind,
+            ErrorKind::Restriction
+        );
+        let Object::Hashtable(original) = vm.heap.get(&table).unwrap() else {
+            panic!("missing table")
+        };
+        assert_eq!(original.version, 0);
+        assert_eq!(original.entries.len(), 65536);
+        call(
+            &mut vm,
+            "%table-set",
+            vec![
+                table.clone(),
+                zero.clone(),
+                zero.clone(),
+                zero,
+                Value::Boolean(false),
+                Value::Boolean(true),
+            ],
+        )
+        .unwrap();
+        let Object::Hashtable(updated) = vm.heap.get(&table).unwrap() else {
+            panic!("missing table")
+        };
+        assert_eq!(updated.version, 1);
+        assert_eq!(updated.entries.len(), 65536);
+        assert_eq!(updated.entries[0].2, Value::Boolean(true));
+    }
 }

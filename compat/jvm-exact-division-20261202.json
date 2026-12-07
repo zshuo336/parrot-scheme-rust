@@ -1,0 +1,18 @@
+{
+  "patch": "patches/jvm/exact-division-20261202.patch",
+  "patch_sha256": "b4527e2057dd00ee25c893493f9f8e0528e64359e763270c5f032f682fdfcd11",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/NumericLibrary.java": [
+      "ffe9b829ada4e51c92d2ef9a8fc8ddb750642b8ae15869e1e28b49e3943c29e8",
+      "afba4f55315021c0de48355f65da825e44ebbfad42f3eb95d5613765dfa2b47a"
+    ],
+    "core/src/test/java/parrot/lang/scheme/NumericLibraryTest.java": [
+      "b88dbec22540c6a9352790f8d4932bc852c2a944e37c5dddc0c8a330f231a4ed",
+      "57fe39f8c7653060a3a5476f88193dfaa298c8032ccb95eda69abaa75cf32a87"
+    ]
+  },
+  "additional_junit_methods": 1,
+  "rust_methods": {
+    "NumericLibraryTest#exactDivisionLimitsOnlyRequestedResults": "java_numeric::exact_division_limits_only_requested_results"
+  }
+}

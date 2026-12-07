@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "commit": "b6aed900c0e5ee1ca5f5ee3bfbd7f72272ff048e",
+  "methods": {
+    "ContinuationStackIsolationTest#repeatedReentryRetainsEveryPendingOperandAndProgramCounter": {
+      "source_sha256": "cfef9cea7fa56dde6489993b84632df955c177b766e50e31ee59ae3bed7bfa6c",
+      "points": [
+        [
+          "repeated_reentry_retains_every_pending_operand_and_program_counter"
+        ]
+      ]
+    },
+    "ContinuationStackIsolationTest#siblingSnapshotsRetainTheirOwnPartiallyEvaluatedArgumentLists": {
+      "source_sha256": "d02648a17a30d1ad2ea46ab650d14f98eb0edb06e62feee865dbac9f0f45dd1c",
+      "points": [
+        [
+          "sibling_snapshots_retain_their_own_partially_evaluated_argument_lists"
+        ]
+      ]
+    },
+    "ContinuationStackIsolationTest#operandIsolationPreservesIdentityAndMutationOfSchemeValues": {
+      "source_sha256": "51d684e774e3334f0a4732e885874bd809fc7352bacff4e1c7d8e33d45599b04",
+      "points": [
+        [
+          "operand_isolation_preserves_identity_and_mutation_of_scheme_values"
+        ]
+      ]
+    },
+    "ContinuationStackIsolationTest#unusedLaterCapturesCannotOverwriteAnOlderSavedStack": {
+      "source_sha256": "2c064ec045dff3eb70643db689a9703c19f835bb4632cc1846b3db0658d20cc0",
+      "points": [
+        [
+          "unused_later_captures_cannot_overwrite_an_older_saved_stack"
+        ]
+      ]
+    },
+    "ContinuationStackIsolationTest#multiValueReceiversStayIndependentAcrossReentry": {
+      "source_sha256": "635f0e4d625944f9653dfcf23bb8e2f007fb334963270d1578530e2374f8fadf",
+      "points": [
+        [
+          "multi_value_receivers_stay_independent_across_reentry"
+        ]
+      ]
+    },
+    "ContinuationStackIsolationTest#guardNormalPathCapturesCannotCorruptASavedCaller": {
+      "source_sha256": "fc983a3897ab8605b9c195d92e19b07aef49e04ce2f27742bf6a95d4ecc17373",
+      "points": [
+        [
+          "guard_normal_path_captures_cannot_corrupt_a_saved_caller"
+        ]
+      ]
+    },
+    "CoreSyntaxControlContractTest#assertionsReturnTheOriginalTrueValue": {
+      "source_sha256": "8b72a2005ec2c9d3869e963b194ff2ead82701811379ab235670b0a0fbf89688",
+      "points": [
+        [
+          "java_core_control::jvm_workspace_assert_updates_preserve_expression_context_hygiene_and_eval",
+          "java_core_control::assert_preserves_the_original_true_value_once_and_matches_jvm_conditions"
+        ],
+        [
+          "java_core_control::assert_preserves_the_original_true_value_once_and_matches_jvm_conditions"
+        ],
+        [
+          "java_core_control::jvm_workspace_assert_updates_preserve_expression_context_hygiene_and_eval"
+        ],
+        [
+          "java_core_control::jvm_workspace_assert_updates_preserve_expression_context_hygiene_and_eval"
+        ]
+      ]
+    },
+    "CoreSyntaxControlContractTest#assertionsReturnTheOnceEvaluatedValueAndDoNotCaptureBindings": {
+      "source_sha256": "e4be67828d22e6819cc1841a2ce8ba70e451e5fcf9887ff1bca78c2aeac7dbdc",
+      "points": [
+        [
+          "java_core_control::assert_preserves_the_original_true_value_once_and_matches_jvm_conditions"
+        ],
+        [
+          "java_core_control::jvm_workspace_assert_updates_preserve_expression_context_hygiene_and_eval"
+        ],
+        [
+          "java_core_control::jvm_workspace_assert_updates_preserve_expression_context_hygiene_and_eval"
+        ],
+        [
+          "java_core_control::jvm_workspace_assert_updates_preserve_expression_context_hygiene_and_eval"
+        ],
+        [
+          "java_core_control::jvm_workspace_assert_updates_preserve_expression_context_hygiene_and_eval"
+        ],
+        [
+          "java_core_control::jvm_workspace_assert_updates_preserve_expression_context_hygiene_and_eval"
+        ]
+      ]
+    },
+    "FiberTest#repeatedImmediateCompletionsKeepOneShotResultsAndRetirement": {
+      "source_sha256": "8c88b895b40f173ea076294dfe1c5b8a08f3ac83c2a9bab586a7ca912faa938c",
+      "points": [
+        [
+          "java_fiber::repeated_immediate_completions_keep_one_shot_results_and_retirement"
+        ],
+        [
+          "java_fiber::repeated_immediate_completions_keep_one_shot_results_and_retirement"
+        ],
+        [
+          "java_fiber::repeated_immediate_completions_keep_one_shot_results_and_retirement"
+        ],
+        [
+          "java_fiber::repeated_immediate_completions_keep_one_shot_results_and_retirement"
+        ],
+        [
+          "java_fiber::repeated_immediate_completions_keep_one_shot_results_and_retirement"
+        ],
+        [
+          "java_fiber::repeated_immediate_completions_keep_one_shot_results_and_retirement"
+        ],
+        [
+          "java_fiber::repeated_immediate_completions_keep_one_shot_results_and_retirement"
+        ]
+      ]
+    },
+    "R6rsReaderGrammarTest#vectorSyntaxRejectsAnExplicitDotEvenWhenTheTailIsAProperList": {
+      "source_sha256": "f8fb52b3e887bbd7c6a7984cf623dced76b0413fb1dee1bd7bcb69a26b237b2c",
+      "points": [
+        [
+          "reject_explicit_vector_dots_across_reader_and_ports"
+        ],
+        [
+          "preserve_dots_in_nested_lists_and_numeric_tokens"
+        ],
+        [
+          "preserve_dots_in_nested_lists_and_numeric_tokens"
+        ]
+      ]
+    }
+  }
+}

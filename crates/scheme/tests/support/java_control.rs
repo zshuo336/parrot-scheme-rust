@@ -325,7 +325,7 @@ fn completed_library_continuation_and_recursive_expansion_have_precise_failures(
     let error = vm
         .eval_named("depth.ss", "(import (recursive)) (again)")
         .unwrap_err();
-    assert_eq!(error.kind, ErrorKind::Resource);
+    assert_eq!(error.kind, ErrorKind::Restriction);
     assert!(error.message.contains("activation depth limit"));
     assert_eq!(
         vm.eval_named("after.ss", "(+ 40 2)").unwrap().values,

@@ -6,7 +6,7 @@ fn main() {
     let path = std::env::args().nth(1).expect("测试程序路径");
     let source = std::fs::read_to_string(path).expect("读取测试程序");
     let mut vm = Vm::default();
-    match vm.eval(&source) {
+    match vm.eval_named("differential.ss", &source) {
         Ok(result) => {
             println!("O\t{}", hex(&result.output));
             for v in result.values {

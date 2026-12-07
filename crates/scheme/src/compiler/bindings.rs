@@ -1,0 +1,313 @@
+use super::*;
+
+impl Compiler<'_> {
+    pub(super) fn compile_parallel_bindings(
+        &mut self,
+        f: usize,
+        args: &[Datum],
+        tail: bool,
+        depth: usize,
+    ) -> Result<()> {
+        if args.len() < 2 {
+            return Err(error("Binding form requires bindings and body"));
+        }
+        let bindings = args[0].proper()?;
+        if bindings.len() > 128 {
+            return Err(Error::new(
+                ErrorKind::Restriction,
+                "Binding count limit exceeded",
+            ));
+        }
+        let mut names = Vec::new();
+        let mut values = Vec::new();
+        for binding in bindings {
+            let pair = binding.proper()?;
+            if pair.len() != 2 {
+                return Err(error("Invalid let binding"));
+            }
+            symbol(&pair[0])?;
+            names.push(pair[0].clone());
+            values.push(&pair[1]);
+        }
+        let formals = list(names);
+        let nesting = self.nesting;
+        self.at_nesting(nesting + 2, |compiler| {
+            compiler.compile_closure(f, &formals, &args[1..])
+        })?;
+        for value in values {
+            self.at_nesting(nesting + 1, |compiler| {
+                compiler.expr(f, value, false, depth + 1)
+            })?;
+        }
+        self.emit(f, Op::Call(bindings.len(), tail))?;
+        Ok(())
+    }
+
+    pub(super) fn compile_named_bindings(
+        &mut self,
+        f: usize,
+        args: &[Datum],
+        tail: bool,
+        depth: usize,
+    ) -> Result<()> {
+        if args.len() < 3 {
+            return Err(error("Named let requires body"));
+        }
+        let name = symbol(&args[0])?;
+        let bindings = args[1].proper()?;
+        let (mut names, mut vals) = (Vec::new(), Vec::new());
+        for binding in bindings {
+            let pair = binding.proper()?;
+            if pair.len() != 2 {
+                return Err(error("Invalid let binding"));
+            }
+            symbol(&pair[0])?;
+            names.push(pair[0].clone());
+            vals.push(&pair[1]);
+        }
+        let nesting = self.nesting;
+        let thunk = self.functions.len();
+        self.functions.push(Function::default());
+        self.push_scope(BTreeSet::from([name.clone()]))?;
+        let result = (|| {
+            self.emit(thunk, Op::Declare(self.slot(&name)))?;
+            self.at_nesting(nesting + 3, |compiler| {
+                compiler.compile_closure(thunk, &list(names), &args[2..])
+            })?;
+            self.emit(thunk, Op::Initialize(self.slot(&name)))?;
+            self.emit(thunk, Op::Pop)?;
+            self.at_nesting(nesting + 4, |compiler| {
+                compiler.compile_closure(thunk, &list(vec![]), &[s(&name)])
+            })?;
+            self.emit(thunk, Op::Call(0, true))?;
+            self.emit(thunk, Op::Return)?;
+            Ok(())
+        })();
+        self.pop_scope();
+        result?;
+        self.emit(f, Op::Closure(thunk))?;
+        self.emit(f, Op::Call(0, false))?;
+        for value in vals {
+            self.at_nesting(nesting + 1, |compiler| {
+                compiler.expr(f, value, false, depth + 1)
+            })?;
+        }
+        self.emit(f, Op::Call(bindings.len(), tail))?;
+        Ok(())
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn compile_recursive_bindings(
+        &mut self,
+        f: usize,
+        names: &[String],
+        values: &[Datum],
+        body: &[Datum],
+        tail: bool,
+        depth: usize,
+        sequential: bool,
+    ) -> Result<()> {
+        let id = self.functions.len();
+        self.functions.push(Function::default());
+        self.push_scope(names.iter().cloned().collect::<BTreeSet<_>>())?;
+        for name in names {
+            self.emit(id, Op::Declare(self.slot(name)))?;
+        }
+        let nesting = self.nesting;
+        if sequential {
+            for (name, value) in names.iter().zip(values) {
+                self.at_nesting(nesting + 3, |compiler| {
+                    compiler.expr(id, value, false, depth + 1)
+                })?;
+                self.emit(id, Op::Initialize(self.slot(name)))?;
+                self.emit(id, Op::Pop)?;
+            }
+        } else {
+            for value in values {
+                self.at_nesting(nesting + 1, |compiler| {
+                    compiler.expr(id, value, false, depth + 1)
+                })?;
+            }
+            for name in names.iter().rev() {
+                self.emit(id, Op::Initialize(self.slot(name)))?;
+                self.emit(id, Op::Pop)?;
+            }
+        }
+        let result = self.at_nesting(nesting + if sequential { 4 } else { 3 }, |compiler| {
+            compiler.body(id, body, true)
+        });
+        self.pop_scope();
+        result?;
+        self.emit(id, Op::Return)?;
+        self.emit(f, Op::Closure(id))?;
+        self.emit(f, Op::Call(0, tail))?;
+        Ok(())
+    }
+
+    pub(super) fn at_nesting<T>(
+        &mut self,
+        nesting: usize,
+        action: impl FnOnce(&mut Self) -> Result<T>,
+    ) -> Result<T> {
+        if nesting > 256 {
+            return Err(Error::new(
+                ErrorKind::Restriction,
+                "Compilation nesting limit exceeded",
+            ));
+        }
+        let previous = core::mem::replace(&mut self.nesting, nesting);
+        let result = action(self);
+        self.nesting = previous;
+        result
+    }
+
+    // 迭代生成闭包，独立保留JVM合成application/lambda的嵌套额度。
+    pub(super) fn compile_sequential_bindings(
+        &mut self,
+        f: usize,
+        names: &[String],
+        values: &[Datum],
+        body: &[Datum],
+        tail: bool,
+        depth: usize,
+    ) -> Result<()> {
+        let scopes = self.scopes.len();
+        let nesting = self.nesting;
+        let result = (|| {
+            let mut functions = Vec::new();
+            for (index, name) in names.iter().enumerate() {
+                self.expansion_tick()?;
+                self.at_nesting(nesting + 2 * index + 2, |_| Ok(()))?;
+                let id = self.functions.len();
+                self.functions.push(Function::default());
+                self.push_scope(BTreeSet::from([name.clone()]))?;
+                self.functions[id].params = vec![self.slot(name)];
+                self.push_scope(BTreeSet::new())?;
+                functions.push(id);
+            }
+            let last = self.functions.len();
+            self.functions.push(Function::default());
+            self.push_scope(BTreeSet::new())?;
+            self.at_nesting(nesting + 2 * names.len() + 2, |compiler| {
+                compiler.body(last, body, true)
+            })?;
+            self.emit(last, Op::Return)?;
+            self.pop_scope();
+            let parent = functions.last().copied().unwrap_or(f);
+            self.emit(parent, Op::Closure(last))?;
+            self.emit(
+                parent,
+                Op::Call(0, if names.is_empty() { tail } else { true }),
+            )?;
+            for index in (0..functions.len()).rev() {
+                let id = functions[index];
+                self.emit(id, Op::Return)?;
+                self.pop_scope();
+                self.pop_scope();
+                let parent = if index == 0 { f } else { functions[index - 1] };
+                self.emit(parent, Op::Closure(id))?;
+                self.at_nesting(nesting + 2 * index + 1, |compiler| {
+                    compiler.expr(parent, &values[index], false, depth + 1)
+                })?;
+                self.emit(parent, Op::Call(1, if index == 0 { tail } else { true }))?;
+            }
+            Ok(())
+        })();
+        while self.scopes.len() > scopes {
+            self.pop_scope();
+        }
+        result
+    }
+
+    pub(super) fn compile_sequential_values(
+        &mut self,
+        f: usize,
+        bindings: &[Datum],
+        body: &[Datum],
+        tail: bool,
+        depth: usize,
+    ) -> Result<()> {
+        let scopes = self.scopes.len();
+        let nesting = self.nesting;
+        let result = (|| {
+            let mut parent = f;
+            for (index, binding) in bindings.iter().enumerate() {
+                self.expansion_tick()?;
+                let pair = binding.proper()?;
+                if pair.len() != 2 {
+                    return Err(error("Invalid values binding"));
+                }
+                self.at_nesting(
+                    nesting
+                        .saturating_add(index.saturating_mul(2))
+                        .saturating_add(2),
+                    |compiler| compiler.expr(parent, &pair[1], false, depth + 1),
+                )?;
+                let mut names = Vec::new();
+                let rest = match &pair[0] {
+                    formal if formal.as_symbol().is_some() => Some(symbol(formal)?),
+                    Datum::List(fixed, rest, _) => {
+                        for name in fixed {
+                            names.push(symbol(name)?);
+                        }
+                        rest.as_deref().map(symbol).transpose()?
+                    }
+                    _ => return Err(error("Invalid values formals")),
+                };
+                for name in names.iter().chain(rest.iter()) {
+                    syntax_rules::copy_work::text(self, name)?;
+                }
+                self.push_scope(names.iter().chain(rest.iter()).cloned())?;
+                let mut slots = Vec::new();
+                syntax_rules::copy_work::reserve_slots(self, &mut slots, names.len())?;
+                let slot = |name: &String| -> Result<String> {
+                    let value = self.slot_ref(name);
+                    syntax_rules::copy_work::text(self, value)?;
+                    Ok(value.into())
+                };
+                for name in &names {
+                    slots.push(slot(name)?);
+                }
+                let group = (slots, rest.as_ref().map(slot).transpose()?);
+                let id = self.functions.len();
+                self.functions.push(Function::default());
+                self.emit(
+                    parent,
+                    Op::BindValues {
+                        function: id,
+                        groups: self.share_value_groups(vec![group])?,
+                        tail: if index == 0 { tail } else { true },
+                    },
+                )?;
+                if parent != f {
+                    self.emit(parent, Op::Return)?;
+                }
+                self.push_scope(BTreeSet::new())?;
+                parent = id;
+            }
+            let last = self.functions.len();
+            self.functions.push(Function::default());
+            self.emit(parent, Op::Closure(last))?;
+            self.emit(
+                parent,
+                Op::Call(0, if bindings.is_empty() { tail } else { true }),
+            )?;
+            if parent != f {
+                self.emit(parent, Op::Return)?;
+            }
+            self.push_scope(BTreeSet::new())?;
+            self.at_nesting(
+                nesting
+                    .saturating_add(bindings.len().saturating_mul(2))
+                    .saturating_add(2),
+                |compiler| compiler.body(last, body, true),
+            )?;
+            self.emit(last, Op::Return)?;
+            Ok(())
+        })();
+        while self.scopes.len() > scopes {
+            self.pop_scope();
+        }
+        result
+    }
+}

@@ -1,0 +1,124 @@
+{
+  "cases": [
+    {
+      "id": "inline-scalar/string-1",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\"\\\\x４\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "inline-scalar/string-2",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\"\\\\xG\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "inline-scalar/string-3",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\"\\\\x110000\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "inline-scalar/string-4",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\"\\\\x;\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "inline-scalar/string-5",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\"\\\\xD800;\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "inline-scalar/identifier-1",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\\x４\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "inline-scalar/identifier-2",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\\xG\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "inline-scalar/identifier-3",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\\x110000\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "inline-scalar/identifier-4",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\\x;\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "inline-scalar/identifier-5",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\\xD800;\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    }
+  ]
+}

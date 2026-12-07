@@ -1,0 +1,31 @@
+{
+  "parent": "compat/jvm-nondirectory-prefix-20261203.json",
+  "patch": "patches/jvm/engine-working-directory-20261203.patch",
+  "patch_sha256": "0c1fe434c708ed23fd35ee9dfb218b8c3f34e67c126095e916b6f9168dd656e5",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/Engine.java": [
+      "fdc540e1b1e2b811c392da5f99fa529b968da7efa603a2a3a2e9cc8792e7d84a",
+      "d06c33bd46cdfb0f68784b6165a2e33f8eb842958d71c59a0965bae916d65182"
+    ],
+    "core/src/main/java/parrot/lang/scheme/FilePorts.java": [
+      "ac23af945711893fa04daa365c0ac7fcfdf17ce5e79faba4772ff7be3bb07044",
+      "1e90d85530eedb26c6ec06a15becb2193efdf10c5b04b2fff8342ca3e8b1c62e"
+    ],
+    "core/src/main/java/parrot/lang/scheme/Libraries.java": [
+      "fc6b439a206a5f7df4564e18dbb4991a3b06c66287a94b7f419cef82a91bbd42",
+      "a397fc95aef141f6804ae2b77ec73e0f3de60d05514598ed009b0dca77e5ca1a"
+    ],
+    "core/src/main/java/parrot/lang/scheme/Ports.java": [
+      "f0b8d86c1b20d787b44c47ec4d7c5ace8d080c00388b68e58d5de3ed3b26082c",
+      "6040c8086dd1044f9122cd1a7e6ed324099abfd9b2985fffe49c4f72984b7503"
+    ],
+    "core/src/test/java/parrot/lang/scheme/FileProgramContractTest.java": [
+      "cb03ad7f27512c623c91206fae27e591f93e3660f22a89807056c8bb014528d3",
+      "ca1a6f9a68182a7e1a6b374c5404aae7675c35c12a8527d849250cafd9a3dcea"
+    ]
+  },
+  "additional_junit_methods": 1,
+  "rust_methods": {
+    "FileProgramContractTest#hostWorkingDirectoryAppliesToFilesEvalAndMacroExpansion": "java_files::host_working_directory_applies_to_files_eval_and_macro_expansion"
+  }
+}

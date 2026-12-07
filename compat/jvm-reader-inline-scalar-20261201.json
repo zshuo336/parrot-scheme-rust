@@ -1,0 +1,28 @@
+{
+  "patch": "patches/jvm/reader-inline-scalar-20261201.patch",
+  "patch_sha256": "185d6b5e2e6992ff1d67768f9fd60f7b23639dadff77dc5097a6f5113d953031",
+  "additional_junit_methods": 3,
+  "files": {
+    "cli/src/test/java/parrot/lang/scheme/cli/ReplTest.java": [
+      "a5c27d6eee2ba2a8c5bda6153b663236f0d9c8466164482c77edc23ab8f6bc8c",
+      "9fa25a99ff849e042fa5ff227f86fd5d0f1361b81b3c252ef3ee4eeb8d3a543e"
+    ],
+    "core/src/main/java/parrot/lang/scheme/CallbackDatumReader.java": [
+      "fe83c591fb6c997259e62429e6ab511e2551669ebb2d5723e826de90bd4c2bbf",
+      "d113a9d8bb21259669bc500f3abd9203f05ee7dfa85d532514f7e894396896ee"
+    ],
+    "core/src/main/java/parrot/lang/scheme/Reader.java": [
+      "d99d14163f206ec4b90ff81bbf536929ca9b8d5578a9415c0f6481679feb09e8",
+      "369a6b88afa7c7cfc04757ac913ff000238f60f1112500a037d84b7e459b489a"
+    ],
+    "core/src/test/java/parrot/lang/scheme/R6rsReaderGrammarTest.java": [
+      "7bee2061595c2a09a7e0004006d18b9fa9e22f32d6eabff49ae7ebc170823915",
+      "10adcb17dc72b999a27c8ef86ce2f38815024c3b8632d3b1ccaa75da2ffc05fd"
+    ]
+  },
+  "methods": {
+    "R6rsReaderGrammarTest.hexEscapesDistinguishIrrecoverableInputFromExtendiblePrefixes": "crates/scheme/tests/reader_inline_scalar.rs::hex_escapes_distinguish_irrecoverable_input_from_extendible_prefixes",
+    "R6rsReaderGrammarTest.malformedInlineScalarsDoNotRequestAnotherCharacterFromThePort": "crates/scheme/tests/reader_inline_scalar.rs::malformed_inline_scalars_do_not_request_another_character_from_the_port",
+    "ReplTest.malformedHexEscapeDoesNotSwallowTheFollowingCommand": "crates/cli/tests/support/java_repl.rs::malformed_hex_escape_does_not_swallow_the_following_command"
+  }
+}

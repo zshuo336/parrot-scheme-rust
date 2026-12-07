@@ -1,31 +1,90 @@
 use parrot_scheme_rust::{Limits, Vm};
 #[cfg(feature = "std")]
+#[path = "support/interaction_library_rollback.rs"]
+mod interaction_library_rollback;
+#[path = "support/java_alignment_contracts.rs"]
+mod java_alignment_contracts;
+#[cfg(feature = "std")]
+#[path = "support/java_async_io.rs"]
+mod java_async_io;
+#[path = "support/java_base_objects.rs"]
+mod java_base_objects;
+#[path = "support/java_boundary_models.rs"]
+mod java_boundary_models;
+#[path = "support/java_bytevector_contract.rs"]
+mod java_bytevector_contract;
+#[cfg(feature = "std")]
+#[path = "support/java_call_trace.rs"]
+mod java_call_trace;
+#[cfg(feature = "std")]
 #[path = "support/java_cancellation.rs"]
 mod java_cancellation;
+#[path = "support/java_collection_models.rs"]
+mod java_collection_models;
+#[cfg(feature = "std")]
+#[path = "support/java_compilation_inspector.rs"]
+mod java_compilation_inspector;
 #[cfg(feature = "std")]
 #[path = "support/java_control.rs"]
 mod java_control;
+#[path = "support/java_core_control.rs"]
+mod java_core_control;
+#[path = "support/java_descriptors.rs"]
+mod java_descriptors;
+#[path = "support/java_eval_conditions.rs"]
+mod java_eval_conditions;
 #[cfg(feature = "std")]
 #[path = "support/java_executor.rs"]
 mod java_executor;
+#[path = "support/java_expansion_bindings.rs"]
+mod java_expansion_bindings;
+#[cfg(feature = "std")]
+#[path = "support/java_expansion_source.rs"]
+mod java_expansion_source;
 #[cfg(feature = "std")]
 #[path = "support/java_fiber.rs"]
 mod java_fiber;
 #[path = "support/java_files.rs"]
 mod java_files;
+#[cfg(feature = "std")]
+#[path = "support/java_final_language.rs"]
+mod java_final_language;
 #[path = "support/java_host_io.rs"]
 mod java_host_io;
 #[cfg(feature = "std")]
+#[path = "support/java_input_inspection.rs"]
+mod java_input_inspection;
+#[cfg(feature = "std")]
 #[path = "support/java_interaction.rs"]
 mod java_interaction;
+#[cfg(feature = "std")]
+#[path = "support/java_interaction_boundaries.rs"]
+mod java_interaction_boundaries;
+#[cfg(feature = "std")]
+#[path = "support/java_intrinsic_limits.rs"]
+mod java_intrinsic_limits;
+#[path = "support/java_macro_validation.rs"]
+mod java_macro_validation;
 #[path = "support/java_native.rs"]
 mod java_native;
 #[path = "support/java_numeric.rs"]
 mod java_numeric;
+#[path = "support/java_numeric_representation.rs"]
+mod java_numeric_representation;
+#[path = "support/java_port_contract.rs"]
+mod java_port_contract;
+#[path = "support/java_r5rs_model.rs"]
+mod java_r5rs_model;
+#[path = "support/java_reader_grammar.rs"]
+mod java_reader_grammar;
 #[path = "support/java_references.rs"]
 mod java_references;
+#[path = "support/java_resources.rs"]
+mod java_resources;
 #[path = "support/java_source.rs"]
 mod java_source;
+#[path = "support/java_transcoder_models.rs"]
+mod java_transcoder_models;
 #[path = "support/java_values.rs"]
 mod java_values;
 
@@ -115,6 +174,42 @@ fn callback_reader_utf8_offsets_line_endings_and_stream_identity() {
     assert!(span.source.is_none());
 }
 
+#[test]
+fn unknown_string_escape_has_the_same_location_across_readers() {
+    let text = "\"头\r\n😀\\q!tail\"";
+    let programs = [
+        text.to_owned(),
+        format!("{}(read source)", callback_source(text)),
+        format!("{}(read p)", callback_source(text)),
+    ];
+    for program in programs {
+        let error = Vm::default().eval_named("bad.ss", &program).unwrap_err();
+        assert_eq!(error.kind, parrot_scheme_rust::ErrorKind::Reader);
+        let span = error.span.unwrap();
+        assert_eq!((span.end_byte, span.line, span.column), (12, 2, 4));
+    }
+}
+
+#[test]
+fn malformed_string_escape_preserves_the_next_port_character() {
+    for prefix in ["\"😀\\q", "\"x\\  q", "\"x\\\u{a0}q", "\"x\\\t\u{2029}"] {
+        let text = format!("{prefix}!other\"Z");
+        for port in ["source", "p"] {
+            let program = format!(
+                "{}(guard (c ((and (lexical-violation? c) (i/o-read-error? c)
+                (eq? {port} (i/o-error-port c))) (char->integer (get-char {port}))))
+                (get-datum {port}))",
+                callback_source(&text)
+            );
+            assert_eq!(
+                Vm::default().eval(&program).unwrap().values,
+                ["33"],
+                "{prefix:?} {port}"
+            );
+        }
+    }
+}
+
 // java.util.Random 的原始 48 位 LCG，保留 Java 测试的全部随机样本。
 struct JavaRandom(u64);
 impl JavaRandom {
@@ -169,6 +264,23 @@ fn java_standard_ports_reset_between_evaluations() {
         .unwrap();
     let second = vm.eval("(write-char #\\b) (newline)").unwrap();
     assert_eq!(first.output + &second.output, "ab\n");
+}
+
+#[test]
+fn lexical_port_errors_preserve_the_condition_message_and_consumed_cursor() {
+    let program = include_str!("fixtures/port_count/read-failure-cursor.ss");
+    let expected = include_str!("fixtures/port_count/read-failure-cursor.expected");
+    assert_eq!(Vm::default().eval(program).unwrap().output, expected);
+}
+
+#[test]
+fn custom_output_callbacks_observe_the_original_buffer_and_range() {
+    let program = include_str!("fixtures/port_count/custom-output-range.ss");
+    let result = Vm::default().eval(program).unwrap();
+    assert_eq!(
+        result.output,
+        "((((#t 2 1024 20013) (#t 3 1024 128512) (#t 1027 1 20013)) 128512) (((#t 2 1024 65) (#t 3 1024 255) (#t 1027 1 65)) 255))\n"
+    );
 }
 
 #[test]
@@ -335,3 +447,9 @@ fn unbound_is_an_undefined_condition() {
     let result = Vm::default().eval("(guard (c (else (list (undefined-violation? c) (assertion-violation? c)))) missing-name)").unwrap();
     assert_eq!(result.values, ["(#t #f)"]);
 }
+#[cfg(feature = "std")]
+#[path = "support/java_compilation_resources.rs"]
+mod java_compilation_resources;
+#[cfg(feature = "std")]
+#[path = "support/java_public_probes.rs"]
+mod java_public_probes;

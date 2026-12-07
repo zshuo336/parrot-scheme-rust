@@ -1,8 +1,27 @@
 # 当前语言使用与兼容边界
 
-本实现以 R6RS 和冻结的 parrot-scheme-jvm 标准语言行为为合同。本文提供当前实现的使用入口，完整导出清单见 compat/java-baseline.json，逐断言状态和剩余边界见 PROGRESS.md、PLAN.md 与 TESTING.md。基线测试通过不等于任意 R6RS 程序都已被证明兼容。
+标准库默认完整。端侧宿主可用`LibrarySet::only`及`Vm::with_libraries`在创建时指定
+库集合，基础库恒保留；Engine、交互和Executor也可使用同一配置。所选标准库内的程序
+沿用原语义，禁用库导入会失败，宏VM和eval不能重新打开禁用库。配置用于驻留裁剪，
+不是安全沙箱或机器码链接裁剪。完整Rust示例、名称和验收见[库配置](LIBRARY-PROFILES.md)。
+
+本实现以 R6RS 和指定 JVM 工作区的标准语言行为为合同。当前上游为 `../languages/parrot-scheme-jvm`。每次对照使用的提交和完整源码归档可从[JVM 来源配置](../compat/current-jvm-source.json)追溯。748 条标准声明、中文语义及关联示例见[标准语义清单](reference/R6RS-RUST-TRACEABILITY.md)。宿主接口见[API 合同](HOST-API-CONTRACT.md)。
+
+## 确定性数学参考
+
+远端先验证当前上游原版，再在独立源码副本中生成确定性数学参考。当前修订涉及 `NumericLibrary.java` 和 `ComplexNumbers.java`，补丁路径及修改前后的文件摘要见[数学参考配置](../compat/current-jvm-math.json)。2026-11-24 的 assert 与数学合并补丁留作旧快照复现。
+普通实数`exp/sin/cos`对齐JVM的StrictMath确定性行为，避免默认Math硬件内建随平台改变末位。
+Rust使用对应无OS内核；复数`exp`对有限大实部按分量恢复指数，避免中间半径溢出。
+
+例如`(assert 42)`返回42且表达式只求值一次；`(exp 1.0)`的binary64位模式为
+`0x4005bf0a8b14576a`；`(exp 710.0+0.7853981633974483i)`的实虚分量均有限。
+这些位模式是项目兼容政策，不是R6RS对全部实现的统一舍入要求。NaN比较类别而不固定payload，
+有符号零按已定义入口保留。原失败及旧位预期保留在证据中；具体测试范围见TESTING.md，有限
+验证不构成所有输入正确舍入证明。
 
 ## 求值和值
+
+主程序及每个用户库分别允许最多 4,096 次宏调用。例如，库内用了 4,096 次宏后，导入它的程序仍可使用自己的宏。同一编译单元的第 4,097 次展开产生 `restriction`。宿主设置的累计工作量与分配配额覆盖整个执行过程，包括传递导入和常量准引用折叠。[双端边界用例](evidence/jvm-languages-8f58368-r11-final.json)
 
 只有 `#f` 是假，空列表 `()` 为真。过程调用的 operator 和 operands 当前按从左到右求值，遵循现有 Java 合同。R6RS 本身没有要求所有实参都按这一固定顺序，跨实现一致性仍要求这里使用同一顺序。
 
@@ -32,6 +51,18 @@ Reader 支持 `()`、`[]`、点尾、quote 缩写、`#(...)`、`#vu8(...)`、`#\
 
 DatumReader 按 datum 返回嵌套位置树及完整源码身份；StreamDatumReader 通过 peek/take 输入，无需等到 EOF 才返回完成的 datum。流输入不附加完整内容摘要，累计缓冲和性能限制见 ARCHITECTURE.md。
 
+### 欧几里得除法和平衡除法
+
+对于精确实数 `x` 和非零精确实数 `y`，`(div-and-mod x y)` 返回商和余数两个值，满足 `x = q*y + r` 和 `0 <= r < |y|`。`div`、`mod` 分别取这两个值。`div0-and-mod0` 使用平衡区间 `-|y|/2 <= r < |y|/2`，对应的单值过程是 `div0` 和 `mod0`。恰好落在半数边界时，平衡余数取负。
+
+```scheme
+(call-with-values (lambda () (div-and-mod -7 4)) list)   ; (-2 1)
+(call-with-values (lambda () (div0-and-mod0 6 4)) list)  ; (2 -2)
+(mod 7/3 1/2)                                           ; 1/3
+```
+
+宿主配置的精确数位数上限分别作用于调用者要取得的值。例如 `mod` 可以在商超限时返回可表示的余数。双值调用要求商和余数均可表示，任一值超限都会引发可由 `implementation-restriction-violation?` 识别的条件。宿主对工作量和中间存储的预算仍然生效。[跨 VM 边界程序](../compat/exact-division-cases.json)
+
 ## 绑定与闭包
 
 ```scheme
@@ -49,7 +80,11 @@ DatumReader 按 datum 返回嵌套位置树及完整源码身份；StreamDatumRe
 (letrec* ((x y) (y 3)) x)       ; uninitialized
 ```
 
-内部定义必须出现在过程体表达式之前，并以最终表达式结束。实现与 Java 一样拒绝重复局部绑定，包括内部定义与同一过程形参重名。宏引入定义、定义拼接和前向绑定参与统一定义上下文检查。
+内部定义必须出现在过程体表达式之前，并以最终表达式结束。实现与当前 Java 一样把形参区与内部定义区分为嵌套作用域，允许内部定义遮蔽形参；同一个定义区中的重复定义仍被拒绝。宏引入定义、定义拼接和前向绑定参与统一定义上下文检查。
+
+```scheme
+((lambda (x) (define x 42) x) 1) ; 42
+```
 
 固定参数、点尾参数和仅 rest 参数都可用：
 
@@ -61,6 +96,8 @@ DatumReader 按 datum 返回嵌套位置树及完整源码身份；StreamDatumRe
 ## 控制流
 
 支持 if/begin/and/or/when/unless/cond/case/do/assert。and/or 返回被选中的原始值，未选择的分支不求值。cond 支持 test-only 和 =>；case 的 key 只计算一次，用 eqv? 匹配 datum。
+
+`assert`只求表达式一次：真值返回原对象，只有`#f`触发含`&assertion`和`&message`的异常，irritant保留原表达式。该规则修正了旧JVM及Rust返回未指定值的共同缺陷，JVM修复以独立补丁交付；不能用旧冻结版本验证此新行为。
 
 ```scheme
 (cond ((+ 1 2) => (lambda (n) (+ n 39))) (else 0)) ; 42
@@ -98,23 +135,47 @@ call/cc 和 call-with-current-continuation 可用于非局部退出和多次恢�
   s) ; "ax"
 ```
 
-字符串以 Unicode scalar 索引，补充平面字符不是两个 UTF-16 code unit。list? 对循环列表返回假，equal? 使用已访问对象对比较循环结构。标准 write_value 拒绝循环数据并报 assertion，与基线合同一致；内部调试预览可以显示 #<cycle>，该标记不属于可再次读取的序列化协议。
+字符串按 Unicode 标量索引，每个补充平面字符占一个位置。`list?` 对循环列表返回假。`equal?` 比较循环结构的无限展开。例如，两个环中的元素都是符号 `entry` 时，即使周期不同，它们也相等。用 `set-car!` 修改其中一个环的元素，下一次比较会观察到变化。以 `equal-hash` 与 `equal?` 创建的哈希表也能使用结构相等的另一个环查询。标准写出器遇到循环数据会报 `assertion`，内部调试预览以 `#<cycle>` 标示回边。[可运行示例](../crates/scheme/tests/fixtures/equality/different-periods.ss)
 
 ## 输出、错误与宿主
 
-display/write/newline/write-char 支持标准端口签名。已实现文本/二进制内存端口、六类回调端口、文件端口、UTF-8/16/32 转码、lookahead、位置、关闭和 flush。标准流经 HostIo、文件经 FileSystem/FileHandle 显式注入；未配置文件能力不会自动访问操作系统。
+display/write/newline/write-char 支持标准端口签名。已实现文本/二进制内存端口、六类回调端口、文件端口、UTF-8/16/32 转码、lookahead、位置、关闭和 flush。标准流经 HostIo，文件经 FileSystem/FileHandle 适配；`std` 默认提供 OsFileSystem，`no_std` 默认无文件系统。需要限制文件能力的嵌入宿主应明确替换或移除默认适配器，不能假定 `std` VM 默认隔离文件访问。
 
 Evaluation.output 是显式输出，Evaluation.values 是每个最终值的 write 表示，objects 保存 Root，两者与输出独立。exit 返回宿主退出状态，不终止嵌入进程；CLI 将其转换为进程退出码。
 
 Rust Error 提供错误种类、消息、源码跨度、条件对象、cause 和 suppressed 清理故障。普通语言异常可由 Scheme handler 恢复；取消、资源不足与 fatal 宿主故障不能被 guard 吞掉。错误不回滚已发生的状态修改和输出；captured_output() 可以取得错误前输出。
 
+`assert` 在条件为真时返回该表达式的原值，且只求值一次；例如 `(assert 42)` 返回 `42`。条件为 `#f` 时抛出断言条件。JVM 冻结版本的旧行为和修正版分别保留证据，修正通过独立补丁提供。
+
+`&no-infinities` 和 `&no-nans` 均为 `&implementation-restriction` 的无新增字段子类型。对应构造器使用 `(make-no-infinities-violation)` 和 `(make-no-nans-violation)`，不接收参数。R6RS 官方页面的过程标题带有 `obj`，但同节 `define-condition-type` 定义没有字段；本实现和 JVM 按后者采用零参数，冻结规范摘录保留原文及此差异说明。这两个条件类型不表示本实现禁止无穷和 NaN，当前 binary64 支持二者。
+
 Vm::register 只注册当前 VM 的能力，其他 VM 不自动获得该过程。datum 支持数字、字符、字符串、符号、列表、向量和字节向量；过程和循环结构通过 Root 保留身份。Root 只能交回原 VM，存活句柄参与 GC 根追踪。NativeLibrary/NativeContext 提供版本、参数合同和类型化 HostReference，HostType 按令牌身份匹配。std 配置另提供 PendingToken、Engine/Fiber、交互会话、SchemeExecutor 和调试器；no_std 使用同步 VM 与显式分片，仍需 alloc。
+
+`std`的`NativeFunction`回调边界利用线程局部状态拒绝递归进入Scheme，包括驱动
+预先启动的另一个VM。`std/no_std`还可用`NativeExecutionDomain`显式绑定同一串行
+调度域中的VM，`Vm::with_native_domain`在构造时接受共享域；回调期间拒绝域内
+提交、预览和分片，宏及动态eval继承域。`no_std`不自动识别另行创建且未绑定的VM，
+宿主必须传递相同域对象。独立线程使用独立域，域不代替VM独占或调度锁。详见
+[原生执行域合同](NATIVE-EXECUTION-DOMAIN.md)。
 
 ## 宏、库与其他标准库
 
 导入支持版本约束及 only/except/prefix/rename/for，自定义 library 使用 export 隔离和精确整数 phase。宿主先通过 add_library_source 或具名来源接口注入库，再执行导入程序。environment/eval 遵守导出和阶段身份，不隐式取得所有过程。
 
 卫生宏包括 define-syntax、let-syntax、letrec-syntax、syntax-rules、syntax-case、with-syntax、identifier-syntax、变量 transformer 和 quasisyntax。语法对象支持 datum->syntax、syntax->datum、标识符绑定比较、generate-temporaries 和 syntax-violation。展开 VM 可受控重入 eval，但不能遗留异步操作；拒绝后应清理操作而不取消外层求值。
+
+与固定JVM参考一致，`let-syntax`、`letrec-syntax`每个绑定列表最多128项，先检查
+列表长度，再检查绑定元素；超限为实现限制错误。Transformer每次结果转换最多
+100000节点、128层深度，连续两次展开分别计算这个固定限额；来源复制另有每次
+100000节点限额。跨阶段累计工作/分配预算仍持续收费，不因宏调用结束而清零。
+展开VM返回后的字符串、数值、字节向量及包装语法复制也在复制前检查预算；资源
+耗尽和取消保留原错误类别，不能改写成普通语法错误。这些数值是实现资源政策，
+不意味着R6RS标准要求所有实现使用相同上限。
+
+`generate-temporaries`保证生成新鲜标识符及卫生绑定，具体名字拼写不是可移植合同。
+冻结JVM使用每次随机UUID，Rust使用执行域内唯一名字；应比较绑定、重复引用及新鲜性，
+不能依赖某次`syntax->datum`之后的临时符号文本。宏检查器保留这种身份关系，普通
+用户标识符和展开文本仍按具体内容比较，不把所有名字统一替换后假装行为相同。
 
 ```scheme
 (import (rnrs))

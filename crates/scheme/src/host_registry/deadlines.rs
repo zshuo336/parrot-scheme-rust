@@ -1,0 +1,165 @@
+use super::*;
+use std::sync::Condvar;
+use std::thread::{self, JoinHandle};
+use std::time::Instant;
+
+#[cfg(test)]
+mod tests;
+
+const MIN_DELAY: Duration = Duration::from_millis(1);
+
+struct Ticket {
+    grant: Grant,
+    due: Instant,
+}
+#[derive(Default)]
+struct Queue {
+    tickets: Vec<Ticket>,
+    stopped: bool,
+    worker: Option<JoinHandle<()>>,
+}
+#[derive(Default)]
+struct Timer {
+    queue: Mutex<Queue>,
+    changed: Condvar,
+}
+pub(super) struct Deadlines {
+    timer: Arc<Timer>,
+    threaded: bool,
+}
+impl Deadlines {
+    pub(super) fn new(threaded: bool) -> Self {
+        Self {
+            timer: Arc::default(),
+            threaded,
+        }
+    }
+    pub(super) fn add(&self, grant: &Grant, remaining: Duration) -> Result<()> {
+        let timer = &self.timer;
+        let mut q = locked(&timer.queue);
+        if q.stopped {
+            return Err(Error::new(ErrorKind::State, "Registry is closed"));
+        }
+        q.tickets
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Cannot reserve deadline ticket"))?;
+        if self.threaded && q.worker.is_none() {
+            let timer = timer.clone();
+            q.worker = Some(
+                thread::Builder::new()
+                    .name("scheme-host-deadlines".into())
+                    .spawn(move || timer.run())
+                    .map_err(|_| Error::new(ErrorKind::Resource, "Cannot start deadline worker"))?,
+            );
+        }
+        q.tickets.push(Ticket {
+            grant: grant.clone(),
+            due: Instant::now() + remaining.max(MIN_DELAY),
+        });
+        timer.changed.notify_all();
+        Ok(())
+    }
+    pub(super) fn cancel(&self, grant: &Grant) {
+        let mut q = locked(&self.timer.queue);
+        q.tickets
+            .retain(|t| !Arc::ptr_eq(&grant.closed, &t.grant.closed));
+        self.timer.changed.notify_all();
+    }
+    pub(super) fn poll(&self) -> Option<Duration> {
+        let grants: Vec<_> = locked(&self.timer.queue)
+            .tickets
+            .iter()
+            .map(|t| t.grant.clone())
+            .collect();
+        for grant in grants {
+            self.timer.check(&grant);
+        }
+        locked(&self.timer.queue)
+            .tickets
+            .iter()
+            .map(|t| t.due.saturating_duration_since(Instant::now()))
+            .min()
+    }
+    pub(super) fn shutdown(&self) {
+        let removed = {
+            let mut q = locked(&self.timer.queue);
+            q.stopped = true;
+            self.timer.changed.notify_all();
+            core::mem::take(&mut q.tickets)
+        };
+        drop(removed);
+    }
+    pub(super) fn await_termination(&self, timeout: Duration) -> bool {
+        let q = locked(&self.timer.queue);
+        if q.worker
+            .as_ref()
+            .is_some_and(|w| w.thread().id() == thread::current().id())
+        {
+            return false;
+        }
+        let (q, _) = self
+            .timer
+            .changed
+            .wait_timeout_while(q, timeout, |q| !q.stopped || q.worker.is_some())
+            .unwrap_or_else(|p| p.into_inner());
+        q.stopped && q.worker.is_none()
+    }
+}
+impl Timer {
+    fn check(&self, grant: &Grant) {
+        // 宿主提供的时钟可重入。读取时钟后在授权锁内确认绑定仍有效。
+        let remaining = if grant.closed.load(Ordering::Acquire) || grant.authority.is_revoked() {
+            Duration::ZERO
+        } else {
+            match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                grant.admission_window()
+            })) {
+                Ok(Ok(time)) => time,
+                Ok(Err(_)) | Err(_) => {
+                    grant.authority.terminate(false, Some(&grant.closed));
+                    Duration::ZERO
+                }
+            }
+        };
+        if remaining.is_zero() {
+            grant.authority.terminate(true, Some(&grant.closed));
+        }
+        let mut q = locked(&self.queue);
+        if let Some(index) = q
+            .tickets
+            .iter()
+            .position(|t| Arc::ptr_eq(&grant.closed, &t.grant.closed))
+        {
+            if remaining.is_zero() {
+                q.tickets.swap_remove(index);
+            } else {
+                q.tickets[index].due = Instant::now() + remaining.max(MIN_DELAY);
+            }
+        }
+        self.changed.notify_all();
+    }
+    fn run(&self) {
+        let mut q = locked(&self.queue);
+        while !q.stopped {
+            if let Some(ticket) = q.tickets.iter().min_by_key(|t| t.due) {
+                let delay = ticket.due.saturating_duration_since(Instant::now());
+                if delay.is_zero() {
+                    let grant = ticket.grant.clone();
+                    drop(q);
+                    self.check(&grant);
+                    q = locked(&self.queue);
+                } else {
+                    q = self
+                        .changed
+                        .wait_timeout(q, delay)
+                        .unwrap_or_else(|p| p.into_inner())
+                        .0;
+                }
+            } else {
+                q = self.changed.wait(q).unwrap_or_else(|p| p.into_inner());
+            }
+        }
+        q.worker.take();
+        self.changed.notify_all();
+    }
+}

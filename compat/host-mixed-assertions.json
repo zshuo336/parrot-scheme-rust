@@ -1,0 +1,1308 @@
+{
+  "schema_version": 1,
+  "parent_sha256": "45480d49a566b72f7a3115eb8a822df3e404af879cbcf5c785127c8079f17fd6",
+  "methods": 19,
+  "counts": {
+    "U": 26,
+    "H": 102,
+    "B": 16
+  },
+  "points": [
+    {
+      "id": "HostDeadlineTest#trustedSessionGuardRefusesFinalEffectEvenWhenNoTimerRuns/1",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 101,
+      "operation": "assertThrows",
+      "source": "assertThrows(UiActionDriver.Rejected.class, request::admitEffect)",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "外部会话失效时，未前进的单调时钟及尚未异步撤销的授权可分别观察。最终 UI 动作和租约由 UI 扩展处理。"
+    },
+    {
+      "id": "HostDeadlineTest#trustedSessionGuardRefusesFinalEffectEvenWhenNoTimerRuns/2",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 102,
+      "operation": "assertFalse",
+      "source": "assertFalse(ui.effectAdmitted(operation))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "外部会话失效时，未前进的单调时钟及尚未异步撤销的授权可分别观察。最终 UI 动作和租约由 UI 扩展处理。"
+    },
+    {
+      "id": "HostDeadlineTest#trustedSessionGuardRefusesFinalEffectEvenWhenNoTimerRuns/3",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 102,
+      "operation": "assertEquals",
+      "source": "assertEquals(LeaseState.REVOKING, ui.state(lease))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "外部会话失效时，未前进的单调时钟及尚未异步撤销的授权可分别观察。最终 UI 动作和租约由 UI 扩展处理。"
+    },
+    {
+      "id": "HostDeadlineTest#trustedSessionGuardRefusesFinalEffectEvenWhenNoTimerRuns/4",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 103,
+      "operation": "assertEquals",
+      "source": "assertEquals(0, clock.get())",
+      "decision": "通用宿主待迁移",
+      "basis": "外部会话失效时，未前进的单调时钟及尚未异步撤销的授权可分别观察。最终 UI 动作和租约由 UI 扩展处理。"
+    },
+    {
+      "id": "HostDeadlineTest#trustedSessionGuardRefusesFinalEffectEvenWhenNoTimerRuns/5",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 103,
+      "operation": "assertFalse",
+      "source": "assertFalse(authority.isRevoked())",
+      "decision": "通用宿主待迁移",
+      "basis": "外部会话失效时，未前进的单调时钟及尚未异步撤销的授权可分别观察。最终 UI 动作和租约由 UI 扩展处理。"
+    },
+    {
+      "id": "HostDeadlineTest#trustedSessionGuardCancelsPendingHostWorkAtTheNextTimerCheck/1",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 120,
+      "operation": "waiting",
+      "source": "waiting(fiber)",
+      "decision": "通用宿主待迁移",
+      "basis": "会话仍有效的检测函数可由任意宿主提供。测试计时器唤醒原等待者，并在时钟前进前返回 host-permission。"
+    },
+    {
+      "id": "HostDeadlineTest#trustedSessionGuardCancelsPendingHostWorkAtTheNextTimerCheck/2",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 121,
+      "operation": "assertTrue",
+      "source": "assertTrue(authority.isRevoked())",
+      "decision": "通用宿主待迁移",
+      "basis": "会话仍有效的检测函数可由任意宿主提供。测试计时器唤醒原等待者，并在时钟前进前返回 host-permission。"
+    },
+    {
+      "id": "HostDeadlineTest#trustedSessionGuardCancelsPendingHostWorkAtTheNextTimerCheck/3",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 122,
+      "operation": "assertThrows",
+      "source": "assertThrows(Source.Error.class, ()->finish(fiber))",
+      "decision": "通用宿主待迁移",
+      "basis": "会话仍有效的检测函数可由任意宿主提供。测试计时器唤醒原等待者，并在时钟前进前返回 host-permission。"
+    },
+    {
+      "id": "HostDeadlineTest#trustedSessionGuardCancelsPendingHostWorkAtTheNextTimerCheck/4",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 122,
+      "operation": "finish",
+      "source": "finish(fiber)",
+      "decision": "通用宿主待迁移",
+      "basis": "会话仍有效的检测函数可由任意宿主提供。测试计时器唤醒原等待者，并在时钟前进前返回 host-permission。"
+    },
+    {
+      "id": "HostDeadlineTest#trustedSessionGuardCancelsPendingHostWorkAtTheNextTimerCheck/5",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 123,
+      "operation": "assertEquals",
+      "source": "assertEquals(\"host-permission\", error.code)",
+      "decision": "通用宿主待迁移",
+      "basis": "会话仍有效的检测函数可由任意宿主提供。测试计时器唤醒原等待者，并在时钟前进前返回 host-permission。"
+    },
+    {
+      "id": "HostDeadlineTest#trustedSessionGuardCancelsPendingHostWorkAtTheNextTimerCheck/6",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 123,
+      "operation": "assertEquals",
+      "source": "assertEquals(0, clock.get())",
+      "decision": "通用宿主待迁移",
+      "basis": "会话仍有效的检测函数可由任意宿主提供。测试计时器唤醒原等待者，并在时钟前进前返回 host-permission。"
+    },
+    {
+      "id": "HostDeadlineTest#trustedSessionExpiryKeepsAnAlreadyAdmittedDriverOwnedUntilActualRetirement/1",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 140,
+      "operation": "assertTrue",
+      "source": "assertTrue(ui.effectAdmitted(operation))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "三条断言仅观察已经被驱动接手的 UI 操作、租约和释放顺序。"
+    },
+    {
+      "id": "HostDeadlineTest#trustedSessionExpiryKeepsAnAlreadyAdmittedDriverOwnedUntilActualRetirement/2",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 140,
+      "operation": "assertEquals",
+      "source": "assertEquals(OperationState.DISPATCHED, ui.state(operation))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "三条断言仅观察已经被驱动接手的 UI 操作、租约和释放顺序。"
+    },
+    {
+      "id": "HostDeadlineTest#trustedSessionExpiryKeepsAnAlreadyAdmittedDriverOwnedUntilActualRetirement/3",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 141,
+      "operation": "assertThrows",
+      "source": "assertThrows(IllegalStateException.class, ()->ui.release(lease))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "三条断言仅观察已经被驱动接手的 UI 操作、租约和释放顺序。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryWithoutAnyNewHostCallCancelsQueuesAndPreservesDispatchedOwnership/1",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 158,
+      "operation": "assertTrue",
+      "source": "assertTrue(authority.isRevoked())",
+      "decision": "通用宿主待迁移",
+      "basis": "独立检查跨单调时钟边界的授权失效，以及最后一张定时票据回收。队列中两种操作及租约释放另属 UI。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryWithoutAnyNewHostCallCancelsQueuesAndPreservesDispatchedOwnership/2",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 158,
+      "operation": "assertEquals",
+      "source": "assertEquals(LeaseState.REVOKING, ui.state(lease))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "独立检查跨单调时钟边界的授权失效，以及最后一张定时票据回收。队列中两种操作及租约释放另属 UI。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryWithoutAnyNewHostCallCancelsQueuesAndPreservesDispatchedOwnership/3",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 159,
+      "operation": "assertEquals",
+      "source": "assertEquals(OperationState.CANCELLED, ui.state(queued))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "独立检查跨单调时钟边界的授权失效，以及最后一张定时票据回收。队列中两种操作及租约释放另属 UI。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryWithoutAnyNewHostCallCancelsQueuesAndPreservesDispatchedOwnership/4",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 160,
+      "operation": "assertEquals",
+      "source": "assertEquals(OperationState.DISPATCHED, ui.state(active))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "独立检查跨单调时钟边界的授权失效，以及最后一张定时票据回收。队列中两种操作及租约释放另属 UI。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryWithoutAnyNewHostCallCancelsQueuesAndPreservesDispatchedOwnership/5",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 161,
+      "operation": "assertThrows",
+      "source": "assertThrows(IllegalStateException.class, ()->ui.release(lease))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "独立检查跨单调时钟边界的授权失效，以及最后一张定时票据回收。队列中两种操作及租约释放另属 UI。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryWithoutAnyNewHostCallCancelsQueuesAndPreservesDispatchedOwnership/6",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 162,
+      "operation": "assertThrows",
+      "source": "assertThrows(IllegalStateException.class, ()->ui.release(lease))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "独立检查跨单调时钟边界的授权失效，以及最后一张定时票据回收。队列中两种操作及租约释放另属 UI。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryWithoutAnyNewHostCallCancelsQueuesAndPreservesDispatchedOwnership/7",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 164,
+      "operation": "assertEquals",
+      "source": "assertEquals(0, scheduler.getQueue().size())",
+      "decision": "通用宿主待迁移",
+      "basis": "独立检查跨单调时钟边界的授权失效，以及最后一张定时票据回收。队列中两种操作及租约释放另属 UI。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryPublishesTimeoutButCancelAndCloseRemainOnTheOwner/1",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 177,
+      "operation": "assertSame",
+      "source": "assertSame(owner, Thread.currentThread())",
+      "decision": "通用宿主待迁移",
+      "basis": "到期先发布失败，取消与关闭都由拥有者执行一次。观察回调不持 UI 锁的两条断言还应投影为宿主清理不持调度锁。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryPublishesTimeoutButCancelAndCloseRemainOnTheOwner/2",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 177,
+      "operation": "assertFalse",
+      "source": "assertFalse(Thread.holdsLock(ui))",
+      "decision": "通用投影待迁移并保留 UI 观察",
+      "basis": "到期先发布失败，取消与关闭都由拥有者执行一次。观察回调不持 UI 锁的两条断言还应投影为宿主清理不持调度锁。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryPublishesTimeoutButCancelAndCloseRemainOnTheOwner/3",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 178,
+      "operation": "assertSame",
+      "source": "assertSame(owner, Thread.currentThread())",
+      "decision": "通用宿主待迁移",
+      "basis": "到期先发布失败，取消与关闭都由拥有者执行一次。观察回调不持 UI 锁的两条断言还应投影为宿主清理不持调度锁。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryPublishesTimeoutButCancelAndCloseRemainOnTheOwner/4",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 178,
+      "operation": "assertFalse",
+      "source": "assertFalse(Thread.holdsLock(ui))",
+      "decision": "通用投影待迁移并保留 UI 观察",
+      "basis": "到期先发布失败，取消与关闭都由拥有者执行一次。观察回调不持 UI 锁的两条断言还应投影为宿主清理不持调度锁。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryPublishesTimeoutButCancelAndCloseRemainOnTheOwner/5",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 182,
+      "operation": "waiting",
+      "source": "waiting(fiber)",
+      "decision": "通用宿主待迁移",
+      "basis": "到期先发布失败，取消与关闭都由拥有者执行一次。观察回调不持 UI 锁的两条断言还应投影为宿主清理不持调度锁。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryPublishesTimeoutButCancelAndCloseRemainOnTheOwner/6",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 184,
+      "operation": "assertEquals",
+      "source": "assertEquals(0, cancels.get())",
+      "decision": "通用宿主待迁移",
+      "basis": "到期先发布失败，取消与关闭都由拥有者执行一次。观察回调不持 UI 锁的两条断言还应投影为宿主清理不持调度锁。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryPublishesTimeoutButCancelAndCloseRemainOnTheOwner/7",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 184,
+      "operation": "assertEquals",
+      "source": "assertEquals(0, closes.get())",
+      "decision": "通用宿主待迁移",
+      "basis": "到期先发布失败，取消与关闭都由拥有者执行一次。观察回调不持 UI 锁的两条断言还应投影为宿主清理不持调度锁。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryPublishesTimeoutButCancelAndCloseRemainOnTheOwner/8",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 185,
+      "operation": "assertFalse",
+      "source": "assertFalse(pending.get().succeed(List.of(Value.TRUE)))",
+      "decision": "通用宿主待迁移",
+      "basis": "到期先发布失败，取消与关闭都由拥有者执行一次。观察回调不持 UI 锁的两条断言还应投影为宿主清理不持调度锁。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryPublishesTimeoutButCancelAndCloseRemainOnTheOwner/9",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 186,
+      "operation": "assertEquals",
+      "source": "assertEquals(\"host-timeout\", assertThrows(Source.Error.class, ()->finish(fiber)).code)",
+      "decision": "通用宿主待迁移",
+      "basis": "到期先发布失败，取消与关闭都由拥有者执行一次。观察回调不持 UI 锁的两条断言还应投影为宿主清理不持调度锁。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryPublishesTimeoutButCancelAndCloseRemainOnTheOwner/10",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 186,
+      "operation": "assertThrows",
+      "source": "assertThrows(Source.Error.class, ()->finish(fiber))",
+      "decision": "通用宿主待迁移",
+      "basis": "到期先发布失败，取消与关闭都由拥有者执行一次。观察回调不持 UI 锁的两条断言还应投影为宿主清理不持调度锁。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryPublishesTimeoutButCancelAndCloseRemainOnTheOwner/11",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 186,
+      "operation": "finish",
+      "source": "finish(fiber)",
+      "decision": "通用宿主待迁移",
+      "basis": "到期先发布失败，取消与关闭都由拥有者执行一次。观察回调不持 UI 锁的两条断言还应投影为宿主清理不持调度锁。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryPublishesTimeoutButCancelAndCloseRemainOnTheOwner/12",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 187,
+      "operation": "assertEquals",
+      "source": "assertEquals(1, cancels.get())",
+      "decision": "通用宿主待迁移",
+      "basis": "到期先发布失败，取消与关闭都由拥有者执行一次。观察回调不持 UI 锁的两条断言还应投影为宿主清理不持调度锁。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryPublishesTimeoutButCancelAndCloseRemainOnTheOwner/13",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 187,
+      "operation": "assertEquals",
+      "source": "assertEquals(1, closes.get())",
+      "decision": "通用宿主待迁移",
+      "basis": "到期先发布失败，取消与关闭都由拥有者执行一次。观察回调不持 UI 锁的两条断言还应投影为宿主清理不持调度锁。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryPublishesTimeoutButCancelAndCloseRemainOnTheOwner/14",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 187,
+      "operation": "assertTrue",
+      "source": "assertTrue(pending.get().isRetired())",
+      "decision": "通用宿主待迁移",
+      "basis": "到期先发布失败，取消与关闭都由拥有者执行一次。观察回调不持 UI 锁的两条断言还应投影为宿主清理不持调度锁。"
+    },
+    {
+      "id": "HostDeadlineTest#expiryPublishesTimeoutButCancelAndCloseRemainOnTheOwner/15",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 189,
+      "operation": "assertTrue",
+      "source": "assertTrue(timer.awaitTermination(5, TimeUnit.SECONDS))",
+      "decision": "通用宿主待迁移",
+      "basis": "到期先发布失败，取消与关闭都由拥有者执行一次。观察回调不持 UI 锁的两条断言还应投影为宿主清理不持调度锁。"
+    },
+    {
+      "id": "HostDeadlineTest#closingOneRegistryKeepsTheSharedAuthorityAndOtherRegistryDeadlineAlive/1",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 251,
+      "operation": "assertFalse",
+      "source": "assertFalse(authority.isRevoked())",
+      "decision": "通用宿主待迁移",
+      "basis": "共用同一授权，在关闭首个注册表后核对它的票据和线程，以及另一个注册表继续到期。租约与 UI 排队另列。"
+    },
+    {
+      "id": "HostDeadlineTest#closingOneRegistryKeepsTheSharedAuthorityAndOtherRegistryDeadlineAlive/2",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 251,
+      "operation": "assertTrue",
+      "source": "assertTrue(first.isShutdown())",
+      "decision": "通用宿主待迁移",
+      "basis": "共用同一授权，在关闭首个注册表后核对它的票据和线程，以及另一个注册表继续到期。租约与 UI 排队另列。"
+    },
+    {
+      "id": "HostDeadlineTest#closingOneRegistryKeepsTheSharedAuthorityAndOtherRegistryDeadlineAlive/3",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 252,
+      "operation": "assertEquals",
+      "source": "assertEquals(0, first.getQueue().size())",
+      "decision": "通用宿主待迁移",
+      "basis": "共用同一授权，在关闭首个注册表后核对它的票据和线程，以及另一个注册表继续到期。租约与 UI 排队另列。"
+    },
+    {
+      "id": "HostDeadlineTest#closingOneRegistryKeepsTheSharedAuthorityAndOtherRegistryDeadlineAlive/4",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 252,
+      "operation": "assertEquals",
+      "source": "assertEquals(LeaseState.ACTIVE, ui.state(lease))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "共用同一授权，在关闭首个注册表后核对它的票据和线程，以及另一个注册表继续到期。租约与 UI 排队另列。"
+    },
+    {
+      "id": "HostDeadlineTest#closingOneRegistryKeepsTheSharedAuthorityAndOtherRegistryDeadlineAlive/5",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 254,
+      "operation": "assertTrue",
+      "source": "assertTrue(authority.isRevoked())",
+      "decision": "通用宿主待迁移",
+      "basis": "共用同一授权，在关闭首个注册表后核对它的票据和线程，以及另一个注册表继续到期。租约与 UI 排队另列。"
+    },
+    {
+      "id": "HostDeadlineTest#closingOneRegistryKeepsTheSharedAuthorityAndOtherRegistryDeadlineAlive/6",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 254,
+      "operation": "assertEquals",
+      "source": "assertEquals(OperationState.CANCELLED, ui.state(queued))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "共用同一授权，在关闭首个注册表后核对它的票据和线程，以及另一个注册表继续到期。租约与 UI 排队另列。"
+    },
+    {
+      "id": "HostDeadlineTest#anUnrelatedExpiredAuthorityCannotRevokeTheCurrentLease/1",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 268,
+      "operation": "assertTrue",
+      "source": "assertTrue(unrelated.authority.isRevoked())",
+      "decision": "通用宿主待迁移",
+      "basis": "分别检查两个授权的终态。租约状态与实际 dispatch 属于 UI。"
+    },
+    {
+      "id": "HostDeadlineTest#anUnrelatedExpiredAuthorityCannotRevokeTheCurrentLease/2",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 268,
+      "operation": "assertFalse",
+      "source": "assertFalse(binding.authority.isRevoked())",
+      "decision": "通用宿主待迁移",
+      "basis": "分别检查两个授权的终态。租约状态与实际 dispatch 属于 UI。"
+    },
+    {
+      "id": "HostDeadlineTest#anUnrelatedExpiredAuthorityCannotRevokeTheCurrentLease/3",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 269,
+      "operation": "assertEquals",
+      "source": "assertEquals(LeaseState.ACTIVE, ui.state(lease))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "分别检查两个授权的终态。租约状态与实际 dispatch 属于 UI。"
+    },
+    {
+      "id": "HostDeadlineTest#anUnrelatedExpiredAuthorityCannotRevokeTheCurrentLease/4",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 269,
+      "operation": "assertSame",
+      "source": "assertSame(queued, ui.dispatch(lease))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "分别检查两个授权的终态。租约状态与实际 dispatch 属于 UI。"
+    },
+    {
+      "id": "HostDeadlineTest#theProductionSchedulerExpiresIdleUiWithoutPollingAdmission/1",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 356,
+      "operation": "assertEquals",
+      "source": "assertEquals(OperationState.CANCELLED, ui.state(queued))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "真实定时器在没有新调用时撤销授权。UI 操作和租约状态仅由 UI 扩展提供。"
+    },
+    {
+      "id": "HostDeadlineTest#theProductionSchedulerExpiresIdleUiWithoutPollingAdmission/2",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 357,
+      "operation": "assertTrue",
+      "source": "assertTrue(binding.authority.isRevoked())",
+      "decision": "通用宿主待迁移",
+      "basis": "真实定时器在没有新调用时撤销授权。UI 操作和租约状态仅由 UI 扩展提供。"
+    },
+    {
+      "id": "HostDeadlineTest#theProductionSchedulerExpiresIdleUiWithoutPollingAdmission/3",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostDeadlineTest.java",
+      "line": 357,
+      "operation": "assertEquals",
+      "source": "assertEquals(LeaseState.REVOKING, ui.state(lease))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "真实定时器在没有新调用时撤销授权。UI 操作和租约状态仅由 UI 扩展提供。"
+    },
+    {
+      "id": "HostExecutionTest#successRetiresTheBindingAndQueuedUiBeforePublishingItsResult/1",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 93,
+      "operation": "assertEquals",
+      "source": "assertEquals(\"task\", call.identity.taskId)",
+      "decision": "通用宿主待迁移",
+      "basis": "任务与 Fiber 身份、结果及完成后取消均为通用行为。closed 助手中的绑定关闭拒绝需投影，UI 队列见原记录。"
+    },
+    {
+      "id": "HostExecutionTest#successRetiresTheBindingAndQueuedUiBeforePublishingItsResult/2",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 93,
+      "operation": "assertEquals",
+      "source": "assertEquals(capture.binding.fiberId, call.fiberId)",
+      "decision": "通用宿主待迁移",
+      "basis": "任务与 Fiber 身份、结果及完成后取消均为通用行为。closed 助手中的绑定关闭拒绝需投影，UI 队列见原记录。"
+    },
+    {
+      "id": "HostExecutionTest#successRetiresTheBindingAndQueuedUiBeforePublishingItsResult/3",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 99,
+      "operation": "assertEquals",
+      "source": "assertEquals(\"42\", Engine.write(execution.await(WAIT).value))",
+      "decision": "通用宿主待迁移",
+      "basis": "任务与 Fiber 身份、结果及完成后取消均为通用行为。closed 助手中的绑定关闭拒绝需投影，UI 队列见原记录。"
+    },
+    {
+      "id": "HostExecutionTest#successRetiresTheBindingAndQueuedUiBeforePublishingItsResult/4",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 100,
+      "operation": "assertTrue",
+      "source": "assertTrue(execution.isFinished())",
+      "decision": "通用宿主待迁移",
+      "basis": "任务与 Fiber 身份、结果及完成后取消均为通用行为。closed 助手中的绑定关闭拒绝需投影，UI 队列见原记录。"
+    },
+    {
+      "id": "HostExecutionTest#successRetiresTheBindingAndQueuedUiBeforePublishingItsResult/5",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 100,
+      "operation": "assertFalse",
+      "source": "assertFalse(execution.cancel())",
+      "decision": "通用宿主待迁移",
+      "basis": "任务与 Fiber 身份、结果及完成后取消均为通用行为。closed 助手中的绑定关闭拒绝需投影，UI 队列见原记录。"
+    },
+    {
+      "id": "HostExecutionTest#successRetiresTheBindingAndQueuedUiBeforePublishingItsResult/6",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 100,
+      "operation": "assertFalse",
+      "source": "assertFalse(execution.isCancellationRequested())",
+      "decision": "通用宿主待迁移",
+      "basis": "任务与 Fiber 身份、结果及完成后取消均为通用行为。closed 助手中的绑定关闭拒绝需投影，UI 队列见原记录。"
+    },
+    {
+      "id": "HostExecutionTest#successRetiresTheBindingAndQueuedUiBeforePublishingItsResult/7",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 101,
+      "operation": "closed",
+      "source": "closed(ui, capture)",
+      "decision": "通用投影待迁移并保留 UI 观察",
+      "basis": "任务与 Fiber 身份、结果及完成后取消均为通用行为。closed 助手中的绑定关闭拒绝需投影，UI 队列见原记录。"
+    },
+    {
+      "id": "HostExecutionTest#successRetiresTheBindingAndQueuedUiBeforePublishingItsResult/8",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 101,
+      "operation": "assertEquals",
+      "source": "assertEquals(OperationState.CANCELLED, ui.state(queued.get()))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "任务与 Fiber 身份、结果及完成后取消均为通用行为。closed 助手中的绑定关闭拒绝需投影，UI 队列见原记录。"
+    },
+    {
+      "id": "HostExecutionTest#successRetiresTheBindingAndQueuedUiBeforePublishingItsResult/9",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 102,
+      "operation": "stop",
+      "source": "stop(executor)",
+      "decision": "通用宿主待迁移",
+      "basis": "任务与 Fiber 身份、结果及完成后取消均为通用行为。closed 助手中的绑定关闭拒绝需投影，UI 队列见原记录。"
+    },
+    {
+      "id": "HostExecutionTest#aLanguageFailureStillClosesItsHostAdmission/1",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 112,
+      "operation": "assertInstanceOf",
+      "source": "assertInstanceOf(Source.Error.class, failure(execution))",
+      "decision": "通用宿主待迁移",
+      "basis": "错误类型、失败结果、下次提交、执行器终止均为通用。closed 同时观察已关闭的绑定和租约。"
+    },
+    {
+      "id": "HostExecutionTest#aLanguageFailureStillClosesItsHostAdmission/2",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 112,
+      "operation": "failure",
+      "source": "failure(execution)",
+      "decision": "通用宿主待迁移",
+      "basis": "错误类型、失败结果、下次提交、执行器终止均为通用。closed 同时观察已关闭的绑定和租约。"
+    },
+    {
+      "id": "HostExecutionTest#aLanguageFailureStillClosesItsHostAdmission/3",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 112,
+      "operation": "closed",
+      "source": "closed(ui, capture)",
+      "decision": "通用投影待迁移并保留 UI 观察",
+      "basis": "错误类型、失败结果、下次提交、执行器终止均为通用。closed 同时观察已关闭的绑定和租约。"
+    },
+    {
+      "id": "HostExecutionTest#aLanguageFailureStillClosesItsHostAdmission/4",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 113,
+      "operation": "assertEquals",
+      "source": "assertEquals(\"42\", Engine.write(executor.submit(\"next.ss\", \"42\").await(WAIT).value))",
+      "decision": "通用宿主待迁移",
+      "basis": "错误类型、失败结果、下次提交、执行器终止均为通用。closed 同时观察已关闭的绑定和租约。"
+    },
+    {
+      "id": "HostExecutionTest#aLanguageFailureStillClosesItsHostAdmission/5",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 114,
+      "operation": "stop",
+      "source": "stop(executor)",
+      "decision": "通用宿主待迁移",
+      "basis": "错误类型、失败结果、下次提交、执行器终止均为通用。closed 同时观察已关闭的绑定和租约。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationRevokesTheQueueBeforeReturningAndAwaitsOwnerSideResourceRetirement/1",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 125,
+      "operation": "pending",
+      "source": "call.pending(WAIT, cancels::incrementAndGet, ()->{\n    assertSame(capture.owner, Thread.currentThread());\n    assertFalse(Thread.holdsLock(ui));\n    retiring.countDown();\n    assertTrue(release.await(5, TimeUnit.SECONDS));\n    closes.incrementAndGet();\n})",
+      "decision": "通用投影待迁移并保留 UI 观察",
+      "basis": "在取消返回、拥有者开始清理、任务进入完成状态三个时刻分别观察。注册回调含 UI 锁断言，保留原行和不持内部锁的通用合同。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationRevokesTheQueueBeforeReturningAndAwaitsOwnerSideResourceRetirement/2",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 126,
+      "operation": "assertSame",
+      "source": "assertSame(capture.owner, Thread.currentThread())",
+      "decision": "通用宿主待迁移",
+      "basis": "在取消返回、拥有者开始清理、任务进入完成状态三个时刻分别观察。注册回调含 UI 锁断言，保留原行和不持内部锁的通用合同。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationRevokesTheQueueBeforeReturningAndAwaitsOwnerSideResourceRetirement/3",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 126,
+      "operation": "assertFalse",
+      "source": "assertFalse(Thread.holdsLock(ui))",
+      "decision": "通用投影待迁移并保留 UI 观察",
+      "basis": "在取消返回、拥有者开始清理、任务进入完成状态三个时刻分别观察。注册回调含 UI 锁断言，保留原行和不持内部锁的通用合同。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationRevokesTheQueueBeforeReturningAndAwaitsOwnerSideResourceRetirement/4",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 127,
+      "operation": "assertTrue",
+      "source": "assertTrue(release.await(5, TimeUnit.SECONDS))",
+      "decision": "通用宿主待迁移",
+      "basis": "在取消返回、拥有者开始清理、任务进入完成状态三个时刻分别观察。注册回调含 UI 锁断言，保留原行和不持内部锁的通用合同。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationRevokesTheQueueBeforeReturningAndAwaitsOwnerSideResourceRetirement/5",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 133,
+      "operation": "pending",
+      "source": "pending(pending)",
+      "decision": "通用宿主待迁移",
+      "basis": "在取消返回、拥有者开始清理、任务进入完成状态三个时刻分别观察。注册回调含 UI 锁断言，保留原行和不持内部锁的通用合同。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationRevokesTheQueueBeforeReturningAndAwaitsOwnerSideResourceRetirement/6",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 133,
+      "operation": "assertTrue",
+      "source": "assertTrue(execution.cancel())",
+      "decision": "通用宿主待迁移",
+      "basis": "在取消返回、拥有者开始清理、任务进入完成状态三个时刻分别观察。注册回调含 UI 锁断言，保留原行和不持内部锁的通用合同。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationRevokesTheQueueBeforeReturningAndAwaitsOwnerSideResourceRetirement/7",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 134,
+      "operation": "closed",
+      "source": "closed(ui, capture)",
+      "decision": "通用投影待迁移并保留 UI 观察",
+      "basis": "在取消返回、拥有者开始清理、任务进入完成状态三个时刻分别观察。注册回调含 UI 锁断言，保留原行和不持内部锁的通用合同。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationRevokesTheQueueBeforeReturningAndAwaitsOwnerSideResourceRetirement/8",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 134,
+      "operation": "assertEquals",
+      "source": "assertEquals(OperationState.CANCELLED, ui.state(action.get()))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "在取消返回、拥有者开始清理、任务进入完成状态三个时刻分别观察。注册回调含 UI 锁断言，保留原行和不持内部锁的通用合同。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationRevokesTheQueueBeforeReturningAndAwaitsOwnerSideResourceRetirement/9",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 135,
+      "operation": "assertTrue",
+      "source": "assertTrue(execution.isCancellationRequested())",
+      "decision": "通用宿主待迁移",
+      "basis": "在取消返回、拥有者开始清理、任务进入完成状态三个时刻分别观察。注册回调含 UI 锁断言，保留原行和不持内部锁的通用合同。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationRevokesTheQueueBeforeReturningAndAwaitsOwnerSideResourceRetirement/10",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 135,
+      "operation": "assertFalse",
+      "source": "assertFalse(execution.cancel())",
+      "decision": "通用宿主待迁移",
+      "basis": "在取消返回、拥有者开始清理、任务进入完成状态三个时刻分别观察。注册回调含 UI 锁断言，保留原行和不持内部锁的通用合同。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationRevokesTheQueueBeforeReturningAndAwaitsOwnerSideResourceRetirement/11",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 136,
+      "operation": "assertTrue",
+      "source": "assertTrue(retiring.await(5, TimeUnit.SECONDS))",
+      "decision": "通用宿主待迁移",
+      "basis": "在取消返回、拥有者开始清理、任务进入完成状态三个时刻分别观察。注册回调含 UI 锁断言，保留原行和不持内部锁的通用合同。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationRevokesTheQueueBeforeReturningAndAwaitsOwnerSideResourceRetirement/12",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 136,
+      "operation": "assertFalse",
+      "source": "assertFalse(execution.isFinished())",
+      "decision": "通用宿主待迁移",
+      "basis": "在取消返回、拥有者开始清理、任务进入完成状态三个时刻分别观察。注册回调含 UI 锁断言，保留原行和不持内部锁的通用合同。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationRevokesTheQueueBeforeReturningAndAwaitsOwnerSideResourceRetirement/13",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 137,
+      "operation": "assertFalse",
+      "source": "assertFalse(suspension.succeed(List.of(new Value.Int(42))))",
+      "decision": "通用宿主待迁移",
+      "basis": "在取消返回、拥有者开始清理、任务进入完成状态三个时刻分别观察。注册回调含 UI 锁断言，保留原行和不持内部锁的通用合同。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationRevokesTheQueueBeforeReturningAndAwaitsOwnerSideResourceRetirement/14",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 138,
+      "operation": "cancellation",
+      "source": "cancellation(execution)",
+      "decision": "通用宿主待迁移",
+      "basis": "在取消返回、拥有者开始清理、任务进入完成状态三个时刻分别观察。注册回调含 UI 锁断言，保留原行和不持内部锁的通用合同。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationRevokesTheQueueBeforeReturningAndAwaitsOwnerSideResourceRetirement/15",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 138,
+      "operation": "assertEquals",
+      "source": "assertEquals(1, closes.get())",
+      "decision": "通用宿主待迁移",
+      "basis": "在取消返回、拥有者开始清理、任务进入完成状态三个时刻分别观察。注册回调含 UI 锁断言，保留原行和不持内部锁的通用合同。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationRevokesTheQueueBeforeReturningAndAwaitsOwnerSideResourceRetirement/16",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 138,
+      "operation": "assertEquals",
+      "source": "assertEquals(1, cancels.get())",
+      "decision": "通用宿主待迁移",
+      "basis": "在取消返回、拥有者开始清理、任务进入完成状态三个时刻分别观察。注册回调含 UI 锁断言，保留原行和不持内部锁的通用合同。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationRevokesTheQueueBeforeReturningAndAwaitsOwnerSideResourceRetirement/17",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 140,
+      "operation": "stop",
+      "source": "stop(executor)",
+      "decision": "通用宿主待迁移",
+      "basis": "在取消返回、拥有者开始清理、任务进入完成状态三个时刻分别观察。注册回调含 UI 锁断言，保留原行和不持内部锁的通用合同。"
+    },
+    {
+      "id": "HostExecutionTest#cancellingADispatchedActionDoesNotReleaseItsExternalOwnership/1",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 148,
+      "operation": "pending",
+      "source": "call.pending(WAIT, ()->{\n}, ()->{\n})",
+      "decision": "通用宿主待迁移",
+      "basis": "保留 pending、取消、关闭绑定和执行器退出。已交给 UI 驱动的动作由 UI 负责确认和释放。"
+    },
+    {
+      "id": "HostExecutionTest#cancellingADispatchedActionDoesNotReleaseItsExternalOwnership/2",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 154,
+      "operation": "pending",
+      "source": "pending(pending)",
+      "decision": "通用宿主待迁移",
+      "basis": "保留 pending、取消、关闭绑定和执行器退出。已交给 UI 驱动的动作由 UI 负责确认和释放。"
+    },
+    {
+      "id": "HostExecutionTest#cancellingADispatchedActionDoesNotReleaseItsExternalOwnership/3",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 154,
+      "operation": "assertSame",
+      "source": "assertSame(action.get(), ui.dispatch(capture.lease))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "保留 pending、取消、关闭绑定和执行器退出。已交给 UI 驱动的动作由 UI 负责确认和释放。"
+    },
+    {
+      "id": "HostExecutionTest#cancellingADispatchedActionDoesNotReleaseItsExternalOwnership/4",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 154,
+      "operation": "cancellation",
+      "source": "cancellation(execution)",
+      "decision": "通用宿主待迁移",
+      "basis": "保留 pending、取消、关闭绑定和执行器退出。已交给 UI 驱动的动作由 UI 负责确认和释放。"
+    },
+    {
+      "id": "HostExecutionTest#cancellingADispatchedActionDoesNotReleaseItsExternalOwnership/5",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 155,
+      "operation": "closed",
+      "source": "closed(ui, capture)",
+      "decision": "通用投影待迁移并保留 UI 观察",
+      "basis": "保留 pending、取消、关闭绑定和执行器退出。已交给 UI 驱动的动作由 UI 负责确认和释放。"
+    },
+    {
+      "id": "HostExecutionTest#cancellingADispatchedActionDoesNotReleaseItsExternalOwnership/6",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 155,
+      "operation": "assertEquals",
+      "source": "assertEquals(OperationState.DISPATCHED, ui.state(action.get()))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "保留 pending、取消、关闭绑定和执行器退出。已交给 UI 驱动的动作由 UI 负责确认和释放。"
+    },
+    {
+      "id": "HostExecutionTest#cancellingADispatchedActionDoesNotReleaseItsExternalOwnership/7",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 156,
+      "operation": "assertThrows",
+      "source": "assertThrows(IllegalStateException.class, ()->ui.release(capture.lease))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "保留 pending、取消、关闭绑定和执行器退出。已交给 UI 驱动的动作由 UI 负责确认和释放。"
+    },
+    {
+      "id": "HostExecutionTest#cancellingADispatchedActionDoesNotReleaseItsExternalOwnership/8",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 157,
+      "operation": "assertThrows",
+      "source": "assertThrows(IllegalStateException.class, ()->ui.release(capture.lease))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "保留 pending、取消、关闭绑定和执行器退出。已交给 UI 驱动的动作由 UI 负责确认和释放。"
+    },
+    {
+      "id": "HostExecutionTest#cancellingADispatchedActionDoesNotReleaseItsExternalOwnership/9",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 159,
+      "operation": "stop",
+      "source": "stop(executor)",
+      "decision": "通用宿主待迁移",
+      "basis": "保留 pending、取消、关闭绑定和执行器退出。已交给 UI 驱动的动作由 UI 负责确认和释放。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationWaitsForEnrollmentThenClosesTheActuallyCreatedBinding/1",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 217,
+      "operation": "pending",
+      "source": "call.pending(WAIT, ()->{\n}, ()->{\n})",
+      "decision": "通用宿主待迁移",
+      "basis": "阻塞注册回调，在取消等待期间验证尚未返回，随后核对实际创建的绑定被关闭。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationWaitsForEnrollmentThenClosesTheActuallyCreatedBinding/2",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 221,
+      "operation": "assertTrue",
+      "source": "assertTrue(release.await(5, TimeUnit.SECONDS))",
+      "decision": "通用宿主待迁移",
+      "basis": "阻塞注册回调，在取消等待期间验证尚未返回，随后核对实际创建的绑定被关闭。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationWaitsForEnrollmentThenClosesTheActuallyCreatedBinding/3",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 223,
+      "operation": "assertTrue",
+      "source": "assertTrue(enrolling.await(5, TimeUnit.SECONDS))",
+      "decision": "通用宿主待迁移",
+      "basis": "阻塞注册回调，在取消等待期间验证尚未返回，随后核对实际创建的绑定被关闭。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationWaitsForEnrollmentThenClosesTheActuallyCreatedBinding/4",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 225,
+      "operation": "assertTrue",
+      "source": "assertTrue(cancelling.await(5, TimeUnit.SECONDS))",
+      "decision": "通用宿主待迁移",
+      "basis": "阻塞注册回调，在取消等待期间验证尚未返回，随后核对实际创建的绑定被关闭。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationWaitsForEnrollmentThenClosesTheActuallyCreatedBinding/5",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 226,
+      "operation": "assertThrows",
+      "source": "assertThrows(TimeoutException.class, ()->cancelled.get(50, TimeUnit.MILLISECONDS))",
+      "decision": "通用宿主待迁移",
+      "basis": "阻塞注册回调，在取消等待期间验证尚未返回，随后核对实际创建的绑定被关闭。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationWaitsForEnrollmentThenClosesTheActuallyCreatedBinding/6",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 227,
+      "operation": "assertTrue",
+      "source": "assertTrue(cancelled.get(5, TimeUnit.SECONDS))",
+      "decision": "通用宿主待迁移",
+      "basis": "阻塞注册回调，在取消等待期间验证尚未返回，随后核对实际创建的绑定被关闭。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationWaitsForEnrollmentThenClosesTheActuallyCreatedBinding/7",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 228,
+      "operation": "closed",
+      "source": "closed(ui, capture)",
+      "decision": "通用投影待迁移并保留 UI 观察",
+      "basis": "阻塞注册回调，在取消等待期间验证尚未返回，随后核对实际创建的绑定被关闭。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationWaitsForEnrollmentThenClosesTheActuallyCreatedBinding/8",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 228,
+      "operation": "cancellation",
+      "source": "cancellation(execution)",
+      "decision": "通用宿主待迁移",
+      "basis": "阻塞注册回调，在取消等待期间验证尚未返回，随后核对实际创建的绑定被关闭。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationWaitsForEnrollmentThenClosesTheActuallyCreatedBinding/9",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 229,
+      "operation": "stop",
+      "source": "stop(executor)",
+      "decision": "通用宿主待迁移",
+      "basis": "阻塞注册回调，在取消等待期间验证尚未返回，随后核对实际创建的绑定被关闭。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationWaitsForEnrollmentThenClosesTheActuallyCreatedBinding/10",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 230,
+      "operation": "assertTrue",
+      "source": "assertTrue(workers.awaitTermination(5, TimeUnit.SECONDS))",
+      "decision": "通用宿主待迁移",
+      "basis": "阻塞注册回调，在取消等待期间验证尚未返回，随后核对实际创建的绑定被关闭。"
+    },
+    {
+      "id": "HostExecutionTest#rawShutdownDuringEnrollmentRetiresTheBindingWithoutRunningUserCode/1",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 253,
+      "operation": "assertTrue",
+      "source": "assertTrue(release.await(5, TimeUnit.SECONDS))",
+      "decision": "通用宿主待迁移",
+      "basis": "关停和注册重叠时，在系统完成后检查取消和副作用计数，并通过关闭助手核对绑定。"
+    },
+    {
+      "id": "HostExecutionTest#rawShutdownDuringEnrollmentRetiresTheBindingWithoutRunningUserCode/2",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 255,
+      "operation": "assertTrue",
+      "source": "assertTrue(enrolled.await(5, TimeUnit.SECONDS))",
+      "decision": "通用宿主待迁移",
+      "basis": "关停和注册重叠时，在系统完成后检查取消和副作用计数，并通过关闭助手核对绑定。"
+    },
+    {
+      "id": "HostExecutionTest#rawShutdownDuringEnrollmentRetiresTheBindingWithoutRunningUserCode/3",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 256,
+      "operation": "assertTrue",
+      "source": "assertTrue(executor.awaitTermination(WAIT))",
+      "decision": "通用宿主待迁移",
+      "basis": "关停和注册重叠时，在系统完成后检查取消和副作用计数，并通过关闭助手核对绑定。"
+    },
+    {
+      "id": "HostExecutionTest#rawShutdownDuringEnrollmentRetiresTheBindingWithoutRunningUserCode/4",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 256,
+      "operation": "assertThrows",
+      "source": "assertThrows(CancellationException.class, ()->execution.await(WAIT))",
+      "decision": "通用宿主待迁移",
+      "basis": "关停和注册重叠时，在系统完成后检查取消和副作用计数，并通过关闭助手核对绑定。"
+    },
+    {
+      "id": "HostExecutionTest#rawShutdownDuringEnrollmentRetiresTheBindingWithoutRunningUserCode/5",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 257,
+      "operation": "assertEquals",
+      "source": "assertEquals(0, effects.get())",
+      "decision": "通用宿主待迁移",
+      "basis": "关停和注册重叠时，在系统完成后检查取消和副作用计数，并通过关闭助手核对绑定。"
+    },
+    {
+      "id": "HostExecutionTest#rawShutdownDuringEnrollmentRetiresTheBindingWithoutRunningUserCode/6",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 257,
+      "operation": "closed",
+      "source": "closed(ui, capture)",
+      "decision": "通用投影待迁移并保留 UI 观察",
+      "basis": "关停和注册重叠时，在系统完成后检查取消和副作用计数，并通过关闭助手核对绑定。"
+    },
+    {
+      "id": "HostExecutionTest#rawShutdownDuringEnrollmentRetiresTheBindingWithoutRunningUserCode/7",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 258,
+      "operation": "stop",
+      "source": "stop(executor)",
+      "decision": "通用宿主待迁移",
+      "basis": "关停和注册重叠时，在系统完成后检查取消和副作用计数，并通过关闭助手核对绑定。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationAndCompletionRacesAlwaysRetireTheUiQueueAndResourcesOnce/1",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 287,
+      "operation": "pending",
+      "source": "call.pending(WAIT, ()->{\n}, closes::incrementAndGet)",
+      "decision": "通用宿主待迁移",
+      "basis": "以执行结果和错误类别区分两种竞争结果，资源均退休一次，拒绝迟到发布。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationAndCompletionRacesAlwaysRetireTheUiQueueAndResourcesOnce/2",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 294,
+      "operation": "pending",
+      "source": "pending(pending)",
+      "decision": "通用宿主待迁移",
+      "basis": "以执行结果和错误类别区分两种竞争结果，资源均退休一次，拒绝迟到发布。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationAndCompletionRacesAlwaysRetireTheUiQueueAndResourcesOnce/3",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 298,
+      "operation": "assertEquals",
+      "source": "assertEquals(\"42\", Engine.write(execution.await(WAIT).value))",
+      "decision": "通用宿主待迁移",
+      "basis": "以执行结果和错误类别区分两种竞争结果，资源均退休一次，拒绝迟到发布。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationAndCompletionRacesAlwaysRetireTheUiQueueAndResourcesOnce/4",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 300,
+      "operation": "assertTrue",
+      "source": "assertTrue(Set.of(\"cancelled\", \"host-permission\").contains(assertInstanceOf(Source.Error.class, error.getCause()).code))",
+      "decision": "通用宿主待迁移",
+      "basis": "以执行结果和错误类别区分两种竞争结果，资源均退休一次，拒绝迟到发布。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationAndCompletionRacesAlwaysRetireTheUiQueueAndResourcesOnce/5",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 300,
+      "operation": "assertInstanceOf",
+      "source": "assertInstanceOf(Source.Error.class, error.getCause())",
+      "decision": "通用宿主待迁移",
+      "basis": "以执行结果和错误类别区分两种竞争结果，资源均退休一次，拒绝迟到发布。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationAndCompletionRacesAlwaysRetireTheUiQueueAndResourcesOnce/6",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 302,
+      "operation": "closed",
+      "source": "closed(ui, capture)",
+      "decision": "通用投影待迁移并保留 UI 观察",
+      "basis": "以执行结果和错误类别区分两种竞争结果，资源均退休一次，拒绝迟到发布。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationAndCompletionRacesAlwaysRetireTheUiQueueAndResourcesOnce/7",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 302,
+      "operation": "assertEquals",
+      "source": "assertEquals(OperationState.CANCELLED, ui.state(action.get()))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "以执行结果和错误类别区分两种竞争结果，资源均退休一次，拒绝迟到发布。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationAndCompletionRacesAlwaysRetireTheUiQueueAndResourcesOnce/8",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 303,
+      "operation": "assertEquals",
+      "source": "assertEquals(i + 1, closes.get())",
+      "decision": "通用宿主待迁移",
+      "basis": "以执行结果和错误类别区分两种竞争结果，资源均退休一次，拒绝迟到发布。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationAndCompletionRacesAlwaysRetireTheUiQueueAndResourcesOnce/9",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 303,
+      "operation": "assertFalse",
+      "source": "assertFalse(suspension.succeed(List.of(new Value.Int(0))))",
+      "decision": "通用宿主待迁移",
+      "basis": "以执行结果和错误类别区分两种竞争结果，资源均退休一次，拒绝迟到发布。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationAndCompletionRacesAlwaysRetireTheUiQueueAndResourcesOnce/10",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 305,
+      "operation": "stop",
+      "source": "stop(executor)",
+      "decision": "通用宿主待迁移",
+      "basis": "以执行结果和错误类别区分两种竞争结果，资源均退休一次，拒绝迟到发布。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationAndCompletionRacesAlwaysRetireTheUiQueueAndResourcesOnce/11",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 306,
+      "operation": "assertTrue",
+      "source": "assertTrue(workers.awaitTermination(5, TimeUnit.SECONDS))",
+      "decision": "通用宿主待迁移",
+      "basis": "以执行结果和错误类别区分两种竞争结果，资源均退休一次，拒绝迟到发布。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationClosesEveryRegistryBindingOfTheSameFiber/1",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 315,
+      "operation": "assertEquals",
+      "source": "assertEquals(first.binding.fiberId, call.fiberId)",
+      "decision": "通用宿主待迁移",
+      "basis": "核对同一 Fiber 的两个注册绑定都关闭、共享授权仍可用、迟到发布被拒绝。第二次 requireUi 同时观察关闭和 UI 专用入口。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationClosesEveryRegistryBindingOfTheSameFiber/2",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 316,
+      "operation": "pending",
+      "source": "call.pending(WAIT, ()->{\n}, ()->{\n})",
+      "decision": "通用宿主待迁移",
+      "basis": "核对同一 Fiber 的两个注册绑定都关闭、共享授权仍可用、迟到发布被拒绝。第二次 requireUi 同时观察关闭和 UI 专用入口。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationClosesEveryRegistryBindingOfTheSameFiber/3",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 323,
+      "operation": "pending",
+      "source": "pending(pending)",
+      "decision": "通用宿主待迁移",
+      "basis": "核对同一 Fiber 的两个注册绑定都关闭、共享授权仍可用、迟到发布被拒绝。第二次 requireUi 同时观察关闭和 UI 专用入口。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationClosesEveryRegistryBindingOfTheSameFiber/4",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 323,
+      "operation": "cancellation",
+      "source": "cancellation(execution)",
+      "decision": "通用宿主待迁移",
+      "basis": "核对同一 Fiber 的两个注册绑定都关闭、共享授权仍可用、迟到发布被拒绝。第二次 requireUi 同时观察关闭和 UI 专用入口。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationClosesEveryRegistryBindingOfTheSameFiber/5",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 324,
+      "operation": "closed",
+      "source": "closed(ui, first)",
+      "decision": "通用投影待迁移并保留 UI 观察",
+      "basis": "核对同一 Fiber 的两个注册绑定都关闭、共享授权仍可用、迟到发布被拒绝。第二次 requireUi 同时观察关闭和 UI 专用入口。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationClosesEveryRegistryBindingOfTheSameFiber/6",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 324,
+      "operation": "assertThrows",
+      "source": "assertThrows(IllegalStateException.class, ()->second.get().requireUi(ui, \"ui.read\", \"test.ui\"))",
+      "decision": "通用投影待迁移并保留 UI 观察",
+      "basis": "核对同一 Fiber 的两个注册绑定都关闭、共享授权仍可用、迟到发布被拒绝。第二次 requireUi 同时观察关闭和 UI 专用入口。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationClosesEveryRegistryBindingOfTheSameFiber/7",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 325,
+      "operation": "assertFalse",
+      "source": "assertFalse(first.binding.authority.isRevoked())",
+      "decision": "通用宿主待迁移",
+      "basis": "核对同一 Fiber 的两个注册绑定都关闭、共享授权仍可用、迟到发布被拒绝。第二次 requireUi 同时观察关闭和 UI 专用入口。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationClosesEveryRegistryBindingOfTheSameFiber/8",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 325,
+      "operation": "assertEquals",
+      "source": "assertEquals(OperationState.CANCELLED, ui.state(action.get()))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "核对同一 Fiber 的两个注册绑定都关闭、共享授权仍可用、迟到发布被拒绝。第二次 requireUi 同时观察关闭和 UI 专用入口。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationClosesEveryRegistryBindingOfTheSameFiber/9",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 326,
+      "operation": "assertFalse",
+      "source": "assertFalse(suspension.succeed(List.of(new Value.Int(42))))",
+      "decision": "通用宿主待迁移",
+      "basis": "核对同一 Fiber 的两个注册绑定都关闭、共享授权仍可用、迟到发布被拒绝。第二次 requireUi 同时观察关闭和 UI 专用入口。"
+    },
+    {
+      "id": "HostExecutionTest#cancellationClosesEveryRegistryBindingOfTheSameFiber/10",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 327,
+      "operation": "stop",
+      "source": "stop(executor)",
+      "decision": "通用宿主待迁移",
+      "basis": "核对同一 Fiber 的两个注册绑定都关闭、共享授权仍可用、迟到发布被拒绝。第二次 requireUi 同时观察关闭和 UI 专用入口。"
+    },
+    {
+      "id": "HostExecutionTest#aLaterFactoryFailureRollsBackPreviouslyEnrolledBindingsAndQueuedUi/1",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 340,
+      "operation": "assertSame",
+      "source": "assertSame(denied, failure(execution))",
+      "decision": "通用宿主待迁移",
+      "basis": "后续工厂失败时保留原错误，清理先前绑定，用户代码零调用，下次提交可执行。"
+    },
+    {
+      "id": "HostExecutionTest#aLaterFactoryFailureRollsBackPreviouslyEnrolledBindingsAndQueuedUi/2",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 340,
+      "operation": "failure",
+      "source": "failure(execution)",
+      "decision": "通用宿主待迁移",
+      "basis": "后续工厂失败时保留原错误，清理先前绑定，用户代码零调用，下次提交可执行。"
+    },
+    {
+      "id": "HostExecutionTest#aLaterFactoryFailureRollsBackPreviouslyEnrolledBindingsAndQueuedUi/3",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 340,
+      "operation": "closed",
+      "source": "closed(ui, capture)",
+      "decision": "通用投影待迁移并保留 UI 观察",
+      "basis": "后续工厂失败时保留原错误，清理先前绑定，用户代码零调用，下次提交可执行。"
+    },
+    {
+      "id": "HostExecutionTest#aLaterFactoryFailureRollsBackPreviouslyEnrolledBindingsAndQueuedUi/4",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 340,
+      "operation": "assertEquals",
+      "source": "assertEquals(OperationState.CANCELLED, ui.state(action.get()))",
+      "decision": "仅 UI 观察，保留来源",
+      "basis": "后续工厂失败时保留原错误，清理先前绑定，用户代码零调用，下次提交可执行。"
+    },
+    {
+      "id": "HostExecutionTest#aLaterFactoryFailureRollsBackPreviouslyEnrolledBindingsAndQueuedUi/5",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 341,
+      "operation": "assertEquals",
+      "source": "assertEquals(0, effects.get())",
+      "decision": "通用宿主待迁移",
+      "basis": "后续工厂失败时保留原错误，清理先前绑定，用户代码零调用，下次提交可执行。"
+    },
+    {
+      "id": "HostExecutionTest#aLaterFactoryFailureRollsBackPreviouslyEnrolledBindingsAndQueuedUi/6",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 342,
+      "operation": "assertEquals",
+      "source": "assertEquals(\"42\", Engine.write(executor.submit(\"next.ss\", \"42\").await(WAIT).value))",
+      "decision": "通用宿主待迁移",
+      "basis": "后续工厂失败时保留原错误，清理先前绑定，用户代码零调用，下次提交可执行。"
+    },
+    {
+      "id": "HostExecutionTest#aLaterFactoryFailureRollsBackPreviouslyEnrolledBindingsAndQueuedUi/7",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 343,
+      "operation": "stop",
+      "source": "stop(executor)",
+      "decision": "通用宿主待迁移",
+      "basis": "后续工厂失败时保留原错误，清理先前绑定，用户代码零调用，下次提交可执行。"
+    },
+    {
+      "id": "HostExecutionTest#duplicateBindingFactoriesFailAndRetireTheBindingTheyAlreadyOwn/1",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 353,
+      "operation": "assertInstanceOf",
+      "source": "assertInstanceOf(IllegalArgumentException.class, failure(execution))",
+      "decision": "通用宿主待迁移",
+      "basis": "重复工厂返回同一绑定应报注册错误，已经获得的绑定按拥有者退休。"
+    },
+    {
+      "id": "HostExecutionTest#duplicateBindingFactoriesFailAndRetireTheBindingTheyAlreadyOwn/2",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 353,
+      "operation": "failure",
+      "source": "failure(execution)",
+      "decision": "通用宿主待迁移",
+      "basis": "重复工厂返回同一绑定应报注册错误，已经获得的绑定按拥有者退休。"
+    },
+    {
+      "id": "HostExecutionTest#duplicateBindingFactoriesFailAndRetireTheBindingTheyAlreadyOwn/3",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 353,
+      "operation": "closed",
+      "source": "closed(ui, capture)",
+      "decision": "通用投影待迁移并保留 UI 观察",
+      "basis": "重复工厂返回同一绑定应报注册错误，已经获得的绑定按拥有者退休。"
+    },
+    {
+      "id": "HostExecutionTest#duplicateBindingFactoriesFailAndRetireTheBindingTheyAlreadyOwn/4",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 354,
+      "operation": "stop",
+      "source": "stop(executor)",
+      "decision": "通用宿主待迁移",
+      "basis": "重复工厂返回同一绑定应报注册错误，已经获得的绑定按拥有者退休。"
+    },
+    {
+      "id": "HostExecutionTest#aFatalLaterFactoryFailureAlsoRollsBackTheEarlierUiBinding/1",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 402,
+      "operation": "assertSame",
+      "source": "assertSame(fatal, failure(execution))",
+      "decision": "通用宿主待迁移",
+      "basis": "严重错误保留对象身份，作为执行器退出原因，先注册的绑定仍退休。"
+    },
+    {
+      "id": "HostExecutionTest#aFatalLaterFactoryFailureAlsoRollsBackTheEarlierUiBinding/2",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 402,
+      "operation": "failure",
+      "source": "failure(execution)",
+      "decision": "通用宿主待迁移",
+      "basis": "严重错误保留对象身份，作为执行器退出原因，先注册的绑定仍退休。"
+    },
+    {
+      "id": "HostExecutionTest#aFatalLaterFactoryFailureAlsoRollsBackTheEarlierUiBinding/3",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 402,
+      "operation": "assertTrue",
+      "source": "assertTrue(executor.awaitTermination(WAIT))",
+      "decision": "通用宿主待迁移",
+      "basis": "严重错误保留对象身份，作为执行器退出原因，先注册的绑定仍退休。"
+    },
+    {
+      "id": "HostExecutionTest#aFatalLaterFactoryFailureAlsoRollsBackTheEarlierUiBinding/4",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 403,
+      "operation": "assertSame",
+      "source": "assertSame(fatal, executor.terminationFailure())",
+      "decision": "通用宿主待迁移",
+      "basis": "严重错误保留对象身份，作为执行器退出原因，先注册的绑定仍退休。"
+    },
+    {
+      "id": "HostExecutionTest#aFatalLaterFactoryFailureAlsoRollsBackTheEarlierUiBinding/5",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 403,
+      "operation": "closed",
+      "source": "closed(ui, capture)",
+      "decision": "通用投影待迁移并保留 UI 观察",
+      "basis": "严重错误保留对象身份，作为执行器退出原因，先注册的绑定仍退休。"
+    },
+    {
+      "id": "HostExecutionTest#aFatalLaterFactoryFailureAlsoRollsBackTheEarlierUiBinding/6",
+      "file": "host-api/src/test/java/parrot/lang/scheme/platform/HostExecutionTest.java",
+      "line": 404,
+      "operation": "stop",
+      "source": "stop(executor)",
+      "decision": "通用宿主待迁移",
+      "basis": "严重错误保留对象身份，作为执行器退出原因，先注册的绑定仍退休。"
+    }
+  ]
+}

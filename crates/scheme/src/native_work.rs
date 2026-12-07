@@ -1,0 +1,719 @@
+use crate::{Error, ErrorKind, Number, Result, Vm};
+use alloc::{vec::IntoIter, vec::Vec};
+use num_bigint::{BigInt, BigUint, Sign};
+use num_integer::Integer;
+use num_rational::BigRational;
+use num_traits::{One, Signed, Zero};
+
+pub(crate) enum WorkResult {
+    Value(crate::heap::Value),
+    Invoke(crate::heap::Value, crate::vm::Bundle),
+}
+
+pub(crate) enum PendingWork {
+    ChunkJoin(crate::custom_join::ChunkJoin),
+    Numeric(alloc::boxed::Box<NativeWork>),
+    DecimalText(crate::number_text::DecimalText),
+    Container(crate::container_fill::ContainerFill),
+    SequenceList(crate::primitives::sequence_list::SequenceList),
+    ListIndex(crate::primitives::list_index::ListIndex),
+    ListShape(crate::primitives::list_shape::ListShape),
+    ListCopy(crate::primitives::list_copy::ListCopy),
+    ListAppend(crate::primitives::list_append::ListAppend),
+    ListApply(crate::primitives::list_apply::ListApply),
+    NumericComparison(crate::primitives::numeric_comparison::NumericComparison),
+    Extrema(crate::primitives::extrema::Extrema),
+    StringComparison(crate::primitives::string_comparison::StringComparison),
+    TextHash(crate::hashtables::TextHash),
+    CharacterComparison(crate::primitives::character_comparison::CharacterComparison),
+    ScalarEquality(crate::primitives::scalar_equality::ScalarEquality),
+    StructuralEquality(crate::primitives::structural_equality::StructuralEquality),
+    StringCopy(crate::primitives::string_copy::StringCopy),
+    SymbolText(crate::primitives::symbol_text::SymbolText),
+    StringConstructor(crate::primitives::string_constructor::StringConstructor),
+    StringAppend(crate::primitives::string_append::StringAppend),
+    BytevectorEqual(crate::bytevectors::BytevectorEqual),
+    BytevectorCopy(crate::primitives::bytevector_copy::BytevectorCopy),
+    ListConversion(crate::primitives::list_conversion::ListConversion),
+    IntegerListBytes(crate::bytevectors::IntegerListBytes),
+    Utf(crate::bytevectors::UtfConversion),
+    Casing(crate::unicode::Casing),
+    Normalization(crate::unicode::Normalization),
+}
+
+impl PendingWork {
+    pub(crate) fn name(&self) -> &'static str {
+        match self {
+            Self::ChunkJoin(_) => "%custom-join",
+            Self::Numeric(work) => work.name(),
+            Self::DecimalText(_) => "number->string",
+            Self::Container(work) => work.name(),
+            Self::SequenceList(work) => work.name(),
+            Self::ListIndex(work) => work.name(),
+            Self::ListShape(work) => work.name(),
+            Self::ListCopy(work) => work.name(),
+            Self::ListAppend(_) => "append",
+            Self::ListApply(_) => "apply",
+            Self::NumericComparison(work) => work.name(),
+            Self::Extrema(work) => work.name,
+            Self::StringComparison(work) => work.name,
+            Self::TextHash(work) => work.name,
+            Self::CharacterComparison(work) => work.name,
+            Self::ScalarEquality(work) => work.name,
+            Self::StructuralEquality(_) => "equal?",
+            Self::StringCopy(work) => work.name,
+            Self::SymbolText(_) => "symbol->string",
+            Self::StringConstructor(_) => "string",
+            Self::StringAppend(_) => "string-append",
+            Self::BytevectorEqual(_) => "bytevector=?",
+            Self::BytevectorCopy(_) => "bytevector-copy",
+            Self::ListConversion(work) => work.name(),
+            Self::IntegerListBytes(work) => work.name(),
+            Self::Utf(work) => work.name(),
+            Self::Casing(work) => work.name(),
+            Self::Normalization(work) => work.name(),
+        }
+    }
+
+    pub(crate) fn advance(&mut self, vm: &mut Vm) -> Result<Option<WorkResult>> {
+        let value = match self {
+            Self::ListApply(work) => {
+                return Ok(work
+                    .advance(vm)?
+                    .map(|(proc, args)| WorkResult::Invoke(proc, args)));
+            }
+            Self::ChunkJoin(work) => work.advance(vm),
+            Self::Numeric(work) => work.advance(vm)?.map(|n| vm.num(n)).transpose(),
+            Self::DecimalText(work) => work.advance(vm),
+            Self::Container(work) => work.advance(vm),
+            Self::SequenceList(work) => work.advance(vm),
+            Self::ListIndex(work) => work.advance(vm),
+            Self::ListShape(work) => work.advance(vm),
+            Self::ListCopy(work) => work.advance(vm),
+            Self::ListAppend(work) => work.advance(vm),
+            Self::NumericComparison(work) => work.advance(vm),
+            Self::Extrema(work) => work.advance(vm),
+            Self::StringComparison(work) => work.advance(vm),
+            Self::TextHash(work) => work.advance(vm),
+            Self::CharacterComparison(work) => work.advance(vm),
+            Self::ScalarEquality(work) => work.advance(vm),
+            Self::StructuralEquality(work) => work.advance(vm),
+            Self::StringCopy(work) => work.advance(vm),
+            Self::SymbolText(work) => work.advance(vm),
+            Self::StringConstructor(work) => work.advance(vm),
+            Self::StringAppend(work) => work.advance(vm),
+            Self::BytevectorEqual(work) => work.advance(vm),
+            Self::BytevectorCopy(work) => work.advance(vm),
+            Self::ListConversion(work) => work.advance(vm),
+            Self::IntegerListBytes(work) => work.advance(vm),
+            Self::Utf(work) => work.advance(vm),
+            Self::Casing(work) => work.advance(vm),
+            Self::Normalization(work) => work.advance(vm),
+        }?;
+        Ok(value.map(WorkResult::Value))
+    }
+
+    pub(crate) fn roots(
+        &self,
+        roots: &mut impl crate::gc_work::TraceSink<crate::heap::Value>,
+        scan: &mut crate::gc_work::RootScan<'_>,
+    ) -> Result<()> {
+        match self {
+            Self::ChunkJoin(work) => work.roots(roots),
+            Self::Container(work) => work.roots(roots),
+            Self::SequenceList(work) => work.roots(roots),
+            Self::ListIndex(work) => work.roots(roots),
+            Self::ListShape(work) => work.roots(roots),
+            Self::ListCopy(work) => work.roots(roots, scan)?,
+            Self::ListAppend(work) => work.roots(roots, scan)?,
+            Self::ListApply(work) => work.roots(roots, scan)?,
+            Self::NumericComparison(work) => work.roots(roots, scan)?,
+            Self::Extrema(work) => scan.copy(roots, &work.args)?,
+            Self::StringComparison(work) => scan.copy(roots, &work.args)?,
+            Self::TextHash(work) => roots.push(work.input.clone()),
+            Self::CharacterComparison(work) => scan.copy(roots, work.remaining.as_slice())?,
+            Self::ScalarEquality(work) => scan.copy(roots, &work.args)?,
+            Self::StructuralEquality(work) => work.roots(roots, scan)?,
+            Self::BytevectorEqual(work) => work.roots(roots),
+            Self::BytevectorCopy(work) => roots.push(work.source.clone()),
+            Self::StringCopy(work) => roots.push(work.source.clone()),
+            Self::SymbolText(_) => {}
+            Self::StringConstructor(work) => scan.copy(roots, work.remaining.as_slice())?,
+            Self::StringAppend(work) => scan.copy(roots, &work.inputs)?,
+            Self::ListConversion(work) => work.roots(roots),
+            Self::IntegerListBytes(work) => work.roots(roots),
+            Self::Utf(work) => roots.push(work.input.clone()),
+            Self::Casing(work) => roots.push(work.input.clone()),
+            Self::Normalization(work) => roots.push(work.input.clone()),
+            Self::Numeric(_) => {}
+            Self::DecimalText(work) => {
+                if let Some(source) = &work.denominator_of {
+                    roots.push(source.clone());
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+pub(crate) enum NativeWork {
+    Power(crate::power_work::ExactPower),
+    Rationalize(Rationalize),
+    IntegerFold(IntegerFold),
+    ArithmeticFold(ArithmeticFold),
+    ReverseField(crate::integers::ReverseField),
+    BitCount(crate::integers::BitCount),
+    FirstBit(crate::integers::FirstBit),
+}
+
+impl NativeWork {
+    pub(crate) fn name(&self) -> &'static str {
+        match self {
+            Self::Power(_) => "expt",
+            Self::ReverseField(_) => "bitwise-reverse-bit-field",
+            Self::BitCount(_) => "bitwise-bit-count",
+            Self::FirstBit(work) => work.name(),
+            Self::Rationalize(_) => "rationalize",
+            Self::ArithmeticFold(work) => match work.op {
+                '+' => "+",
+                '-' => "-",
+                '*' => "*",
+                '/' => "/",
+                _ => unreachable!("validated arithmetic operation"),
+            },
+            Self::IntegerFold(work) => {
+                if work.lcm {
+                    "lcm"
+                } else {
+                    "gcd"
+                }
+            }
+        }
+    }
+
+    pub(crate) fn advance(&mut self, vm: &Vm) -> Result<Option<Number>> {
+        match self {
+            Self::Power(work) => work.advance(vm),
+            Self::ReverseField(work) => work.advance(vm),
+            Self::BitCount(work) => work.advance(vm),
+            Self::FirstBit(work) => work.advance(vm),
+            Self::Rationalize(work) => work.advance(vm),
+            Self::IntegerFold(work) => work.advance(vm),
+            Self::ArithmeticFold(work) => work.advance(vm),
+        }
+    }
+
+    pub(crate) fn finish(mut self, vm: &Vm) -> Result<Number> {
+        loop {
+            if let Some(value) = self.advance(vm)? {
+                return Ok(value);
+            }
+        }
+    }
+}
+
+pub(crate) struct ArithmeticFold {
+    inputs: IntoIter<Number>,
+    result: Number,
+    op: char,
+    reduction: Option<BinaryGcd>,
+    complete: bool,
+}
+
+// Both remainders are odd. After each subtraction all factors of two can
+// be removed without changing their common odd divisor.
+struct BinaryGcd {
+    left: BigUint,
+    right: BigUint,
+    shared_shift: u64,
+}
+
+impl BinaryGcd {
+    fn new(left: &BigInt, right: &BigInt) -> Self {
+        let left_shift = left.trailing_zeros().expect("nonzero dividend");
+        let right_shift = right.trailing_zeros().expect("nonzero divisor");
+        Self {
+            left: left.magnitude() >> left_shift,
+            right: right.magnitude() >> right_shift,
+            shared_shift: left_shift.min(right_shift),
+        }
+    }
+
+    fn advance(&mut self) -> Option<BigInt> {
+        for _ in 0..32 {
+            match self.left.cmp(&self.right) {
+                core::cmp::Ordering::Equal => {
+                    let common = core::mem::take(&mut self.left) << self.shared_shift;
+                    return Some(BigInt::from(common));
+                }
+                core::cmp::Ordering::Greater => core::mem::swap(&mut self.left, &mut self.right),
+                core::cmp::Ordering::Less => {}
+            }
+            self.right -= &self.left;
+            self.right >>= self.right.trailing_zeros().expect("positive difference");
+        }
+        None
+    }
+}
+
+impl ArithmeticFold {
+    pub(crate) fn wide_integer(value: &Number) -> bool {
+        matches!(value, Number::Exact(r) if r.is_integer() && r.numer().bits() >= 2048)
+    }
+
+    pub(crate) fn new(result: Number, inputs: Vec<Number>, op: char) -> Self {
+        Self {
+            inputs: inputs.into_iter(),
+            result,
+            op,
+            reduction: None,
+            complete: false,
+        }
+    }
+    fn advance(&mut self, vm: &Vm) -> Result<Option<Number>> {
+        vm.charge_work(0)?;
+        if self.complete {
+            return Err(Error::new(
+                ErrorKind::State,
+                "Arithmetic fold already completed",
+            ));
+        }
+        if let Some(reduction) = &mut self.reduction {
+            if let Some(mut common) = reduction.advance() {
+                let next = self.inputs.next().expect("active divisor");
+                let denominator = next.integer_ref()?;
+                if denominator.sign() == Sign::Minus {
+                    common = -common;
+                }
+                let quotient = BigRational::new_raw(
+                    self.result.integer_ref()? / &common,
+                    denominator / &common,
+                );
+                self.result = Number::Exact(quotient).bounded(vm.limits.number_bits)?;
+                self.reduction = None;
+            }
+            return Ok(None);
+        }
+        if let Some(next) = self.inputs.as_slice().first() {
+            if self.op == '/' && Self::wide_integer(&self.result) && Self::wide_integer(next) {
+                self.reduction = Some(crate::runtime_costs::integers(
+                    vm,
+                    &[&self.result, next],
+                    || {
+                        Ok(BinaryGcd::new(
+                            self.result.integer_ref()?,
+                            next.integer_ref()?,
+                        ))
+                    },
+                )?);
+                return Ok(None);
+            }
+            let next = self.inputs.next().expect("remaining arithmetic operand");
+            self.result = crate::runtime_costs::integers(vm, &[&self.result, &next], || {
+                self.result.calculate(&next, self.op, vm.limits.number_bits)
+            })?;
+            return Ok(None);
+        }
+        self.complete = true;
+        Ok(Some(core::mem::replace(
+            &mut self.result,
+            Number::integer(0),
+        )))
+    }
+}
+
+pub(crate) struct IntegerFold {
+    inputs: IntoIter<Number>,
+    selected: BigInt,
+    current: Option<BigInt>,
+    a: BigInt,
+    b: BigInt,
+    lcm: bool,
+    approx: bool,
+    complete: bool,
+}
+
+impl IntegerFold {
+    pub(crate) fn new(inputs: Vec<Number>, lcm: bool) -> Self {
+        Self {
+            inputs: inputs.into_iter(),
+            selected: if lcm { BigInt::one() } else { BigInt::zero() },
+            current: None,
+            a: BigInt::zero(),
+            b: BigInt::zero(),
+            lcm,
+            approx: false,
+            complete: false,
+        }
+    }
+
+    fn advance(&mut self, vm: &Vm) -> Result<Option<Number>> {
+        vm.charge_work(0)?;
+        if self.complete {
+            return Err(Error::new(
+                ErrorKind::State,
+                "Integer fold work already completed",
+            ));
+        }
+        if self.current.is_none() {
+            let Some(n) = self.inputs.next() else {
+                let value = core::mem::replace(&mut self.selected, BigInt::zero());
+                self.complete = true;
+                return Ok(Some(crate::numeric::inexact(
+                    BigRational::from_integer(value),
+                    self.approx,
+                )));
+            };
+            self.approx |= matches!(n, Number::Inexact(_));
+            let n = crate::runtime_costs::integers(vm, &[&n], || crate::numeric::exact(&n))?;
+            if !n.is_integer() {
+                return Err(Error::new(ErrorKind::Type, "Expected integer"));
+            }
+            let n = n.to_integer();
+            (self.a, self.b) = crate::runtime_costs::bigints(vm, &[&self.selected, &n], || {
+                Ok((self.selected.clone(), n.clone()))
+            })?;
+            self.current = Some(n);
+            return Ok(None);
+        }
+        if !self.b.is_zero() {
+            let r =
+                crate::runtime_costs::bigints(vm, &[&self.a, &self.b], || Ok(&self.a % &self.b))?;
+            self.a = core::mem::replace(&mut self.b, r);
+            return Ok(None);
+        }
+        let g = core::mem::replace(&mut self.a, BigInt::zero()).abs();
+        let n = self.current.take().expect("active integer fold");
+        self.selected = if !self.lcm || g.is_zero() {
+            g
+        } else {
+            crate::runtime_costs::bigints(vm, &[&self.selected, &g, &n], || {
+                Ok(((&self.selected / &g) * &n).abs())
+            })?
+        };
+        Ok(None)
+    }
+}
+
+enum RationalizeStage {
+    Explore,
+    Reconstruct,
+    Complete,
+}
+
+pub(crate) struct Rationalize {
+    lo: BigRational,
+    hi: BigRational,
+    prefix: Vec<BigInt>,
+    result: BigRational,
+    stage: RationalizeStage,
+    negative: bool,
+    approx: bool,
+    special: Option<Number>,
+}
+
+impl Rationalize {
+    pub(crate) fn new(vm: &Vm, x: &Number, t: &Number) -> Result<Self> {
+        let approx = matches!(x, Number::Inexact(_)) || matches!(t, Number::Inexact(_));
+        let special_x = matches!(x, Number::Inexact(n) if !n.is_finite());
+        let special_t = matches!(t, Number::Inexact(n) if !n.is_finite());
+        let mut work = Self {
+            lo: BigRational::zero(),
+            hi: BigRational::zero(),
+            prefix: Vec::new(),
+            result: BigRational::zero(),
+            stage: RationalizeStage::Reconstruct,
+            negative: false,
+            approx,
+            special: None,
+        };
+        if special_x || special_t {
+            work.special = Some(Number::Inexact(
+                if matches!(x, Number::Inexact(n) if n.is_nan())
+                    || matches!(t, Number::Inexact(n) if n.is_nan())
+                    || special_x && special_t
+                {
+                    f64::NAN
+                } else if special_t {
+                    0.0
+                } else {
+                    x.as_f64()
+                },
+            ));
+            return Ok(work);
+        }
+        let (x, t) = crate::runtime_costs::integers(vm, &[x, t], || {
+            Ok((crate::numeric::exact(x)?, crate::numeric::exact(t)?))
+        })?;
+        if t.is_zero() {
+            work.special = Some(crate::numeric::inexact(x, approx));
+            return Ok(work);
+        }
+        work.negative = x.is_negative();
+        crate::runtime_costs::rationals(vm, &[&x, &t], || {
+            let common = x.denom().gcd(t.denom());
+            let scale = t.denom() / &common;
+            let center = x.numer().abs() * &scale;
+            let radius = t.numer().abs() * (x.denom() / common);
+            if center > radius {
+                let den = x.denom() * scale;
+                // 上下界只用于整除和取余，保留公共分母可避免归约整个区间。
+                work.lo = BigRational::new_raw(&center - &radius, den.clone());
+                work.hi = BigRational::new_raw(center + radius, den);
+                work.stage = RationalizeStage::Explore;
+            }
+            Ok(())
+        })?;
+        Ok(work)
+    }
+
+    fn advance(&mut self, vm: &Vm) -> Result<Option<Number>> {
+        vm.charge_work(0)?;
+        if let Some(value) = self.special.take() {
+            self.stage = RationalizeStage::Complete;
+            return Ok(Some(value));
+        }
+        match self.stage {
+            RationalizeStage::Explore => {
+                vm.charge_work(1)?;
+                if self.prefix.len() > 16384 {
+                    return Err(Error::new(
+                        ErrorKind::Restriction,
+                        "Rationalize continued fraction limit exceeded",
+                    ));
+                }
+                let ((lower, left_rem), (upper, right_rem)) =
+                    crate::runtime_costs::rationals(vm, &[&self.lo, &self.hi], || {
+                        Ok((
+                            self.lo.numer().div_rem(self.lo.denom()),
+                            self.hi.numer().div_rem(self.hi.denom()),
+                        ))
+                    })?;
+                if left_rem.is_zero() {
+                    self.result = BigRational::from_integer(lower);
+                    self.stage = RationalizeStage::Reconstruct;
+                } else if lower != upper {
+                    self.result = BigRational::from_integer(lower + 1);
+                    self.stage = RationalizeStage::Reconstruct;
+                } else {
+                    crate::runtime_costs::reserve(vm, 1, 32)?;
+                    self.prefix.try_reserve(1).map_err(|_| {
+                        Error::allocation_failed("Rationalize workspace allocation failed")
+                    })?;
+                    self.prefix.push(lower);
+                    let next_lo = BigRational::new_raw(self.hi.denom().clone(), right_rem);
+                    self.hi = BigRational::new_raw(self.lo.denom().clone(), left_rem);
+                    self.lo = next_lo;
+                }
+                Ok(None)
+            }
+            RationalizeStage::Reconstruct => {
+                if let Some(p) = self.prefix.pop() {
+                    let n = self.result.numer();
+                    let d = self.result.denom();
+                    self.result = crate::runtime_costs::bigints(vm, &[&p, n, d], || {
+                        Ok(BigRational::new_raw(&p * n + d, n.clone()))
+                    })?;
+                    return Ok(None);
+                }
+                let result = core::mem::replace(&mut self.result, BigRational::zero());
+                let result = if self.negative { -result } else { result };
+                self.stage = RationalizeStage::Complete;
+                Ok(Some(crate::numeric::inexact(result, self.approx)))
+            }
+            RationalizeStage::Complete => Err(Error::new(
+                ErrorKind::State,
+                "Rationalize work already completed",
+            )),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{ErrorKind, RunState, Vm};
+
+    const CASES: [(&str, &str); 3] = [
+        (
+            "(rationalize 121393/196418 1/1000000000000)",
+            "121393/196418",
+        ),
+        ("(gcd 121393 196418)", "1"),
+        ("(lcm 121393 196418)", "23843770274"),
+    ];
+
+    fn pending(source: &str) -> Vm {
+        let mut vm = Vm::default();
+        vm.start(source).unwrap();
+        for _ in 0..1000 {
+            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            if vm.native_work.is_some() {
+                return vm;
+            }
+        }
+        panic!("numeric work was not scheduled: {source}");
+    }
+
+    #[test]
+    fn numeric_loops_yield_and_deliver_the_result_once() {
+        for (source, expected) in CASES {
+            let mut vm = pending(source);
+            let mut polls = 0;
+            loop {
+                polls += 1;
+                assert!(polls < 1000);
+                if let RunState::Complete(result) = vm.run_slice(1).unwrap() {
+                    assert_eq!(result.values, [expected], "{source}");
+                    break;
+                }
+            }
+            assert!(polls > 20, "{source}: {polls}");
+        }
+    }
+
+    #[test]
+    fn cancellation_retires_each_numeric_state_and_recovers() {
+        for (source, _) in CASES {
+            let mut vm = pending(source);
+            vm.run_slice(2).unwrap();
+            vm.cancellation.cancel();
+            assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+            assert!(vm.native_work.is_none());
+            assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+        }
+    }
+
+    #[test]
+    fn collection_between_every_poll_preserves_numeric_state() {
+        for (source, expected) in CASES {
+            let mut vm = pending(source);
+            loop {
+                vm.try_collect_garbage().unwrap();
+                if let RunState::Complete(result) = vm.run_slice(1).unwrap() {
+                    assert_eq!(result.values, [expected], "{source}");
+                    break;
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn scheduled_and_direct_numeric_paths_preserve_edge_semantics() {
+        for (source, expected) in [
+            ("(rationalize -121393/196418 0)", "-121393/196418"),
+            ("(rationalize 3/10 -1/10)", "1/3"),
+            ("(rationalize 1/10 1)", "0"),
+            ("(rationalize 1/10 +inf.0)", "0.0"),
+            ("(rationalize +inf.0 1)", "+inf.0"),
+            ("(gcd)", "0"),
+            ("(lcm)", "1"),
+            ("(gcd 0 -42 56)", "14"),
+            ("(lcm 0 -42 56)", "0"),
+            ("(gcd 42.0 -56)", "14.0"),
+            ("(lcm -42 56.0)", "168.0"),
+        ] {
+            assert_eq!(
+                Vm::default().eval(source).unwrap().values,
+                [expected],
+                "{source}"
+            );
+        }
+        let mut vm = Vm::default();
+        assert_eq!(vm.eval("(gcd 1 3/2)").unwrap_err().kind, ErrorKind::Type);
+        assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+    }
+
+    #[test]
+    fn paused_loops_share_the_budget_and_cannot_hide_resource_failures() {
+        use crate::{ResourceLimits, resources::ResourceBudget};
+        for (source, _) in CASES {
+            let mut vm = pending(source);
+            vm.attach_budget(Some(
+                ResourceBudget::new(ResourceLimits {
+                    allocation_bytes: 1 << 20,
+                    source_bytes: 0,
+                    snapshot_bytes: 0,
+                    work_units: 1,
+                })
+                .unwrap(),
+            ));
+            let error = loop {
+                match vm.run_slice(1) {
+                    Err(error) => break error,
+                    Ok(RunState::Yielded) => (),
+                    _ => panic!("numeric work bypassed the budget: {source}"),
+                }
+            };
+            assert_eq!(error.kind, ErrorKind::Resource, "{source}");
+            assert!(vm.resources().work_units <= 1);
+            assert!(vm.native_work.is_none());
+            assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+        }
+    }
+
+    #[test]
+    fn direct_and_scheduled_work_use_the_same_state_machine() {
+        use super::*;
+        let vm = Vm::default();
+        for lcm in [false, true] {
+            let inputs = alloc::vec![Number::integer(121393), Number::integer(196418)];
+            let expected = NativeWork::IntegerFold(IntegerFold::new(inputs.clone(), lcm))
+                .finish(&vm)
+                .unwrap();
+            let mut work = NativeWork::IntegerFold(IntegerFold::new(inputs, lcm));
+            let observed = loop {
+                if let Some(value) = work.advance(&vm).unwrap() {
+                    break value;
+                }
+            };
+            assert!(observed.equivalent(&expected));
+            assert_eq!(work.advance(&vm).unwrap_err().kind, ErrorKind::State);
+        }
+        let x = Number::Exact(BigRational::new(121393.into(), 196418.into()));
+        let zero = Number::integer(0);
+        let expected = NativeWork::Rationalize(Rationalize::new(&vm, &x, &zero).unwrap())
+            .finish(&vm)
+            .unwrap();
+        let mut work = NativeWork::Rationalize(Rationalize::new(&vm, &x, &zero).unwrap());
+        let observed = loop {
+            if let Some(value) = work.advance(&vm).unwrap() {
+                break value;
+            }
+        };
+        assert!(observed.equivalent(&expected));
+        assert_eq!(work.advance(&vm).unwrap_err().kind, ErrorKind::State);
+    }
+
+    #[test]
+    fn suspended_numeric_tail_calls_keep_the_active_primitive_and_locals() {
+        for (name, args) in [
+            ("rationalize", "121393/196418 0"),
+            ("gcd", "121393 196418"),
+            ("lcm", "121393 196418"),
+        ] {
+            let source = alloc::format!(
+                "(define (compute x) ({name} x {})) (compute {})",
+                args.split_once(' ').unwrap().1,
+                args.split_once(' ').unwrap().0
+            );
+            let mut vm = pending(&source);
+            vm.try_collect_garbage().unwrap();
+            let event = vm.debug_event();
+            assert_eq!(event.procedure, name);
+            assert_eq!(event.operation, alloc::format!("CALL {name}"));
+            assert!(event.tail_call);
+            assert!(
+                vm.debug_snapshot(None)
+                    .frames
+                    .iter()
+                    .any(|f| f.procedure == "compute")
+            );
+            vm.cancel();
+            assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "arithmetic_fold_tests.rs"]
+mod arithmetic_fold_tests;

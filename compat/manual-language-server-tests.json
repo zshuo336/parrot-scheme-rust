@@ -1,0 +1,18 @@
+{
+  "schema_version":1,
+  "groups":[
+    {"method":"LanguageToolsIT#packagedApiAndFormatterUseBundledResourcesOutsideRepository","assertions":[1,2,3,4,5],"rust_test":"cli::language_server::packaged_api_and_formatter_use_resources_outside_repository"},
+    {"method":"LanguageToolsIT#packagedLspUsesRealStdioByteFramesWithoutBannerOrLogs","assertions":[1,2,3,4,5,6],"rust_test":"cli::language_server::packaged_lsp_uses_real_stdio_frames_without_logs"},
+    {"method":"LanguageServerTest#initializationDeclaresConservativeCapabilitiesAndUtf16","assertions":[1,2,3],"rust_test":"cli::language_server::initialization_declares_conservative_capabilities_and_utf16"},
+    {"method":"LanguageServerTest#definitionUsesUtf16AndLexicalShadowing","assertions":[1,2,3],"rust_test":"cli::language_server::definition_uses_utf16_and_lexical_shadowing"},
+    {"method":"LanguageServerTest#didChangeClearsOldIndexAndPublishesVersionedHashDiagnostics","assertions":[1,2,3,4,5],"rust_test":"cli::language_server::change_clears_old_index_and_publishes_versioned_hash_diagnostics"},
+    {"method":"LanguageServerTest#staleChangesAreIgnoredAndCloseDropsDefinitions","assertions":[1,2,3,4],"rust_test":"cli::language_server::stale_changes_are_ignored_and_close_drops_definitions"},
+    {"method":"LanguageServerTest#completionAndHoverUseRuntimeExportsAndFrozenSignatures","assertions":[1,2,3,4],"rust_test":"cli::language_server::completion_and_hover_use_runtime_exports_and_frozen_signatures"},
+    {"method":"LanguageServerTest#formattingAndSymbolsWorkWithoutEvaluatingTransformers","assertions":[1,2,3],"rust_test":"cli::language_server::formatting_and_symbols_do_not_evaluate_transformers"},
+    {"method":"LanguageServerTest#unsupportedMethodsAndMalformedParamsReturnErrorsAndSessionSurvives","assertions":[1,2,3,4,5],"rust_test":"cli::language_server::unsupported_methods_and_malformed_params_return_errors_and_survive"},
+    {"method":"LanguageServerTest#rejectedIncrementalUpdateCannotLeaveAStaleDefinitionIndex","assertions":[1,2],"rust_test":"cli::language_server::rejected_incremental_update_cannot_leave_stale_index"},
+    {"method":"LanguageServerTest#boundsAreEnforcedAndShutdownIsRequiredForSuccessfulExit","assertions":[1,2,3],"rust_test":"cli::language_server::bounds_are_enforced_and_shutdown_required_for_successful_exit"},
+    {"method":"LanguageServerTest#invalidJsonFrameGetsParseErrorAndNextFrameStillWorks","assertions":[1,2],"rust_test":"cli::language_server::invalid_json_frame_returns_parse_error_and_next_frame_works"},
+    {"method":"LanguageToolsTest#apiCatalogUsesAllRuntimeExportsAndAllFrozenDeclarationShapes","assertions":[1,2,3,4,5,6,7],"rust_test":"cli::language_server::api_catalog_uses_all_runtime_exports_and_all_frozen_shapes"}
+  ]
+}

@@ -5,6 +5,18 @@ use crate::{
 };
 use alloc::vec::Vec;
 use core::cmp::Ordering;
+#[path = "normalization.rs"]
+mod normalization;
+pub(crate) use normalization::Normalization;
+#[path = "casing.rs"]
+mod casing;
+pub(crate) use casing::Casing;
+#[cfg(test)]
+#[path = "casing_slice_tests.rs"]
+mod casing_slice_tests;
+#[cfg(test)]
+#[path = "normalization_slice_tests.rs"]
+mod normalization_slice_tests;
 
 pub(crate) const NAMES: &[&str] = &[
     "char-upcase",
@@ -38,7 +50,7 @@ pub(crate) const NAMES: &[&str] = &[
     "string-ci>=?",
 ];
 const DATA: &[u8] = include_bytes!("unicode-15.1.bin");
-const SCALAR_LIMIT: usize = 1_048_576;
+pub(crate) const SCALAR_LIMIT: usize = 1_048_576;
 fn word(offset: usize) -> u32 {
     u32::from_be_bytes(
         DATA[offset..offset + 4]
@@ -104,35 +116,37 @@ fn simple(c: char, operation: usize) -> char {
         .map(|at| char::from_u32(word(at + 4 + operation * 4)).expect("Unicode scalar mapping"))
         .unwrap_or(c)
 }
-fn full(c: char, operation: usize, out: &mut Vec<char>) {
-    if let Some(at) = search(2, 28, c as u32) {
-        let offset = word(at + 4 + operation * 4) as usize;
-        if offset != 0 {
-            let start = section(4).0 + offset;
-            let length = DATA[start..]
-                .iter()
-                .position(|b| *b == 0)
-                .expect("Unicode string terminator");
-            out.extend(
-                core::str::from_utf8(&DATA[start..start + length])
-                    .expect("Unicode UTF-8 table")
-                    .chars(),
-            );
-            return;
-        }
+fn mapping(c: char, operation: usize) -> Option<&'static str> {
+    let at = search(2, 28, c as u32)?;
+    let offset = word(at + 4 + operation * 4) as usize;
+    if offset == 0 {
+        return None;
     }
-    out.push(c);
+    let data = &DATA[section(4).0 + offset..];
+    let end = data
+        .iter()
+        .position(|b| *b == 0)
+        .expect("Unicode string terminator");
+    Some(core::str::from_utf8(&data[..end]).expect("Unicode UTF-8 table"))
+}
+pub(crate) fn fold_mapping(c: char) -> Option<&'static str> {
+    mapping(c, 3)
+}
+fn full(c: char, operation: usize, out: &mut Vec<char>) {
+    match mapping(c, operation) {
+        Some(mapped) => out.extend(mapped.chars()),
+        None => out.push(c),
+    }
+}
+fn mapped_length(c: char, operation: usize) -> usize {
+    mapping(c, operation).map_or(1, |mapped| mapped.chars().count())
 }
 fn assertion(message: &str) -> Error {
     Error::new(ErrorKind::Assertion, message)
 }
-fn string(vm: &Vm, value: &Value) -> Result<Vec<char>> {
+fn string_length(vm: &Vm, value: &Value) -> Result<usize> {
     match vm.heap.get(value)? {
-        Object::String(s, _) if s.len() <= SCALAR_LIMIT => Ok(s.clone()),
-        Object::String(..) => Err(Error::new(
-            ErrorKind::Resource,
-            "Unicode input size limit exceeded",
-        )),
+        Object::String(s, _) => Ok(s.len()),
         _ => Err(assertion("Expected string")),
     }
 }
@@ -143,144 +157,8 @@ fn character(v: &Value) -> Result<char> {
         Err(assertion("Expected character"))
     }
 }
-fn final_sigma(input: &[char], index: usize) -> bool {
-    let before = input[..index]
-        .iter()
-        .rev()
-        .find(|c| properties(**c) & 32 == 0)
-        .is_some_and(|c| properties(*c) & 16 != 0);
-    let after = input[index + 1..]
-        .iter()
-        .find(|c| properties(**c) & 32 == 0)
-        .is_some_and(|c| properties(*c) & 16 != 0);
-    before && !after
-}
-pub(crate) fn fold(input: &[char]) -> Vec<char> {
-    let mut out = Vec::new();
-    for &c in input {
-        full(c, 3, &mut out);
-    }
-    out
-}
-fn wb(c: char) -> u32 {
-    properties(c) >> 24
-}
-fn ignored(c: char) -> bool {
-    matches!(wb(c), 2 | 9 | 21)
-}
-fn letter(class: u32) -> bool {
-    matches!(class, 1 | 14)
-}
-fn mid_letter(class: u32) -> bool {
-    matches!(class, 4 | 11 | 15)
-}
-fn mid_numeric(class: u32) -> bool {
-    matches!(class, 5 | 11 | 15)
-}
-fn word_boundary(input: &[char], index: usize) -> bool {
-    if index == 0 {
-        return true;
-    }
-    let (a, b) = (wb(input[index - 1]), wb(input[index]));
-    if a == 8 && b == 10 {
-        return false;
-    }
-    if matches!(a, 8 | 10 | 12) || matches!(b, 8 | 10 | 12) {
-        return true;
-    }
-    if a == 21 && properties(input[index]) & 64 != 0 || a == 22 && b == 22 {
-        return false;
-    }
-    if ignored(input[index]) {
-        return false;
-    }
-    let left = (0..index).rev().find(|&i| !ignored(input[i]));
-    let Some(left) = left else {
-        return true;
-    };
-    let a = wb(input[left]);
-    let b = wb(input[index]);
-    let previous = (0..left)
-        .rev()
-        .find(|&i| !ignored(input[i]))
-        .map(|i| wb(input[i]));
-    let next = (index + 1..input.len())
-        .find(|&i| !ignored(input[i]))
-        .map(|i| wb(input[i]));
-    if letter(a) && letter(b)
-        || a == 6 && b == 6
-        || letter(a) && b == 6
-        || a == 6 && letter(b)
-        || a == 3 && b == 3
-    {
-        return false;
-    }
-    if letter(a) && mid_letter(b) && next.is_some_and(letter)
-        || mid_letter(a) && letter(b) && previous.is_some_and(letter)
-    {
-        return false;
-    }
-    if a == 14 && b == 15
-        || a == 14 && b == 16 && next == Some(14)
-        || a == 16 && b == 14 && previous == Some(14)
-    {
-        return false;
-    }
-    if a == 6 && mid_numeric(b) && next == Some(6)
-        || mid_numeric(a) && b == 6 && previous == Some(6)
-    {
-        return false;
-    }
-    if matches!(a, 1 | 14 | 6 | 3 | 7) && b == 7 || a == 7 && matches!(b, 1 | 14 | 6 | 3) {
-        return false;
-    }
-    if a == 13 && b == 13 {
-        let mut count = 0;
-        for c in input[..index].iter().rev().filter(|c| !ignored(**c)) {
-            if wb(*c) != 13 {
-                break;
-            }
-            count += 1;
-        }
-        if count % 2 == 1 {
-            return false;
-        }
-    }
-    true
-}
-fn casing(input: &[char], operation: usize) -> Result<Vec<char>> {
-    let mut out = Vec::new();
-    let mut titled = false;
-    for (index, &c) in input.iter().enumerate() {
-        if operation == 2 && word_boundary(input, index) {
-            titled = false;
-        }
-        let op = if operation == 2 {
-            if !titled && properties(c) & 16 != 0 {
-                titled = true;
-                2
-            } else if titled {
-                1
-            } else {
-                out.push(c);
-                continue;
-            }
-        } else {
-            operation
-        };
-        if op == 1 && c == '\u{03a3}' && final_sigma(input, index) {
-            out.push('\u{03c2}');
-        } else {
-            full(c, op, &mut out);
-        }
-        if out.len() > SCALAR_LIMIT {
-            return Err(Error::new(
-                ErrorKind::Resource,
-                "Unicode result size limit exceeded",
-            ));
-        }
-    }
-    Ok(out)
+pub(crate) fn folded_character(value: &Value) -> Result<char> {
+    character(value).map(|c| simple(c, 3))
 }
 fn combining(c: char) -> u32 {
     properties(c) >> 16 & 255
@@ -301,99 +179,51 @@ fn compose(a: char, b: char) -> Option<char> {
     }
     None
 }
-fn normalize(
-    input: &[char],
-    compatibility: bool,
-    composition: bool,
-    mut fuel: usize,
-) -> Result<Vec<char>> {
-    let mut decomposed = Vec::new();
-    for &c in input {
-        let old = decomposed.len();
-        full(c, if compatibility { 5 } else { 4 }, &mut decomposed);
-        if decomposed.len() > SCALAR_LIMIT {
+pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<crate::primitives::Action> {
+    use crate::primitives::character_comparison::start;
+    use crate::primitives::string_comparison::start as strings;
+    match name {
+        "string-upcase" => return Casing::start(vm, casing::Operation::Upper, args),
+        "string-downcase" => return Casing::start(vm, casing::Operation::Lower, args),
+        "string-titlecase" => return Casing::start(vm, casing::Operation::Title, args),
+        "string-foldcase" => return Casing::start(vm, casing::Operation::Fold, args),
+        "char-ci=?" => return start(vm, "char-ci=?", args),
+        "char-ci<?" => return start(vm, "char-ci<?", args),
+        "char-ci>?" => return start(vm, "char-ci>?", args),
+        "char-ci<=?" => return start(vm, "char-ci<=?", args),
+        "char-ci>=?" => return start(vm, "char-ci>=?", args),
+        "string-ci=?" => return strings(vm, "string-ci=?", args),
+        "string-ci<?" => return strings(vm, "string-ci<?", args),
+        "string-ci>?" => return strings(vm, "string-ci>?", args),
+        "string-ci<=?" => return strings(vm, "string-ci<=?", args),
+        "string-ci>=?" => return strings(vm, "string-ci>=?", args),
+        _ => {}
+    }
+    if name.starts_with("string-normalize-") {
+        return Normalization::start(vm, name, args);
+    }
+    crate::primitives::Action::return_values([character_value(name, args)?])
+}
+
+pub(crate) fn admit_folded_comparison(vm: &Vm, value: &Value) -> Result<()> {
+    let len = string_length(vm, value)?;
+    crate::runtime_costs::unicode(vm, len, false, || {
+        if len > SCALAR_LIMIT {
             return Err(Error::new(
-                ErrorKind::Resource,
-                "Unicode result size limit exceeded",
+                ErrorKind::Restriction,
+                "Unicode input size limit exceeded",
             ));
         }
-        for i in old..decomposed.len() {
-            let ccc = combining(decomposed[i]);
-            let mut index = i;
-            if ccc == 0 {
-                continue;
-            }
-            while index > 0 && combining(decomposed[index - 1]) > ccc {
-                if fuel == 0 {
-                    return Err(Error::new(
-                        ErrorKind::Resource,
-                        "Unicode normalization work limit exceeded",
-                    ));
-                }
-                fuel -= 1;
-                decomposed.swap(index, index - 1);
-                index -= 1;
-            }
-        }
-    }
-    if !composition {
-        return Ok(decomposed);
-    }
-    let mut out = Vec::new();
-    let mut starter = None;
-    let mut previous = 0;
-    for c in decomposed {
-        let ccc = combining(c);
-        if let Some(index) = starter {
-            if previous == 0 || previous < ccc {
-                if let Some(composite) = compose(out[index], c) {
-                    out[index] = composite;
-                    continue;
-                }
-            }
-        }
-        if ccc == 0 {
-            starter = Some(out.len());
-        }
-        previous = ccc;
-        out.push(c);
-    }
-    Ok(out)
+        Ok(())
+    })
 }
-pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
-    let comparison = name.starts_with("char-ci") || name.starts_with("string-ci");
-    if args.len() < if comparison { 2 } else { 1 } || !comparison && args.len() != 1 {
+
+fn character_value(name: &str, args: Vec<Value>) -> Result<Value> {
+    if args.len() != 1 {
         return Err(Error::new(
             ErrorKind::Arity,
             "Unicode argument count mismatch",
         ));
-    }
-    if comparison {
-        let values = args
-            .iter()
-            .map(|v| {
-                if name.starts_with("char") {
-                    Ok(alloc::vec![simple(character(v)?, 3)])
-                } else {
-                    Ok(fold(&string(vm, v)?))
-                }
-            })
-            .collect::<Result<Vec<_>>>()?;
-        let op = if name.starts_with("char") {
-            &name[7..]
-        } else {
-            &name[9..]
-        };
-        return Ok(Value::Boolean(values.windows(2).all(|w| {
-            let order = w[0].cmp(&w[1]);
-            match op {
-                "=?" => order == Ordering::Equal,
-                "<?" => order == Ordering::Less,
-                ">?" => order == Ordering::Greater,
-                "<=?" => order != Ordering::Greater,
-                _ => order != Ordering::Less,
-            }
-        })));
     }
     if name.starts_with("char") {
         let c = character(&args[0])?;
@@ -421,26 +251,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
             }),
         });
     }
-    let input = string(vm, &args[0])?;
-    let result = match name {
-        "string-upcase" => casing(&input, 0)?,
-        "string-downcase" => casing(&input, 1)?,
-        "string-titlecase" => casing(&input, 2)?,
-        "string-foldcase" => fold(&input),
-        _ => normalize(
-            &input,
-            name.ends_with("nfkc") || name.ends_with("nfkd"),
-            name.ends_with('c'),
-            vm.limits.stack_values,
-        )?,
-    };
-    if result.len() > SCALAR_LIMIT {
-        return Err(Error::new(
-            ErrorKind::Resource,
-            "Unicode result size limit exceeded",
-        ));
-    }
-    vm.heap.alloc(Object::String(result, true))
+    Err(Error::new(ErrorKind::State, "Unknown Unicode operation"))
 }
 
 #[cfg(test)]

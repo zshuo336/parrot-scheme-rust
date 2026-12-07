@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "name": "fdlibm-sin-cos",
+      "upstream": "https://netlib.org/fdlibm/",
+      "cache_directory": ".env/fdlibm-review",
+      "derived_files": ["crates/scheme/src/strict_math.rs"],
+      "copyright": "Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.",
+      "permission": "Permission to use, copy, modify, and distribute this",
+      "notice": "NOTICE",
+      "files": {
+        "s_sin.c": "4d5edb75368e4f8e0ac18682d3ae4b6944ba06801637cf0df6f378d6211f4c81",
+        "s_cos.c": "bdcbea3c83b2d4aa521b9a5341f3e58b8cb9c8d326fcc4abb715f3704cf17799",
+        "k_sin.c": "75d391f3c124806ce14893cd038ae5dd10663e40430ffa174d5fddcb33012167",
+        "k_cos.c": "841086c75288f3f9fef03bae2a9dc24e99c3cdb2035e170c69452013a7b5befc",
+        "e_rem_pio2.c": "3a08dd4a38f9f9fc9478a33ca05cb81a6566f1010ab14412e97cae091bede16b",
+        "k_rem_pio2.c": "5796209ea3fe1af88e22badeaed0f6a6aa923914e097e227c410527cb5815740"
+      }
+    },
+    {
+      "name": "commons-numbers-complex-1.2-apache",
+      "upstream": "https://github.com/apache/commons-numbers/blob/rel/commons-numbers-1.2/commons-numbers-complex/src/main/java/org/apache/commons/numbers/complex/",
+      "cache_directory": ".env/commons-complex-source/extracted/org/apache/commons/numbers/complex",
+      "derived_files": ["crates/scheme/src/complex.rs"],
+      "copyright": "Licensed to the Apache Software Foundation (ASF) under one or more",
+      "permission": "http://www.apache.org/licenses/LICENSE-2.0",
+      "notice": "NOTICE",
+      "files": {
+        "Complex.java": "ccb0279f1179807b7b4412f3b9c4ba3ffc70ab7691297714977b5d1db43a31b1"
+      }
+    },
+    {
+      "name": "commons-numbers-complex-1.2-boost",
+      "upstream": "https://github.com/apache/commons-numbers/blob/rel/commons-numbers-1.2/commons-numbers-complex/src/main/java/org/apache/commons/numbers/complex/",
+      "cache_directory": ".env/commons-complex-source/extracted/org/apache/commons/numbers/complex",
+      "derived_files": ["crates/scheme/src/complex.rs"],
+      "copyright": "(C) Copyright John Maddock 2005.",
+      "permission": "Distributed under the Boost Software License, Version 1.0.",
+      "notice": "NOTICE",
+      "files": {
+        "Complex.java": "ccb0279f1179807b7b4412f3b9c4ba3ffc70ab7691297714977b5d1db43a31b1"
+      }
+    }
+  ]
+}

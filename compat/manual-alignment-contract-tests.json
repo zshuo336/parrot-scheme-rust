@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"RecordContractTest#mixedContextMutableNamesFollowTheRecordRatherThanTheField","assertions":[1],"rust_test":"java_alignment_contracts::mixed_context_mutable_record_names_follow_type_not_field"},
+    {"method":"RecordContractTest#inheritedFieldOffsetsAndMutationMatchAnIndependentLayoutOracle","assertions":[1],"rust_test":"java_alignment_contracts::inherited_field_offsets_match_independent_layout_oracle"},
+    {"method":"IdentifierSyntaxProtocolTest#vectorDottedAndNestedPatternsWorkThroughOrdinaryExpressions","assertions":[1],"rust_test":"java_alignment_contracts::identifier_setters_accept_vector_dotted_and_nested_patterns_in_both_paths"},
+    {"method":"IdentifierSyntaxProtocolTest#setterTemplatesPreserveMultipleValuesAndTheTailPosition","assertions":[3],"rust_test":"java_alignment_contracts::identifier_setters_keep_multiple_values_and_constant_tail_depth"}
+  ]
+}

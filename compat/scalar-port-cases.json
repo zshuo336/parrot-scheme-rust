@@ -1,0 +1,208 @@
+{
+  "cases": [
+    {
+      "id": "scalar-ports/snapshot",
+      "program": "(let* ((s (string #\\a (integer->char #x1f642))) (p (open-string-input-port s))) (string-set! s 0 #\\z) (list (char->integer (get-char p)) (char->integer (get-char p)) (eof-object? (get-char p))))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(97 128578 #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/scalar-position",
+      "program": "(let ((p (open-string-input-port \"😀A𐀀\"))) (get-char p) (set-port-position! p 2) (list (port-position p) (char->integer (get-char p))))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(2 65536)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/scalar-order",
+      "program": "(list (string<? \"𐀀\" \"\") (string>? \"😀\" \"\") (string<? \"😀\" \"😀a\") (string>=? \"😀\" \"😀\"))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(#f #t #t #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/utf32-big",
+      "program": "(bytevector->u8-list (string->utf32 \"A😀\" 'big))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(0 0 0 65 0 1 246 0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/utf32-little",
+      "program": "(bytevector->u8-list (string->utf32 \"A😀\" 'little))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(65 0 0 0 0 246 1 0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/utf32-empty",
+      "program": "(bytevector-length (string->utf32 \"\" 'big))",
+      "expect": {
+        "output": "",
+        "values": [
+          "0"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/latin1-ignore",
+      "program": "(bytevector->u8-list (string->bytevector \"x😀y\" (make-transcoder (latin-1-codec) 'none 'ignore)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(120 121)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/latin1-crlf",
+      "program": "(bytevector->u8-list (string->bytevector \"a\\nb\" (make-transcoder (latin-1-codec) 'crlf 'raise)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(97 13 10 98)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/latin1-crnel",
+      "program": "(bytevector->u8-list (string->bytevector \"\\n\" (make-transcoder (latin-1-codec) 'crnel 'raise)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(13 133)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/latin1-raise",
+      "program": "(guard (c (else 'caught)) (string->bytevector \"😀\" (make-transcoder (latin-1-codec) 'none 'raise)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "caught"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/max-scalar",
+      "program": "(char->integer (integer->char #x10ffff))",
+      "expect": {
+        "output": "",
+        "values": [
+          "1114111"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/int-range-0",
+      "program": "(guard (c (else 'caught)) (integer->char 2147483648))",
+      "expect": {
+        "output": "",
+        "values": [
+          "caught"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/int-range-1",
+      "program": "(guard (c (else 'caught)) (integer->char -2147483649))",
+      "expect": {
+        "output": "",
+        "values": [
+          "caught"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/fill-range",
+      "program": "(guard (c (else 'caught)) (make-bytevector 1 4294967296))",
+      "expect": {
+        "output": "",
+        "values": [
+          "caught"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/no-mutation",
+      "program": "(let ((b (make-bytevector 1 7))) (guard (c (else (bytevector-u8-ref b 0))) (bytevector-u8-set! b 0 4294967296)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "7"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/empty-input",
+      "program": "(let ((p (open-string-input-port \"\"))) (list (eof-object? (lookahead-char p)) (eof-object? (get-char p))))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(#t #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/printed-text",
+      "program": "(let-values (((p take) (open-string-output-port))) (put-string p \"😀\") (put-char p (integer->char #x10000)) (map char->integer (string->list (take))))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(128512 65536)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    }
+  ]
+}

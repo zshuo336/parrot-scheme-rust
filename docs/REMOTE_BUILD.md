@@ -1,11 +1,14 @@
 # 独立远端构建与测试环境
 
+当前 JVM 上游为 `../languages/parrot-scheme-jvm`。本机在 Rust 项目执行 `python3 tools/current_jvm.py 新批次名`，会只读采集整个 Git 工作区，并把 `input.json` 和 `input.tar` 写到 Rust 项目的 `.runtime/新批次名`。将两件输入传到远端相同相对位置，再将 `compat/current-jvm-source.json` 的快照路径、清单及归档 SHA-256 同步更新。原版 JUnit 和双 VM 差分默认读取这份配置。历史批次的快照脚本仅供复现当时的记录。
+
 根据用户要求，从本次迁移开始，当前电脑只编辑、同步源码与读取报告，不运行编译器或测试。所有 Rust 构建、Java 参考编译、测试迁移生成和验证都在指定远端执行。
 
 - 主机：`${SCHEME_REMOTE_HOST}`，SSH 端口 `1922`。
 - 独立项目目录：`~/parrot/lang/scheme`。
 - Rustup：项目内 `.env/rustup`；Cargo、注册表和依赖缓存：`.env/cargo`。
 - Rust 构建产物：`.env/target`；JDK：`.env/jdk`；临时文件：`.env/tmp`。
+- `.env/<候选名>` 下的独立工作区使用 `bash tools/env-run.sh --candidate <候选名> cargo test --offline --locked`。入口同时切换工作目录和 `CARGO_TARGET_DIR` 到该候选的 `target`。主工作区的默认缓存仅供主源码使用。候选内容变化的文件按上述同步方式刷新远端时间。
 - 固定版本：Rust 1.93.0（含 rustfmt、Clippy）、Temurin JDK 21.0.13+9；Java 参考核心使用 Java 11 编译目标。
 - 最低版本验证：额外安装 Rust 1.85.0 到同一私有 Rustup 目录，测试产物单独使用 .env/target-msrv-1.85；默认仍为 1.93.0。
 - 已安装交叉检查目标：`thumbv7em-none-eabihf`、`wasm32-unknown-unknown`、`aarch64-unknown-linux-musl`。
@@ -14,6 +17,10 @@
 - 不把认证密码写入源码、脚本、文档或证据。优先使用现有 SSH 认证。
 - 源码同步不使用 `--delete`，也不传输本机 `target`、Java class 或工具链；远端已有环境目录不被同步覆盖。
 - 测试证据仅从远端拉取，`sync` 排除 `docs/evidence`，避免本机旧报告覆盖远端的新结果。
+- `sync` 同样排除 `docs/progress/evidence` 与保存点，且先校验远端已有批次在本机索引中没有丢失或修改。每次注册证据后立即拉回远端 `docs/progress/`，再开始下一次同步；校验不能替代对并发写入的串行管理。
+- 内容同步使用 `rsync -a --checksum --no-times`：按内容判断是否传输，内容变化的接收文件采用远端当前时间。不能保留早于旧构建产物的来源mtime，否则Cargo可能把旧产物当作最新；六项真实Cargo复现及修复验证见 `sync-cache-20261123-r01`。
+- `verify.py`把源码及工具清单的SHA256作为候选目录，分别构建于 `.env/target-verification/<摘要>/stable` 和 `msrv-1.85`。更改候选不会继承旧候选工程缓存，报告固定摘要和实际目录；普通开发仍使用 `.env/target`，不能把其增量结果冒充独立clean发布构建。
+- ARM64用户态模拟器仅校验后解包至 `.env/qemu`，显式调用，独立构建目录为 `.env/target-arm-emulation`；详见[ARM仿真验证](ARM-EMULATION.md)。
 
 本机操作入口：
 
@@ -35,3 +42,13 @@ bash tools/remote.sh run env RUSTUP_TOOLCHAIN=1.85.0 \
 ```
 
 Rust 1.85 首次官方下载缓慢，安装时临时使用 RUSTUP_DIST_SERVER=https://rsproxy.cn 续传；rustup 校验分发归档，未持久化镜像设置。后续测试为 offline/locked，不需要下载源。
+
+## 当前宿主与标准验收
+
+远端项目根目录的 `tools/run_sdk_host_suite.py --sdk <SDK报告名> --batch <新批次>` 默认从选定 JVM 快照重放公开嵌入示例，再从同一 Rust SDK 运行包外宿主合同。SDK 报告须绑定当前 JVM 归档。旧 host-api 模块的独立重放使用 `--historical-reference`。
+
+`tools/build_standard_traceability.py --migration docs/progress/evidence/<迁移批次>/raw.json --report docs/evidence/<新报告>.json` 使用该快照的标准验证器、原版 JUnit XML 和同源码的 Rust 逐断言报告，输出条款到测试以及测试到条款的索引。两条命令均通过 `bash tools/env-run.sh python3` 执行。
+
+## 独立仓库配置
+
+设置 SCHEME_REMOTE_HOST 和 SCHEME_REMOTE_ROOT 后使用 tools/remote.sh。自托管工作流通过仓库变量 SCHEME_PROJECT、SCHEME_BUILD_USER 和 SCHEME_BUILD_ADDRESS 绑定专用运行器。JVM 路径相对 Rust 仓库根目录解析。原始运行日志与主机资料由验收环境保管，进度摘要提供原报告 SHA-256。

@@ -1,0 +1,304 @@
+{
+  "cases": [
+    {
+      "id": "power-parity/p53-m1-pos",
+      "program": "(let ((n (+ (expt 2 53) -1))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 +inf.0 -inf.0 0.0 -0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p53-m1-neg",
+      "program": "(let ((n (- (+ (expt 2 53) -1)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 0.0 -0.0 +inf.0 -inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p53-a0-pos",
+      "program": "(let ((n (+ (expt 2 53) 0))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 +inf.0 +inf.0 0.0 0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p53-a0-neg",
+      "program": "(let ((n (- (+ (expt 2 53) 0)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 0.0 0.0 +inf.0 +inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p53-a1-pos",
+      "program": "(let ((n (+ (expt 2 53) 1))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 +inf.0 -inf.0 0.0 -0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p53-a1-neg",
+      "program": "(let ((n (- (+ (expt 2 53) 1)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 0.0 -0.0 +inf.0 -inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p53-a2-pos",
+      "program": "(let ((n (+ (expt 2 53) 2))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 +inf.0 +inf.0 0.0 0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p53-a2-neg",
+      "program": "(let ((n (- (+ (expt 2 53) 2)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 0.0 0.0 +inf.0 +inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1024-m1-pos",
+      "program": "(let ((n (+ (expt 2 1024) -1))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 +inf.0 -inf.0 0.0 -0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1024-m1-neg",
+      "program": "(let ((n (- (+ (expt 2 1024) -1)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 0.0 -0.0 +inf.0 -inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1024-a0-pos",
+      "program": "(let ((n (+ (expt 2 1024) 0))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 +inf.0 +inf.0 0.0 0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1024-a0-neg",
+      "program": "(let ((n (- (+ (expt 2 1024) 0)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 0.0 0.0 +inf.0 +inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1024-a1-pos",
+      "program": "(let ((n (+ (expt 2 1024) 1))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 +inf.0 -inf.0 0.0 -0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1024-a1-neg",
+      "program": "(let ((n (- (+ (expt 2 1024) 1)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 0.0 -0.0 +inf.0 -inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1024-a2-pos",
+      "program": "(let ((n (+ (expt 2 1024) 2))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 +inf.0 +inf.0 0.0 0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1024-a2-neg",
+      "program": "(let ((n (- (+ (expt 2 1024) 2)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 0.0 0.0 +inf.0 +inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1100-m1-pos",
+      "program": "(let ((n (+ (expt 2 1100) -1))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 +inf.0 -inf.0 0.0 -0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1100-m1-neg",
+      "program": "(let ((n (- (+ (expt 2 1100) -1)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 0.0 -0.0 +inf.0 -inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1100-a0-pos",
+      "program": "(let ((n (+ (expt 2 1100) 0))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 +inf.0 +inf.0 0.0 0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1100-a0-neg",
+      "program": "(let ((n (- (+ (expt 2 1100) 0)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 0.0 0.0 +inf.0 +inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1100-a1-pos",
+      "program": "(let ((n (+ (expt 2 1100) 1))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 +inf.0 -inf.0 0.0 -0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1100-a1-neg",
+      "program": "(let ((n (- (+ (expt 2 1100) 1)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 0.0 -0.0 +inf.0 -inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1100-a2-pos",
+      "program": "(let ((n (+ (expt 2 1100) 2))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 +inf.0 +inf.0 0.0 0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1100-a2-neg",
+      "program": "(let ((n (- (+ (expt 2 1100) 2)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 0.0 0.0 +inf.0 +inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/small",
+      "program": "(list (expt -2.0 0) (expt -2.0 3) (expt -2.0 -3) (expt -0.5 2) (expt -0.5 -2))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(1.0 -8.0 -0.125 0.25 4.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    }
+  ]
+}

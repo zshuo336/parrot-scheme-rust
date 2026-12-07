@@ -5,7 +5,7 @@
          (mode (if (null? rest) 'block (car rest)))
          (rest (if (null? rest) '() (cdr rest)))
          (tx (if simple (native-transcoder) (if (null? rest) #f (car rest))))
-         (handle (%file-open filename direction options mode tx)))
+         (handle (%file-open filename direction options mode tx (%file-options '()))))
   (letrec* ((read (lambda (b s n) (%file-read raw b s n)))
          (write (lambda (b s n) (%file-write raw b s n)))
          (get (lambda () (%file-position raw)))

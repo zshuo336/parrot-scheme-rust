@@ -1,9 +1,5 @@
 use crate::{Error, ErrorKind, Result};
-use alloc::{
-    boxed::Box,
-    format,
-    string::{String, ToString},
-};
+use alloc::{boxed::Box, format, string::String};
 use core::cmp::Ordering;
 use num_bigint::BigInt;
 use num_rational::BigRational;
@@ -16,18 +12,78 @@ pub enum Number {
     Complex(Box<(Number, Number)>),
 }
 
+fn copy_integer(integer: &BigInt) -> Result<BigInt> {
+    let magnitude = integer
+        .magnitude()
+        .try_clone_magnitude()
+        .map_err(|_| Error::allocation_failed("Exact number storage allocation failed"))?;
+    Ok(BigInt::from_biguint(integer.sign(), magnitude))
+}
+
+fn decimal_syntax(text: &str) -> bool {
+    let mut chars = text
+        .strip_prefix(['+', '-'])
+        .unwrap_or(text)
+        .bytes()
+        .peekable();
+    let mut mantissa_digits = 0;
+    while chars.peek().is_some_and(u8::is_ascii_digit) {
+        chars.next();
+        mantissa_digits += 1;
+    }
+    if chars.peek() == Some(&b'.') {
+        chars.next();
+        while chars.peek().is_some_and(u8::is_ascii_digit) {
+            chars.next();
+            mantissa_digits += 1;
+        }
+    }
+    if mantissa_digits == 0 {
+        return false;
+    }
+    if chars.peek().is_some_and(|c| {
+        matches!(
+            c,
+            b'e' | b'E' | b's' | b'S' | b'f' | b'F' | b'd' | b'D' | b'l' | b'L'
+        )
+    }) {
+        chars.next();
+        if chars.peek().is_some_and(|c| matches!(c, b'+' | b'-')) {
+            chars.next();
+        }
+        let mut exponent_digits = 0;
+        while chars.peek().is_some_and(u8::is_ascii_digit) {
+            chars.next();
+            exponent_digits += 1;
+        }
+        if exponent_digits == 0 {
+            return false;
+        }
+    }
+    chars.next().is_none()
+}
+
 impl Number {
     pub fn integer(value: i64) -> Self {
         Self::Exact(BigRational::from_integer(value.into()))
     }
     pub fn as_integer(&self) -> Result<BigInt> {
+        copy_integer(self.integer_ref()?)
+    }
+    pub(crate) fn into_integer(self) -> Result<BigInt> {
         match self {
-            Self::Exact(v) if v.is_integer() => Ok(v.to_integer()),
+            Self::Exact(value) if value.is_integer() => Ok(value.into_raw().0),
+            _ => Err(Error::new(ErrorKind::Type, "Expected exact integer")),
+        }
+    }
+    pub(crate) fn integer_ref(&self) -> Result<&BigInt> {
+        match self {
+            Self::Exact(v) if v.is_integer() => Ok(v.numer()),
             _ => Err(Error::new(ErrorKind::Type, "Expected exact integer")),
         }
     }
     pub fn as_index(&self, maximum: usize) -> Result<usize> {
-        self.as_integer()?
+        self.integer_ref()?
             .to_usize()
             .filter(|v| *v <= maximum)
             .ok_or_else(|| Error::new(ErrorKind::Range, "Index outside supported range"))
@@ -52,7 +108,7 @@ impl Number {
         if let Self::Exact(v) = &self {
             if v.numer().bits() > bits || v.denom().bits() > bits {
                 return Err(Error::new(
-                    ErrorKind::Unsupported,
+                    ErrorKind::Restriction,
                     "Exact number size limit exceeded",
                 ));
             }
@@ -71,6 +127,9 @@ impl Number {
                 Self::Exact(match op {
                     '+' => a + b,
                     '-' => a - b,
+                    '*' if a.is_integer() && b.is_integer() => {
+                        BigRational::from_integer(a.numer() * b.numer())
+                    }
                     '*' => a * b,
                     '/' => a / b,
                     _ => unreachable!(),
@@ -89,11 +148,23 @@ impl Number {
                 if matches!(self, Self::Inexact(_)) && matches!(rhs, Self::Inexact(_)) {
                     Self::Inexact(binary(a, b))
                 } else {
-                    let precise = if let Self::Exact(n) = self { n } else if let Self::Exact(n) = rhs { n } else { unreachable!() };
+                    let precise = if let Self::Exact(n) = self {
+                        n
+                    } else if let Self::Exact(n) = rhs {
+                        n
+                    } else {
+                        unreachable!()
+                    };
                     let exact_left = matches!(self, Self::Exact(_));
                     let floating = if exact_left { b } else { a };
                     let proxy = precise.numer().signum().to_f64().expect("integer sign");
-                    let approximate = || if exact_left { binary(proxy, b) } else { binary(a, proxy) };
+                    let approximate = || {
+                        if exact_left {
+                            binary(proxy, b)
+                        } else {
+                            binary(a, proxy)
+                        }
+                    };
                     if precise.is_integer() && precise.numer().bits() <= 53 {
                         Self::Inexact(binary(a, b))
                     } else if !floating.is_finite() || op == '/' && rhs.is_zero() {
@@ -101,13 +172,25 @@ impl Number {
                     } else {
                         let exact = |n: &Self| match n {
                             Self::Exact(n) => n.clone(),
-                            Self::Inexact(n) => BigRational::from_float(*n).expect("finite operand"),
+                            Self::Inexact(n) => {
+                                BigRational::from_float(*n).expect("finite operand")
+                            }
                             _ => unreachable!(),
                         };
                         let (x, y) = (exact(self), exact(rhs));
-                        let result = match op { '+' => x + y, '-' => x - y, '*' => x * y, '/' => x / y, _ => unreachable!() };
+                        let result = match op {
+                            '+' => x + y,
+                            '-' => x - y,
+                            '*' => x * y,
+                            '/' => x / y,
+                            _ => unreachable!(),
+                        };
                         if result.is_zero() {
-                            Self::Inexact(if matches!(op, '+' | '-') && !precise.is_zero() { 0.0 } else { approximate() })
+                            Self::Inexact(if matches!(op, '+' | '-') && !precise.is_zero() {
+                                0.0
+                            } else {
+                                approximate()
+                            })
                         } else {
                             Self::Inexact(Self::Exact(result).as_f64())
                         }
@@ -137,84 +220,89 @@ impl Number {
         }
     }
     pub fn write(&self) -> String {
-        match self {
-            Self::Complex(parts) => {
-                let imaginary = parts.1.write();
-                format!(
-                    "{}{}{}i",
-                    parts.0.write(),
-                    if imaginary.starts_with(['+', '-']) {
-                        ""
-                    } else {
-                        "+"
-                    },
-                    imaginary
-                )
-            }
-            Self::Exact(v) if v.is_integer() => v.to_integer().to_string(),
-            Self::Exact(v) => format!("{}/{}", v.numer(), v.denom()),
-            Self::Inexact(v) if v.is_nan() => "+nan.0".into(),
-            Self::Inexact(v) if *v == f64::INFINITY => "+inf.0".into(),
-            Self::Inexact(v) if *v == f64::NEG_INFINITY => "-inf.0".into(),
-            Self::Inexact(v) if *v != 0.0 && (v.abs() < 0.001 || v.abs() >= 10_000_000.0) => {
-                let shortest = format!("{v:e}");
-                // Java 的科学记数法至少保留两位有效数字，再对精确二进制值舍入。
-                let text = if shortest.split('e').next().unwrap().contains('.') {
-                    shortest
-                } else {
-                    format!("{v:.1e}")
-                };
-                let (mantissa, exponent) = text.split_once('e').expect("scientific format");
-                format!(
-                    "{}{}E{}",
-                    mantissa,
-                    if mantissa.contains('.') { "" } else { ".0" },
-                    exponent
-                )
-            }
-            Self::Inexact(v) => {
-                let s = v.to_string();
-                if s.contains('.') || s.contains('e') {
-                    s
-                } else {
-                    s + ".0"
-                }
-            }
-        }
+        self.write_checked(10, None, &mut |_, _| Ok(()))
+            .expect("unmetered number conversion")
     }
+    #[cfg(test)]
+    pub(crate) fn write_precision(&self, precision: u32) -> String {
+        self.write_checked(10, Some(precision), &mut |_, _| Ok(()))
+            .expect("unmetered precision conversion")
+    }
+    #[cfg(test)]
     pub(crate) fn write_radix(&self, radix: u32) -> Result<String> {
-        if radix == 10 {
-            return Ok(self.write());
-        }
-        Ok(match self {
-            Self::Exact(n) if n.is_integer() => n.to_integer().to_str_radix(radix),
-            Self::Exact(n) => format!(
-                "{}/{}",
-                n.numer().to_str_radix(radix),
-                n.denom().to_str_radix(radix)
-            ),
-            Self::Complex(parts) => {
-                let re = parts.0.write_radix(radix)?;
-                let im = parts.1.write_radix(radix)?;
-                format!(
-                    "{}{}{}i",
-                    re,
-                    if im.starts_with('-') { "" } else { "+" },
-                    im
-                )
-            }
-            _ => {
-                return Err(Error::new(
-                    ErrorKind::Assertion,
-                    "Nondecimal radix requires exact number",
-                ));
-            }
+        self.write_checked(radix, None, &mut |_, _| Ok(()))
+    }
+    pub(crate) fn write_checked(
+        &self,
+        radix: u32,
+        precision: Option<u32>,
+        charge: &mut impl FnMut(u64, u64) -> Result<()>,
+    ) -> Result<String> {
+        let body = self.write_body_checked(radix, precision, charge)?;
+        Ok(if radix == 10 || self.is_exact() {
+            body
+        } else {
+            crate::number_text::join(&["#i", &body])?
         })
     }
+    fn write_body_checked(
+        &self,
+        radix: u32,
+        precision: Option<u32>,
+        charge: &mut impl FnMut(u64, u64) -> Result<()>,
+    ) -> Result<String> {
+        Ok(match self {
+            Self::Exact(n) => {
+                let mut poll = || charge(0, 0);
+                let numerator = crate::number_text::integer(n.numer(), radix, &mut poll)?;
+                if n.is_integer() {
+                    numerator
+                } else {
+                    let denominator = crate::number_text::integer(n.denom(), radix, &mut poll)?;
+                    crate::number_text::join(&[&numerator, "/", &denominator])?
+                }
+            }
+            Self::Complex(parts) => {
+                let im = parts.1.write_body_checked(radix, precision, charge)?;
+                let re = parts.0.write_body_checked(radix, precision, charge)?;
+                let separator = if im.starts_with(['+', '-']) { "" } else { "+" };
+                crate::number_text::join(&[&re, separator, &im, "i"])?
+            }
+            Self::Inexact(v) if radix == 10 || !v.is_finite() => {
+                crate::decimal::format_real_checked(*v, precision, charge)?
+            }
+            Self::Inexact(v) if *v == 0.0 && v.is_sign_negative() => {
+                crate::number_text::join(&["-0"])?
+            }
+            Self::Inexact(v) => Self::Exact(
+                BigRational::from_float(*v).expect("finite binary64 has an exact rational value"),
+            )
+            .write_body_checked(radix, None, charge)?,
+        })
+    }
+    #[cfg(test)]
     pub(crate) fn parse(token: &str, bits: u64) -> Result<Option<Self>> {
-        let original = token;
+        Self::parse_radix(token, bits, 10)
+    }
+    #[cfg(test)]
+    pub(crate) fn parse_radix(token: &str, bits: u64, default_radix: u32) -> Result<Option<Self>> {
+        Self::parse_radix_with_resources(token, bits, default_radix, None, None)
+    }
+    pub(crate) fn parse_radix_with_resources(
+        token: &str,
+        bits: u64,
+        default_radix: u32,
+        budget: Option<&crate::resources::ResourceBudget>,
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<Option<Self>> {
+        if let Some(token) = cancellation {
+            token.check()?;
+        }
+        if let Some(budget) = budget {
+            budget.allocate(64u64.saturating_add((token.len() as u64).saturating_mul(6)))?;
+        }
         let mut t = token;
-        let mut radix = 10;
+        let mut radix = default_radix;
         let mut exact = None;
         let mut seen_radix = false;
         while t.starts_with('#') && t.len() >= 2 {
@@ -231,141 +319,281 @@ impl Number {
                     };
                     seen_radix = true;
                 }
-                _ => return Err(Error::new(ErrorKind::Reader, "Invalid numeric prefix")),
+                b'e' | b'i' | b'b' | b'o' | b'd' | b'x' => {
+                    return Err(Error::new(ErrorKind::Reader, "Invalid numeric prefix"));
+                }
+                _ => break,
             }
             t = &t[2..];
         }
         let bad = || Error::new(ErrorKind::Reader, "Invalid number syntax");
-        let prefix = &original[..original.len() - t.len()];
-        let component = |text: &str| -> Result<Self> {
-            let value = Self::parse(&format!("{prefix}{text}"), bits)?.ok_or_else(bad)?;
-            if matches!(value, Self::Complex(_)) {
-                return Err(bad());
-            }
-            Ok(value)
-        };
+        let signed = t.strip_prefix(['+', '-']);
+        let candidate = seen_radix
+            || exact.is_some()
+            || default_radix != 10
+            || signed.is_some_and(|s| s.eq_ignore_ascii_case("i"))
+            || t.starts_with(|c: char| c.is_ascii_digit())
+            || t.strip_prefix(['+', '-', '.'])
+                .is_some_and(|s| s.starts_with(|c: char| c.is_ascii_digit() || c == '.'))
+            || signed.and_then(|s| s.as_bytes().get(..5)).is_some_and(|s| {
+                s.eq_ignore_ascii_case(b"inf.0") || s.eq_ignore_ascii_case(b"nan.0")
+            });
+        if token == "..." || !candidate {
+            return Ok(None);
+        }
+        if token.len() > 65536 && token.encode_utf16().take(65537).count() > 65536 {
+            return Err(Error::new(
+                ErrorKind::Restriction,
+                "Numeric token exceeds length limit",
+            ));
+        }
+        let component = |text| Self::parse_real(text, radix, exact, bits, budget, cancellation);
         if let Some((radius, angle)) = t.split_once('@') {
             if angle.contains('@') {
                 return Err(bad());
             }
-            return Ok(Some(crate::complex::polar(
-                component(radius)?,
-                component(angle)?,
-            )?));
-        }
-        if let Some(body) = t.strip_suffix(['i', 'I']) {
-            let starts = body
-                .starts_with(|c: char| c.is_ascii_digit() || matches!(c, '+' | '-' | '.'))
-                || !prefix.is_empty();
-            if starts {
-                let mut split = None;
-                for (index, ch) in body.char_indices().skip(1) {
-                    if matches!(ch, '+' | '-')
-                        && !(radix == 10
-                            && matches!(
-                                body.as_bytes()[index - 1],
-                                b'e' | b'E' | b's' | b'S' | b'f' | b'F' | b'd' | b'D' | b'l' | b'L'
-                            ))
-                    {
-                        split = Some(index);
-                    }
-                }
-                let (real, imag) = if let Some(index) = split {
-                    (component(&body[..index])?, &body[index..])
-                } else if body.starts_with(['+', '-']) {
-                    (Self::integer(0), body)
-                } else {
-                    return Err(bad());
-                };
-                let imag = component(match imag {
-                    "+" => "+1",
-                    "-" => "-1",
-                    other => other,
-                })?;
-                return Ok(Some(Self::rectangular(real, imag)?));
-            }
-        }
-        if let Some((value, precision)) = t.split_once('|') {
-            if precision.is_empty() || !precision.bytes().all(|c| c.is_ascii_digit()) {
+            let r = component(radius)?;
+            let a = component(angle)?;
+            let value = if exact == Some(true) && r.is_zero() {
+                r
+            } else {
+                crate::complex::polar(r, a, budget, cancellation)?
+            };
+            if exact == Some(true) && !value.is_exact() {
                 return Err(bad());
             }
+            return Ok(Some(value));
+        }
+        if let Some(body) = t.strip_suffix(['i', 'I']) {
+            let mut split = None;
+            for (index, ch) in body.bytes().enumerate().skip(1) {
+                if let Some(token) = cancellation.filter(|_| index % 256 == 0) {
+                    token.check()?;
+                }
+                if matches!(ch, b'+' | b'-')
+                    && !(radix == 10
+                        && matches!(
+                            body.as_bytes()[index - 1],
+                            b'e' | b'E' | b's' | b'S' | b'f' | b'F' | b'd' | b'D' | b'l' | b'L'
+                        ))
+                {
+                    split = Some(index);
+                }
+            }
+            let (real, imag) = if let Some(index) = split {
+                (component(&body[..index])?, &body[index..])
+            } else if body.starts_with(['+', '-']) {
+                (Self::integer(0), body)
+            } else {
+                return Err(bad());
+            };
+            let imag = component(match imag {
+                "+" => "+1",
+                "-" => "-1",
+                other => other,
+            })?;
+            return Ok(Some(Self::rectangular(real, imag)?));
+        }
+        component(t).map(Some)
+    }
+
+    fn parse_real(
+        mut t: &str,
+        radix: u32,
+        exact: Option<bool>,
+        bits: u64,
+        budget: Option<&crate::resources::ResourceBudget>,
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<Self> {
+        let bad = || Error::new(ErrorKind::Reader, "Invalid number syntax");
+        let mut width = None;
+        if let Some((value, precision)) = t.split_once('|') {
+            if radix != 10
+                || !decimal_syntax(value)
+                || precision.is_empty()
+                || !precision.bytes().all(|c| c.is_ascii_digit())
+            {
+                return Err(bad());
+            }
+            crate::runtime_costs::integer_bits(
+                (precision.len() as u64).saturating_mul(4),
+                budget,
+                cancellation,
+            )?;
+            let requested = precision.trim_start_matches('0');
+            width = Some(match requested {
+                "" => 0,
+                _ => match requested.parse::<u32>() {
+                    Ok(n) if n < 1 << 20 => n,
+                    _ if exact != Some(true) => 53,
+                    _ => {
+                        return Err(Error::new(
+                            ErrorKind::Restriction,
+                            "Mantissa width limit exceeded",
+                        ));
+                    }
+                },
+            });
             t = value;
         }
-        let lower = t.to_ascii_lowercase();
-        if matches!(lower.as_str(), "+inf.0" | "-inf.0" | "+nan.0" | "-nan.0") {
-            if exact == Some(true) || radix != 10 {
+        let special = t.strip_prefix(['+', '-']);
+        if let Some(special) =
+            special.filter(|s| s.eq_ignore_ascii_case("inf.0") || s.eq_ignore_ascii_case("nan.0"))
+        {
+            if exact == Some(true) {
                 return Err(Error::new(
                     ErrorKind::Reader,
                     "Invalid exact nonfinite number",
                 ));
             }
-            return Ok(Some(Self::Inexact(match lower.as_str() {
-                "+inf.0" => f64::INFINITY,
-                "-inf.0" => f64::NEG_INFINITY,
-                _ => f64::NAN,
-            })));
+            let value = if special.eq_ignore_ascii_case("nan.0") {
+                f64::NAN
+            } else if t.starts_with('-') {
+                f64::NEG_INFINITY
+            } else {
+                f64::INFINITY
+            };
+            return Ok(Self::Inexact(value));
         }
-        let numeric = t.chars().next().is_some_and(|c| c.is_ascii_digit())
-            || t.strip_prefix(['+', '-'])
-                .is_some_and(|s| s.starts_with(|c: char| c.is_ascii_digit() || c == '.'))
-            || t.starts_with('.') && t[1..].starts_with(|c: char| c.is_ascii_digit())
-            || original.starts_with('#');
-        if !numeric {
-            return Ok(None);
-        }
-        let bad = || {
-            Error::new(
-                ErrorKind::Reader,
-                "Invalid number syntax (complex numbers pending)",
-            )
+        let integer = |s: &str| {
+            let digits = s.strip_prefix(['+', '-']).unwrap_or(s);
+            if digits.is_empty() {
+                return Err(bad());
+            }
+            for block in digits.as_bytes().chunks(256) {
+                if let Some(token) = cancellation {
+                    token.check()?;
+                }
+                if !block.iter().all(|&c| char::from(c).is_digit(radix)) {
+                    return Err(bad());
+                }
+            }
+            crate::runtime_costs::integer_bits(
+                (digits.len() as u64).saturating_mul((32 - (radix - 1).leading_zeros()) as u64),
+                budget,
+                cancellation,
+            )?;
+            BigInt::parse_bytes(s.as_bytes(), radix).ok_or_else(bad)
         };
-        let integer = |s: &str| BigInt::parse_bytes(s.as_bytes(), radix).ok_or_else(bad);
         let rational = if let Some((a, b)) = t.split_once('/') {
+            if b.starts_with(['+', '-']) {
+                return Err(bad());
+            }
             let n = integer(a)?;
             let d = integer(b)?;
             if d.is_zero() {
                 return Err(bad());
             }
             BigRational::new(n, d)
-        } else if radix == 10 && t.contains(['.', 'e', 'E', 's', 'S', 'f', 'F', 'd', 'D', 'l', 'L'])
+        } else if radix == 10
+            && (width.is_some()
+                || t.contains(['.', 'e', 'E', 's', 'S', 'f', 'F', 'd', 'D', 'l', 'L']))
         {
             let normalized = t.replace(['s', 'S', 'f', 'F', 'd', 'D', 'l', 'L'], "e");
             let t = normalized.as_str();
-            if exact != Some(true) {
-                return Ok(Some(Self::Inexact(t.parse().map_err(|_| bad())?)));
+            let nearest = t.parse::<f64>().map_err(|_| bad())?;
+            if width == Some(0) {
+                return Ok(if exact == Some(true) {
+                    Self::integer(0)
+                } else {
+                    Self::Inexact(libm::copysign(0.0, nearest))
+                });
             }
-            let (mantissa, exp) = if let Some((m, e)) = t.split_once(['e', 'E']) {
-                (m, e.parse::<i32>().map_err(|_| bad())?)
-            } else {
-                (t, 0)
-            };
+            if exact != Some(true)
+                && (width.is_none_or(|n| n >= 53) || !nearest.is_finite() || nearest == 0.0)
+            {
+                return Ok(Self::Inexact(nearest));
+            }
+            let (mantissa, exponent) = t.split_once(['e', 'E']).unwrap_or((t, "0"));
+            if exact == Some(true)
+                && nearest == 0.0
+                && !mantissa.bytes().any(|byte| matches!(byte, b'1'..=b'9'))
+            {
+                return Ok(Self::integer(0));
+            }
+            crate::runtime_costs::integer_bits(
+                (t.len() as u64).saturating_mul(4),
+                budget,
+                cancellation,
+            )?;
             let (a, b) = mantissa.split_once('.').unwrap_or((mantissa, ""));
             if !b.chars().all(|c| c.is_ascii_digit()) {
                 return Err(bad());
             }
-            let scale = exp.checked_sub(b.len() as i32).ok_or_else(bad)?;
-            if scale.unsigned_abs() as u64 > bits {
+            let exponent_range = || {
+                Error::new(
+                    ErrorKind::Restriction,
+                    "Decimal exponent exceeds representable range",
+                )
+            };
+            // BigDecimal bounds the scale after subtracting the exponent.
+            // Negate in i64 so a scale of i32::MIN remains representable.
+            let exp = exponent.parse::<i64>().map_err(|_| exponent_range())?;
+            let fraction = i32::try_from(b.len()).map_err(|_| exponent_range())?;
+            let decimal_scale = i64::from(fraction)
+                .checked_sub(exp)
+                .and_then(|s| i32::try_from(s).ok())
+                .ok_or_else(exponent_range)?;
+            let scale = -i64::from(decimal_scale);
+            let significant_digits = a
+                .bytes()
+                .chain(b.bytes())
+                .skip_while(|byte| !matches!(byte, b'1'..=b'9'))
+                .count();
+            let order = significant_digits as i64 - 1 + scale;
+            if exact == Some(true) && order.unsigned_abs() > bits / 3 + 2 {
                 return Err(Error::new(
-                    ErrorKind::Resource,
-                    "Numeric exponent exceeds limit",
+                    ErrorKind::Restriction,
+                    "Decimal magnitude exceeds exact number limit",
                 ));
             }
+            crate::runtime_costs::integer_bits(
+                (t.len() as u64)
+                    .saturating_add(u64::from(decimal_scale.unsigned_abs()))
+                    .saturating_mul(4),
+                budget,
+                cancellation,
+            )?;
             let n = integer(&format!("{a}{b}"))?;
-            let pow = BigInt::from(10).pow(scale.unsigned_abs());
-            if scale >= 0 {
+            let pow = BigInt::from(10).pow(decimal_scale.unsigned_abs());
+            let mut result = if scale >= 0 {
                 BigRational::from_integer(n * pow)
             } else {
                 BigRational::new(n, pow)
+            };
+            if let Some(width) = width {
+                crate::runtime_costs::integer_bits(
+                    result
+                        .numer()
+                        .bits()
+                        .max(result.denom().bits())
+                        .saturating_add(u64::from(width))
+                        .saturating_add(1),
+                    budget,
+                    cancellation,
+                )?;
+                result = crate::decimal::round_significand(result, width);
             }
+            if exact != Some(true) {
+                return Ok(Self::Inexact(libm::copysign(
+                    Self::Exact(result).as_f64(),
+                    nearest,
+                )));
+            }
+            result
         } else {
             BigRational::from_integer(integer(t)?)
         };
         let value = Self::Exact(rational).bounded(bits)?;
-        Ok(Some(if exact == Some(false) {
-            Self::Inexact(value.as_f64())
+        Ok(if exact == Some(false) {
+            Self::Inexact(if value.is_zero() && t.starts_with('-') {
+                -0.0
+            } else {
+                value.as_f64()
+            })
         } else {
             value
-        }))
+        })
     }
     pub(crate) fn bytes(&self) -> usize {
         match self {
@@ -418,7 +646,22 @@ impl Number {
             re = Self::Inexact(re.as_f64());
             im = Self::Inexact(im.as_f64());
         }
-        Ok(Self::Complex(Box::new((re, im))))
+        Self::boxed_parts(re, im)
+    }
+    fn boxed_parts(re: Self, im: Self) -> Result<Self> {
+        let parts = <Box<_> as fallible_collections::FallibleBox<_>>::try_new((re, im))
+            .map_err(|_| Error::allocation_failed("Complex number storage allocation failed"))?;
+        Ok(Self::Complex(parts))
+    }
+    pub(crate) fn try_copy(&self) -> Result<Self> {
+        match self {
+            Self::Complex(parts) => Self::boxed_parts(parts.0.try_copy()?, parts.1.try_copy()?),
+            Self::Inexact(n) => Ok(Self::Inexact(*n)),
+            Self::Exact(n) => Ok(Self::Exact(BigRational::new_raw(
+                copy_integer(n.numer())?,
+                copy_integer(n.denom())?,
+            ))),
+        }
     }
     pub(crate) fn converted(&self, exact: bool) -> Result<Self> {
         match self {
@@ -428,15 +671,25 @@ impl Number {
             _ if !exact => Ok(Self::Inexact(self.as_f64())),
             Self::Exact(_) => Ok(self.clone()),
             Self::Inexact(n) => BigRational::from_float(*n).map(Self::Exact).ok_or_else(|| {
-                Error::new(ErrorKind::Assertion, "Nonfinite number has no exact value")
+                Error::new(
+                    ErrorKind::Restriction,
+                    "Non-finite number has no exact representation",
+                )
             }),
         }
     }
-    pub(crate) fn negated(&self) -> Self {
+    pub(crate) fn negated(mut self) -> Self {
+        self.negate_in_place();
+        self
+    }
+    fn negate_in_place(&mut self) {
         match self {
-            Self::Exact(n) => Self::Exact(-n),
-            Self::Inexact(n) => Self::Inexact(-n),
-            Self::Complex(parts) => Self::Complex(Box::new((parts.0.negated(), parts.1.negated()))),
+            Self::Exact(n) => *n = -core::mem::replace(n, BigRational::ZERO),
+            Self::Inexact(n) => *n = -*n,
+            Self::Complex(parts) => {
+                parts.0.negate_in_place();
+                parts.1.negate_in_place();
+            }
         }
     }
     pub(crate) fn numeric_equal(&self, other: &Self) -> bool {

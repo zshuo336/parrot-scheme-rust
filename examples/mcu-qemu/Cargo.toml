@@ -1,0 +1,27 @@
+[package]
+name = "parrot-scheme-mcu-probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[workspace]
+
+[patch.crates-io]
+num-bigint = { path = "../../third_party/num-bigint-0.4.8" }
+
+[features]
+internal-heap = []
+oom-fail-stop = []
+base-profile = []
+
+[dependencies]
+parrot-scheme-rust = { path = "../../crates/scheme", default-features = false }
+talc = { version = "=4.4.3", default-features = false }
+spin = { version = "=0.12.3", default-features = false, features = ["mutex", "spin_mutex"] }
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+codegen-units = 1
+lto = "thin"

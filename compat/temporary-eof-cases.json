@@ -1,0 +1,76 @@
+{
+  "cases": [
+    {
+      "id": "temporary-eof/bulk",
+      "program": "(import (rnrs)) (define (segments . events) (make-custom-binary-input-port \"input\" (lambda (b s n) (if (null? events) 0 (let ((v (car events))) (set! events (cdr events)) (if v (begin (bytevector-u8-set! b s v) 1) 0)))) #f #f #f)) (define p (transcoded-port (segments 65 #f 66 #f 67) (native-transcoder))) (let* ((a (get-string-all p)) (b (get-string-all p)) (c (get-string-all p)) (end (get-string-all p))) (list a b c (eof-object? end)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(\"A\" \"B\" \"C\" #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "temporary-eof/peek",
+      "program": "(import (rnrs)) (define (segments . events) (make-custom-binary-input-port \"input\" (lambda (b s n) (if (null? events) 0 (let ((v (car events))) (set! events (cdr events)) (if v (begin (bytevector-u8-set! b s v) 1) 0)))) #f #f #f)) (define p (transcoded-port (segments 65 #f 66) (native-transcoder))) (let* ((a (get-char p)) (x (lookahead-char p)) (y (port-eof? p)) (z (get-char p)) (b (get-char p))) (list (char->integer a) (eof-object? x) y (eof-object? z) (char->integer b)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(65 #t #t #t 66)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "temporary-eof/datum",
+      "program": "(import (rnrs)) (define (segments . events) (make-custom-binary-input-port \"input\" (lambda (b s n) (if (null? events) 0 (let ((v (car events))) (set! events (cdr events)) (if v (begin (bytevector-u8-set! b s v) 1) 0)))) #f #f #f)) (define p (transcoded-port (segments 40 49 41 #f 40 50 41 #f 40 51 41) (native-transcoder))) (let* ((a (get-datum p)) (x (read p)) (b (read p)) (y (get-datum p)) (c (read p))) (list a (eof-object? x) b (eof-object? y) c))",
+      "expect": {
+        "output": "",
+        "values": [
+          "((1) #t (2) #t (3))"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "temporary-eof/binary-consecutive",
+      "program": "(import (rnrs)) (define (segments . events) (make-custom-binary-input-port \"input\" (lambda (b s n) (if (null? events) 0 (let ((v (car events))) (set! events (cdr events)) (if v (begin (bytevector-u8-set! b s v) 1) 0)))) #f #f #f)) (define p (segments #f #f 65)) (let* ((a (port-eof? p)) (b (lookahead-u8 p)) (c (get-u8 p)) (d (get-bytevector-some p)) (e (get-u8 p))) (list a (eof-object? b) (eof-object? c) (eof-object? d) e))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(#t #t #t #t 65)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "temporary-eof/text-position",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (define events (vector #f #\\A #f)) (define index 0) (define p (make-custom-textual-input-port \"text\" (lambda (buf s n) (let ((v (vector-ref events index))) (set! index (+ index 1)) (if v (begin (string-set! buf s v) 1) 0))) (lambda () index) (lambda (i) (set! index i)) #f)) (let* ((peek (lookahead-char p)) (mark (port-position p)) (x (get-char p)) (y (get-char p))) (set-port-position! p mark) (let* ((z (get-char p)) (v (get-char p))) (list (eof-object? peek) (eof-object? x) (char->integer y) (eof-object? z) (char->integer v))))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(#t #t 65 #t 65)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "temporary-eof/cr-boundary",
+      "program": "(import (rnrs)) (define (segments . events) (make-custom-binary-input-port \"input\" (lambda (b s n) (if (null? events) 0 (let ((v (car events))) (set! events (cdr events)) (if v (begin (bytevector-u8-set! b s v) 1) 0)))) #f #f #f)) (define p (transcoded-port (segments 13 #f 10 66) (make-transcoder (utf-8-codec) 'lf 'raise))) (let* ((a (get-line p)) (end (get-line p)) (b (get-line p)) (c (get-line p))) (list a (eof-object? end) b c))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(\"\" #t \"\" \"B\")"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    }
+  ]
+}

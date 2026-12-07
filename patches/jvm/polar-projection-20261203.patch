@@ -1,0 +1,49 @@
+--- a/core/src/main/java/parrot/lang/scheme/ComplexNumbers.java
++++ b/core/src/main/java/parrot/lang/scheme/ComplexNumbers.java
+@@ -306,7 +306,23 @@
+         if (!Primitives.number(radius) || !Primitives.number(angle)) throw new Source.Error("assertion","Expected real polar components",span);
+         if (Primitives.exact(angle) && zero(angle)) return radius;
+         double r = Primitives.real(radius), theta = Primitives.real(angle);
+-        return Value.rectangular(new Value.Real(r*StrictMath.cos(theta)),new Value.Real(r*StrictMath.sin(theta)));
++        double re = polarComponent(radius,r,StrictMath.cos(theta));
++        double im;
++        if (Primitives.exact(angle) && Math.abs(theta) < Double.MIN_NORMAL && !zero(angle)
++                && !zero(radius) && (Primitives.exact(radius) || Double.isFinite(r))) {
++            // sin(theta)/theta is indistinguishable from one here. Rounding theta first can erase the component.
++            im = Primitives.real(NumericLibrary.multiplyExact(exactFinite(radius),angle));
++        } else {
++            im = polarComponent(radius,r,StrictMath.sin(theta));
++        }
++        return Value.rectangular(new Value.Real(re),new Value.Real(im));
++    }
++    private static double polarComponent(Value radius,double roundedRadius,double direction) {
++        if (Primitives.exact(radius) && Double.isInfinite(roundedRadius) && Double.isFinite(direction)) {
++            if (direction == 0.0) return roundedRadius < 0 ? -direction : direction;
++            return NumericLibrary.multiplyApproximation(direction,radius);
++        }
++        return roundedRadius*direction;
+     }
+     private static int radix(Value value,Source.Span span) {
+         BigInteger n = Primitives.integer(value,span);
+--- a/core/src/test/java/parrot/lang/scheme/ComplexNumberTest.java
++++ b/core/src/test/java/parrot/lang/scheme/ComplexNumberTest.java
+@@ -5,6 +5,19 @@
+ 
+ class ComplexNumberTest {
+     private String eval(String text) { return new Engine().evaluate("complex.ss","(import (rnrs)) "+text).value.toString(); }
++    @Test void polarProjectionScalesBeforeRoundingExtremeExactInputs() {
++        String setup="(define h (expt 2 1100)) (define t (/ 1 h)) "
++            +"(define (im radius theta) (imag-part (make-polar radius theta))) ";
++        assertEquals("(1.0 -1.0 -1.0 1.0 0.0 -0.0 -0.0 0.0)",eval(setup
++            +"(list (im h t) (im h (- t)) (im (- h) t) (im (- h) (- t)) "
++            +"(im h 0.0) (im h -0.0) (im (- h) 0.0) (im (- h) -0.0))"));
++        assertEquals("(#t #t #t #t #t)",eval(setup
++            +"(define literal (string-append (number->string h) \"@1/\" (number->string h))) "
++            +"(list (= (im h (inexact (/ 1 (expt 2 1050)))) (expt 2 50)) "
++            +"(= (im (inexact (expt 2 100)) t) (expt 2 -1000)) "
++            +"(= (im (expt 2 1024) 0.25) (* (expt 2 1023) (* 2.0 (sin 0.25)))) "
++            +"(= (imag-part (string->number literal)) 1.0) (= (imag-part (read (open-string-input-port literal))) 1.0))"));
++    }
+     @Test void readerAcceptsRectangularImaginaryPolarAndPrecisionForms() {
+         assertEquals("(0+1i 0-1i 1+1i 1-1i 1/2+3/4i 100.0-0.003i 10+11i 1.25 1/2 2)",eval("(list "
+             + "+i -i 1+i 1-i 1/2+3/4i 1e+2-3e-3i #xA+Bi 1.25|53 #e0.5|53 2@0)"));

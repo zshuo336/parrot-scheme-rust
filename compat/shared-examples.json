@@ -1,0 +1,18 @@
+{
+  "jvm_examples_sha256": {
+    "language-foundation.ss": "6c6a615d99b89a5fc77a09dcf89697b33eb67bd72e87867e2d445a03da7e7902",
+    "library-records.ss": "e0bd6129a2b817f06bd6c6613190d8aeb4bad99b7dadfc0d16739ad9e0e02ce7",
+    "repl-debug.ss": "5efebf781a1a25c7e37dd917cfce5a40c1caa946730b16ef37879d222c4a31c3",
+    "tail-sum-display.ss": "6b3f5abc677885afb2e5611e78aa6f18767438725a1fd5c75eb92d2b9b649b0c",
+    "tail-sum.scm": "e40254332f102821c66342a2a38c567c221ed5c25cf00b7342449be0f60533d0",
+    "libraries/counter.sls": "ae0342c89460c0be1f26ad7547d36c48735329ec32b91b0b6404c79fb5725164"
+  },
+  "programs": {
+    "language-foundation.ss": {"stdout": "(2 1)\n(1/3 2/3 1)\n(42 (in out))\ncaught\n1\n2\n"},
+    "library-records.ss": {"library": "libraries/counter.sls", "stdout": "(1 2 2)\n(limit 2)\n"},
+    "repl-debug.ss": {"stdout": "", "repl_expression": "(list (add-ten 32) (add-one 41) effects)", "repl_stdout": "(42 42 1)\n"},
+    "tail-sum-display.ss": {"stdout": "Hello World\n5000050000\n"},
+    "tail-sum.scm": {"stdout": "5000050000\n"},
+    "closure-and-values.ss": {"stdout": "(41 42)\n"}
+  }
+}

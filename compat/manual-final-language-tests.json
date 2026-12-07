@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"BindingContextIdentityTest#newRegionPreservesMultipleValuesAndProperTailCalls","assertions":[1,2],"rust_test":"java_final_language::generated_definition_region_preserves_tail_multivalues"},
+    {"method":"PatternBindingIdentityTest#duplicatePatternVariablesAreRejectedAcrossLexicalSyntaxSubstitutions","assertions":[3],"rust_test":"java_final_language::pattern_identity_in_both_syntax_rules_paths"},
+    {"method":"PatternBindingIdentityTest#patternBindingsCaptureEquivalentTemplateReferencesInEveryTransformerPath","assertions":[3],"rust_test":"java_final_language::pattern_identity_in_both_syntax_rules_paths"},
+    {"method":"PatternBindingIdentityTest#repeatedEquivalentReferencesRetainEmptyAndNestedDimensions","assertions":[3],"rust_test":"java_final_language::pattern_identity_in_both_syntax_rules_paths"},
+    {"method":"PatternBindingIdentityTest#sameNamedVariablesWithDifferentMarksRemainIndependent","assertions":[2],"rust_test":"java_final_language::pattern_identity_in_both_syntax_rules_paths"},
+    {"method":"PatternBindingIdentityTest#equivalentPatternReferencesCannotBeUsedAsOrdinaryVariables","assertions":[3],"rust_test":"java_final_language::ordinary_pattern_reference_reports_precise_message"},
+    {"method":"PatternBindingIdentityTest#bindingKeysIgnoreSubstitutionsButRetainEveryIntroductionMark","assertions":[1,2,3,4,5,6,7],"rust_test":"unit::compiler::tests::binding_keys_ignore_resolution_but_retain_every_introduction_component"},
+    {"method":"MacroLiteralIdentityTest#repeatedLiteralEntriesAreLegalInBothRulesPaths","assertions":[1],"rust_test":"java_final_language::macro_literals_in_direct_and_computed_rules"},
+    {"method":"MacroLiteralIdentityTest#generatedRulesDistinguishPatternVariablesFromSameNamedLiterals","assertions":[1],"rust_test":"java_final_language::macro_literals_in_direct_and_computed_rules"},
+    {"method":"MacroLiteralIdentityTest#sameNamedLiteralsWithDifferentMarksCanCoexist","assertions":[2],"rust_test":"java_final_language::macro_literals_in_direct_and_computed_rules"},
+    {"method":"ImplementationRestrictionTest#rejectedCapacityDoesNotClearTheTableAndTheInteractionRemainsUsable","assertions":[2,3,4],"rust_test":"java_final_language::rejected_interaction_capacity_preserves_old_bindings"},
+    {"method":"EnumerationContractTest#enumerationMacrosCheckUnusedBranchesAndUncalledBodiesAtExpansion","assertions":[2],"rust_test":"java_final_language::enumeration_error_codes_cover_every_unused_form"},
+    {"method":"LibraryImportIdentityTest#nativeLibraryLookupCannotBeConfusedWithAnEscapedSingleComponent","assertions":[1,2,3,4,5],"rust_test":"java_final_language::native_library_lookup_respects_component_boundaries"},
+    {"method":"LibraryImportIdentityTest#repeatedReexportsCombineEffectiveLevelsWithoutChangingBindingIdentity","assertions":[1,2],"rust_test":"unit::compiler::tests::repeated_reexports_union_levels_without_changing_canonical_identity"},
+    {"method":"LibraryInvocationTest#nestedReexportLevelSumsRetainAllPairsAndOriginalBindingIdentity","assertions":[1,2],"rust_test":"unit::compiler::tests::nested_reexports_retain_all_eight_phase_sums_and_original_binding"}
+  ]
+}

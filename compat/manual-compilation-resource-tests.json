@@ -1,0 +1,8 @@
+{
+ "schema_version":1,
+ "groups":[
+  {"method":"CompilationResourceTest#longImportPrefixesAreReservedBeforeConcatenatingAllExports","assertions":[1,2,3,4],"rust_test":"java_compilation_resources::long_import_prefixes_reserve_before_concatenating_exports"},
+  {"method":"CompilationResourceTest#prefixCopyingAlsoConsumesWorkAndPreservesOrdinaryBindingIdentity","assertions":[1,2,3,4],"rust_test":"java_compilation_resources::prefix_copying_consumes_work_and_preserves_binding_identity"},
+  {"method":"CompilationResourceTest#importPhaseProductsShareTheEvaluationAllocationBudget","assertions":[1,2,3,4],"rust_test":"java_compilation_resources::import_phase_products_share_evaluation_allocation_budget"}
+ ]
+}

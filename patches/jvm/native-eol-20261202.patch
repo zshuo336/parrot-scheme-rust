@@ -1,0 +1,68 @@
+--- a/cli/src/test/java/parrot/lang/scheme/cli/PackagedCliIT.java
++++ b/cli/src/test/java/parrot/lang/scheme/cli/PackagedCliIT.java
+@@ -347,8 +347,12 @@
+         return executeWithInput(expected,"","",arguments);
+     }
+     private String executeWithInput(int expected,String input,String expectedErrors,String... arguments) throws Exception {
+-        List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"),"bin","java").toString(),
+-            "-Xmx128m","-jar",Path.of(System.getProperty("cli.jar")).toAbsolutePath().toString()));
++        return executeWithJvmOptions(List.of(),expected,input,expectedErrors,arguments);
++    }
++    private String executeWithJvmOptions(List<String> options,int expected,String input,String expectedErrors,String... arguments) throws Exception {
++        List<String> command = new ArrayList<>(List.of(Path.of(System.getProperty("java.home"),"bin","java").toString(),"-Xmx128m"));
++        command.addAll(options);
++        command.addAll(List.of("-jar",Path.of(System.getProperty("cli.jar")).toAbsolutePath().toString()));
+         command.addAll(List.of(arguments));
+         Path output = directory.resolve("stdout.txt"), errors = directory.resolve("stderr.txt");
+         Process child = new ProcessBuilder(command).directory(directory.toFile()).redirectOutput(output.toFile()).redirectError(errors.toFile()).start();
+@@ -363,6 +367,14 @@
+         } finally {
+             if (child.isAlive()) { child.destroyForcibly(); assertTrue(child.waitFor(5,TimeUnit.SECONDS)); }
+         }
++    }
++    @Test void defaultTranscoderUsesTheHostLineSeparator() throws Exception {
++        Path script=source("host-eol.ss","(import (rnrs)) "
++            +"(define (encode tx) (bytevector->u8-list (string->bytevector \"\\n\" tx))) "
++            +"(write (list (native-eol-style) (encode (native-transcoder)) "
++            +"(encode (make-transcoder (utf-8-codec))) (encode (make-transcoder (utf-8-codec) (eol-style lf))))) (newline)");
++        assertEquals("(crlf (13 10) (13 10) (10))\r\n",
++            executeWithJvmOptions(List.of("-Dline.separator=\r\n"),0,"","",script.toString()));
+     }
+     @Test void finalJarIncludesBootstrapUnicodeDataAndHashtables() throws Exception {
+         Path script = source("unicode-table.ss","(import (rnrs)) "
+--- a/core/src/main/java/parrot/lang/scheme/TextCodecs.java
++++ b/core/src/main/java/parrot/lang/scheme/TextCodecs.java
+@@ -20,8 +20,19 @@
+     static final Codec LATIN1 = new Codec(StandardCharsets.ISO_8859_1);
+     static final Codec UTF8 = new Codec(StandardCharsets.UTF_8);
+     static final Codec UTF16 = new Codec(StandardCharsets.UTF_16);
+-    static final Transcoder NATIVE = new Transcoder(UTF8,"lf","replace");
++    static final Transcoder NATIVE = new Transcoder(UTF8,nativeEol(System.lineSeparator()),"replace");
+     private TextCodecs() {}
++
++    private static String nativeEol(String separator) {
++        switch (separator) {
++            case "\r\n": return "crlf";
++            case "\r": return "cr";
++            case "\u0085": return "nel";
++            case "\r\u0085": return "crnel";
++            case "\u2028": return "ls";
++            default: return "lf";
++        }
++    }
+ 
+     static Source.Error ioError(String kind,Value port,Value detail,String message,Source.Span span) {
+         List<Value> fields = kind.equals("&i/o-encoding") ? List.of(port,detail) : List.of(port);
+@@ -44,10 +55,10 @@
+     }
+     static void install(Map<String,Value.Procedure> b) {
+         put(b,"latin-1-codec",0,(a,s)->LATIN1); put(b,"utf-8-codec",0,(a,s)->UTF8); put(b,"utf-16-codec",0,(a,s)->UTF16);
+-        put(b,"native-transcoder",0,(a,s)->NATIVE); put(b,"native-eol-style",0,(a,s)->new Value.Sym("lf"));
++        put(b,"native-transcoder",0,(a,s)->NATIVE); put(b,"native-eol-style",0,(a,s)->new Value.Sym(NATIVE.eol));
+         b.put("make-transcoder",new Primitives.Native(1,3,(a,s)-> {
+             if (!(a.get(0) instanceof Codec)) throw new Source.Error("assertion","Expected codec",s);
+-            String eol = a.size()>1 ? option(a.get(1),List.of("none","lf","cr","crlf","nel","crnel","ls"),s) : "lf";
++            String eol = a.size()>1 ? option(a.get(1),List.of("none","lf","cr","crlf","nel","crnel","ls"),s) : NATIVE.eol;
+             String errors = a.size()>2 ? option(a.get(2),List.of("ignore","raise","replace"),s) : "replace";
+             return new Transcoder((Codec)a.get(0),eol,errors);
+         }));

@@ -1,0 +1,206 @@
+diff --git a/cli/src/test/java/parrot/lang/scheme/cli/ReplTest.java b/cli/src/test/java/parrot/lang/scheme/cli/ReplTest.java
+index be8f5ec..7713772 100644
+--- a/cli/src/test/java/parrot/lang/scheme/cli/ReplTest.java
++++ b/cli/src/test/java/parrot/lang/scheme/cli/ReplTest.java
+@@ -28,6 +28,11 @@ class ReplTest {
+         assertEquals(0,run("\"abc\n:literal\"\n(\n:abort\n(+ 1 2)\n"));
+         assertEquals("\"abc\\n:literal\"\n3\n",out()); assertEquals("",err());
+     }
++    @Test void malformedHexEscapeDoesNotSwallowTheFollowingCommand() {
++        assertEquals(1,run("\"\\xG\n(+ 40 2)\n:quit\n"));
++        assertTrue(err().contains("Invalid Unicode escape"), err());
++        assertEquals("42\n",out());
++    }
+     @Test void errorsRecoverAndBatchExitIndicatesFailure() {
+         assertEquals(1,run("(define x 9)\n(car 1)\n:error\nx\n(]\n(+ x 1)\n"));
+         assertTrue(err().contains("Expected pair")); assertTrue(err().contains("Mismatched"));
+diff --git a/core/src/main/java/parrot/lang/scheme/CallbackDatumReader.java b/core/src/main/java/parrot/lang/scheme/CallbackDatumReader.java
+index aedd24b..00597b3 100644
+--- a/core/src/main/java/parrot/lang/scheme/CallbackDatumReader.java
++++ b/core/src/main/java/parrot/lang/scheme/CallbackDatumReader.java
+@@ -159,6 +159,8 @@ final class CallbackDatumReader {
+             int cp=unit(value); if(cp<0)throw failure("Unclosed string");
+             text.appendCodePoint(cp);
+             if(cp=='"'&&!escaped)return done(atom(text));
++            if (escaped && cp=='x')
++                return hexEscape(text, new Reader.HexScalar(), false).then(ignored->defer(()->string(text,false)));
+             return defer(()->string(text,cp=='\\'&&!escaped));
+         });
+     }
+@@ -166,7 +168,8 @@ final class CallbackDatumReader {
+         if(text.length()>65536)throw new Source.Error("restriction","Token exceeds length limit",span());
+         if(escape)return take().then(value-> {
+             if(unit(value)!='x')throw failure("Expected inline identifier hex escape");
+-            text.append('x'); return hexEscape(text).then(ignored->defer(()->token(text,false,escapes,false)));
++            text.append('x');
++            return hexEscape(text, new Reader.HexScalar(), true).then(ignored->defer(()->token(text,false,escapes,false)));
+         });
+         return peek(0).then(value-> {
+             int cp=unit(value);
+@@ -178,14 +181,18 @@ final class CallbackDatumReader {
+             });
+         });
+     }
+-    private Step hexEscape(StringBuilder text) {
++    private Step hexEscape(StringBuilder text, Reader.HexScalar scalar, boolean identifier) {
+         return take().then(value-> {
+             int cp=unit(value);
+-            if(cp<0)throw failure("Unclosed identifier escape");
+-            if(cp!=';'&&Character.digit(cp,16)<0)throw failure("Invalid identifier escape");
++            if(cp<0)throw failure("Unclosed inline hex escape");
+             text.appendCodePoint(cp);
+-            if(text.length()>65536)throw new Source.Error("restriction","Token exceeds length limit",span());
+-            return cp==';' ? done(Value.UNSPECIFIED) : defer(()->hexEscape(text));
++            if(identifier && text.length()>65536)throw new Source.Error("restriction","Token exceeds length limit",span());
++            if (cp==';') {
++                if (!scalar.complete()) throw failure("Invalid Unicode scalar");
++                return done(Value.UNSPECIFIED);
++            }
++            if (!scalar.append(cp)) throw failure("Invalid Unicode escape");
++            return defer(()->hexEscape(text,scalar,identifier));
+         });
+     }
+     private Value atom(StringBuilder text) {
+diff --git a/core/src/main/java/parrot/lang/scheme/Reader.java b/core/src/main/java/parrot/lang/scheme/Reader.java
+index 8acdf66..dd3dc36 100644
+--- a/core/src/main/java/parrot/lang/scheme/Reader.java
++++ b/core/src/main/java/parrot/lang/scheme/Reader.java
+@@ -161,11 +161,7 @@ public final class Reader {
+         if(end())throw incomplete("Expected inline identifier hex escape");
+         if(peek()!='x')throw error("reader","Expected inline identifier hex escape");
+         out.appendCodePoint(take());
+-        while(!end()&&peek()!=';'){
+-            if(Character.digit(peek(),16)<0)throw error("reader","Invalid identifier escape");
+-            out.appendCodePoint(take());
+-        }
+-        if(end())throw incomplete("Unclosed identifier escape");out.appendCodePoint(take());
++        readInlineScalar(out);
+     }
+     private String identifier(String raw){
+         if(raw.equals("+")||raw.equals("-")||raw.equals("..."))return raw;
+@@ -175,7 +171,7 @@ public final class Reader {
+             if(cp=='\\'){
+                 if(pos>=raw.length()||raw.charAt(pos++)!='x')throw error("reader","Invalid identifier escape");
+                 int end=raw.indexOf(';',pos);if(end<0)throw error("reader","Unclosed identifier escape");
+-                cp=scalar(raw.substring(pos,end));pos=end+1;escaped=true;
++                cp=scalar(raw,pos,end);pos=end+1;escaped=true;
+             }
+             if(!escaped&&!(index==0?initial(cp)||arrow:subsequent(cp)))throw error("reader","Invalid R6RS identifier: "+raw);
+             out.appendCodePoint(cp);index++;
+@@ -202,7 +198,7 @@ public final class Reader {
+         Integer named=CHARACTERS.get(token);
+         if(named!=null)return new Value.Chr(named);
+         if(token.codePointCount(0,token.length())==1)return new Value.Chr(token.codePointAt(0));
+-        if(token.startsWith("x"))return new Value.Chr(scalar(token.substring(1)));
++        if(token.startsWith("x"))return new Value.Chr(scalar(token,1,token.length()));
+         throw error("reader","Unknown character name");
+     }
+     private Value.Str readString(){
+@@ -221,10 +217,7 @@ public final class Reader {
+                     case 'a':cp=7;break;case 'b':cp=8;break;case 't':cp=9;break;case 'n':cp=10;break;
+                     case 'v':cp=11;break;case 'f':cp=12;break;case 'r':cp=13;break;
+                     case '"':case '\\':break;
+-                    case 'x':{
+-                        StringBuilder hex=new StringBuilder();while(!end()&&peek()!=';')hex.appendCodePoint(take());
+-                        if(end())throw incomplete("Unclosed string hex escape");take();cp=scalar(hex.toString());break;
+-                    }
++                    case 'x':cp=readInlineScalar(null);break;
+                     default:throw error("reader","Unknown string escape");
+                 }
+             } else if(lineEnding(cp)){
+@@ -234,10 +227,45 @@ public final class Reader {
+         }
+         if(!closed)throw incomplete("Unclosed string");return new Value.Str(out.toString(),false);
+     }
+-    private int scalar(String hex){
+-        if(hex.isEmpty()||!hex.matches("[0-9a-fA-F]+"))throw error("reader","Invalid Unicode escape");
+-        try {int cp=new BigInteger(hex,16).intValueExact();new Value.Chr(cp);return cp;}
+-        catch(IllegalArgumentException|ArithmeticException ex){throw error("reader","Invalid Unicode scalar");}
++    static final class HexScalar {
++        private int value;
++        private boolean hasDigit;
++        boolean append(int cp) {
++            int digit;
++            if (cp >= '0' && cp <= '9') digit = cp - '0';
++            else if (cp >= 'A' && cp <= 'F') digit = cp - 'A' + 10;
++            else if (cp >= 'a' && cp <= 'f') digit = cp - 'a' + 10;
++            else return false;
++            value = value * 16 + digit;
++            hasDigit = true;
++            return value <= Character.MAX_CODE_POINT;
++        }
++        boolean complete() {
++            return hasDigit && (value < Character.MIN_SURROGATE || value > Character.MAX_SURROGATE);
++        }
++    }
++    private int readInlineScalar(StringBuilder spelling) {
++        HexScalar scalar = new HexScalar();
++        while (!end()) {
++            int cp = take();
++            if (spelling != null) {
++                spelling.appendCodePoint(cp);
++                if (spelling.length() > 65536) throw error("restriction","Token exceeds length limit");
++            }
++            if (cp == ';') {
++                if (!scalar.complete()) throw error("reader","Invalid Unicode scalar");
++                return scalar.value;
++            }
++            if (!scalar.append(cp)) throw error("reader","Invalid Unicode escape");
++        }
++        throw incomplete("Unclosed inline hex escape");
++    }
++    private int scalar(String text, int start, int end) {
++        HexScalar scalar = new HexScalar();
++        for (int i=start; i<end; i++)
++            if (!scalar.append(text.charAt(i))) throw error("reader","Invalid Unicode escape");
++        if (!scalar.complete()) throw error("reader","Invalid Unicode scalar");
++        return scalar.value;
+     }
+     private Value parseNumber(String raw){
+         return NumberSyntax.parse(raw,10,span(bytes,bytes,line,column));
+diff --git a/core/src/test/java/parrot/lang/scheme/R6rsReaderGrammarTest.java b/core/src/test/java/parrot/lang/scheme/R6rsReaderGrammarTest.java
+index 7d6a6a4..6dab9e3 100644
+--- a/core/src/test/java/parrot/lang/scheme/R6rsReaderGrammarTest.java
++++ b/core/src/test/java/parrot/lang/scheme/R6rsReaderGrammarTest.java
+@@ -95,6 +95,41 @@ class R6rsReaderGrammarTest {
+         }
+         for (String text : List.of("#\\Alarm", "#\\alert", "#\\XFF", "#\\xD800", "#\\xDFFF", "#\\x110000", "#\\x1z", "#\\(x", "#\\😀x")) reject(text);
+     }
++    @Test void hexEscapesDistinguishIrrecoverableInputFromExtendiblePrefixes() {
++        for (String prefix : List.of("\"\\x", "\\x", "name\\x")) {
++            for (String suffix : List.of("G", "４", "F\n", "110000", ";", "D800;")) {
++                String text = prefix + suffix;
++                Source.Error failure = assertThrows(Source.Error.class, () -> new Reader("hex.ss", text).readAll());
++                assertEquals("reader", failure.code, text);
++                assertFalse(failure.incomplete, text);
++            }
++            for (String suffix : List.of("", "0", "D800", "10ffff")) {
++                String text = prefix + suffix;
++                assertTrue(assertThrows(Source.Error.class, () -> new Reader("hex.ss", text).readAll()).incomplete, text);
++            }
++        }
++        for (boolean custom : List.of(false, true)) {
++            String scalar = Character.toString(0xd8000);
++            assertEquals(scalar, ((Value.Str) read("\"\\x000D8000;\"", custom)).text());
++            assertEquals(scalar, ((Value.Sym) read("\\x000D8000;", custom)).name);
++            assertEquals(0xd8000, ((Value.Chr) read("#\\x000D8000", custom)).scalar);
++        }
++    }
++    @Test void malformedInlineScalarsDoNotRequestAnotherCharacterFromThePort() {
++        for (String prefix : List.of("\"\\x", "\\x")) {
++            for (String suffix : List.of("４", "G", "110000", ";", "D800;")) {
++                String text = prefix + suffix;
++                String program = "(import (rnrs) (rnrs mutable-strings)) (define source (open-string-input-port " + quoted(text) + ")) "
++                    + "(define p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) "
++                    + "(let ((ch (get-char source))) (when (eof-object? ch) (error 'port \"unexpected read\")) "
++                    + "(string-set! buf start ch) 1)) #f #f #f)) "
++                    + "(guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f)";
++                try (Engine engine = new Engine()) {
++                    assertSame(Value.TRUE, engine.evaluate("hex-callback.ss", program).value, text);
++                }
++            }
++        }
++    }
+     @Test void stringsNormalizePhysicalLineEndingsButPreserveExplicitEscapes() {
+         for (String ending : List.of("\n", "\r", "\r\n", "\u0085", "\r\u0085", "\u2028")) {
+             for (boolean custom : List.of(false, true)) {

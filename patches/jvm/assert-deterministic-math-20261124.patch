@@ -1,0 +1,99 @@
+--- a/core/src/main/java/parrot/lang/scheme/Compiler.java
++++ b/core/src/main/java/parrot/lang/scheme/Compiler.java
+@@ -666,9 +666,9 @@
+             case "guard": expression(code, guardForm(code, xs, span), tail); return;
+             case "assert":
+                 arity(xs, 2, span);
+-                expression(code, application(List.of(identifier("if", span), xs.get(1), new Datum(Value.UNSPECIFIED, span),
++                logical(code, "or", List.of(xs.get(1),
+                     application(List.of(control(Engine.Control.ASSERTION_VIOLATION, span), new Datum(Value.FALSE, span),
+-                        new Datum(new Value.Str("Assertion failed", false), span), new Datum(quoted(xs.get(1)), span)), span)), span), tail);
++                        new Datum(new Value.Str("Assertion failed", false), span), new Datum(quoted(xs.get(1)), span)), span)), tail, span);
+                 return;
+             case "quote":
+                 arity(xs, 2, span); emit(code, Op.CONST, quoted(xs.get(1)), span); return;
+--- a/core/src/main/java/parrot/lang/scheme/ComplexNumbers.java
++++ b/core/src/main/java/parrot/lang/scheme/ComplexNumbers.java
+@@ -29,6 +29,33 @@
+         return exact ? Primitives.exact(v) ? v : Primitives.exactReal(Primitives.real(v)) : new Value.Real(Primitives.real(v));
+     }
+     private static Complex approximate(Value v) { return Complex.ofCartesian(Primitives.real(realPart(v)),Primitives.real(imaginaryPart(v))); }
++    private static Complex exponential(Complex z) {
++        double real=z.getReal(),imaginary=z.getImaginary();
++        if(!Double.isFinite(real) || !Double.isFinite(imaginary))return z.exp();
++        if(real<=709.782712893384) {
++            double magnitude=StrictMath.exp(real);
++            if(imaginary==0.0)return Complex.ofCartesian(magnitude,imaginary);
++            return Complex.ofCartesian(magnitude*StrictMath.cos(imaginary),
++                magnitude*StrictMath.sin(imaginary));
++        }
++        return Complex.ofCartesian(exponentialComponent(real,StrictMath.cos(imaginary)),
++            exponentialComponent(real,StrictMath.sin(imaginary)));
++    }
++    private static double exponentialComponent(double real,double factor) {
++        if(factor==0.0)return factor;
++        if(real>=1500.0)return Math.copySign(Double.POSITIVE_INFINITY,factor);
++        int scale=(int)StrictMath.floor(real/0.6931471805599453);
++        double remainder=(real-scale*6.93147180369123816490e-1)
++            -scale*1.90821492927058770002e-10;
++        int exponent=Math.getExponent(factor);
++        double fraction=Math.scalb(factor,-exponent);
++        if(Math.abs(fraction)<1.0) {
++            int residual=Math.getExponent(fraction);
++            exponent+=residual;
++            fraction=Math.scalb(fraction,-residual);
++        }
++        return Math.scalb(StrictMath.exp(remainder)*(fraction*0.5),scale+exponent+1);
++    }
+     private static Complex logarithm(Value v) {
+         if (Primitives.exact(v) && !zero(v)) {
+             BigInteger n = Primitives.numerator(v);
+@@ -267,7 +294,7 @@
+                     if(input instanceof Value.Cpx)return squareRoot(input);
+                 }
+                 Complex z = approximate(input);
+-                Complex result = op.equals("exp") ? z.exp() : op.equals("log") ? logarithm(input) : op.equals("sin") ? z.sin()
++                Complex result = op.equals("exp") ? exponential(z) : op.equals("log") ? logarithm(input) : op.equals("sin") ? z.sin()
+                     : op.equals("cos") ? z.cos() : op.equals("tan") ? z.tan() : op.equals("asin") ? z.asin()
+                     : op.equals("acos") ? z.acos() : op.equals("atan") ? z.atan() : z.sqrt();
+                 if (a.size()==2) result = result.divide(logarithm(require(a.get(1),s)));
+--- a/core/src/main/java/parrot/lang/scheme/NumericLibrary.java
++++ b/core/src/main/java/parrot/lang/scheme/NumericLibrary.java
+@@ -120,8 +120,8 @@
+                     Value scaled = scaleExact(a.get(0), -shift);
+                     return new Value.Real(Math.scalb(StrictMath.sqrt(Primitives.real(scaled)), shift / 2));
+                 }
+-                return new Value.Real(mode.equals("exp") ? Math.exp(x) : mode.equals("log") ? logPositive(a.get(0))
+-                    : mode.equals("sin") ? Math.sin(x) : mode.equals("cos") ? Math.cos(x) : mode.equals("tan") ? Math.tan(x)
++                return new Value.Real(mode.equals("exp") ? StrictMath.exp(x) : mode.equals("log") ? logPositive(a.get(0))
++                    : mode.equals("sin") ? StrictMath.sin(x) : mode.equals("cos") ? StrictMath.cos(x) : mode.equals("tan") ? Math.tan(x)
+                     : mode.equals("asin") ? Math.asin(x) : mode.equals("acos") ? Math.acos(x) : mode.equals("atan") ? Math.atan(x) : Math.sqrt(x));
+             }));
+         bitwise(bindings);
+--- a/core/src/test/java/parrot/lang/scheme/CoreSyntaxControlContractTest.java
++++ b/core/src/test/java/parrot/lang/scheme/CoreSyntaxControlContractTest.java
+@@ -116,6 +116,24 @@
+         assertEquals("(#t ((= 1 2)))", eval("(guard (c ((assertion-violation? c) "
+             + "(list (message-condition? c) (condition-irritants c)))) (assert (= 1 2)))"));
+     }
++    @Test void assertionsReturnTheOriginalTrueValue() {
++        for (String value : List.of("42", "0", "#t", "'()", "'ok", "\"value\""))
++            assertEquals(eval(value), eval("(assert " + value + ")"), value);
++        yes("(let ((object (vector 42))) (eq? object (assert object)))");
++        assertEquals("43", eval("(+ 1 (assert 42))"));
++        assertEquals("42", eval("((lambda () (assert 42)))"));
++    }
++    @Test void assertionsReturnTheOnceEvaluatedValueAndDoNotCaptureBindings() {
++        assertEquals("(42 1)", eval("(let ((count 0)) (let ((result "
++            + "(assert (begin (set! count (+ count 1)) 42)))) (list result count)))"));
++        assertEquals("1", eval("(let ((count 0)) (guard (c ((assertion-violation? c) count)) "
++            + "(assert (begin (set! count (+ count 1)) #f))))"));
++        assertEquals("42", eval("(let ((if #f) (or #f) (temporary #f) (assertion-violation #f)) (assert 42))"));
++        yes("(let ((if #f) (or #f) (assertion-violation #f)) "
++            + "(guard (c ((assertion-violation? c) (message-condition? c))) (assert #f)))");
++        assertEquals("42", eval("(define-syntax checked (syntax-rules () ((_ x) (assert x)))) (checked 42)"));
++        assertEquals("42", eval("(eval '(assert 42) (environment '(rnrs)))"));
++    }
+     @Test void syntaxObjectProceduresCheckAllAritiesAndIdentifierDomains() {
+         for (String row : List.of("identifier?:1:1", "bound-identifier=?:2:2", "free-identifier=?:2:2", "syntax->datum:1:1",
+                 "datum->syntax:2:2", "generate-temporaries:1:1", "make-variable-transformer:1:1", "syntax-violation:3:4")) {

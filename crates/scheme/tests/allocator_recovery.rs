@@ -1,0 +1,2871 @@
+include!("fixtures/heap_allocation_probe.rs");
+
+#[test]
+fn failed_reader_assembly_preserves_large_children_for_sliced_release() {
+    use std::num::NonZeroUsize;
+    const NAME: &str = "failed_reader_assembly_preserves_large_children_for_sliced_release";
+    const CHILD: &str = "PARROT_SCHEME_READER_ASSEMBLY";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["quote", "tail", "list"]);
+        return;
+    };
+    let (opening, closing, prefix) = match allocation_mode(&mode) {
+        "quote" => ("'(", ")", 2),
+        "tail" => ("(x . (", "))", 4),
+        "list" => ("(#t #t #t #t (", "))", 6),
+        _ => unreachable!(),
+    };
+    const WIDTH: usize = 2048;
+    let text = format!(
+        "(set! retained 0) {opening}{}{closing}",
+        "#t ".repeat(WIDTH)
+    );
+    let mut vm = Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.eval("(define retained 41)").unwrap();
+    let mut sub = vm.prepare_named("assembly.ss", &text).unwrap();
+    // 前五步读完 set!；留最后一个子项的复制和父容器装配给下一片。
+    let steps = NonZeroUsize::new(5 + prefix + 2 * WIDTH).unwrap();
+    assert!(sub.read_slice(steps).unwrap().is_pending());
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = sub.read_slice(NonZeroUsize::MIN);
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+    let mut calls = 0;
+    while sub
+        .discard_slice(NonZeroUsize::new(64).unwrap())
+        .is_pending()
+    {
+        calls += 1;
+    }
+    // 原值、位置值副本及子位置节点都应进入回收，任一大块提前丢弃都会少整批节点。
+    assert!(calls >= 3 * WIDTH / 64);
+    drop(sub);
+    assert_eq!(vm.eval("(+ retained 1)").unwrap().values, ["42"]);
+}
+
+#[test]
+fn structural_equality_recovers_when_the_seen_table_cannot_grow() {
+    const NAME: &str = "structural_equality_recovers_when_the_seen_table_cannot_grow";
+    const CHILD: &str = "PARROT_SCHEME_EQUAL_GROWTH";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["seen"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "seen");
+    let mut vm = Vm::default();
+    vm.eval("(define (copy) (vector->list (make-vector 780 #t))) (define a (copy)) (define b (copy)) (define result 'old)").unwrap();
+    let program = "(set! result (equal? a b))";
+    vm.start(program).unwrap();
+    // A flat list keeps the pending edge stack small while its equivalence table grows.
+    const TABLE_GROWTH: usize = 8 * 1024;
+    THRESHOLD.store(TABLE_GROWTH, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let error = loop {
+        match vm.run_slice(1) {
+            Ok(parrot_scheme_rust::RunState::Yielded) => (),
+            Err(error) => break error,
+            _ => panic!("expected comparison workspace failure"),
+        }
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) >= TABLE_GROWTH);
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some("Equality workspace allocation failed"));
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("result").unwrap().values, ["old"]);
+    vm.eval(program).unwrap();
+    assert_eq!(vm.eval("result").unwrap().values, ["#t"]);
+}
+
+#[test]
+fn reader_can_retry_after_resource_ledger_allocation_fails() {
+    use parrot_scheme_rust::{Cancellation, DatumReader, Limits};
+    const NAME: &str = "reader_can_retry_after_resource_ledger_allocation_fails";
+    const CHILD: &str = "PARROT_SCHEME_LEDGER_INIT";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["reader"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "reader");
+    let name = "input.ss".to_owned();
+    let cancel = Cancellation::default();
+    let limits = Limits::default();
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = DatumReader::with_resources(name, "42", limits, cancel.clone());
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result.err().expect("resource ledger allocation must fail");
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some("Resource ledger allocation failed"));
+    let mut reader =
+        DatumReader::with_resources("input.ss", "42", Limits::default(), cancel).unwrap();
+    assert_eq!(
+        reader.read_next().unwrap().unwrap().value,
+        Datum::Number(parrot_scheme_rust::Number::integer(42))
+    );
+    assert!(reader.read_next().unwrap().is_none());
+}
+
+#[test]
+fn budget_errors_survive_diagnostic_allocation_failure() {
+    const NAME: &str = "budget_errors_survive_diagnostic_allocation_failure";
+    const CHILD: &str = "PARROT_SCHEME_BUDGET_DIAGNOSTIC";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["allocation", "work", "invalid"]);
+        return;
+    };
+    let kind = allocation_mode(&mode);
+    if kind == "invalid" {
+        let limits = parrot_scheme_rust::ResourceLimits {
+            allocation_bytes: 0,
+            ..Default::default()
+        };
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = limits.validate();
+        ACTIVE.store(false, Ordering::Relaxed);
+        let error = result.unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Range);
+        assert!(error.message.is_empty());
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        return;
+    }
+    let allocation = kind == "allocation";
+    let function = NativeFunction::new(0, 0, move |context, _| {
+        let before = context.resources();
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = if allocation {
+            context.reserve_allocation(u64::MAX)
+        } else {
+            context.charge_work(u64::MAX)
+        };
+        assert_eq!(context.resources(), before);
+        Err(result.unwrap_err())
+    })
+    .unwrap();
+    let mut vm = Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.add_native_library(
+        NativeLibrary::new(
+            "quota probe",
+            vec![1],
+            BTreeMap::from([("exhaust".into(), function)]),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    vm.eval("(import (rnrs) (quota probe)) (define saved 41)")
+        .unwrap();
+    let result = vm.eval("(set! saved (exhaust))");
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Resource);
+    assert!(error.message.is_empty());
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("(+ saved 1)").unwrap().values, ["42"]);
+}
+
+#[test]
+fn reader_reuses_peculiar_tokens_and_delimiter_characters() {
+    use parrot_scheme_rust::{Limits, read};
+    const NAME: &str = "reader_reuses_peculiar_tokens_and_delimiter_characters";
+    const CHILD: &str = "PARROT_SCHEME_READER_TOKEN_OWNERSHIP";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &["plus", "minus", "ellipsis", "paren", "space", "unicode"],
+        );
+        return;
+    };
+    let (input, bytes, expected) = match allocation_mode(&mode) {
+        "plus" => ("+", 1, Datum::Symbol("+".into())),
+        "minus" => ("-", 1, Datum::Symbol("-".into())),
+        "ellipsis" => ("...", 3, Datum::Symbol("...".into())),
+        "paren" => (r"#\)", 1, Datum::Character(')')),
+        "space" => (r"#\ ", 1, Datum::Character(' ')),
+        "unicode" => ("#\\\u{2003}", 3, Datum::Character('\u{2003}')),
+        _ => unreachable!(),
+    };
+    EXACT_BYTES.store(bytes, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let forms = read(input, &Limits::default());
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(forms.unwrap(), [expected]);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+}
+
+#[test]
+fn vm_keeps_bindings_after_reader_token_growth_fails() {
+    const NAME: &str = "vm_keeps_bindings_after_reader_token_growth_fails";
+    const CHILD: &str = "PARROT_SCHEME_VM_TOKEN_GROWTH";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["growth"]);
+        return;
+    };
+    allocation_mode(&mode);
+    let mut vm = Vm::default();
+    vm.eval("(define saved 41)").unwrap();
+    let name = "x".repeat(8192);
+    let source = format!("(set! saved (symbol->string '{name}))");
+    EXACT_BYTES.store(8192, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = vm.eval(&source);
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 8192);
+    let error = result.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some("Reader text allocation failed"));
+    assert_eq!(vm.eval("(+ saved 1)").unwrap().values, ["42"]);
+    vm.eval(&source).unwrap();
+    assert_eq!(vm.eval("(string-length saved)").unwrap().values, ["8192"]);
+}
+
+#[test]
+fn pair_write_rejects_containers_without_copying_their_payload() {
+    const NAME: &str = "pair_write_rejects_containers_without_copying_their_payload";
+    const CHILD: &str = "PARROT_SCHEME_PAIR_WRITE_ALLOCATION_COUNT";
+    let Ok(field) = std::env::var(CHILD) else {
+        run_container_children(NAME, CHILD, &["car", "cdr"]);
+        return;
+    };
+    let mut vm = Vm::default();
+    let value = vm.eval("#t").unwrap().objects.remove(0);
+    for constructor in ["make-vector", "make-string", "make-bytevector"] {
+        let mut counts = Vec::new();
+        for size in [0, 4096] {
+            let target = vm
+                .eval(&format!("({constructor} {size})"))
+                .unwrap()
+                .objects
+                .remove(0);
+            PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+            COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let result = match field.as_str() {
+                "car" => vm.set_pair_car(&target, &value),
+                "cdr" => vm.set_pair_cdr(&target, &value),
+                _ => unreachable!(),
+            };
+            ACTIVE.store(false, Ordering::Relaxed);
+            let count = PRINT_ALLOCATION.load(Ordering::Relaxed);
+            let error = result.unwrap_err();
+            assert_eq!(
+                (error.kind, error.message.as_str()),
+                (ErrorKind::Type, "Expected pair")
+            );
+            counts.push(count);
+        }
+        assert_eq!(
+            counts[1], counts[0],
+            "{constructor} payload copied for {field}"
+        );
+    }
+}
+
+#[test]
+fn pair_write_keeps_type_and_immutability_errors_when_diagnostics_are_full() {
+    const NAME: &str = "pair_write_keeps_type_and_immutability_errors_when_diagnostics_are_full";
+    const CHILD: &str = "PARROT_SCHEME_PAIR_WRITE_DIAGNOSTIC";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &["type/car", "type/cdr", "immutable/car", "immutable/cdr"],
+        );
+        return;
+    };
+    let (kind, field) = allocation_mode(&mode).split_once('/').unwrap();
+    let (input, expected_kind, text) = match kind {
+        "type" => ("(vector 17)", ErrorKind::Type, "Expected pair"),
+        "immutable" => ("'(17)", ErrorKind::Assertion, "Immutable pair"),
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    let target = vm.eval(input).unwrap().objects.remove(0);
+    let expected = vm.write_value(&target).unwrap();
+    let value = vm.eval("'replacement").unwrap().objects.remove(0);
+    EXACT_BYTES.store(text.len(), Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let operation = if field == "car" {
+        vm.set_pair_car(&target, &value)
+    } else {
+        vm.set_pair_cdr(&target, &value)
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), text.len());
+    let error = operation.unwrap_err();
+    assert_eq!(error.kind, expected_kind);
+    assert!(error.message.is_empty());
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.write_value(&target).unwrap(), expected);
+    let mutable = vm.eval("(cons #f #f)").unwrap().objects.remove(0);
+    vm.set_pair_car(&mutable, &value).unwrap();
+    vm.set_pair_cdr(&mutable, &value).unwrap();
+    assert_eq!(
+        vm.write_value(&mutable).unwrap(),
+        "(replacement . replacement)"
+    );
+}
+
+#[test]
+fn list_workspace_failure_keeps_the_binding_and_allows_retry() {
+    use parrot_scheme_rust::RunState;
+    const CHILD: &str = "PARROT_SCHEME_LIST_WORKSPACE_OOM";
+    const NAME: &str = "list_workspace_failure_keeps_the_binding_and_allows_retry";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["initial", "growth"]);
+        return;
+    };
+    let threshold = match allocation_mode(&mode) {
+        "initial" => 64,
+        "growth" => 4096,
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    vm.eval(
+        "(define xs (let loop ((n 513) (p '())) (if (zero? n) p (loop (- n 1) (cons n p)))))
+             (define result 'old)",
+    )
+    .unwrap();
+    vm.start("(set! result (list->vector xs))").unwrap();
+    while vm.debug_event().procedure != "list->vector" {
+        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+    }
+    THRESHOLD.store(threshold, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(std::mem::align_of::<usize>(), Ordering::Relaxed);
+    // The initial buffer and later capacity growth can occur in different VM slices.
+    let mut slices = 0;
+    let failure = loop {
+        assert_eq!(vm.debug_event().procedure, "list->vector");
+        assert!(slices < 513, "no allocation failure during list traversal");
+        slices += 1;
+        ACTIVE.store(true, Ordering::Relaxed);
+        let response = vm.run_slice(1);
+        ACTIVE.store(false, Ordering::Relaxed);
+        match response {
+            Err(error) => break error,
+            Ok(RunState::Yielded) => {}
+            Ok(_) => panic!("conversion finished without reaching the allocation threshold"),
+        }
+    };
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) >= threshold);
+    assert_eq!(failure.kind, ErrorKind::Resource);
+    check_diagnostic(&failure, Some("List workspace allocation failed"));
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(
+        vm.eval("(list result (car xs) (length xs))")
+            .unwrap()
+            .values,
+        ["(old 1 513)"]
+    );
+    assert_eq!(
+        vm.eval("(set! result (list->vector xs)) (vector-length result)")
+            .unwrap()
+            .values,
+        ["513"]
+    );
+}
+
+#[test]
+fn expansion_close_allocation_failure_preserves_both_capture_prefixes() {
+    const CHILD: &str = "PARROT_SCHEME_EXPANSION_CLOSE_OOM";
+    const NAME: &str = "expansion_close_allocation_failure_preserves_both_capture_prefixes";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["out", "err"]);
+        return;
+    };
+    let port = match allocation_mode(&mode) {
+        "out" => "current-output-port",
+        "err" => "current-error-port",
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    vm.enable_interaction().unwrap();
+    let source = format!(
+        "(import (for (rnrs) run expand))
+         (define-syntax m (lambda (s) (put-u8 (standard-output-port) 228)
+             (put-u8 (standard-error-port) 228) #'0))
+         (m) (put-string ({port}) (make-string 4096 #\\a)) 42"
+    );
+    let before = vm.eval(&source).unwrap();
+    assert_eq!(before.output.len() + before.error_output.len(), 4096);
+    EXACT_BYTES.store(8192, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let closed = vm.close_interaction();
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 8192);
+    let error = closed.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some("Expansion output allocation failed"));
+    assert_eq!(vm.captured_output(), before.output);
+    vm.close_interaction().unwrap();
+    assert_eq!(vm.captured_output(), before.output);
+    assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+}
+
+#[test]
+fn source_snapshot_and_index_allocation_failures_preserve_public_entry_points() {
+    use parrot_scheme_rust::{Cancellation, CompilationInspector, DatumReader, Limits};
+    const CHILD: &str = "PARROT_SCHEME_SOURCE_OOM_CHILD";
+    const NAME: &str = "source_snapshot_and_index_allocation_failures_preserve_public_entry_points";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &[
+                "text/reader",
+                "index/reader",
+                "text/utf8",
+                "index/utf8",
+                "text/vm",
+                "index/vm",
+                "text/inspect",
+                "index/inspect",
+                "text/disassemble",
+                "index/disassemble",
+            ],
+        );
+        return;
+    };
+    let (allocation, entry) = allocation_mode(&mode).split_once('/').unwrap();
+    let mut vm = Vm::default();
+    let saved = vm.eval("(lambda () 42)").unwrap().objects.remove(0);
+    let source = format!("{}(+ 3 4)", " ".repeat(4099));
+    let libraries = BTreeMap::new();
+    let mut submit = || match entry {
+        "reader" => DatumReader::new("source.ss", &source, Limits::default())?
+            .read_all()
+            .map(|_| ()),
+        "utf8" => DatumReader::from_utf8("source.ss", source.as_bytes(), Limits::default())?
+            .read_all()
+            .map(|_| ()),
+        "vm" => vm
+            .eval_named("source.ss", &source)
+            .map(|v| assert_eq!(v.values, ["7"])),
+        "inspect" => CompilationInspector::inspect(
+            "source.ss",
+            &source,
+            &libraries,
+            Limits::default(),
+            Cancellation::default(),
+        )
+        .map(|_| ()),
+        "disassemble" => CompilationInspector::disassemble(
+            "source.ss",
+            &source,
+            &libraries,
+            Limits::default(),
+            Cancellation::default(),
+        )
+        .map(|v| assert!(!v.bytecode().is_empty())),
+        _ => unreachable!(),
+    };
+    let (bytes, diagnostic) = match allocation {
+        "text" => (source.len(), "Cannot allocate source text"),
+        "index" => {
+            // A position block holds two usize positions and two u64 bitmaps.
+            let block_size = core::mem::size_of::<(usize, usize, u64, u64)>();
+            (
+                source.len().div_ceil(64) * block_size,
+                "Cannot allocate source position index",
+            )
+        }
+        _ => unreachable!(),
+    };
+    EXACT_BYTES.store(bytes, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let attempt = submit();
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = attempt.unwrap_err();
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), bytes);
+    assert_eq!(error.kind, ErrorKind::Restriction);
+    check_diagnostic(&error, Some(diagnostic));
+    submit().unwrap();
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.call_value(&saved, &[]).unwrap().values, ["42"]);
+}
+
+#[test]
+fn continuation_handler_growth_failure_leaves_the_vm_reusable() {
+    const CHILD: &str = "PARROT_SCHEME_HANDLER_GROWTH_CHILD";
+    const NAME: &str = "continuation_handler_growth_failure_leaves_the_vm_reusable";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["restore"]);
+        return;
+    };
+    allocation_mode(&mode);
+    let mut vm = Vm::default();
+    let armed = AtomicBool::new(false);
+    vm.register("arm-handlers", move |_| {
+        if !armed.swap(true, Ordering::Relaxed) {
+            // Reentry keeps one wind and restores 33 handlers. Other snapshots
+            // hold 33 handlers or all 35 dynamic extents.
+            PAYLOAD_MULTIPLE.store(34, Ordering::Relaxed);
+            THRESHOLD.store(34 * 32, Ordering::Relaxed);
+            ACTIVE.store(true, Ordering::Relaxed);
+        }
+        Ok(Datum::Boolean(true))
+    })
+    .unwrap();
+    let saved = vm.eval("(lambda () 42)").unwrap().objects.remove(0);
+    let program = "(dynamic-wind (lambda () #t)
+        (lambda ()
+          (let ((resume #f))
+            (let ((where
+                    (call/cc (lambda (leave)
+                      (let loop ((n 33))
+                        (if (= n 0)
+                            (dynamic-wind (lambda () #t)
+                              (lambda () (call/cc (lambda (k) (set! resume k) (leave 'away))))
+                              (lambda () #t))
+                            (with-exception-handler (lambda (e) 'handled)
+                              (lambda () (loop (- n 1))))))
+                      'done))))
+              (if (eq? where 'away) (begin (arm-handlers) (resume 'back)) where))))
+        (lambda () #t))";
+    let result = vm.eval(program);
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result.unwrap_err();
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0, "{error:?}");
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some("Dynamic stack allocation failed"));
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.call_value(&saved, &[]).unwrap().values, ["42"]);
+    assert_eq!(vm.eval(program).unwrap().values, ["done"]);
+}
+
+#[test]
+fn transformer_capture_reports_allocation_failure_and_preserves_the_session() {
+    const CHILD: &str = "PARROT_SCHEME_TRANSFORMER_CAPTURE_CHILD";
+    const NAME: &str = "transformer_capture_reports_allocation_failure_and_preserves_the_session";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["output", "error"]);
+        return;
+    };
+    let port = match allocation_mode(&mode) {
+        "output" => "current-output-port",
+        "error" => "current-error-port",
+        _ => unreachable!(),
+    };
+    let other = if port == "current-output-port" {
+        "current-error-port"
+    } else {
+        "current-output-port"
+    };
+    let armed = AtomicBool::new(false);
+    let injection = NativeFunction::new(0, 0, move |_, _| {
+        if !armed.swap(true, Ordering::Relaxed) {
+            EXACT_BYTES.store(4102, Ordering::Relaxed);
+            PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+            ACTIVE.store(true, Ordering::Relaxed);
+        }
+        Ok(Vec::new())
+    })
+    .unwrap();
+    let mut vm = Vm::default();
+    vm.add_native_library(
+        NativeLibrary::new(
+            "capture probe",
+            vec![1],
+            BTreeMap::from([("arm".into(), injection)]),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let saved = vm.eval("(lambda () 42)").unwrap().objects.remove(0);
+    let program = format!(
+        "(import (for (rnrs) run expand) (for (capture probe) expand))
+         (define-syntax prefix (lambda (x)
+           (put-string (current-output-port) \"ABC\")
+           (put-string (current-error-port) \"XYZ\") #'0))
+         (define-syntax produce (lambda (x)
+           (put-string ({other}) \"side\")
+           (put-string ({port}) (make-string 4099 #\\a))
+           (arm) #'7))
+         (begin (prefix) (produce))"
+    );
+    let result = vm.eval(&program);
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result.unwrap_err();
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 4102, "{error:?}");
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some("Expansion output allocation failed"));
+    assert_eq!(vm.captured_output(), "ABC");
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.call_value(&saved, &[]).unwrap().values, ["42"]);
+    let retry = vm.eval(&program).unwrap();
+    assert_eq!(retry.values, ["7"]);
+    let text = "a".repeat(4099);
+    if port == "current-output-port" {
+        assert_eq!(retry.output, format!("ABC{text}"));
+        assert_eq!(retry.error_output, "XYZside");
+    } else {
+        assert_eq!(retry.output, "ABCside");
+        assert_eq!(retry.error_output, format!("XYZ{text}"));
+    }
+}
+
+#[test]
+fn host_writer_recovers_at_each_workspace_or_output_allocation() {
+    const CHILD: &str = "PARROT_SCHEME_WRITER_CHILD";
+    const NAME: &str = "host_writer_recovers_at_each_workspace_or_output_allocation";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &[
+                "wide",
+                "cycle",
+                "deep",
+                "shared",
+                "escaped",
+                "host",
+                "integer",
+                "fraction",
+                "complex",
+                "zero",
+                "infinity",
+                "nan",
+                "tenth",
+                "many-digits",
+                "smallest-subnormal",
+                "largest-finite",
+                "finite-complex",
+            ],
+        );
+        return;
+    };
+    let kind = allocation_mode(&mode);
+    let mut vm = Vm::default();
+    let old = vm.eval("(lambda () 42)").unwrap().objects.remove(0);
+    let root = if kind == "host" {
+        let ty = HostType::<usize>::new("writer.probe").unwrap();
+        vm.import_reference(ty.wrap(7)).unwrap()
+    } else {
+        let source = match kind {
+            "wide" => "(make-vector 8193 #t)",
+            "cycle" => "(let ((v (vector #f))) (vector-set! v 0 v) v)",
+            "deep" => "(let loop ((n 42) (v #t)) (if (= n 0) v (loop (- n 1) (vector v))))",
+            "shared" => "(let ((v (list #t))) (vector v v))",
+            "escaped" => r#"(vector #\x1f600 "\x1b;" (string->symbol "a b"))"#,
+            "integer" => "(- (expt 10 120))",
+            "fraction" => "-123456789012345678901234567891/100000000000000000000000000003",
+            "complex" => "1/2-3/7i",
+            "zero" => "-0.0",
+            "infinity" => "+inf.0",
+            "nan" => "+nan.0",
+            "tenth" => "0.1",
+            "many-digits" => "1.2345678901234567",
+            "smallest-subnormal" => "5.0e-324",
+            "largest-finite" => "1.7976931348623157e308",
+            "finite-complex" => "0.1-1.2345678901234567i",
+            _ => unreachable!(),
+        };
+        vm.eval(source).unwrap().objects.remove(0)
+    };
+    let persistent = PERSISTENT.load(Ordering::Relaxed);
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let expected = vm.write_value(&root);
+    ACTIVE.store(false, Ordering::Relaxed);
+    let total = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    assert!(total > 0);
+    match kind {
+        "cycle" => assert_eq!(expected.as_ref().unwrap_err().kind, ErrorKind::Assertion),
+        "shared" => assert_eq!(expected.as_ref().unwrap(), "#((#t) (#t))"),
+        "host" => assert_eq!(expected.as_ref().unwrap(), "#<host:writer.probe>"),
+        "deep" => assert_eq!(expected.as_ref().unwrap().matches("#(").count(), 42),
+        "integer" => assert_eq!(
+            expected.as_ref().unwrap(),
+            &format!("-1{}", "0".repeat(120))
+        ),
+        "fraction" => assert_eq!(
+            expected.as_ref().unwrap(),
+            "-123456789012345678901234567891/100000000000000000000000000003"
+        ),
+        "complex" => assert_eq!(expected.as_ref().unwrap(), "1/2-3/7i"),
+        "zero" => assert_eq!(expected.as_ref().unwrap(), "-0.0"),
+        "infinity" => assert_eq!(expected.as_ref().unwrap(), "+inf.0"),
+        "nan" => assert_eq!(expected.as_ref().unwrap(), "+nan.0"),
+        "tenth" => assert_eq!(expected.as_ref().unwrap(), "0.1"),
+        "many-digits" => assert_eq!(expected.as_ref().unwrap(), "1.2345678901234567"),
+        "smallest-subnormal" => assert_eq!(expected.as_ref().unwrap(), "5.0E-324|1"),
+        "largest-finite" => assert_eq!(expected.as_ref().unwrap(), "1.7976931348623157E308"),
+        "finite-complex" => assert_eq!(expected.as_ref().unwrap(), "0.1-1.2345678901234567i"),
+        "wide" => assert_eq!(expected.as_ref().unwrap().matches("#t").count(), 8193),
+        "escaped" => assert_eq!(expected.as_ref().unwrap(), r#"#(#\x1f600 "\x1b;" a\x20;b)"#),
+        _ => unreachable!(),
+    }
+    for index in 1..=total {
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(index, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let attempt = vm.write_value(&root);
+        ACTIVE.store(false, Ordering::Relaxed);
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0, "{index}");
+        let error = attempt.unwrap_err();
+        if kind == "cycle" && index == total {
+            assert_eq!(error.kind, ErrorKind::Assertion);
+            assert!(error.message.is_empty());
+        } else {
+            assert_eq!(error.kind, ErrorKind::Resource);
+            assert_eq!(error.message.is_empty(), persistent);
+        }
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.write_value(&root), expected);
+        assert_eq!(vm.call_value(&old, &[]).unwrap().values, ["42"]);
+    }
+    println!("writer-allocations {mode} {total}");
+}
+
+#[test]
+fn host_argument_and_result_buffers_recover_without_losing_handles() {
+    const CHILD: &str = "PARROT_SCHEME_HOST_LIST_CHILD";
+    const NAME: &str = "host_argument_and_result_buffers_recover_without_losing_handles";
+    const WIDTH: usize = 193;
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["call", "arguments", "results"]);
+        return;
+    };
+    let kind = allocation_mode(&mode);
+    let mut vm = Vm::default();
+    let saved = vm.eval("(lambda (x) x)").unwrap().objects.remove(0);
+    let yes = vm.import_value(&Datum::Boolean(true), false).unwrap();
+    let arm_result = kind == "results";
+    let function = NativeFunction::new(1, WIDTH, move |_, args| {
+        let output = vec![args[0].clone(); WIDTH];
+        if arm_result {
+            ACTIVE.store(true, Ordering::Relaxed);
+        }
+        Ok(output)
+    })
+    .unwrap();
+    vm.add_native_library(
+        NativeLibrary::new(
+            "host lists",
+            vec![1],
+            BTreeMap::from([("repeat".into(), function)]),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let repeat = vm
+        .eval("(import (rnrs) (host lists)) repeat")
+        .unwrap()
+        .objects
+        .remove(0);
+    let wide = vec![yes.clone(); WIDTH];
+    let outcome = match kind {
+        "call" => {
+            ACTIVE.store(true, Ordering::Relaxed);
+            vm.call_value(&saved, &wide)
+        }
+        "arguments" => {
+            EXACT_BYTES.store(WIDTH * size_of::<Root>(), Ordering::Relaxed);
+            ACTIVE.store(true, Ordering::Relaxed);
+            vm.call_value(&repeat, &wide)
+        }
+        "results" => vm.call_value(&repeat, std::slice::from_ref(&yes)),
+        _ => unreachable!(),
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+    let err = outcome.unwrap_err();
+    assert_eq!(err.kind, ErrorKind::Resource);
+    let message = if kind == "arguments" {
+        "Host handle list allocation failed"
+    } else {
+        "Host value list allocation failed"
+    };
+    check_diagnostic(&err, Some(message));
+    assert!(!vm.is_running());
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(
+        vm.call_value(&saved, std::slice::from_ref(&yes))
+            .unwrap()
+            .values,
+        ["#t"]
+    );
+    assert_eq!(
+        vm.export_value(&wide[WIDTH - 1]).unwrap(),
+        Datum::Boolean(true)
+    );
+}
+
+#[test]
+fn multiple_result_storage_exhaustion_releases_partial_results() {
+    use parrot_scheme_rust::{Error, HostIo, HostIoResult, HostStream};
+    use std::sync::Arc;
+
+    const CHILD: &str = "PARROT_SCHEME_RESULT_STORAGE_CHILD";
+    const NAME: &str = "multiple_result_storage_exhaustion_releases_partial_results";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["texts", "roots", "errors"]);
+        return;
+    };
+    struct FinalFlush(usize);
+    impl HostIo for FinalFlush {
+        fn read(&self, _: &mut [u8]) -> HostIoResult<usize> {
+            Ok(0)
+        }
+        fn write(&self, _: HostStream, _: &[u8]) -> HostIoResult<()> {
+            Ok(())
+        }
+        fn flush(&self, stream: HostStream) -> HostIoResult<()> {
+            if stream == HostStream::Error {
+                EXACT_BYTES.store(self.0, Ordering::Relaxed);
+                PAYLOAD_ALIGNMENT.store(std::mem::align_of::<usize>(), Ordering::Relaxed);
+                ACTIVE.store(true, Ordering::Relaxed);
+            }
+            Ok(())
+        }
+    }
+    let kind = allocation_mode(&mode);
+    let (bytes, message) = match kind {
+        "texts" => (
+            256 * size_of::<String>(),
+            "Result text list allocation failed",
+        ),
+        "roots" => (
+            256 * size_of::<Root>(),
+            "Result handle list allocation failed",
+        ),
+        "errors" => (
+            4 * size_of::<(usize, Error)>(),
+            "Result print error storage allocation failed",
+        ),
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    let saved = vm.eval("(lambda () 42)").unwrap().objects.remove(0);
+    vm.eval("(import (rnrs) (rnrs mutable-pairs)) (define ring (cons 0 '())) (set-cdr! ring ring) (define items (vector->list (make-vector 256 #t)))").unwrap();
+    let cyclic = "(values 1 ring (if #f #t) 2 ring 3)";
+    // Reuse registered root slots so the injection selects the result handle buffer.
+    drop(vm.eval("(apply values items)").unwrap());
+    vm.set_host_io(Some(Arc::new(FinalFlush(bytes)))).unwrap();
+    let outcome = vm.eval(if kind == "errors" {
+        cyclic
+    } else {
+        "(apply values items)"
+    });
+    ACTIVE.store(false, Ordering::Relaxed);
+    vm.set_host_io(None).unwrap();
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), bytes);
+    let failure = outcome.unwrap_err();
+    assert_eq!(failure.kind, ErrorKind::Resource);
+    check_diagnostic(&failure, Some(message));
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.call_value(&saved, &[]).unwrap().values, ["42"]);
+    let recovered = vm.eval(cyclic).unwrap();
+    assert_eq!(recovered.objects.len(), 6);
+    assert_eq!(
+        recovered
+            .printed_values()
+            .map(|v| v.ok())
+            .collect::<Vec<_>>(),
+        [Some("1"), None, Some("2"), None, Some("3")]
+    );
+    let wide = vm.eval("(apply values items)").unwrap();
+    assert_eq!(wide.objects.len(), 256);
+    assert_eq!(wide.values, vec!["#t"; 256]);
+}
+
+#[test]
+fn failed_capture_growth_keeps_the_committed_prefix_and_recovers() {
+    const CHILD: &str = "PARROT_SCHEME_CAPTURE_GROWTH_CHILD";
+    const NAME: &str = "failed_capture_growth_keeps_the_committed_prefix_and_recovers";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["out", "err"]);
+        return;
+    };
+    let port = match allocation_mode(&mode) {
+        "out" => "current-output-port",
+        "err" => "current-error-port",
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    vm.register("arm-growth", |_| {
+        EXACT_BYTES.store(8192, Ordering::Relaxed);
+        PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        Ok(Datum::Boolean(true))
+    })
+    .unwrap();
+    let program = format!(
+        "(define p ({port})) (put-string p (make-string 4096 #\\a)) (arm-growth) (put-char p #\\b)"
+    );
+    let result = vm.eval(&program);
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result.unwrap_err();
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 8192);
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some("Capture output allocation failed"));
+    if port == "current-output-port" {
+        assert_eq!(vm.captured_output(), "a".repeat(4096));
+    }
+    let ok = vm
+        .eval("(put-char (current-output-port) #\\c) (put-char (current-error-port) #\\d) 42")
+        .unwrap();
+    assert_eq!(ok.output, "c");
+    assert_eq!(ok.error_output, "d");
+    assert_eq!(ok.values, ["42"]);
+}
+
+#[test]
+fn evaluation_capture_copy_failure_preserves_output_and_vm_state() {
+    const CHILD: &str = "PARROT_SCHEME_CAPTURE_COPY_CHILD";
+    const NAME: &str = "evaluation_capture_copy_failure_preserves_output_and_vm_state";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["out", "err"]);
+        return;
+    };
+    let size = match allocation_mode(&mode) {
+        "out" => 4099,
+        "err" => 4103,
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    vm.register("arm-capture", move |_| {
+        EXACT_BYTES.store(size, Ordering::Relaxed);
+        PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        Ok(Datum::Boolean(true))
+    })
+    .unwrap();
+    let write = "(define (emit) (put-string (current-output-port) (make-string 4099 #\\a)) (put-string (current-error-port) (make-string 4103 #\\b)))";
+    vm.eval(write).unwrap();
+    let saved = vm.eval("(lambda () 42)").unwrap().objects.remove(0);
+    let program = "(emit) (arm-capture) 17";
+    let result = vm.eval(program);
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result.unwrap_err();
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), size);
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some("Result output allocation failed"));
+    assert_eq!(vm.captured_output(), "a".repeat(4099));
+    assert_eq!(vm.call_value(&saved, &[]).unwrap().values, ["42"]);
+    let ok = vm.eval("(emit) 23").unwrap();
+    assert_eq!(ok.output, "a".repeat(4099));
+    assert_eq!(ok.error_output, "b".repeat(4103));
+    assert_eq!(ok.values, ["23"]);
+    assert_eq!(vm.captured_output(), ok.output);
+}
+
+#[test]
+fn snapshot_marks_a_failed_binding_preview_and_keeps_earlier_entries() {
+    const CHILD: &str = "PARROT_SCHEME_BINDING_PREVIEW_CHILD";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            "snapshot_marks_a_failed_binding_preview_and_keeps_earlier_entries",
+            CHILD,
+            &["snapshot"],
+        );
+        return;
+    };
+    allocation_mode(&mode);
+    let mut vm = Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.eval("(import (rnrs)) (define a-preserved #t) (define b-octets (make-bytevector 64 255))")
+        .unwrap();
+    let expected = vm.debug_snapshot(None).globals["b-octets"].clone();
+    EXACT_BYTES.store(128, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let snapshot = vm.debug_snapshot(None);
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 128);
+    assert!(snapshot.truncated);
+    assert_eq!(snapshot.globals["a-preserved"], "#t");
+    assert!(!snapshot.globals.contains_key("b-octets"));
+    assert_eq!(vm.debug_snapshot(None).globals["b-octets"], expected);
+    assert_eq!(
+        vm.eval("(+ (bytevector-u8-ref b-octets 0) -213)")
+            .unwrap()
+            .values,
+        ["42"]
+    );
+}
+
+#[test]
+fn debug_previews_report_allocation_failure_and_keep_the_root() {
+    const CHILD: &str = "PARROT_SCHEME_PREVIEW_ALLOC_CHILD";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            "debug_previews_report_allocation_failure_and_keep_the_root",
+            CHILD,
+            &["boolean", "graph", "bytes", "string", "symbol", "char"],
+        );
+        return;
+    };
+    let (datum, threshold, alignment) = match allocation_mode(&mode) {
+        "boolean" => (Datum::Boolean(false), 1, 1),
+        "graph" => (
+            Datum::Vector(vec![Datum::Boolean(true); 30]),
+            1,
+            align_of::<usize>(),
+        ),
+        "bytes" => (Datum::Bytevector(vec![255; 64]), 64, 1),
+        "string" => (Datum::String("😃\n".repeat(67)), 64, 1),
+        "symbol" => (Datum::Symbol("?: ".repeat(32)), 64, 1),
+        "char" => (Datum::Character('😃'), 1, 1),
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    let root = vm.import_value(&datum, true).unwrap();
+    let expected = vm.debug_preview(&root).unwrap();
+    THRESHOLD.store(threshold, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(alignment, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let outcome = vm.debug_preview(&root);
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = outcome.unwrap_err();
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) >= threshold);
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some("Debug preview allocation failed"));
+    vm.collect_garbage();
+    assert_eq!(vm.debug_preview(&root).unwrap(), expected);
+    assert_eq!(vm.export_value(&root).unwrap(), datum);
+    assert_eq!(vm.eval("(+ 19 23)").unwrap().values, ["42"]);
+}
+
+#[test]
+fn snapshot_storage_failure_preserves_program_and_partial_diagnostics() {
+    use parrot_scheme_rust::{DebugFrame, Error};
+
+    const CHILD: &str = "PARROT_SCHEME_SNAPSHOT_STORAGE_CHILD";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            "snapshot_storage_failure_preserves_program_and_partial_diagnostics",
+            CHILD,
+            &["global", "local", "frames", "live-global"],
+        );
+        return;
+    };
+    let mode = allocation_mode(&mode);
+    let global = "z".repeat(877);
+    let local = "x".repeat(757);
+    let (bytes, alignment) = match mode {
+        "global" | "live-global" => (global.len(), 1),
+        "local" => (local.len(), 1),
+        "frames" => (4 * size_of::<DebugFrame>(), align_of::<DebugFrame>()),
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    vm.enable_interaction().unwrap();
+    let fail = NativeFunction::new(0, 0, move |_, _| {
+        let error = Error::new(ErrorKind::Resource, "original error");
+        ACTIVE.store(true, Ordering::Relaxed);
+        Err(error)
+    })
+    .unwrap();
+    vm.add_native_library(
+        NativeLibrary::new(
+            "snapshot probe",
+            vec![1],
+            BTreeMap::from([("host-failure".into(), fail)]),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    vm.eval(&format!(
+        "(import (rnrs) (snapshot probe)) (define a-preserved 17) (define {global} 23)"
+    ))
+    .unwrap();
+    EXACT_BYTES.store(bytes, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(alignment, Ordering::Relaxed);
+    if mode == "live-global" {
+        assert_eq!(vm.debug_snapshot(None).globals[&global], "23");
+        ACTIVE.store(true, Ordering::Relaxed);
+        let snapshot = vm.debug_snapshot(None);
+        ACTIVE.store(false, Ordering::Relaxed);
+        assert!(snapshot.truncated);
+        assert_eq!(snapshot.globals["a-preserved"], "17");
+        assert!(!snapshot.globals.contains_key(&global));
+        assert_eq!(vm.debug_snapshot(None).globals[&global], "23");
+    } else {
+        let program = format!("(define (f {local}) (+ {local} (host-failure))) (f 7)");
+        let outcome = vm.eval_named("snapshot.ss", &program);
+        ACTIVE.store(false, Ordering::Relaxed);
+        let error = outcome.unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert_eq!(error.message, "original error");
+        assert_eq!(
+            error.span.as_deref().unwrap().text().unwrap(),
+            Some("(host-failure)")
+        );
+        assert!(error.call_trace().frames()[0].procedure.starts_with('f'));
+    }
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), bytes);
+    assert_eq!(
+        vm.eval(&format!("(+ a-preserved {global} 2)"))
+            .unwrap()
+            .values,
+        ["42"]
+    );
+}
+
+#[test]
+fn failing_trace_storage_preserves_the_primary_error_and_captured_frames() {
+    use parrot_scheme_rust::{CallFrame, CallTrace, DebugSnapshot, Error};
+
+    const CHILD: &str = "PARROT_SCHEME_TRACE_STORAGE_CHILD";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            "failing_trace_storage_preserves_the_primary_error_and_captured_frames",
+            CHILD,
+            &[
+                "name",
+                "first-frames",
+                "more-frames",
+                "trace-box",
+                "snapshot-box",
+            ],
+        );
+        return;
+    };
+    let mode = allocation_mode(&mode);
+    let outer = "long-caller-name".repeat(17);
+    let source = format!(
+        "(define (leaf) (host-failure))
+         (define ({outer} n) (if (= n 0) (+ 1 (leaf)) (+ 1 ({outer} (- n 1)))))
+         ({outer} 8)"
+    );
+    let make_vm = |inject| {
+        let mut vm = Vm::default();
+        vm.register("host-failure", move |_| {
+            let error = Error::new(ErrorKind::Resource, "original host failure");
+            ACTIVE.store(inject, Ordering::Relaxed);
+            Err(error)
+        })
+        .unwrap();
+        vm
+    };
+    let expected = make_vm(false).eval_named("trace.ss", &source).unwrap_err();
+    let frames = expected.call_trace().frames();
+    assert!(frames.len() > 4 && frames[1].procedure.starts_with(&outer));
+    let (bytes, align, retained) = match mode {
+        "name" => (frames[1].procedure.len(), 1, 1),
+        "first-frames" => (4 * size_of::<CallFrame>(), align_of::<CallFrame>(), 0),
+        "more-frames" => (8 * size_of::<CallFrame>(), align_of::<CallFrame>(), 4),
+        "trace-box" => (size_of::<CallTrace>(), align_of::<CallTrace>(), 0),
+        "snapshot-box" => (
+            size_of::<DebugSnapshot>(),
+            align_of::<DebugSnapshot>(),
+            frames.len(),
+        ),
+        _ => unreachable!(),
+    };
+    let mut vm = make_vm(true);
+    EXACT_BYTES.store(bytes, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(align, Ordering::Relaxed);
+    let outcome = vm.eval_named("trace.ss", &source);
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), bytes);
+    let error = outcome.unwrap_err();
+    assert_eq!(error.kind, expected.kind);
+    assert_eq!(error.message, expected.message);
+    assert_eq!(error.offset, expected.offset);
+    let span = error.span.as_deref().unwrap();
+    assert_eq!(span.name, "trace.ss");
+    assert_eq!(span.text().unwrap(), Some("(host-failure)"));
+    let trace = error.call_trace();
+    assert_eq!(trace.frames().len(), retained);
+    assert_eq!(
+        trace.truncated(),
+        matches!(mode, "name" | "first-frames" | "more-frames")
+    );
+    for (actual, expected) in trace.frames().iter().zip(frames) {
+        assert_eq!(actual.procedure, expected.procedure);
+        assert_eq!(actual.span.start_byte, expected.span.start_byte);
+    }
+    assert!(!vm.is_running());
+    assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+}
+
+#[test]
+fn cleanup_diagnostics_preserve_the_operation_on_allocation_failure() {
+    use parrot_scheme_rust::{Error, HostIo, HostIoResult, HostStream};
+    use std::sync::Arc;
+
+    const CHILD: &str = "PARROT_SCHEME_CLEANUP_DIAGNOSTIC_CHILD";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            "cleanup_diagnostics_preserve_the_operation_on_allocation_failure",
+            CHILD,
+            &["empty", "full", "spare", "fatal"],
+        );
+        return;
+    };
+    struct FlushProbe(AtomicUsize);
+    impl HostIo for FlushProbe {
+        fn read(&self, _: &mut [u8]) -> HostIoResult<usize> {
+            Ok(0)
+        }
+        fn write(&self, _: HostStream, _: &[u8]) -> HostIoResult<()> {
+            Ok(())
+        }
+        fn flush(&self, stream: HostStream) -> HostIoResult<()> {
+            self.0.fetch_add(1, Ordering::Relaxed);
+            if stream == HostStream::Output {
+                return Err("output flush failed".into());
+            }
+            EXACT_BYTES.store(4 * std::mem::size_of::<Error>(), Ordering::Relaxed);
+            PAYLOAD_ALIGNMENT.store(std::mem::align_of::<Error>(), Ordering::Relaxed);
+            ACTIVE.store(true, Ordering::Relaxed);
+            Ok(())
+        }
+    }
+    let kind = allocation_mode(&mode);
+    let primary = if kind == "fatal" {
+        ErrorKind::Fatal
+    } else {
+        ErrorKind::Resource
+    };
+    let previous = usize::from(kind == "full") * 2;
+    let spare = kind == "spare";
+    let mut vm = Vm::default();
+    vm.register("fail-operation", move |_| {
+        let mut error = Error::new(primary, "operation failed");
+        error.suppressed = Vec::with_capacity(previous + usize::from(spare));
+        for _ in 0..previous {
+            error
+                .suppressed
+                .push(Error::new(ErrorKind::Host, "previous"));
+        }
+        Err(error)
+    })
+    .unwrap();
+    let host = Arc::new(FlushProbe(AtomicUsize::new(0)));
+    vm.set_host_io(Some(host.clone())).unwrap();
+    let result = vm.eval_named("cleanup.ss", "(fail-operation)");
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result.unwrap_err();
+    assert_eq!(error.kind, primary);
+    assert_eq!(error.message, "operation failed");
+    assert_eq!(error.span.as_deref().unwrap().name, "cleanup.ss");
+    assert_eq!(host.0.load(Ordering::Relaxed), 2);
+    assert_eq!(error.suppressed.len(), previous + usize::from(spare));
+    assert!(
+        error.suppressed[..previous]
+            .iter()
+            .all(|e| e.message == "previous")
+    );
+    if spare {
+        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+        assert_eq!(error.suppressed[0].kind, ErrorKind::Io);
+    } else {
+        assert_eq!(
+            FAILED_BYTES.load(Ordering::Relaxed),
+            4 * std::mem::size_of::<Error>()
+        );
+    }
+    vm.set_host_io(None).unwrap();
+    assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+}
+
+#[test]
+fn error_location_survives_a_rejected_span_allocation() {
+    use parrot_scheme_rust::{DatumReader, Error, Limits, SourceSpan};
+
+    const CHILD: &str = "PARROT_SCHEME_SPAN_DIAGNOSTIC_CHILD";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            "error_location_survives_a_rejected_span_allocation",
+            CHILD,
+            &["attach", "replace", "reader", "runtime"],
+        );
+        return;
+    };
+    let kind = allocation_mode(&mode);
+    let arm = || {
+        EXACT_BYTES.store(std::mem::size_of::<SourceSpan>(), Ordering::Relaxed);
+        PAYLOAD_ALIGNMENT.store(std::mem::align_of::<SourceSpan>(), Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+    };
+    match kind {
+        "attach" | "replace" => {
+            let initial = SourceSpan::synthetic("a.ss", 1, 3, 1, 2);
+            let next = SourceSpan::synthetic("b.ss", 8, 9, 2, 3);
+            let mut error = Error::new(ErrorKind::Syntax, "invalid form");
+            error.incomplete = true;
+            if kind == "replace" {
+                error = error.with_span(initial);
+            }
+            arm();
+            let result = error.with_span(next);
+            ACTIVE.store(false, Ordering::Relaxed);
+            assert_eq!(result.kind, ErrorKind::Syntax);
+            assert_eq!(result.message, "invalid form");
+            assert!(result.incomplete);
+            assert_eq!(result.offset, Some(8));
+            if kind == "replace" {
+                assert_eq!(result.span.unwrap().line, 2);
+                assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+                return;
+            }
+            assert!(result.span.is_none());
+        }
+        "reader" => {
+            let mut reader = DatumReader::new("bad.ss", " \n  )", Limits::default()).unwrap();
+            arm();
+            let rejected = reader.read_next();
+            ACTIVE.store(false, Ordering::Relaxed);
+            let error = rejected.unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Reader);
+            assert_eq!(error.message, "Unexpected closing bracket");
+            assert_eq!(error.offset, Some(4));
+            assert!(error.span.is_none());
+            let retry = reader.read_next().unwrap_err();
+            assert_eq!(retry.span.unwrap().start_byte, 4);
+        }
+        "runtime" => {
+            static ARM_CALLBACK: AtomicBool = AtomicBool::new(false);
+            let mut vm = Vm::default();
+            vm.register("host-failure", move |_| {
+                let error = Error::new(ErrorKind::Resource, "host quota");
+                if ARM_CALLBACK.load(Ordering::Relaxed) {
+                    arm();
+                }
+                Err(error)
+            })
+            .unwrap();
+            let source = "   (host-failure)";
+            let expected = vm.eval_named("host.ss", source).unwrap_err();
+            let offset = expected.span.unwrap().start_byte;
+            assert_eq!(expected.kind, ErrorKind::Resource);
+            ARM_CALLBACK.store(true, Ordering::Relaxed);
+            let rejected = vm.eval_named("host.ss", source);
+            ACTIVE.store(false, Ordering::Relaxed);
+            let error = rejected.unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Resource);
+            assert_eq!(error.message, "host quota");
+            assert_eq!(error.offset, Some(offset));
+            assert!(error.span.is_none());
+            assert!(!vm.is_running());
+            assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+        }
+        _ => unreachable!(),
+    }
+    assert_eq!(
+        FAILED_BYTES.load(Ordering::Relaxed),
+        std::mem::size_of::<SourceSpan>()
+    );
+}
+
+#[test]
+fn located_copies_and_dotted_tails_report_allocation_failure() {
+    use parrot_scheme_rust::{DatumReader, Limits};
+    const CHILD: &str = "PARROT_SCHEME_LOCATED_COPY_CHILD";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            "located_copies_and_dotted_tails_report_allocation_failure",
+            CHILD,
+            &["dot", "string", "symbol", "octets"],
+        );
+        return;
+    };
+    let kind = allocation_mode(&mode);
+    const WIDTH: usize = 4097;
+    let (source, bytes, message) = match kind {
+        "dot" => (
+            "(#t . #f)".to_owned(),
+            std::mem::size_of::<Datum>(),
+            "Reader dotted tail allocation failed",
+        ),
+        "string" => (
+            format!("'\"{}\"", "x".repeat(WIDTH)),
+            WIDTH,
+            "Reader location value allocation failed",
+        ),
+        "symbol" => (
+            format!("'{}", "x".repeat(WIDTH)),
+            WIDTH,
+            "Reader location value allocation failed",
+        ),
+        "octets" => (
+            format!("'#vu8({})", "0 ".repeat(WIDTH)),
+            WIDTH,
+            "Reader location value allocation failed",
+        ),
+        _ => unreachable!(),
+    };
+    let offset = source.len() - usize::from(kind == "dot");
+    let mut reader = DatumReader::new("located.ss", &(source + " 42"), Limits::default()).unwrap();
+    EXACT_BYTES.store(bytes, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let rejected = reader.read_next();
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = rejected.unwrap_err();
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), bytes);
+    assert_eq!(error.kind, ErrorKind::Resource);
+    assert_eq!(error.offset, Some(offset));
+    check_diagnostic(&error, Some(message));
+    if kind != "dot" {
+        assert_eq!(reader.read_next().unwrap().unwrap().value.write(), "42");
+        assert!(reader.read_next().unwrap().is_none());
+    }
+    let mut clean = DatumReader::new("retry.ss", "(#t . #f)", Limits::default()).unwrap();
+    assert_eq!(
+        clean.read_next().unwrap().unwrap().value.write(),
+        "(#t . #f)"
+    );
+}
+
+#[test]
+fn reader_frame_growth_preserves_opener_and_node_quota() {
+    use parrot_scheme_rust::{DatumReader, Limits};
+    const CHILD: &str = "PARROT_SCHEME_READER_FRAME_CHILD";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            "reader_frame_growth_preserves_opener_and_node_quota",
+            CHILD,
+            &["list", "vector", "bytes", "quote", "syntax", "growing"],
+        );
+        return;
+    };
+    let kind = allocation_mode(&mode);
+    let (source, expected) = match kind {
+        "list" => ("[42]".to_owned(), "(42)"),
+        "vector" => ("#(42)".to_owned(), "#(42)"),
+        "bytes" => ("#vu8(42)".to_owned(), "#vu8(42)"),
+        "quote" => ("'42".to_owned(), "(quote 42)"),
+        "syntax" => ("#'42".to_owned(), "(syntax 42)"),
+        "growing" => ("'".repeat(48) + "42", ""),
+        _ => unreachable!(),
+    };
+    let limits = Limits {
+        syntax_nodes: if kind == "growing" { 50 } else { 3 },
+        ..Limits::default()
+    };
+    let mut reader = DatumReader::new("frame.ss", &(source + " 71"), limits).unwrap();
+    THRESHOLD.store(if kind == "growing" { 2048 } else { 64 }, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let rejected = reader.read_next();
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = rejected.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some("Reader frame stack allocation failed"));
+    let offset = error.offset.unwrap();
+    let remaining = reader.read_next().unwrap().unwrap();
+    assert_eq!(remaining.span.start_byte, offset);
+    if kind == "growing" {
+        assert!((1..48).contains(&offset));
+        let quotes = 48 - offset;
+        assert_eq!(
+            remaining.value.write(),
+            "(quote ".repeat(quotes) + "42" + &")".repeat(quotes)
+        );
+    } else {
+        assert_eq!(offset, 0);
+        assert_eq!(remaining.value.write(), expected);
+    }
+    assert_eq!(reader.read_next().unwrap().unwrap().value.write(), "71");
+    assert!(reader.read_next().unwrap().is_none());
+}
+
+#[test]
+fn stream_growth_failure_preserves_unconsumed_input() {
+    use parrot_scheme_rust::{Cancellation, DatumInput, Limits, StreamDatumReader};
+    use std::cell::Cell;
+    const CHILD: &str = "PARROT_SCHEME_STREAM_GROWTH_CHILD";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            "stream_growth_failure_preserves_unconsumed_input",
+            CHILD,
+            &["initial", "string", "symbol"],
+        );
+        return;
+    };
+    struct Input<'a> {
+        text: &'a str,
+        at: &'a Cell<usize>,
+    }
+    impl DatumInput for Input<'_> {
+        fn peek(&mut self, ahead: usize) -> parrot_scheme_rust::Result<Option<char>> {
+            Ok(self.text[self.at.get()..].chars().nth(ahead))
+        }
+        fn take(&mut self) -> parrot_scheme_rust::Result<Option<char>> {
+            let ch = self.peek(0)?;
+            if let Some(c) = ch {
+                self.at.set(self.at.get() + c.len_utf8());
+            }
+            Ok(ch)
+        }
+    }
+    let kind = allocation_mode(&mode);
+    let (text, position, growth) = match kind {
+        "initial" => ("42 71".to_owned(), 0, 8),
+        "string" => (format!("\"{}42 \" 71", "x".repeat(4095)), 4096, 8192),
+        "symbol" => (format!("{}42 71", "x".repeat(4096)), 4096, 8192),
+        _ => unreachable!(),
+    };
+    let at = Cell::new(0);
+    let input = Input {
+        text: &text,
+        at: &at,
+    };
+    let mut reader = StreamDatumReader::new(
+        "stream.ss",
+        input,
+        Limits::default(),
+        Cancellation::default(),
+    )
+    .unwrap();
+    THRESHOLD.store(growth, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = reader.read_next();
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result.unwrap_err();
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), growth);
+    assert_eq!(error.kind, ErrorKind::Resource);
+    assert_eq!(error.offset, Some(position));
+    check_diagnostic(&error, Some("Reader stream buffer allocation failed"));
+    assert_eq!(at.get(), position);
+    let next = reader.read_next().unwrap().unwrap();
+    assert_eq!(next.value.write(), "42");
+    assert_eq!(next.span.start_byte, position);
+    assert_eq!(at.get(), position + 2);
+}
+
+#[test]
+fn text_reader_reports_failed_literal_and_identifier_growth() {
+    use parrot_scheme_rust::{DatumReader, Limits, read};
+    const CHILD: &str = "PARROT_SCHEME_READER_TEXT_CHILD";
+    let Ok(kind) = std::env::var(CHILD) else {
+        run_allocation_children(
+            "text_reader_reports_failed_literal_and_identifier_growth",
+            CHILD,
+            &[
+                "plain-string",
+                "located-string",
+                "plain-name",
+                "located-name",
+                "plain-escape",
+                "located-escape",
+            ],
+        );
+        return;
+    };
+    let kind = allocation_mode(&kind);
+    let (source, expected) = if kind.ends_with("-string") {
+        let text = "\u{1f642}".repeat(2048);
+        (format!("\"{text}\\n\" 42"), Datum::String(text + "\n"))
+    } else if kind.ends_with("-escape") {
+        (
+            format!("x\\x{}61; 42", "0".repeat(8192)),
+            Datum::Symbol("xa".into()),
+        )
+    } else {
+        let text = "language".repeat(1024);
+        (format!("{text} 42"), Datum::Symbol(text))
+    };
+    let mut reader = DatumReader::new("text.ss", &source, Limits::default()).unwrap();
+    let located = kind.starts_with("located-");
+    THRESHOLD.store(8192, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let error = if located {
+        reader.read_next().err()
+    } else {
+        read(&source, &Limits::default()).err()
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = error.expect("expected text storage rejection");
+    assert_eq!(error.kind, ErrorKind::Resource);
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) >= 8192);
+    check_diagnostic(&error, Some("Reader text allocation failed"));
+    if kind == "located-escape" {
+        assert_eq!(reader.read_next().unwrap().unwrap().value.write(), "42");
+    }
+    let forms = read(&source, &Limits::default()).unwrap();
+    assert_eq!(forms.len(), 2);
+    assert_eq!(forms[0], expected);
+    assert_eq!(forms[1].write(), "42");
+}
+
+#[test]
+fn reader_wide_inputs_recover_from_allocation_failures() {
+    use parrot_scheme_rust::{DatumReader, Limits, LocatedDatum, read};
+    const CHILD: &str = "PARROT_SCHEME_READER_ALLOC_CHILD";
+    let Ok(kind) = std::env::var(CHILD) else {
+        run_allocation_children(
+            "reader_wide_inputs_recover_from_allocation_failures",
+            CHILD,
+            &["plain-octets", "located-octets", "top-forms", "plain-forms"],
+        );
+        return;
+    };
+    let kind = allocation_mode(&kind);
+    let octets = kind.ends_with("octets");
+    let located = matches!(kind, "located-octets" | "top-forms");
+    let text = if octets {
+        format!("#vu8({}) 43", "42 ".repeat(8193))
+    } else {
+        "#t ".repeat(1024)
+    };
+    let mut reader = DatumReader::new("allocation.ss", &text, Limits::default()).unwrap();
+    let (threshold, alignment) = if octets {
+        (8192, 1)
+    } else if located {
+        (128 * size_of::<LocatedDatum>(), align_of::<LocatedDatum>())
+    } else {
+        (128 * size_of::<Datum>(), align_of::<Datum>())
+    };
+    THRESHOLD.store(threshold, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(alignment, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let error = if located {
+        reader.read_all().err()
+    } else {
+        read(&text, &Limits::default()).err()
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = error.expect("reader should report a rejected allocation");
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(
+        &error,
+        Some(if octets {
+            "Reader bytevector allocation failed"
+        } else {
+            "Reader forms allocation failed"
+        }),
+    );
+    let retry = read(&text, &Limits::default()).unwrap();
+    if octets {
+        assert_eq!(retry[0], Datum::Bytevector(vec![42; 8193]));
+        assert_eq!(retry[1].write(), "43");
+    } else {
+        assert_eq!(retry.len(), 1024);
+    }
+}
+
+#[test]
+fn unlocated_bytevector_reader_avoids_staging_a_wide_datum_array() {
+    use parrot_scheme_rust::{Limits, read};
+    const CHILD: &str = "PARROT_SCHEME_READER_STAGING_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+        run_container_children(
+            "unlocated_bytevector_reader_avoids_staging_a_wide_datum_array",
+            CHILD,
+            &["probe"],
+        );
+        return;
+    }
+    let text = format!("#vu8({})", "249 ".repeat(8193));
+    THRESHOLD.store(4096 * size_of::<Datum>(), Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(align_of::<Datum>(), Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = read(&text, &Limits::default());
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    assert_eq!(result.unwrap(), [Datum::Bytevector(vec![249; 8193])]);
+}
+
+#[test]
+fn located_top_level_bytevector_moves_without_copying_the_payload() {
+    use parrot_scheme_rust::{DatumReader, Limits};
+    const CHILD: &str = "PARROT_SCHEME_READER_COPY_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+        run_container_children(
+            "located_top_level_bytevector_moves_without_copying_the_payload",
+            CHILD,
+            &["probe"],
+        );
+        return;
+    }
+    const WIDTH: usize = 8193;
+    let text = format!("#vu8({}) 42", "7 ".repeat(WIDTH));
+    let mut reader = DatumReader::new("wide.ss", &text, Limits::default()).unwrap();
+    PAYLOAD_MULTIPLE.store(WIDTH, Ordering::Relaxed);
+    THRESHOLD.store(WIDTH, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = reader.read_next();
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    let node = result.unwrap().unwrap();
+    assert_eq!(node.value, Datum::Bytevector(vec![7; WIDTH]));
+    assert_eq!(node.children.len(), WIDTH);
+    assert_eq!(node.children.last().unwrap().span.end_byte, text.len() - 5);
+    assert_eq!(reader.read_next().unwrap().unwrap().value.write(), "42");
+}
+
+#[test]
+fn character_and_octet_output_recovers_from_a_rejected_allocation() {
+    const CHILD: &str = "PARROT_SCHEME_CONSTRUCTOR_OOM_CHILD";
+    let Ok(kind) = std::env::var(CHILD) else {
+        run_allocation_children(
+            "character_and_octet_output_recovers_from_a_rejected_allocation",
+            CHILD,
+            &["string", "list->string", "u8-list->bytevector"],
+        );
+        return;
+    };
+    let kind = allocation_mode(&kind);
+    let (alignment, width, create, convert, inspect) = match kind {
+        "u8-list->bytevector" => (
+            1,
+            1,
+            "(bytevector->u8-list (make-bytevector 4096 255))",
+            "(u8-list->bytevector src)",
+            "(bytevector-length converted)",
+        ),
+        "string" | "list->string" => (
+            core::mem::align_of::<char>(),
+            core::mem::size_of::<char>(),
+            r"(string->list (make-string 4096 #\x1F642))",
+            if kind == "string" {
+                "(apply string src)"
+            } else {
+                "(list->string src)"
+            },
+            "(string-length converted)",
+        ),
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    let once = AtomicBool::new(true);
+    let kept = std::sync::Arc::new(std::sync::Mutex::new(None));
+    let hold = kept.clone();
+    let arm = NativeFunction::new(1, 1, move |_, args| {
+        *hold.lock().unwrap() = Some(args[0].clone());
+        if once.swap(false, Ordering::Relaxed) {
+            THRESHOLD.store(4096 * width, Ordering::Relaxed);
+            PAYLOAD_ALIGNMENT.store(alignment, Ordering::Relaxed);
+            ACTIVE.store(true, Ordering::Relaxed);
+        }
+        Ok(vec![])
+    })
+    .unwrap();
+    vm.add_native_library(
+        NativeLibrary::new(
+            "constructor probe",
+            vec![1],
+            BTreeMap::from([("arm".into(), arm)]),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let program = format!(
+        "(import (rnrs) (constructor probe))
+        (let ((src {create})) (arm src)
+          (guard (c (else 'swallowed)) (let ((converted {convert})) {inspect})))"
+    );
+    let outcome = vm.eval(&program);
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = outcome.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Resource, "{error:?}");
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 4096 * width);
+    check_diagnostic(&error, None);
+    vm.collect_garbage();
+    let saved = kept.lock().unwrap().take().unwrap();
+    let printed = vm.write_value(&saved).unwrap();
+    assert_eq!(printed.split_whitespace().count(), 4096);
+    let scalar = if kind == "u8-list->bytevector" {
+        "255"
+    } else {
+        r"#\x1F642"
+    };
+    let expected = vm.eval(scalar).unwrap();
+    assert!(
+        printed
+            .trim_matches(['(', ')'])
+            .split_whitespace()
+            .all(|v| v == expected.values[0])
+    );
+    assert_eq!(vm.eval(&program).unwrap().values, ["4096"]);
+}
+
+#[test]
+fn sequence_conversion_avoids_staging_and_recovers_from_copy_failure() {
+    use std::sync::{Arc, Mutex};
+
+    const CHILD: &str = "PARROT_SCHEME_SEQUENCE_ALLOCATION_CHILD";
+    const LEN: usize = 4099;
+    let Ok(operation) = std::env::var(CHILD) else {
+        run_allocation_children(
+            "sequence_conversion_avoids_staging_and_recovers_from_copy_failure",
+            CHILD,
+            &["vector->list", "bytevector->u8-list", "bytevector-copy"],
+        );
+        return;
+    };
+    let operation = allocation_mode(&operation);
+    let copying = operation == "bytevector-copy";
+    let kept = Arc::new(Mutex::new(None));
+    let hold = kept.clone();
+    let first = AtomicBool::new(true);
+    let arm = NativeFunction::new(1, 1, move |_, args| {
+        *hold.lock().unwrap() = Some(args[0].clone());
+        if first.swap(false, Ordering::Relaxed) {
+            THRESHOLD.store(LEN, Ordering::Relaxed);
+            // Reject a whole input payload, independent of the target's Value width.
+            PAYLOAD_MULTIPLE.store(if copying { 0 } else { LEN }, Ordering::Relaxed);
+            ACTIVE.store(true, Ordering::Relaxed);
+        }
+        Ok(vec![])
+    })
+    .unwrap();
+    let finish = NativeFunction::new(0, 0, |_, _| {
+        ACTIVE.store(false, Ordering::Relaxed);
+        Ok(vec![])
+    })
+    .unwrap();
+    let mut vm = Vm::default();
+    vm.add_native_library(
+        NativeLibrary::new(
+            "sequence probe",
+            vec![1],
+            BTreeMap::from([("arm".into(), arm), ("finish".into(), finish)]),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let kind = if operation == "vector->list" {
+        "vector"
+    } else {
+        "bytevector"
+    };
+    let inspect = if copying {
+        "(bytevector-u8-set! converted 0 99) (list (bytevector-length converted) (bytevector-u8-ref source 0))"
+    } else {
+        "(list (length converted) (car converted))"
+    };
+    let source = format!(
+        "(import (rnrs) (sequence probe))
+        (let ((source (make-{kind} {LEN} 7)))
+          (arm source)
+          (let ((converted ({operation} source))) (finish) {inspect}))"
+    );
+    let attempt = vm.eval(&source);
+    ACTIVE.store(false, Ordering::Relaxed);
+    if copying {
+        let error = attempt.unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource, "{error:?}");
+        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), LEN);
+        check_diagnostic(&error, Some("Bytevector copy allocation failed"));
+        vm.collect_garbage();
+        let original = kept.lock().unwrap().take().unwrap();
+        assert_eq!(
+            vm.export_value(&original).unwrap(),
+            Datum::Bytevector(vec![7; LEN])
+        );
+        assert_eq!(vm.eval(&source).unwrap().values, ["(4099 7)"]);
+    } else {
+        assert_eq!(attempt.unwrap().values, ["(4099 7)"]);
+        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    }
+    assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+}
+
+#[test]
+fn integer_field_lists_handle_payload_allocation_failure() {
+    const CHILD: &str = "PARROT_SCHEME_INTEGER_FIELDS_OOM";
+    const BYTES: usize = 8206;
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            "integer_field_lists_handle_payload_allocation_failure",
+            CHILD,
+            &[
+                "bytevector->uint-list",
+                "bytevector->sint-list",
+                "uint-list->bytevector",
+                "sint-list->bytevector",
+            ],
+        );
+        return;
+    };
+    let operation = allocation_mode(&mode);
+    let decoding = operation.starts_with("bytevector->");
+    let signed = operation.contains("sint");
+    let once = AtomicBool::new(true);
+    let mut vm = Vm::default();
+    vm.register("arm-field-allocation", move |_| {
+        if once.swap(false, Ordering::Relaxed) {
+            EXACT_BYTES.store(BYTES, Ordering::Relaxed);
+            PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+            ACTIVE.store(true, Ordering::Relaxed);
+        }
+        Ok(Datum::Boolean(true))
+    })
+    .unwrap();
+    vm.register("finish-field-allocation", |_| {
+        ACTIVE.store(false, Ordering::Relaxed);
+        Ok(Datum::Boolean(true))
+    })
+    .unwrap();
+    let input = if decoding {
+        "(make-bytevector 8206 255)"
+    } else if signed {
+        "(do ((i 0 (+ i 1)) (l '() (cons -1 l))) ((= i 4103) l))"
+    } else {
+        "(do ((i 0 (+ i 1)) (l '() (cons 65535 l))) ((= i 4103) l))"
+    };
+    vm.eval(&format!("(define src {input}) (define result #f)"))
+        .unwrap();
+    let program = format!(
+        "(arm-field-allocation) (guard (c (else 'swallowed)) (set! result ({operation} src 'big 2))) (finish-field-allocation) 'done"
+    );
+    let attempt = vm.eval(&program);
+    ACTIVE.store(false, Ordering::Relaxed);
+    if decoding {
+        assert_eq!(attempt.unwrap().values, ["done"]);
+        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    } else {
+        let error = attempt.unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), BYTES);
+        check_diagnostic(&error, Some("Bytevector allocation failed"));
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(
+            vm.eval("(list result (length src))").unwrap().values,
+            ["(#f 4103)"]
+        );
+        assert_eq!(vm.eval(&program).unwrap().values, ["done"]);
+    }
+    let (check, expected) = if decoding {
+        (
+            "(list (length result) (car result) (list-ref result 4102) (bytevector-u8-ref src 8205))",
+            if signed {
+                "(4103 -1 -1 255)"
+            } else {
+                "(4103 65535 65535 255)"
+            },
+        )
+    } else {
+        (
+            "(list (bytevector-length result) (bytevector-u8-ref result 0) (bytevector-u8-ref result 8205))",
+            "(8206 255 255)",
+        )
+    };
+    assert_eq!(vm.eval(check).unwrap().values, [expected]);
+    assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+}
+
+#[test]
+fn filling_existing_vectors_needs_no_second_payload_allocation() {
+    run_fill_probe(
+        "filling_existing_vectors_needs_no_second_payload_allocation",
+        &["vector", "bytevector"],
+    );
+}
+
+#[test]
+fn string_fill_checks_type_and_updates_existing_storage() {
+    run_fill_probe(
+        "string_fill_checks_type_and_updates_existing_storage",
+        &["string", "wrong-type"],
+    );
+}
+
+fn run_fill_probe(test: &str, kinds: &[&str]) {
+    const CHILD: &str = "PARROT_SCHEME_FILL_OOM_CHILD";
+    let Ok(kind) = std::env::var(CHILD) else {
+        run_container_children(test, CHILD, kinds);
+        return;
+    };
+    let mut vm = Vm::default();
+    let arm = NativeFunction::new(0, 0, |_, _| {
+        THRESHOLD.store(32_771, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        Ok(vec![])
+    })
+    .unwrap();
+    let finish = NativeFunction::new(0, 0, |_, _| {
+        ACTIVE.store(false, Ordering::Relaxed);
+        Ok(vec![])
+    })
+    .unwrap();
+    vm.add_native_library(
+        NativeLibrary::new(
+            "fill probe",
+            vec![1],
+            BTreeMap::from([("arm".into(), arm), ("finish".into(), finish)]),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let (body, expected) = match kind.as_str() {
+        "string" => (
+            r"(let* ((s (make-string 32771 #\a)) (alias s))
+            (arm) (string-fill! s #\x1F642) (finish)
+            (list (char->integer (string-ref alias 0)) (char->integer (string-ref alias 32770))))"
+                .into(),
+            "(128578 128578)",
+        ),
+        "wrong-type" => (
+            r"(let ((v (make-vector 32771 0)))
+            (arm) (let ((rejected (guard (c (else #t)) (string-fill! v #\a) #f)))
+                (finish) (list rejected (vector-ref v 0))))"
+                .into(),
+            "(#t 0)",
+        ),
+        "vector" | "bytevector" => {
+            let get = if kind == "vector" {
+                "vector-ref"
+            } else {
+                "bytevector-u8-ref"
+            };
+            (
+                format!(
+                    "(let* ((v (make-{kind} 32771 0)) (alias v))
+                (arm) ({kind}-fill! v 231) (finish)
+                (list ({get} alias 0) ({get} alias 32770)))"
+                ),
+                "(231 231)",
+            )
+        }
+        _ => unreachable!(),
+    };
+    let src = format!("(import (rnrs) (rnrs mutable-strings) (fill probe)) {body}");
+    assert_eq!(vm.eval(&src).unwrap().values, [expected]);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+}
+
+#[cfg(feature = "std")]
+#[test]
+fn executor_rejects_failed_source_copy_without_consuming_capacity() {
+    use parrot_scheme_rust::{EngineConfig, SchemeExecutor};
+    use std::time::Duration;
+
+    const CHILD: &str = "PARROT_SCHEME_EXECUTOR_OOM_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+        run_container_children(
+            "executor_rejects_failed_source_copy_without_consuming_capacity",
+            CHILD,
+            &["source"],
+        );
+        return;
+    }
+    let wait = Duration::from_secs(10);
+    let executor = SchemeExecutor::new(EngineConfig::default(), 1, 1, 128).unwrap();
+    let previous = executor.submit("7").unwrap();
+    assert_eq!(previous.wait(wait).unwrap().values, ["7"]);
+    let source = format!(";{}\n(+ 40 2)", "x".repeat(65_521));
+    THRESHOLD.store(source.len(), Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let attempt = executor.submit(&source);
+    ACTIVE.store(false, Ordering::Relaxed);
+    let Err(error) = attempt else {
+        panic!("submission succeeded after its source allocation failed");
+    };
+    assert_eq!(error.kind, ErrorKind::Resource, "{error:?}");
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), source.len());
+    assert_eq!(
+        executor.submit(&source).unwrap().wait(wait).unwrap().values,
+        ["42"]
+    );
+    executor.close();
+    assert!(executor.await_termination(wait).unwrap());
+    assert!(!previous.is_cancellation_requested());
+}
+
+#[test]
+fn fixed_container_allocation_failures_leave_the_vm_usable() {
+    const CHILD: &str = "PARROT_SCHEME_CONTAINER_OOM_CHILD";
+    const LEN: usize = 50_297;
+    if let Ok(kind) = std::env::var(CHILD) {
+        let kind = allocation_mode(&kind);
+        let mut vm = Vm::default();
+        let kept = vm.import_value(&Datum::Boolean(true), true).unwrap();
+        let source = format!("(make-{kind} {LEN})");
+        vm.start(&source).unwrap();
+        THRESHOLD.store(LEN, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let outcome = vm.run_slice(100_000);
+        ACTIVE.store(false, Ordering::Relaxed);
+        let error = outcome.unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource, "{error:?}");
+        check_diagnostic(&error, Some("Container buffer allocation failed"));
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) >= LEN);
+        vm.collect_garbage();
+        assert_eq!(vm.write_value(&kept).unwrap(), "#t");
+        assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+        let retry = format!("({kind}-length {source})");
+        assert_eq!(vm.eval(&retry).unwrap().values, [LEN.to_string()]);
+        return;
+    }
+    run_allocation_children(
+        "fixed_container_allocation_failures_leave_the_vm_usable",
+        CHILD,
+        &["string", "vector", "bytevector"],
+    );
+}
+
+#[test]
+fn host_container_import_recovers_from_allocation_failures() {
+    const CHILD: &str = "PARROT_SCHEME_IMPORT_OOM_CHILD";
+    const LEN: usize = 8193;
+    if let Ok(kind) = std::env::var(CHILD) {
+        let data = match allocation_mode(&kind) {
+            "string" => Datum::String("中".repeat(LEN)),
+            "bytevector" => Datum::Bytevector(vec![231; LEN]),
+            "vector" => Datum::Vector(vec![Datum::Boolean(true); LEN]),
+            "list" => Datum::list(vec![Datum::Boolean(true); LEN]),
+            _ => unreachable!(),
+        };
+        let mut vm = Vm::default();
+        let kept = vm.import_value(&Datum::Boolean(true), true).unwrap();
+        THRESHOLD.store(LEN, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let attempt = vm.import_value(&data, true);
+        ACTIVE.store(false, Ordering::Relaxed);
+        let error = attempt.expect_err("allocator should have refused the import");
+        assert_eq!(error.kind, ErrorKind::Resource);
+        check_diagnostic(&error, Some("Datum import buffer allocation failed"));
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) >= LEN);
+        vm.collect_garbage();
+        assert_eq!(vm.write_value(&kept).unwrap(), "#t");
+        let retry = vm.import_value(&data, true).unwrap();
+        assert_eq!(vm.export_value(&retry).unwrap(), data);
+        assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+        return;
+    }
+    run_allocation_children(
+        "host_container_import_recovers_from_allocation_failures",
+        CHILD,
+        &["string", "vector", "list", "bytevector"],
+    );
+}
+
+#[test]
+fn input_port_snapshot_failure_preserves_position_and_session() {
+    const CHILD: &str = "PARROT_SCHEME_INPUT_SNAPSHOT_CHILD";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            "input_port_snapshot_failure_preserves_position_and_session",
+            CHILD,
+            &["text", "binary"],
+        );
+        return;
+    };
+    let text = allocation_mode(&mode) == "text";
+    const UNITS: usize = 8209;
+    let mut vm = Vm::default();
+    vm.register("arm-port-copy", |_| {
+        EXACT_BYTES.store(UNITS * size_of::<u32>(), Ordering::Relaxed);
+        PAYLOAD_ALIGNMENT.store(align_of::<u32>(), Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        Ok(Datum::Boolean(true))
+    })
+    .unwrap();
+    let (create, read, expected) = if text {
+        (
+            r"(open-string-input-port (make-string 8209 #\x))",
+            "(get-string-n source 2)",
+            r#"("xx" 3)"#,
+        )
+    } else {
+        (
+            "(open-bytevector-input-port (make-bytevector 8209 42))",
+            "(get-bytevector-n source 2)",
+            "(#vu8(42 42) 3)",
+        )
+    };
+    vm.eval(&format!(
+        "(define source {create}) (set-port-position! source 1)"
+    ))
+    .unwrap();
+    let attempt = vm.eval(&format!("(arm-port-copy) {read}"));
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = attempt.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Resource);
+    assert_eq!(
+        FAILED_BYTES.load(Ordering::Relaxed),
+        UNITS * size_of::<u32>()
+    );
+    check_diagnostic(&error, Some("Port snapshot allocation failed"));
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("(port-position source)").unwrap().values, ["1"]);
+    assert_eq!(
+        vm.eval(&format!("(list {read} (port-position source))"))
+            .unwrap()
+            .values,
+        [expected]
+    );
+}
+
+#[test]
+fn string_ci_hash_avoids_large_folded_character_allocations() {
+    const NAME: &str = "string_ci_hash_avoids_large_folded_character_allocations";
+    const CHILD: &str = "PARROT_SCHEME_TEXT_HASH_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+        run_container_children(NAME, CHILD, &["folded"]);
+        return;
+    }
+    let mut vm = Vm::default();
+    vm.eval(r"(define input (make-string 8209 #\x00df))")
+        .unwrap();
+    vm.register("guard-hash", |_| {
+        THRESHOLD.store(4096, Ordering::Relaxed);
+        PAYLOAD_ALIGNMENT.store(align_of::<char>(), Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        Ok(Datum::Boolean(true))
+    })
+    .unwrap();
+    let result = vm.eval("(guard-hash) (string-ci-hash input)");
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    let expected = (0..(2 * 8209)).fold(0u32, |hash, _| {
+        hash.wrapping_mul(31).wrapping_add(u32::from(b's'))
+    });
+    assert_eq!(result.unwrap().values, [expected.to_string()]);
+    assert_eq!(vm.eval("(string-length input)").unwrap().values, ["8209"]);
+}
+
+#[test]
+fn unicode_case_output_failure_preserves_input_and_allows_retry() {
+    const CHILD: &str = "PARROT_SCHEME_CASE_OUTPUT_CHILD";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            "unicode_case_output_failure_preserves_input_and_allows_retry",
+            CHILD,
+            &["upcase", "downcase", "titlecase", "foldcase"],
+        );
+        return;
+    };
+    let operation = allocation_mode(&mode);
+    let mut vm = Vm::default();
+    vm.eval(r"(define input (make-string 8209 #\x)) (define answer 'old)")
+        .unwrap();
+    let bytes = 8209 * size_of::<char>();
+    vm.register("arm-case-output", move |_| {
+        EXACT_BYTES.store(bytes, Ordering::Relaxed);
+        PAYLOAD_ALIGNMENT.store(align_of::<char>(), Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        Ok(Datum::Boolean(true))
+    })
+    .unwrap();
+    let program = format!("(set! answer (string-{operation} input))");
+    let attempt = vm.eval(&format!("(arm-case-output) {program}"));
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = attempt.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Resource);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), bytes);
+    check_diagnostic(&error, Some("Unicode case output allocation failed"));
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(
+        vm.eval("(list answer (string-length input) (char->integer (string-ref input 8208)))")
+            .unwrap()
+            .values,
+        ["(old 8209 120)"]
+    );
+    vm.eval(&program).unwrap();
+    let expected = match operation {
+        "upcase" => "(8209 88 88)",
+        "titlecase" => "(8209 88 120)",
+        _ => "(8209 120 120)",
+    };
+    assert_eq!(vm.eval("(list (string-length answer) (char->integer (string-ref answer 0)) (char->integer (string-ref answer 8208)))").unwrap().values, [expected]);
+}
+
+#[test]
+fn normalization_workspace_failure_leaves_input_available_for_retry() {
+    const CHILD: &str = "PARROT_SCHEME_NORMALIZATION_CHILD";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            "normalization_workspace_failure_leaves_input_available_for_retry",
+            CHILD,
+            &["nfd", "nfkd", "nfc", "nfkc", "nfc-output", "nfkc-output"],
+        );
+        return;
+    };
+    let operation = allocation_mode(&mode);
+    let (form, chars) = match operation.strip_suffix("-output") {
+        Some(form) => (form, 4096),
+        None => (operation, 8209),
+    };
+    let bytes = chars * size_of::<char>();
+    let mut vm = Vm::default();
+    vm.eval(r"(define saved (make-string 8209 #\x)) (define answer #f)")
+        .unwrap();
+    vm.register("arm-normalization", move |_| {
+        EXACT_BYTES.store(bytes, Ordering::Relaxed);
+        PAYLOAD_ALIGNMENT.store(align_of::<char>(), Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        Ok(Datum::Boolean(true))
+    })
+    .unwrap();
+    let expr = format!("(string-normalize-{form} saved)");
+    let attempt = vm.eval(&format!("(arm-normalization) (set! answer {expr})"));
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), bytes);
+    let error = attempt.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some("Unicode normalization allocation failed"));
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(
+        vm.eval(&format!(
+            "(list answer (string-length saved) (string=? saved {expr}))"
+        ))
+        .unwrap()
+        .values,
+        ["(#f 8209 #t)"]
+    );
+}
+
+#[test]
+fn custom_input_stores_only_the_returned_prefix_and_recovers_growth_failure() {
+    const CHILD: &str = "PARROT_SCHEME_CUSTOM_PREFIX_CHILD";
+    const NAME: &str = "custom_input_stores_only_the_returned_prefix_and_recovers_growth_failure";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &["binary-short", "text-short", "binary-full", "text-full"],
+        );
+        return;
+    };
+    let (kind, quantity) = allocation_mode(&mode).split_once('-').unwrap();
+    let (constructor, reader, length) = match kind {
+        "binary" => (
+            "make-custom-binary-input-port",
+            "get-bytevector-n",
+            "bytevector-length",
+        ),
+        "text" => (
+            "make-custom-textual-input-port",
+            "get-string-n",
+            "string-length",
+        ),
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    vm.register("arm-prefix", |_| {
+        EXACT_BYTES.store(1009 * size_of::<u32>(), Ordering::Relaxed);
+        PAYLOAD_ALIGNMENT.store(align_of::<u32>(), Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        Ok(Datum::Boolean(true))
+    })
+    .unwrap();
+    let returned = if quantity == "short" { "1" } else { "n" };
+    vm.eval(&format!(
+        r#"(define first #t) (define armed #t)
+        (define p ({constructor} "segments" (lambda (buf start n)
+           (if first (begin (set! first #f) (when armed (arm-prefix)) {returned}) 0))
+           #f #f #f))"#
+    ))
+    .unwrap();
+    let expression = format!("({length} ({reader} p 1009))");
+    let attempt = vm.eval(&expression);
+    ACTIVE.store(false, Ordering::Relaxed);
+    if quantity == "short" {
+        assert_eq!(attempt.unwrap().values, ["1"]);
+        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    } else {
+        let error = attempt.unwrap_err();
+        assert_eq!(
+            FAILED_BYTES.load(Ordering::Relaxed),
+            1009 * size_of::<u32>()
+        );
+        assert_eq!(error.kind, ErrorKind::Resource);
+        check_diagnostic(&error, Some("Custom input buffer allocation failed"));
+    }
+    vm.try_collect_garbage().unwrap();
+    vm.eval("(set! armed #f) (set! first #t)").unwrap();
+    assert_eq!(
+        vm.eval(&expression).unwrap().values,
+        [if quantity == "short" { "1" } else { "1009" }]
+    );
+}
+
+#[test]
+fn port_read_into_writes_only_the_requested_destination_range() {
+    const CHILD: &str = "PARROT_SCHEME_READ_INTO_CHILD";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_container_children(
+            "port_read_into_writes_only_the_requested_destination_range",
+            CHILD,
+            &["text", "binary"],
+        );
+        return;
+    };
+    let (size, alignment, setup, read, check) = match mode.as_str() {
+        "binary" => (
+            8209,
+            align_of::<u8>(),
+            "(define p (open-bytevector-input-port #vu8(40 41 42))) (define out (make-bytevector 8209 99))",
+            "(get-bytevector-n! p out 8206 2)",
+            "(list (bytevector-u8-ref out 8205) (bytevector-u8-ref out 8206) (bytevector-u8-ref out 8207) (bytevector-u8-ref out 8208) (port-position p))",
+        ),
+        "text" => (
+            8209 * size_of::<char>(),
+            align_of::<char>(),
+            r#"(define p (open-string-input-port "()*")) (define out (make-string 8209 #\c))"#,
+            "(get-string-n! p out 8206 2)",
+            "(list (char->integer (string-ref out 8205)) (char->integer (string-ref out 8206)) (char->integer (string-ref out 8207)) (char->integer (string-ref out 8208)) (port-position p))",
+        ),
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    vm.eval(setup).unwrap();
+    vm.register("arm-destination-copy", move |_| {
+        EXACT_BYTES.store(size, Ordering::Relaxed);
+        PAYLOAD_ALIGNMENT.store(alignment, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        Ok(Datum::Boolean(true))
+    })
+    .unwrap();
+    let result = vm.eval(&format!("(arm-destination-copy) {read}"));
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    assert_eq!(result.unwrap().values, ["2"]);
+    assert_eq!(vm.eval(check).unwrap().values, ["(99 40 41 99 2)"]);
+}
+
+#[test]
+fn port_buffer_failure_preserves_input_and_read_position() {
+    const CHILD: &str = "PARROT_SCHEME_PORT_BUFFER_CHILD";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            "port_buffer_failure_preserves_input_and_read_position",
+            CHILD,
+            &["open-binary", "read-binary", "read-text"],
+        );
+        return;
+    };
+    const COUNT: usize = 8209;
+    let mode = allocation_mode(&mode);
+    let (size, alignment, setup, operation, retry) = match mode {
+        "open-binary" => (
+            COUNT * size_of::<u32>(),
+            align_of::<u32>(),
+            "(define src (make-bytevector 8209 42))",
+            "(open-bytevector-input-port src)",
+            "(let ((p (open-bytevector-input-port src))) (bytevector-u8-set! src 0 0) (get-u8 p))",
+        ),
+        "read-binary" => (
+            COUNT,
+            align_of::<u8>(),
+            "(define src (open-bytevector-input-port (make-bytevector 8222 42))) (set-port-position! src 3)",
+            "(get-bytevector-n src 8209)",
+            "(and (= (port-position src) 3) (let ((b (get-bytevector-n src 8209))) (and (= (port-position src) 8212) (= (bytevector-length b) 8209) (bytevector-u8-ref b 8208))))",
+        ),
+        "read-text" => (
+            COUNT * size_of::<char>(),
+            align_of::<char>(),
+            r"(define src (open-string-input-port (make-string 8222 #\*))) (set-port-position! src 3)",
+            "(get-string-n src 8209)",
+            "(and (= (port-position src) 3) (let ((s (get-string-n src 8209))) (and (= (port-position src) 8212) (= (string-length s) 8209) (char->integer (string-ref s 8208)))))",
+        ),
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    vm.eval(setup).unwrap();
+    vm.register("arm-port-buffer", move |_| {
+        EXACT_BYTES.store(size, Ordering::Relaxed);
+        PAYLOAD_ALIGNMENT.store(alignment, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        Ok(Datum::Boolean(true))
+    })
+    .unwrap();
+    let failed = vm.eval(&format!("(arm-port-buffer) {operation}"));
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), size);
+    let error = failed.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some("Port buffer allocation failed"));
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval(retry).unwrap().values, ["42"]);
+}
+
+#[test]
+fn utf_conversion_growth_failure_preserves_input_and_session() {
+    const CHILD: &str = "PARROT_SCHEME_UTF_CONVERSION_OOM_CHILD";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            "utf_conversion_growth_failure_preserves_input_and_session",
+            CHILD,
+            &[
+                "encode8", "encode16", "encode32", "decode8", "decode16", "decode32",
+            ],
+        );
+        return;
+    };
+    let mode = allocation_mode(&mode);
+    let encode = mode.starts_with("encode");
+    let width: usize = mode
+        .trim_start_matches("encode")
+        .trim_start_matches("decode")
+        .parse()
+        .unwrap();
+    let endian = if width == 8 { "" } else { " 'big" };
+    let mut vm = Vm::default();
+    vm.eval(&format!(
+        "(define text (make-string 8193 #\\A)) (define octets (string->utf{width} text{endian})) (define answer #f)"
+    )).unwrap();
+    let conversion = if encode {
+        format!("(string->utf{width} text{endian})")
+    } else {
+        format!("(utf{width}->string octets{endian})")
+    };
+    vm.register("arm-utf-growth", |_| {
+        EXACT_BYTES.store(8192, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        Ok(Datum::Boolean(true))
+    })
+    .unwrap();
+    let failed = vm.eval(&format!("(arm-utf-growth) (set! answer {conversion})"));
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 8192);
+    let error = failed.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some("UTF conversion allocation failed"));
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("answer").unwrap().values, ["#f"]);
+    let reference = if encode { "octets" } else { "text" };
+    assert_eq!(
+        vm.eval(&format!("(equal? {reference} {conversion})"))
+            .unwrap()
+            .values,
+        ["#t"]
+    );
+}
+
+#[test]
+fn multiple_custom_chunks_use_one_recoverable_result_allocation() {
+    const CHILD: &str = "PARROT_SCHEME_CUSTOM_JOIN_CHILD";
+    const NAME: &str = "multiple_custom_chunks_use_one_recoverable_result_allocation";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &["binary-old", "text-old", "binary-result", "text-result"],
+        );
+        return;
+    };
+    let (kind, allocation) = allocation_mode(&mode).split_once('-').unwrap();
+    let (constructor, read, put, get, size, marker) = match kind {
+        "text" => (
+            "make-custom-textual-input-port",
+            "get-string-n",
+            "string-set!",
+            "string-ref",
+            "string-length",
+            "(integer->char calls)",
+        ),
+        "binary" => (
+            "make-custom-binary-input-port",
+            "get-bytevector-n",
+            "bytevector-u8-set!",
+            "bytevector-u8-ref",
+            "bytevector-length",
+            "calls",
+        ),
+        _ => unreachable!(),
+    };
+    let (width, alignment) = if kind == "binary" {
+        (1, 1)
+    } else {
+        (size_of::<char>(), align_of::<char>())
+    };
+    let (bytes, alignment) = if allocation == "old" {
+        (8192, align_of::<u32>())
+    } else {
+        (2053 * width, alignment)
+    };
+    let mut vm = Vm::default();
+    vm.register("arm-join", move |_| {
+        EXACT_BYTES.store(bytes, Ordering::Relaxed);
+        PAYLOAD_ALIGNMENT.store(alignment, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        Ok(Datum::Boolean(true))
+    })
+    .unwrap();
+    let inspect = if kind == "text" {
+        format!("(char->integer ({get} data i))")
+    } else {
+        format!("({get} data i)")
+    };
+    vm.eval(&format!(
+        r#"(define (read-parts armed)
+        (define calls -1)
+        (define p ({constructor} "join" (lambda (buf start n)
+          (set! calls (+ calls 1))
+          (if (> calls 3) (begin (when armed (arm-join)) 0)
+              (begin ({put} buf start {marker}) (if (= calls 3) 5 n)))) #f #f #f))
+        ({read} p 1)
+        (let ((data ({read} p 4090)))
+          (cons ({size} data) (map (lambda (i) {inspect}) '(0 1024 2048)))))"#
+    ))
+    .unwrap();
+    let attempt = vm.eval("(read-parts #t)");
+    ACTIVE.store(false, Ordering::Relaxed);
+    if allocation == "old" {
+        assert_eq!(attempt.unwrap().values, ["(2053 1 2 3)"]);
+        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    } else {
+        let error = attempt.unwrap_err();
+        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), bytes);
+        assert_eq!(error.kind, ErrorKind::Resource);
+        check_diagnostic(&error, Some("Custom read result allocation failed"));
+    }
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("(read-parts #f)").unwrap().values, ["(2053 1 2 3)"]);
+}
+
+#[test]
+fn textual_position_preserves_pending_input_after_allocation_failure() {
+    const CHILD: &str = "PARROT_SCHEME_POSITION_SNAPSHOT_CHILD";
+    const NAME: &str = "textual_position_preserves_pending_input_after_allocation_failure";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["save", "seek"]);
+        return;
+    };
+    let save = allocation_mode(&mode) == "save";
+    let bytes = 5 * size_of::<u32>();
+    let mut vm = Vm::default();
+    vm.register("arm-position", move |_| {
+        EXACT_BYTES.store(bytes, Ordering::Relaxed);
+        PAYLOAD_ALIGNMENT.store(align_of::<u32>(), Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        Ok(Datum::Boolean(true))
+    })
+    .unwrap();
+    // Interrupt the reader's lookahead through "#!r6rs" after five characters.
+    // The port now has six buffered characters, one consumed and five unread.
+    vm.eval(
+        r#"(define index 0) (define interrupt #t) (define armed #f)
+        (define p (make-custom-textual-input-port "position"
+          (lambda (buf start count)
+            (when (and interrupt (= index 6)) (raise 'pause))
+            (if (= index 8) 0
+                (begin (string-set! buf start (string-ref "A#!r6rsZ" index))
+                       (set! index (+ index 1)) 1)))
+          (lambda () (when armed (arm-position)) index)
+          (lambda (where) (set! index where) (when armed (arm-position))) #f))
+        (get-char p)
+        (guard (c ((eq? c 'pause) #t)) (get-datum p))
+        (set! interrupt #f)"#,
+    )
+    .unwrap();
+    assert_eq!(vm.eval("index").unwrap().values, ["6"]);
+    if !save {
+        vm.eval("(define saved (port-position p)) (get-string-n p 7)")
+            .unwrap();
+    }
+    let command = if save {
+        "(port-position p)"
+    } else {
+        "(set-port-position! p saved)"
+    };
+    vm.eval("(set! armed #t)").unwrap();
+    let attempt = vm.eval(command);
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = attempt.unwrap_err();
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), bytes);
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some("Port snapshot allocation failed"));
+    vm.eval("(set! armed #f)").unwrap();
+    if save {
+        vm.eval("(define saved (port-position p))").unwrap();
+    }
+    vm.try_collect_garbage().unwrap();
+    vm.eval("(set-port-position! p saved)").unwrap();
+    assert_eq!(
+        vm.eval("(get-string-n p 7)").unwrap().values,
+        ["\"#!r6rsZ\""]
+    );
+}
+
+#[test]
+fn custom_duplex_constructor_recovers_with_existing_port_intact() {
+    use std::collections::VecDeque;
+    const NAME: &str = "custom_duplex_constructor_recovers_with_existing_port_intact";
+    const CHILD: &str = "PARROT_SCHEME_CUSTOM_CONSTRUCTOR_CHILD";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["cursor", "handlers"]);
+        return;
+    };
+    let (bytes, diagnostic) = match allocation_mode(&mode) {
+        "cursor" => (
+            size_of::<(u64, u64, bool, VecDeque<u64>, VecDeque<usize>)>(),
+            "Port cursor allocation failed",
+        ),
+        "handlers" => (
+            5 * size_of::<(usize, &str)>(),
+            "Port snapshot allocation failed",
+        ),
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    vm.register("arm-cursor", move |_| {
+        EXACT_BYTES.store(bytes, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        Ok(Datum::Boolean(false))
+    })
+    .unwrap();
+    vm.eval(
+        r#"(define prior (open-string-input-port "ab"))
+        (define (open-duplex arm?)
+          (make-custom-textual-input/output-port "duplex"
+            (lambda (s i n) 0) (lambda (s i n) n)
+            (lambda () 17) (lambda (pos) (values))
+            (if arm? (arm-cursor) #f)))"#,
+    )
+    .unwrap();
+    let attempt = vm.eval("(open-duplex #t)");
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = attempt.unwrap_err();
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), bytes);
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some(diagnostic));
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(
+        vm.eval("(char->integer (get-char prior))").unwrap().values,
+        ["97"]
+    );
+    assert_eq!(
+        vm.eval(
+            "(define p (open-duplex #f)) (put-char p #\\x)
+        (set-port-position! p (port-position p)) (eof-object? (get-char p))"
+        )
+        .unwrap()
+        .values,
+        ["#t"]
+    );
+}
+
+fn allocation_mode(kind: &str) -> &str {
+    if let Some(kind) = kind.strip_suffix(":persistent") {
+        PERSISTENT.store(true, Ordering::Relaxed);
+        kind
+    } else {
+        kind
+    }
+}
+
+#[test]
+fn list_conversion_buffer_failure_preserves_spine_and_binding() {
+    const CHILD: &str = "PARROT_SCHEME_LIST_CONVERSION_OOM";
+    const NAME: &str = "list_conversion_buffer_failure_preserves_spine_and_binding";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["string", "bytes"]);
+        return;
+    };
+    const LEN: usize = 1021;
+    let (item, convert, inspect, width) = match allocation_mode(&mode) {
+        "string" => ("#\\x", "list->string", "string-length", size_of::<char>()),
+        "bytes" => ("17", "u8-list->bytevector", "bytevector-length", 1),
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    vm.eval(&format!("(define xs (let loop ((n {LEN}) (xs '())) (if (= n 0) xs (loop (- n 1) (cons {item} xs))))) (define out 'old)")).unwrap();
+    let program = format!("(set! out ({convert} xs))");
+    vm.start(&program).unwrap();
+    EXACT_BYTES.store(LEN * width, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let error = loop {
+        match vm.run_slice(1) {
+            Err(error) => break error,
+            Ok(parrot_scheme_rust::RunState::Yielded) => (),
+            Ok(_) => panic!("expected conversion allocation failure"),
+        }
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), LEN * width);
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some("Sequence buffer allocation failed"));
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(
+        vm.eval("(list out (length xs))").unwrap().values,
+        ["(old 1021)"]
+    );
+    vm.eval(&program).unwrap();
+    assert_eq!(
+        vm.eval(&format!("({inspect} out)")).unwrap().values,
+        ["1021"]
+    );
+}
+
+fn check_diagnostic(error: &parrot_scheme_rust::Error, expected: Option<&str>) {
+    if PERSISTENT.load(Ordering::Relaxed) {
+        assert!(LATER_DENIALS.load(Ordering::Relaxed) > 0);
+        assert!(error.message.is_empty());
+    } else if let Some(expected) = expected {
+        assert_eq!(error.message, expected);
+    }
+}
+
+fn run_allocation_children(test: &str, variable: &str, kinds: &[&str]) {
+    let cases: Vec<_> = kinds
+        .iter()
+        .flat_map(|kind| [kind.to_string(), format!("{kind}:persistent")])
+        .collect();
+    let names: Vec<_> = cases.iter().map(String::as_str).collect();
+    run_container_children(test, variable, &names);
+}
+
+fn run_container_children(test: &str, variable: &str, kinds: &[&str]) {
+    let mut problems = Vec::new();
+    for &kind in kinds {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", test, "--nocapture", "--test-threads=1"])
+            .env(variable, kind)
+            .output()
+            .unwrap();
+        if !output.status.success() {
+            problems.push(format!(
+                "{kind}: {} {}",
+                output.status,
+                String::from_utf8_lossy(&output.stderr)
+            ));
+        }
+    }
+    assert!(problems.is_empty(), "{}", problems.join("\n"));
+}
+
+#[test]
+fn heap_slot_allocation_failure_is_atomic_and_vm_recovers() {
+    const CHILD: &str = "PARROT_SCHEME_HEAP_OOM_CHILD";
+    if let Ok(threshold) = std::env::var(CHILD) {
+        run(threshold.parse().unwrap());
+        return;
+    }
+    for threshold in [16384, 65536, 262144] {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "heap_slot_allocation_failure_is_atomic_and_vm_recovers",
+                "--nocapture",
+                "--test-threads=1",
+            ])
+            .env(CHILD, threshold.to_string())
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "threshold {threshold}: {:?}\n{}\n{}",
+            output.status,
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr),
+        );
+    }
+}
+
+#[test]
+fn heap_growth_recovers_from_persistent_allocation_failure() {
+    const CHILD: &str = "PARROT_SCHEME_PERSISTENT_HEAP_CHILD";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_container_children(
+            "heap_growth_recovers_from_persistent_allocation_failure",
+            CHILD,
+            &["slots", "index-once", "index-persistent"],
+        );
+        return;
+    };
+    match mode.as_str() {
+        "slots" => run_growth(65536, false, true),
+        "index-once" => run_growth(8192, true, false),
+        "index-persistent" => run_growth(8192, true, true),
+        _ => unreachable!(),
+    }
+}

@@ -1,0 +1,198 @@
+use crate::{
+    Error, ErrorKind, Result,
+    heap::{Object, Value},
+    primitives::Action,
+    vm::{Bundle, Vm},
+};
+use alloc::{string::String, vec::Vec};
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Progress {
+    pub size: usize,
+    pub bytes: usize,
+    pub prefix: bool,
+    pub escapes: bool,
+    pub escape: u8,
+    scalar: crate::reader::HexScalar,
+}
+#[derive(Clone, Debug)]
+pub(crate) struct Token {
+    pub owner: Value,
+    pub chars: Vec<char>,
+    pub progress: Progress,
+}
+pub(crate) fn token_text(chars: &[char]) -> Result<String> {
+    let mut text = String::new();
+    text.try_reserve_exact(chars.iter().map(|c| c.len_utf8()).sum())
+        .map_err(|_| Error::allocation_failed("Reader token text allocation failed"))?;
+    text.extend(chars);
+    Ok(text)
+}
+
+pub(crate) fn atom(vm: &mut Vm, owner: Value, text: &str) -> Result<Action> {
+    let (result, bytes) = crate::reader::read_port_one(text, &vm.limits);
+    match result {
+        Ok(Some(datum)) if bytes == text.len() => {
+            Action::return_values([vm.import(&datum, true, 0)?])
+        }
+        Err(mut error) if matches!(error.kind, ErrorKind::Reader | ErrorKind::Restriction) => {
+            let (line, column) = crate::reader::port_coordinates(&text[..bytes])?;
+            let message = crate::ports::reader_message(
+                "<input-token>",
+                line,
+                column,
+                error.kind,
+                &error.message,
+            )?;
+            if error.kind == ErrorKind::Restriction {
+                let port = crate::ports::port_ref(vm, &owner)?;
+                error.message = message;
+                return Err(error.with_span(crate::SourceSpan::synthetic(
+                    "<input-port>",
+                    port.reader_byte,
+                    port.reader_byte,
+                    port.reader_line,
+                    port.reader_column,
+                )));
+            }
+            crate::ports::lexical_failure(vm, owner, &message)
+        }
+        Err(error) => Err(error),
+        _ => crate::ports::lexical_failure(vm, owner, "Invalid datum in input port"),
+    }
+}
+pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
+    let count = match name {
+        "%port-token-start" => 7,
+        "%port-token-step" => 2,
+        _ => 1,
+    };
+    if a.len() != count {
+        return Err(Error::new(ErrorKind::Arity, "Reader token argument count"));
+    }
+    if name == "%port-token-start" {
+        let mut chars = vm
+            .elements(&a[1])?
+            .into_iter()
+            .map(|v| match v {
+                Value::Character(c) => Ok(c),
+                _ => Err(Error::new(
+                    ErrorKind::Type,
+                    "Reader token requires characters",
+                )),
+            })
+            .collect::<Result<Vec<_>>>()?;
+        chars.reverse();
+        let progress = Progress {
+            size: vm.number(&a[2])?.as_index(65536)?,
+            prefix: a[3].truth(),
+            escapes: a[4].truth(),
+            escape: u8::from(a[5].truth()),
+            scalar: Default::default(),
+            bytes: vm.number(&a[6])?.as_index(vm.limits.source_bytes)?,
+        };
+        return Action::return_values([vm.heap.alloc(Object::ReaderToken(Token {
+            owner: a[0].clone(),
+            chars,
+            progress,
+        }))?]);
+    }
+    let (owner, mut progress) = match vm.heap.get(&a[0])? {
+        Object::ReaderToken(token) => (token.owner.clone(), token.progress),
+        _ => return Err(Error::new(ErrorKind::Type, "Expected reader token")),
+    };
+    let value = match name {
+        "%port-token-bytes" => vm.num(crate::Number::Exact(
+            num_rational::BigRational::from_integer(progress.bytes.into()),
+        ))?,
+        "%port-token-result" => {
+            let text = match vm.heap.get(&a[0])? {
+                Object::ReaderToken(token) => token_text(&token.chars)?,
+                _ => unreachable!(),
+            };
+            return atom(vm, owner, &text);
+        }
+        "%port-token-step" => {
+            let character = match a[1] {
+                Value::Character(c) => Some(c),
+                _ if a[1] == vm.eof => None,
+                _ => return Err(Error::new(ErrorKind::Type, "Expected character or EOF")),
+            };
+            let delimiter = character.is_none_or(|c| {
+                crate::unicode::whitespace(c)
+                    || matches!(c, '(' | ')' | '[' | ']' | '"' | ';' | '#')
+            });
+            if progress.escape == 0
+                && delimiter
+                && !(character == Some('#') && progress.prefix && progress.size % 2 == 0)
+            {
+                return Action::return_values([Value::Boolean(true)]);
+            }
+            let Some(c) = character else {
+                let message = if progress.escape == 2 {
+                    "Unclosed inline hex escape"
+                } else {
+                    "Expected inline identifier hex escape"
+                };
+                return crate::ports::lexical_failure(vm, owner, message);
+            };
+            vm.charge(1)?;
+            crate::ports::consume_reader_character(vm, &owner, c)?;
+            progress.bytes = progress.bytes.saturating_add(c.len_utf8());
+            progress.size = progress.size.saturating_add(c.len_utf16());
+            if progress.bytes > vm.limits.source_bytes {
+                return Err(Error::new(
+                    ErrorKind::Resource,
+                    "Port reader source size limit exceeded",
+                ));
+            }
+            if progress.escape != 1 && progress.size > 65536 {
+                return Err(Error::new(
+                    ErrorKind::Restriction,
+                    "Port reader token size limit exceeded",
+                ));
+            }
+            match progress.escape {
+                1 if c == 'x' => {
+                    progress.scalar = Default::default();
+                    progress.escape = 2;
+                }
+                2 if c == ';' && progress.scalar.finish().is_some() => {
+                    progress.escape = 0;
+                    progress.prefix = false;
+                }
+                2 if progress.scalar.push(c) => {}
+                1 | 2 => {
+                    let message = if progress.escape == 1 {
+                        "Expected inline identifier hex escape"
+                    } else if c == ';' {
+                        "Invalid Unicode scalar"
+                    } else {
+                        "Invalid Unicode escape"
+                    };
+                    return crate::ports::lexical_failure(vm, owner, message);
+                }
+                _ => {
+                    progress.prefix &= if progress.size % 2 == 0 {
+                        matches!(
+                            c,
+                            'e' | 'E' | 'i' | 'I' | 'b' | 'B' | 'o' | 'O' | 'd' | 'D' | 'x' | 'X'
+                        )
+                    } else {
+                        c == '#'
+                    };
+                    progress.escape = u8::from(progress.escapes && c == '\\');
+                }
+            }
+            vm.heap.append_reader_token(&a[0], c, progress)?;
+            Value::Boolean(false)
+        }
+        _ => {
+            return Err(Error::new(
+                ErrorKind::State,
+                "Unknown reader token operation",
+            ));
+        }
+    };
+    Action::return_values([value])
+}

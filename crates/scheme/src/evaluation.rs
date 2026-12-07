@@ -5,7 +5,7 @@ use crate::{
     primitives::Action,
     vm::Vm,
 };
-use alloc::{collections::BTreeSet, vec, vec::Vec};
+use alloc::{vec, vec::Vec};
 
 pub(crate) const NAMES: &[&str] = &[
     "environment",
@@ -19,7 +19,7 @@ fn datum(vm: &Vm, v: &Value) -> Result<Datum> {
     vm.cancellation
         .check()
         .map_err(|error| error.with_span(vm.debug_event().source))?;
-    vm.export(v, 0, &mut BTreeSet::new()).map_err(|e| {
+    vm.export_eval(v).map_err(|e| {
         if e.message == "Cyclic value cannot cross datum boundary" {
             Error::new(ErrorKind::Syntax, "Cyclic eval datum")
         } else {
@@ -31,6 +31,92 @@ fn datum(vm: &Vm, v: &Value) -> Result<Datum> {
 #[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;
+    use alloc::collections::BTreeSet;
+    #[test]
+    fn report_environment_keywords_match_exact_r6rs_bindings_and_exclusions() {
+        let mut vm = Vm::default();
+        let mut environment = |name: &str| {
+            let version = vm.num(crate::Number::integer(5)).unwrap();
+            let Action::Return(values) = call(&mut vm, name, vec![version]).unwrap() else {
+                panic!("expected environment");
+            };
+            let Object::EvaluationEnvironment(bindings) = vm.heap.get(&values[0]).unwrap() else {
+                panic!("expected environment object");
+            };
+            bindings.clone()
+        };
+        let syntax = environment("null-environment");
+        let report = environment("scheme-report-environment");
+        let expected: BTreeSet<_> = [
+            "quote",
+            "lambda",
+            "if",
+            "set!",
+            "begin",
+            "cond",
+            "and",
+            "or",
+            "case",
+            "let",
+            "let*",
+            "letrec",
+            "do",
+            "delay",
+            "quasiquote",
+            "else",
+            "=>",
+            "unquote",
+            "unquote-splicing",
+            "define",
+            "define-syntax",
+            "let-syntax",
+            "letrec-syntax",
+            "syntax-rules",
+            "...",
+            "_",
+        ]
+        .into_iter()
+        .collect();
+        assert_eq!(
+            syntax
+                .keys()
+                .map(|name| name.as_str())
+                .collect::<BTreeSet<_>>(),
+            expected
+        );
+        for (name, binding) in &syntax {
+            assert_eq!(report.get(name), Some(binding), "{name}");
+        }
+        let base = libraries::import_set(
+            &Datum::list(vec![Datum::symbol("rnrs"), Datum::symbol("base")]),
+            0,
+        )
+        .unwrap();
+        for name in ["else", "=>", "...", "_"] {
+            // Phase availability belongs to the import context, not binding identity.
+            let identity =
+                |binding: &crate::libraries::Binding| (binding.canonical.clone(), binding.syntax);
+            assert_eq!(
+                base.get(name).map(identity),
+                syntax.get(name).map(identity),
+                "{name}"
+            );
+        }
+        for name in [
+            "load",
+            "interaction-environment",
+            "transcript-on",
+            "transcript-off",
+            "char-ready?",
+            "raise",
+            "environment",
+            "letrec*",
+            "syntax-case",
+            "call/cc",
+        ] {
+            assert!(!report.contains_key(name), "{name}");
+        }
+    }
     #[test]
     fn dynamic_datum_conversion_observes_cancellation_and_preserves_context_span() {
         let mut vm = Vm::default();
@@ -48,28 +134,37 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             .iter()
             .map(|arg| datum(vm, arg))
             .collect::<Result<Vec<_>>>()?;
-        let mut expansion = core::mem::take(&mut vm.expansion);
+        if let Some(imports) = vm.realm.initialized_environment(&specs, vm)? {
+            return Action::return_values([vm
+                .heap
+                .alloc(Object::EvaluationEnvironment(imports))?]);
+        }
+        let mut expansion = vm.expansion.take_for_compilation();
         let limits = vm.limits.clone();
         let realm = vm.realm.clone();
         let program =
             compiler::compile_environment(specs, &limits, realm, &mut expansion, Some(vm));
         vm.expansion = expansion;
-        let program = program.map_err(|e| {
+        let mut program = program.map_err(|e| {
             if matches!(
                 e.kind,
-                ErrorKind::Resource | ErrorKind::Cancelled | ErrorKind::Fatal | ErrorKind::Verify
+                ErrorKind::Resource
+                    | ErrorKind::Restriction
+                    | ErrorKind::Cancelled
+                    | ErrorKind::Fatal
+                    | ErrorKind::Verify
             ) {
                 e
             } else {
                 Error::new(ErrorKind::Assertion, e.message)
             }
         })?;
-        let imports = program.imports.clone().unwrap_or_default();
-        let function = vm.retain_program(program)?;
+        let imports = program.imports.take().unwrap_or_default();
+        let function = vm.retain_program(program, false)?;
         let environment = vm.heap.alloc(Object::EvaluationEnvironment(imports))?;
         let env = vm.heap.alloc(Object::Env {
             parent: None,
-            bindings: alloc::collections::BTreeMap::new(),
+            bindings: Default::default(),
         })?;
         let closure = vm.heap.alloc(Object::Closure { function, env })?;
         return Ok(Action::Initialize(closure, environment));
@@ -96,7 +191,13 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             vec![Datum::symbol("rnrs"), Datum::symbol("mutable-pairs")],
             vec![Datum::symbol("rnrs"), Datum::symbol("mutable-strings")],
         ] {
-            all.extend(libraries::import_set(&Datum::list(name), 0)?);
+            let spec = Datum::list(name);
+            if vm.realm.library_set.is_full() {
+                all.extend(libraries::import_set(&spec, 0)?);
+            } else {
+                all.extend(vm.realm.library_set.implicit_imports()?);
+                break;
+            }
         }
         let syntax_only = name == "null-environment";
         all.retain(|name, _| {
@@ -110,9 +211,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
                                 .chars()
                                 .all(|c| matches!(c, 'a' | 'd')))
         });
-        return Ok(Action::Return(vec![
-            vm.heap.alloc(Object::EvaluationEnvironment(all))?,
-        ]));
+        return Action::return_values([vm.heap.alloc(Object::EvaluationEnvironment(all))?]);
     }
     let imports = match vm.heap.get(&args[1])? {
         Object::EvaluationEnvironment(imports) => imports.clone(),
@@ -124,7 +223,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         }
     };
     let expression = datum(vm, &args[0])?;
-    let mut expansion = core::mem::take(&mut vm.expansion);
+    let mut expansion = vm.expansion.take_for_compilation();
     let limits = vm.limits.clone();
     let realm = vm.realm.clone();
     let program = compiler::compile_expression(
@@ -151,10 +250,11 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         }
         Err(e) => return Err(e),
     };
-    let function = vm.retain_program(program)?;
+    // 活跃帧、闭包和续延由代码 GC 跟踪。会话只累计新安装的库及外层提交。
+    let function = vm.retain_program(program, false)?;
     let env = vm.heap.alloc(Object::Env {
         parent: None,
-        bindings: alloc::collections::BTreeMap::new(),
+        bindings: Default::default(),
     })?;
     let closure = vm.heap.alloc(Object::Closure { function, env })?;
     Ok(Action::Apply(closure, vec![]))

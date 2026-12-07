@@ -1,0 +1,20 @@
+{
+ "schema_version":1,
+ "groups":[
+  {"method":"R6rsLexicalExamplesTest#officialCharacterTableHasIndependentScalarExpectations","assertions":[1],"rust_test":"java_reader_grammar::official_character_table_uses_independent_scalar_values"},
+  {"method":"R6rsLexicalExamplesTest#officialCharacterRejectionsRaiseLexicalAndPortConditions","assertions":[1,2],"rust_test":"java_reader_grammar::official_character_rejections_and_following_datums"},
+  {"method":"R6rsLexicalExamplesTest#officialStringTableHasIndependentScalarExpectations","assertions":[1],"rust_test":"java_reader_grammar::official_string_table_uses_independent_scalar_values"},
+  {"method":"R6rsLexicalExamplesTest#officialStringRejectionsRaiseLexicalAndPortConditions","assertions":[1],"rust_test":"java_reader_grammar::official_string_rejections_keep_lexical_and_port_conditions"},
+  {"method":"R6rsLexicalExamplesTest#booleansAndEscapedIdentifiersHaveIndependentValues","assertions":[1,2,3,4,5,6,7,8],"rust_test":"java_reader_grammar::official_booleans_and_escaped_identifiers"},
+  {"method":"R6rsLexicalExamplesTest#datumExamplesDistinguishDataFromEvaluationAndRequireMatchingDelimiters","assertions":[1,2,3,4,5,6,7,8,9,10],"rust_test":"java_reader_grammar::official_datum_examples_and_matching_delimiters"},
+  {"method":"R6rsLexicalExamplesTest#commentsRequireCompleteDatumsAndAbbreviationsRequireAnOperand","assertions":[1,2,3,4,5,6],"rust_test":"java_reader_grammar::official_comments_require_datums_and_abbreviations_require_operands"},
+  {"method":"NumericMantissaWidthTest#requestedBitsRoundToNearestWithEvenMidpoints","assertions":[1],"rust_test":"java_reader_grammar::requested_mantissa_bits_round_to_even_midpoints"},
+  {"method":"NumericMantissaWidthTest#decimalInputIsNotRoundedToDoubleBeforeTheRequestedWidth","assertions":[1,2,3,4],"rust_test":"java_reader_grammar::decimal_mantissa_input_is_not_prerounded_to_double"},
+  {"method":"NumericMantissaWidthTest#exactPrefixAppliesToTheRoundedBinaryValue","assertions":[1,2,3,4,5,6],"rust_test":"java_reader_grammar::exact_prefix_uses_rounded_binary_value"},
+  {"method":"NumericMantissaWidthTest#zeroWidthAndUnderflowPreserveTheSignOfInexactZero","assertions":[1,2,3,4,5,6,7],"rust_test":"java_reader_grammar::mantissa_zero_width_and_underflow_keep_signed_zero"},
+  {"method":"NumericMantissaWidthTest#exactRoundingDoesNotOverflowOrUnderflowThroughDouble","assertions":[1,2,3,4],"rust_test":"java_reader_grammar::exact_mantissa_rounding_avoids_double_overflow_and_underflow"},
+  {"method":"NumericMantissaWidthTest#exponentExtremesAndLargestAvailableInexactPrecisionRemainUsable","assertions":[1,2,3,4,5],"rust_test":"java_reader_grammar::mantissa_exponent_extremes_and_large_available_precision"},
+  {"method":"NumericMantissaWidthTest#complexComponentsEachHonorTheirWidthAndShareExactness","assertions":[1,2,3,4],"rust_test":"java_reader_grammar::complex_components_each_honor_width_and_share_exactness"},
+  {"method":"NumericMantissaWidthTest#widthAndExactExponentStillHaveResourceLimits","assertions":[1,2],"rust_test":"java_reader_grammar::mantissa_width_and_exact_exponent_restrictions"}
+ ]
+}

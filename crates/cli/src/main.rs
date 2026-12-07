@@ -4,8 +4,15 @@ use std::{
     process::ExitCode,
     sync::Arc,
 };
-struct Stdio;
+struct Stdio {
+    separator: Option<String>,
+}
 impl HostIo for Stdio {
+    fn line_separator(&self) -> &str {
+        self.separator
+            .as_deref()
+            .unwrap_or(parrot_scheme_rust::HOST_LINE_SEPARATOR)
+    }
     fn read(&self, buffer: &mut [u8]) -> HostIoResult<usize> {
         Ok(io::stdin().lock().read(buffer)?)
     }
@@ -27,6 +34,8 @@ impl HostIo for Stdio {
 fn main() -> ExitCode {
     ExitCode::from(parrot_scheme_rust_cli::run(
         &std::env::args().skip(1).collect::<Vec<_>>(),
-        Arc::new(Stdio),
+        Arc::new(Stdio {
+            separator: std::env::var("PARROT_SCHEME_LINE_SEPARATOR").ok(),
+        }),
     ) as u8)
 }

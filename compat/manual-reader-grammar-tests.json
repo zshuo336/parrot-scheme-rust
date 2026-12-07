@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"R6rsReaderGrammarTest#nonFiniteNumbersUseTheGrammarOfEveryRadix","assertions":[1,2,3,4,5,6,7,8],"rust_test":"java_reader_grammar::nonfinite_numbers_in_every_radix_and_exactness"},
+    {"method":"R6rsReaderGrammarTest#r6rsCommentRequiresNoDelimiterAfterItsLastCharacter","assertions":[1,2,3,4,5,6],"rust_test":"java_reader_grammar::r6rs_comments_need_no_following_delimiter"},
+    {"method":"R6rsReaderGrammarTest#unicodeWhitespaceAndLineCommentsUseAllStandardSeparators","assertions":[1,2,3],"rust_test":"java_reader_grammar::unicode_whitespace_and_all_line_comment_separators"},
+    {"method":"R6rsReaderGrammarTest#identifiersPreserveCaseAndAcceptOnlyTheSpecifiedUnicodeCategories","assertions":[1,2,3],"rust_test":"java_reader_grammar::identifiers_preserve_case_and_unicode_categories"},
+    {"method":"R6rsReaderGrammarTest#charactersHaveCaseSensitiveNamesAndBoundedScalarEscapes","assertions":[1,2],"rust_test":"java_reader_grammar::characters_have_case_sensitive_names_and_scalar_boundaries"},
+    {"method":"R6rsReaderGrammarTest#stringsNormalizePhysicalLineEndingsButPreserveExplicitEscapes","assertions":[1,2,3,4,5],"rust_test":"java_reader_grammar::strings_normalize_physical_endings_and_preserve_escapes"},
+    {"method":"R6rsReaderGrammarTest#compoundGrammarAndAllEightAbbreviationsProduceTheExpectedData","assertions":[1,2,3],"rust_test":"java_reader_grammar::compound_grammar_and_eight_abbreviations"},
+    {"method":"R6rsReaderGrammarTest#numericProductionsCoverExactnessRadixExponentAndComplexForms","assertions":[1,2],"rust_test":"java_reader_grammar::numeric_productions_exactness_radix_exponent_and_complex"}
+  ]
+}

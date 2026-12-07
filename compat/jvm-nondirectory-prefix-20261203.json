@@ -1,0 +1,19 @@
+{
+  "parent": "compat/jvm-directory-suffix-20261202.json",
+  "patch": "patches/jvm/nondirectory-prefix-20261203.patch",
+  "patch_sha256": "9e84d26dab486c7a5a5bfeca9422e3e56c835a0374af9cc1d1783fa937363d32",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/FilePorts.java": [
+      "a07c5fb89335ee6a61adfde2196d03efa270cedfc6b58236162661bb87962ad3",
+      "ac23af945711893fa04daa365c0ac7fcfdf17ce5e79faba4772ff7be3bb07044"
+    ],
+    "core/src/test/java/parrot/lang/scheme/FileProgramContractTest.java": [
+      "1cd49f217f2e13486567c859dae1b6f6a019ffd2bccc9fe9a1b250dfcff7334f",
+      "cb03ad7f27512c623c91206fae27e591f93e3660f22a89807056c8bb014528d3"
+    ]
+  },
+  "additional_junit_methods": 1,
+  "rust_methods": {
+    "FileProgramContractTest#aNonDirectoryPrefixMakesTheWholeNameAbsent": "java_files::non_directory_prefix_makes_the_whole_name_absent"
+  }
+}

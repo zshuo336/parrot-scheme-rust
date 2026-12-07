@@ -1,0 +1,41 @@
+--- a/core/src/main/java/parrot/lang/scheme/Compiler.java
++++ b/core/src/main/java/parrot/lang/scheme/Compiler.java
+@@ -666,9 +666,9 @@ final class Compiler {
+             case "guard": expression(code, guardForm(code, xs, span), tail); return;
+             case "assert":
+                 arity(xs, 2, span);
+-                expression(code, application(List.of(identifier("if", span), xs.get(1), new Datum(Value.UNSPECIFIED, span),
++                logical(code, "or", List.of(xs.get(1),
+                     application(List.of(control(Engine.Control.ASSERTION_VIOLATION, span), new Datum(Value.FALSE, span),
+-                        new Datum(new Value.Str("Assertion failed", false), span), new Datum(quoted(xs.get(1)), span)), span)), span), tail);
++                        new Datum(new Value.Str("Assertion failed", false), span), new Datum(quoted(xs.get(1)), span)), span)), tail, span);
+                 return;
+             case "quote":
+                 arity(xs, 2, span); emit(code, Op.CONST, quoted(xs.get(1)), span); return;
+--- a/core/src/test/java/parrot/lang/scheme/CoreSyntaxControlContractTest.java
++++ b/core/src/test/java/parrot/lang/scheme/CoreSyntaxControlContractTest.java
+@@ -116,6 +116,24 @@ class CoreSyntaxControlContractTest {
+         assertEquals("(#t ((= 1 2)))", eval("(guard (c ((assertion-violation? c) "
+             + "(list (message-condition? c) (condition-irritants c)))) (assert (= 1 2)))"));
+     }
++    @Test void assertionsReturnTheOriginalTrueValue() {
++        for (String value : List.of("42", "0", "#t", "'()", "'ok", "\"value\""))
++            assertEquals(eval(value), eval("(assert " + value + ")"), value);
++        yes("(let ((object (vector 42))) (eq? object (assert object)))");
++        assertEquals("43", eval("(+ 1 (assert 42))"));
++        assertEquals("42", eval("((lambda () (assert 42)))"));
++    }
++    @Test void assertionsReturnTheOnceEvaluatedValueAndDoNotCaptureBindings() {
++        assertEquals("(42 1)", eval("(let ((count 0)) (let ((result "
++            + "(assert (begin (set! count (+ count 1)) 42)))) (list result count)))"));
++        assertEquals("1", eval("(let ((count 0)) (guard (c ((assertion-violation? c) count)) "
++            + "(assert (begin (set! count (+ count 1)) #f))))"));
++        assertEquals("42", eval("(let ((if #f) (or #f) (temporary #f) (assertion-violation #f)) (assert 42))"));
++        yes("(let ((if #f) (or #f) (assertion-violation #f)) "
++            + "(guard (c ((assertion-violation? c) (message-condition? c))) (assert #f)))");
++        assertEquals("42", eval("(define-syntax checked (syntax-rules () ((_ x) (assert x)))) (checked 42)"));
++        assertEquals("42", eval("(eval '(assert 42) (environment '(rnrs)))"));
++    }
+     @Test void syntaxObjectProceduresCheckAllAritiesAndIdentifierDomains() {
+         for (String row : List.of("identifier?:1:1", "bound-identifier=?:2:2", "free-identifier=?:2:2", "syntax->datum:1:1",
+                 "datum->syntax:2:2", "generate-temporaries:1:1", "make-variable-transformer:1:1", "syntax-violation:3:4")) {

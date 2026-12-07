@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"InputInspectionTest#classifiesStructuredInputWithoutRunningOrBindingIt","assertions":[1,2,3,4,5,6],"rust_test":"java_input_inspection::classifies_input_without_execution_or_bindings"},
+    {"method":"InputInspectionTest#malformedInputKeepsReaderErrorsAndSourceRevision","assertions":[1,2,3,4,5],"rust_test":"java_input_inspection::malformed_input_keeps_exact_source_and_isolates_the_ledger"},
+    {"method":"InputInspectionTest#commentInspectionConsumesWorkAndSourceEvenWithoutAnExpression","assertions":[1,2,3,4],"rust_test":"java_input_inspection::comment_only_input_consumes_work_source_and_allocation"},
+    {"method":"InputInspectionTest#previewsCannotResetTheLedgerAndANewSessionCanRecover","assertions":[1,2,3,4,5,6],"rust_test":"java_input_inspection::repeated_previews_cannot_reset_ledger_and_new_session_recovers"},
+    {"method":"InputInspectionTest#refusesToInspectWhileAnExpressionIsPausedOrTheSessionIsClosed","assertions":[1,2],"rust_test":"java_input_inspection::running_and_closed_sessions_reject_inspection"},
+    {"method":"InputInspectionTest#inspectingAfterCancellationDoesNotReplayOrLoseExistingBindings","assertions":[1,2,3,4],"rust_test":"java_input_inspection::inspection_after_cancellation_keeps_bindings_and_does_not_replay"}
+  ]
+}

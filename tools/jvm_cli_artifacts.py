@@ -1,0 +1,82 @@
+"""核对独立 JVM 构建生成的 CLI 及其运行依赖。"""
+import hashlib
+import json
+import os
+from pathlib import Path
+
+from current_jvm import current_manifest
+
+
+def current_cli(root, receipt=None):
+    manifest = current_manifest()
+    raw = manifest.read_bytes()
+    snapshot = json.loads(raw)
+    directory = root / 'docs/evidence'
+    receipt = receipt or directory / (manifest.parent.name + '-reference.json')
+    receipt = Path(receipt).resolve()
+    if receipt.parent != directory.resolve():
+        raise ValueError('JVM JUnit 报告必须位于项目证据目录')
+    review = json.loads(receipt.read_bytes())
+    expected = {name: snapshot[name] for name in ('base_commit', 'archive_sha256')}
+    expected['manifest_sha256'] = hashlib.sha256(raw).hexdigest()
+    if review.get('working_snapshot') != expected:
+        raise ValueError('JVM JUnit 制品与当前上游快照不一致')
+    files = dict(snapshot['files'])
+    correction = review.get('current_reference_correction')
+    if correction is not None:
+        recipe = json.loads((root / 'compat/current-jvm-math.json').read_bytes())
+        if correction != recipe or hashlib.sha256((root / recipe['patch']).read_bytes()).hexdigest() != recipe['sha256']:
+            raise ValueError('JVM 确定性补丁与当前配置不符')
+        for name, (before, after) in recipe['files'].items():
+            if files.get(name) != before:
+                raise ValueError('JVM 修订前源码不符：' + name)
+            files[name] = after
+    if files != review['source_before'] or files != review['source_after']:
+        raise ValueError('JVM 编译输入与当前工作区快照不一致')
+    jar = root / '.env/jvm-review' / receipt.stem / 'scheme-cli.jar'
+    artifacts = reviewed_artifacts(root, jar, review)
+    return snapshot, receipt, jar, artifacts
+
+
+def fingerprints(root, paths):
+    return {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+
+
+def current_cli_identity(root):
+    """固定独立 CLI 对照使用的工作区、JUnit 原件、JAR 和依赖。"""
+    snapshot, receipt, jar, artifacts = current_cli(root)
+    return {
+        'upstream': snapshot['upstream'],
+        'revision': snapshot['base_commit'],
+        'archive_sha256': snapshot['archive_sha256'],
+        'java_reference_report': str(receipt.relative_to(root)),
+        'java_reference_report_sha256': hashlib.sha256(receipt.read_bytes()).hexdigest(),
+        'java_jar': str(jar.relative_to(root)),
+        'java_jar_sha256': artifacts[str(jar.relative_to(root))],
+        'cli_artifacts': artifacts,
+    }
+
+
+def probe_classpath(root, identity):
+    """宿主探针使用 JUnit 制包时验证的 JAR 与同一组依赖。"""
+    return os.pathsep.join(str(root / name) for name in identity['cli_artifacts'])
+
+
+def reviewed_artifacts(root, jar, review, *, required=True):
+    steps = review['steps']
+    if not review['success'] or not review['source_unchanged'] or not any(
+            s['exit_code'] == 0 and '-Dcli.jar=' + str(jar) in s['command'] for s in steps):
+        raise ValueError('JUnit 成功报告与参考 JAR 路径不符')
+    if 'cli_artifacts' not in review:
+        if required:
+            raise ValueError('JUnit 报告缺少参考 JAR 及运行依赖摘要')
+        return None
+    # 主源码 javac 的类路径就是制包时写入 JAR 清单的有序依赖列表。
+    command = steps[0]['command']
+    if command[0] != 'javac' or '-cp' not in command:
+        raise ValueError('缺少 JVM 主源码编译命令')
+    deps = [Path(s) for s in command[command.index('-cp') + 1].split(os.pathsep) if s]
+    observed = fingerprints(root, [jar, *deps])
+    if not review.get('cli_artifacts_unchanged') or observed != review['cli_artifacts']:
+        raise ValueError('参考 JAR 或运行依赖与 JUnit 执行时不同')
+    return observed

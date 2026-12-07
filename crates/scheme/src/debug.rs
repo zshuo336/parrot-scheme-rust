@@ -1,5 +1,14 @@
 use super::*;
 use alloc::{collections::VecDeque, string::ToString};
+#[path = "debug_render.rs"]
+mod rendering;
+
+fn snapshot_text(value: &str) -> Option<String> {
+    let mut owned = String::new();
+    owned.try_reserve_exact(value.len()).ok()?;
+    owned.push_str(value);
+    Some(owned)
+}
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum DebugMode {
@@ -47,6 +56,9 @@ pub struct DebugFrame {
 }
 #[derive(Clone, Debug)]
 pub struct DebugSnapshot {
+    pub engine: String,
+    pub fiber: String,
+    pub state: String,
     pub event: DebugEvent,
     pub frames: Vec<DebugFrame>,
     pub globals: BTreeMap<String, String>,
@@ -59,6 +71,9 @@ pub struct DebugSnapshot {
     pub max_frames: usize,
     pub handlers: usize,
     pub winds: usize,
+    pub units: usize,
+    pub operations: u64,
+    pub cleanup_failures: usize,
     pub truncated: bool,
 }
 #[derive(Clone, Debug)]
@@ -76,14 +91,29 @@ pub struct Debugger {
     trace: DebugTrace,
     origin: Option<DebugEvent>,
     sequence: u64,
+    instruction_base: u64,
+    pub(super) units: usize,
+    pub(super) max_frames: usize,
     paused: bool,
     reason: String,
     last_stop: Option<u64>,
     last_trace: Option<u64>,
-    breakpoint_location: Option<(String, usize, usize)>,
+    breakpoint_location: Option<(crate::SourceName, usize, usize)>,
     pub(crate) failure: Option<Box<DebugSnapshot>>,
 }
 impl Debugger {
+    pub(super) fn advance_submission(&mut self, instructions: u64) -> Result<()> {
+        self.instruction_base =
+            self.instruction_base
+                .checked_add(instructions)
+                .ok_or_else(|| {
+                    Error::new(ErrorKind::Resource, "Debug instruction identity exhausted")
+                })?;
+        Ok(())
+    }
+    fn instructions(&self, current: u64) -> u64 {
+        self.instruction_base.saturating_add(current)
+    }
     pub fn break_at(&mut self, source: &str, line: usize) -> Result<u64> {
         if line == 0 {
             return Err(Error::new(ErrorKind::Range, "Line must be positive"));
@@ -136,7 +166,6 @@ impl Debugger {
     }
     pub fn clear_history(&mut self) {
         self.history.clear();
-        self.last_trace = None;
     }
     pub fn paused(&self) -> bool {
         self.paused
@@ -167,8 +196,9 @@ impl Debugger {
         self.failure = None;
         self.origin = None;
         self.last_stop = None;
-        self.last_trace = None;
         self.breakpoint_location = None;
+    }
+    pub(super) fn failed(&mut self) {
         self.paused = false;
         self.mode = DebugMode::Continue;
     }
@@ -240,6 +270,54 @@ impl Debugger {
     }
 }
 impl Vm {
+    pub(super) fn attach_call_trace(&self, failure: &mut Error) {
+        let Ok(mut trace) =
+            <Box<_> as fallible_collections::FallibleBox<_>>::try_new(crate::CallTrace::default())
+        else {
+            failure.diagnostic_allocation_failed = true;
+            return;
+        };
+        // Emergency diagnostics do not consume the exhausted execution ledger.
+        for frame in self.diagnostic_frame.iter().chain(self.frames.iter().rev()) {
+            let Frame::Code { function, ip, .. } = frame else {
+                continue;
+            };
+            if trace.frames.len() == crate::CallTrace::LIMIT {
+                trace.truncated = true;
+                break;
+            }
+            let Some(code) = self.functions.get(*function) else {
+                continue;
+            };
+            use crate::compiler::TraceScope;
+            let name = if code.name.is_empty() {
+                match code.trace_scope {
+                    TraceScope::Program => "lambda",
+                    TraceScope::Body => "<body>",
+                    TraceScope::Interaction => "<interaction>",
+                }
+            } else {
+                code.name.as_str()
+            };
+            let mut procedure = String::new();
+            if trace.frames.try_reserve(1).is_err()
+                || procedure.try_reserve_exact(name.len()).is_err()
+            {
+                trace.truncated = true;
+                failure.diagnostic_allocation_failed = true;
+                break;
+            }
+            procedure.push_str(name);
+            if !code.name.is_empty() && code.trace_scope == TraceScope::Body {
+                trace.named_bodies |= 1u64 << trace.frames.len();
+            }
+            trace.frames.push(crate::CallFrame {
+                procedure,
+                span: self.debug_source(*function, ip.saturating_sub(1)),
+            });
+        }
+        failure.calls = Some(trace);
+    }
     fn debug_source(&self, function: usize, pc: usize) -> crate::SourceSpan {
         self.functions
             .get(function)
@@ -310,18 +388,24 @@ impl Vm {
                 _ => None,
             })
             .unwrap_or((0, 0));
+        let in_work = self.native_work.is_some();
+        let pc = if in_work { pc.saturating_sub(1) } else { pc };
         let scheduled = self.debug_scheduled();
-        let procedure = scheduled
-            .as_ref()
-            .map(|(p, _, _)| self.debug_procedure(p))
-            .unwrap_or_else(|| {
-                self.functions
-                    .get(function)
-                    .map(|f| f.name.clone())
-                    .filter(|n| !n.is_empty())
-                    .unwrap_or_else(|| "<top-level>".into())
-            });
-        let operation = if scheduled.is_some() {
+        let procedure = if let Some(work) = &self.native_work {
+            work.name().into()
+        } else {
+            scheduled
+                .as_ref()
+                .map(|(p, _, _)| self.debug_procedure(p))
+                .unwrap_or_else(|| {
+                    self.functions
+                        .get(function)
+                        .map(|f| f.name.clone())
+                        .filter(|n| !n.is_empty())
+                        .unwrap_or_else(|| "<top-level>".into())
+                })
+        };
+        let operation = if in_work || scheduled.is_some() {
             format!("CALL {procedure}")
         } else {
             self.functions
@@ -331,17 +415,22 @@ impl Vm {
                 .unwrap_or_else(|| "DONE".into())
         };
         DebugEvent {
-            instructions: self.stats.instructions,
+            instructions: self.debugger.instructions(self.stats.instructions),
             source: self.debug_source(function, pc),
             depth: self
                 .frames
                 .iter()
                 .filter(|f| matches!(f, Frame::Code { .. }))
-                .count(),
+                .count()
+                + usize::from(in_work && self.diagnostic_frame.is_some()),
             pc,
             operation,
             procedure,
-            tail_call: scheduled.is_some_and(|(_, _, tail)| tail),
+            tail_call: if in_work {
+                self.diagnostic_frame.is_some()
+            } else {
+                scheduled.is_some_and(|(_, _, tail)| tail)
+            },
         }
     }
     pub(super) fn debug_aliases(&self) -> Vec<String> {
@@ -357,15 +446,24 @@ impl Vm {
             _ => Vec::new(),
         }
     }
-    fn debug_local_name(&self, slot: &str) -> String {
+    fn debug_local_name<'a>(&'a self, slot: &'a str) -> &'a str {
         self.functions
             .iter()
             .rev()
             .find_map(|f| f.locals.get(slot))
-            .cloned()
-            .unwrap_or_else(|| slot.into())
+            .map(String::as_str)
+            .unwrap_or(slot)
     }
     fn debug_environments(&self, env: &Value) -> Vec<BTreeMap<String, String>> {
+        self.snapshot_environments(env, &mut 0, &mut false)
+            .unwrap_or_default()
+    }
+    fn snapshot_environments(
+        &self,
+        env: &Value,
+        captured: &mut usize,
+        truncated: &mut bool,
+    ) -> Option<Vec<BTreeMap<String, String>>> {
         let mut result = Vec::new();
         let mut current = Some(env.clone());
         for _ in 0..16 {
@@ -378,27 +476,31 @@ impl Vm {
             let Ok(Object::Env { parent, bindings }) = self.heap.get(&env) else {
                 break;
             };
-            result.push(
-                bindings
-                    .iter()
-                    .take(64)
-                    .map(|(name, value)| {
-                        (
-                            self.debug_local_name(name),
-                            value
-                                .as_ref()
-                                .map(|v| self.debug_preview_value(v))
-                                .unwrap_or_else(|| "#<uninitialized>".into()),
-                        )
-                    })
-                    .collect(),
-            );
+            let mut locals = BTreeMap::new();
+            for (slot, (name, value)) in bindings.iter().enumerate() {
+                if slot >= 128 || *captured >= 2048 {
+                    *truncated = true;
+                    break;
+                }
+                *captured += 1;
+                locals.insert(
+                    snapshot_text(self.debug_local_name(name))?,
+                    self.snapshot_binding_preview(value.as_ref())?,
+                );
+            }
+            result.try_reserve(1).ok()?;
+            result.push(locals);
             current = parent.clone();
         }
-        result
+        if current.as_ref().is_some_and(|env| env != &self.global) {
+            *truncated = true;
+        }
+        Some(result)
     }
-    pub fn debug_snapshot(&self, failure: Option<&Error>) -> DebugSnapshot {
-        let mut frames = Vec::new();
+    fn fill_snapshot(&self, failure: Option<&Error>, snapshot: &mut DebugSnapshot) -> Option<()> {
+        let frames = &mut snapshot.frames;
+        let mut captured = 0;
+        let truncated = &mut snapshot.truncated;
         for frame in self.diagnostic_frame.iter().chain(self.frames.iter().rev()) {
             if let Frame::Code {
                 function,
@@ -407,42 +509,80 @@ impl Vm {
                 stack,
             } = frame
             {
-                if frames.len() == 64 {
+                if frames.len() >= 128 || captured >= 2048 {
+                    *truncated = true;
                     break;
                 }
+                frames.try_reserve(1).ok()?;
+                let environments = self.snapshot_environments(env, &mut captured, truncated)?;
+                let mut operands = Vec::new();
+                for bundle in stack {
+                    if operands.len() >= 128 || captured >= 2048 {
+                        *truncated = true;
+                        break;
+                    }
+                    operands.try_reserve(1).ok()?;
+                    let mut operand = String::new();
+                    operand.try_reserve(2).ok()?;
+                    operand.push('[');
+                    for value in bundle {
+                        if captured >= 2048 {
+                            *truncated = true;
+                            break;
+                        }
+                        captured += 1;
+                        let preview = rendering::preview(self, value)?;
+                        operand.try_reserve(preview.len().checked_add(3)?).ok()?;
+                        if operand.len() > 1 {
+                            operand.push_str(", ");
+                        }
+                        operand.push_str(&preview);
+                    }
+                    operand.push(']');
+                    operands.push(operand);
+                }
+                let pc = if self.native_work.is_some() && frames.is_empty() {
+                    ip.saturating_sub(1)
+                } else {
+                    *ip
+                };
                 frames.push(DebugFrame {
                     index: frames.len(),
-                    pc: *ip,
-                    procedure: if self.functions[*function].name.is_empty() {
-                        "<top-level>".into()
+                    pc,
+                    procedure: snapshot_text(if self.functions[*function].name.is_empty() {
+                        "<top-level>"
                     } else {
-                        self.functions[*function].name.clone()
+                        &self.functions[*function].name
+                    })?,
+                    source: if frames.is_empty() {
+                        failure
+                            .and_then(|error| error.span.as_deref())
+                            .cloned()
+                            .unwrap_or_else(|| self.debug_source(*function, pc))
+                    } else {
+                        self.debug_source(*function, pc)
                     },
-                    source: self.debug_source(*function, *ip),
-                    environments: self.debug_environments(env),
-                    operands: stack
-                        .iter()
-                        .take(64)
-                        .flat_map(|b| b.iter().take(16))
-                        .map(|v| self.debug_preview_value(v))
-                        .collect(),
+                    environments,
+                    operands,
                 });
             }
         }
-        let mut globals = BTreeMap::new();
+        let globals = &mut snapshot.globals;
         if let Ok(Object::Env { bindings, .. }) = self.heap.get(&self.global) {
-            for (name, value) in bindings
-                .iter()
-                .filter(|(n, _)| !n.starts_with('\0'))
-                .take(1024)
-            {
-                if let Some(value) = value {
-                    globals.insert(name.clone(), self.debug_preview_value(value));
+            for (name, value) in bindings.iter().filter(|(n, _)| !n.starts_with('\0')) {
+                if globals.len() >= 4096 {
+                    *truncated = true;
+                    break;
                 }
+                globals.insert(
+                    snapshot_text(name)?,
+                    self.snapshot_binding_preview(value.as_ref())?,
+                );
             }
         }
         for (name, binding) in self.realm.interaction_imports() {
-            if globals.len() >= 1024 {
+            if globals.len() >= 4096 {
+                *truncated = true;
                 break;
             }
             if !binding.syntax {
@@ -452,10 +592,14 @@ impl Vm {
                     self.standard_procedure(&binding.canonical)
                 };
                 if let Ok(value) = value {
-                    globals.insert(name.clone(), self.debug_preview_value(&value));
+                    globals.insert(snapshot_text(name)?, rendering::preview(self, &value)?);
                 }
             }
         }
+        Some(())
+    }
+    pub fn debug_snapshot(&self, failure: Option<&Error>) -> DebugSnapshot {
+        let mut truncated = false;
         let scheduled = self.debug_scheduled();
         #[cfg(feature = "std")]
         let pending = self.host_wait.as_ref().map_or_else(
@@ -464,30 +608,74 @@ impl Vm {
         );
         #[cfg(not(feature = "std"))]
         let pending = String::from("none");
-        DebugSnapshot {
-            event: self.debug_event(),
-            frames,
-            globals,
+        let mut event = self.debug_event();
+        if failure.is_some() {
+            event.operation = "ERROR".into();
+            event.tail_call = false;
+        }
+        if let Some(span) = failure.and_then(|error| error.span.as_ref()) {
+            event.source = span.as_ref().clone();
+        }
+        let arguments = scheduled
+            .as_ref()
+            .map(|(_, arguments, _)| {
+                if arguments.len() > 128 {
+                    truncated = true;
+                }
+                arguments
+                    .iter()
+                    .take(128)
+                    .map(|value| self.debug_preview_value(value))
+                    .collect()
+            })
+            .unwrap_or_default();
+        #[cfg(feature = "std")]
+        let (engine, fiber, operations, cleanup_failures) = (
+            format!(
+                "engine@{:p}",
+                alloc::sync::Arc::as_ptr(&self.operation_identity.engine)
+            ),
+            format!(
+                "fiber@{:p}",
+                alloc::sync::Arc::as_ptr(&self.operation_identity.fiber)
+            ),
+            self.operation_serial,
+            self.cleanup_failure_count,
+        );
+        #[cfg(not(feature = "std"))]
+        let (engine, fiber, operations, cleanup_failures) = (
+            format!("vm@{:x}", self.roots.identity()),
+            format!("vm@{:x}", self.roots.identity()),
+            0,
+            0,
+        );
+        let state = if self.running { "RUNNING" } else { "SUCCEEDED" };
+        #[cfg(feature = "std")]
+        let state = if self.host_wait.is_some() && failure.is_none() {
+            "WAITING"
+        } else {
+            state
+        };
+        let mut snapshot = DebugSnapshot {
+            engine,
+            fiber,
+            state: state.into(),
+            event,
+            frames: Vec::new(),
+            globals: BTreeMap::new(),
             scheduled_procedure: scheduled
                 .as_ref()
                 .map(|(p, _, _)| self.debug_procedure(p))
                 .unwrap_or_else(|| "none".into()),
-            arguments: scheduled
-                .map(|(_, a, _)| {
-                    a.into_iter()
-                        .take(64)
-                        .map(|v| self.debug_preview_value(v))
-                        .collect()
-                })
-                .unwrap_or_default(),
+            arguments,
             failure: failure.map(ToString::to_string).unwrap_or_default(),
             pending,
-            instructions: self.stats.instructions,
+            instructions: self.debugger.instructions(self.stats.instructions),
             budget_remaining: self
                 .limits
                 .instructions
                 .saturating_sub(self.stats.instructions),
-            max_frames: self.stats.max_frames,
+            max_frames: self.stats.max_frames.max(self.debugger.max_frames),
             handlers: self
                 .dynamic
                 .iter()
@@ -498,176 +686,123 @@ impl Vm {
                 .iter()
                 .filter(|d| matches!(d.kind, DynamicKind::Wind { .. }))
                 .count(),
-            truncated: self.frames.len() > 64,
+            units: self.debugger.units,
+            operations,
+            cleanup_failures,
+            truncated,
+        };
+        if self.fill_snapshot(failure, &mut snapshot).is_none() {
+            snapshot.truncated = true;
         }
+        snapshot
     }
     fn debug_preview_value(&self, value: &Value) -> String {
-        fn render(
-            vm: &Vm,
-            value: &Value,
-            depth: usize,
-            seen: &mut BTreeSet<usize>,
-            work: &mut usize,
-            out: &mut String,
-        ) {
-            if *work >= 64 || out.len() >= 480 || depth >= 16 {
-                out.push_str("...");
-                return;
-            }
-            *work += 1;
-            match value {
-                Value::Object(id) => {
-                    if !seen.insert(*id) {
-                        out.push_str(&format!("#<ref:{id}>"));
-                        return;
-                    }
-                    match vm.heap.get(value) {
-                        Ok(Object::String(chars, _)) => {
-                            out.push('"');
-                            for c in chars.iter().take(96) {
-                                for c in c.escape_default() {
-                                    out.push(c);
-                                }
-                            }
-                            if chars.len() > 96 {
-                                out.push_str("...");
-                            }
-                            out.push('"');
-                        }
-                        Ok(Object::Number(Number::Exact(n)))
-                            if n.numer().bits().max(n.denom().bits()) > 1024 =>
-                        {
-                            out.push_str(&format!(
-                                "#<number bits={}/{}>",
-                                n.numer().bits(),
-                                n.denom().bits()
-                            ))
-                        }
-                        Ok(Object::Pair(a, b, _)) => {
-                            out.push('(');
-                            render(vm, a, depth + 1, seen, work, out);
-                            out.push_str(" . ");
-                            render(vm, b, depth + 1, seen, work, out);
-                            out.push(')');
-                        }
-                        Ok(Object::Vector(values, _)) => {
-                            out.push_str("#(");
-                            for v in values.iter().take(8) {
-                                render(vm, v, depth + 1, seen, work, out);
-                                out.push(' ');
-                            }
-                            if values.len() > 8 {
-                                out.push_str("...");
-                            }
-                            out.push(')');
-                        }
-                        Ok(Object::Closure { .. } | Object::CaseClosure(_) | Object::Native(_)) => {
-                            out.push_str("#<procedure>")
-                        }
-                        Ok(Object::Hashtable(t)) => {
-                            out.push_str(&format!("#<hashtable size={}>", t.debug_entries().len()))
-                        }
-                        Ok(Object::Bytevector(bytes, _)) => {
-                            out.push_str(&format!("#<bytevector length={}>", bytes.len()))
-                        }
-                        Ok(Object::Number(n)) => out.push_str(&n.write()),
-                        Ok(Object::Port(p)) => out.push_str(if p.closed {
-                            "#<closed-port>"
-                        } else {
-                            "#<port>"
-                        }),
-                        Ok(_) => out.push_str("#<object>"),
-                        Err(_) => out.push_str("#<expired>"),
-                    }
-                }
-                _ => out.push_str(
-                    &vm.render(value, false)
-                        .unwrap_or_else(|_| "#<unavailable>".into()),
-                ),
-            }
+        rendering::preview(self, value).unwrap_or_default()
+    }
+    fn snapshot_binding_preview(&self, value: Option<&Value>) -> Option<String> {
+        match value {
+            Some(value) => rendering::preview(self, value),
+            None => snapshot_text("#<uninitialized>"),
         }
-        let mut out = String::new();
-        render(self, value, 0, &mut BTreeSet::new(), &mut 0, &mut out);
-        if out.len() > 512 {
-            let mut at = 509;
-            while !out.is_char_boundary(at) {
-                at -= 1;
-            }
-            out.truncate(at);
-            out.push_str("...");
-        }
-        out
     }
     pub fn debug_preview(&self, value: &crate::Root) -> Result<String> {
-        Ok(self.debug_preview_value(&self.roots.get(value)?))
+        rendering::preview(self, &self.roots.get(value)?)
+            .ok_or_else(|| Error::allocation_failed("Debug preview allocation failed"))
     }
-    pub fn inspect(&self, name: &str, frame: usize) -> Result<String> {
-        let env = self
-            .frames
+    fn debug_value(&self, name: &str, frame: usize) -> Result<Value> {
+        let mut active = self
+            .diagnostic_frame
             .iter()
-            .rev()
-            .filter_map(|f| match f {
-                Frame::Code { env, .. } => Some(env),
+            .chain(self.frames.iter().rev())
+            .filter_map(|frame| match frame {
+                Frame::Code { function, env, .. } => Some((*function, env)),
                 _ => None,
-            })
+            });
+        let active_count = active.clone().count();
+        let count = if active_count == 0 {
+            self.debug_failure_frames.len()
+        } else {
+            active_count
+        };
+        if frame >= count.max(1) {
+            return Err(Error::new(ErrorKind::Range, "Unknown frame"));
+        }
+        let mut environment = active
             .nth(frame)
+            .map(|(_, env)| env)
+            .or_else(|| self.debug_failure_frames.get(frame).map(|(_, env)| env))
             .unwrap_or(&self.global);
-        let slots = self
-            .functions
+        while let Ok(Object::Env { parent, bindings }) = self.heap.get(environment) {
+            for (slot, value) in bindings.iter() {
+                if slot == name || self.debug_local_name(slot) == name {
+                    return value.clone().ok_or_else(|| {
+                        Error::new(ErrorKind::Uninitialized, "Uninitialized binding")
+                    });
+                }
+            }
+            let Some(parent) = parent else {
+                break;
+            };
+            environment = parent;
+        }
+        for (local, binding) in self.realm.interaction_imports() {
+            if local == name {
+                return self
+                    .lookup(&self.global, &binding.canonical)
+                    .or_else(|_| self.standard_procedure(&binding.canonical));
+            }
+        }
+        Err(Error::new(ErrorKind::Unbound, "Variable does not exist"))
+    }
+    fn describe_debug_closure(&self, value: &Value) -> String {
+        let Ok(Object::Closure { function, env }) = self.heap.get(value) else {
+            return String::new();
+        };
+        let function = &self.functions[*function];
+        let parameters = function
+            .params
             .iter()
-            .rev()
-            .flat_map(|f| f.locals.iter())
-            .filter(|(_, n)| n.as_str() == name)
-            .map(|(s, _)| s);
-        let mut value = self.lookup(env, name).ok();
-        for slot in slots {
-            if value.is_some() {
+            .map(|slot| self.debug_local_name(slot))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let rest = function
+            .rest
+            .as_ref()
+            .map(|slot| self.debug_local_name(slot))
+            .unwrap_or("null");
+        let mut text = format!(
+            "closure {} parameters=[{parameters}] rest={rest}\n",
+            function.name
+        );
+        for (depth, scope) in self.debug_environments(env).into_iter().enumerate() {
+            text.push_str(&format!("captured-scope={depth}\n"));
+            for (name, value) in scope.into_iter().take(32) {
+                text.push_str(&format!("  {name} = {value}\n"));
+            }
+            if text.encode_utf16().count() > 32768 {
+                text.push_str("...\n");
                 break;
             }
-            value = self.lookup(env, slot).ok();
         }
-        if value.is_none() {
-            for (local, binding) in self.realm.interaction_imports() {
-                if local == name {
-                    value = self.standard_procedure(&binding.canonical).ok();
-                }
-            }
-        }
-        let value =
-            value.ok_or_else(|| Error::new(ErrorKind::Unbound, "Variable does not exist"))?;
-        let kind = match self.heap.get(&value) {
-            Ok(Object::Number(Number::Exact(n))) if n.is_integer() => "Int",
-            Ok(Object::Closure { .. }) => "procedure",
-            _ => "Value",
-        };
-        let mut out = format!("value: #1 {kind} {}\n", self.debug_preview_value(&value));
+        text
+    }
+    pub fn inspect(&self, name: &str, frame: usize) -> Result<String> {
+        let value = self.debug_value(name, frame)?;
         match self.heap.get(&value) {
-            Ok(Object::Closure { env, .. }) => {
-                for scope in self.debug_environments(env) {
-                    for (n, v) in scope {
-                        out.push_str(&format!("  {n} = {v}\n"));
+            Ok(Object::Closure { .. }) => Ok(self.describe_debug_closure(&value)),
+            Ok(Object::CaseClosure(clauses)) => {
+                let mut text = String::from("case-lambda\n");
+                for clause in clauses {
+                    if text.encode_utf16().count() > 32768 {
+                        text.push_str("...\n");
+                        break;
                     }
+                    text.push_str(&self.describe_debug_closure(clause));
                 }
+                Ok(text)
             }
-            Ok(Object::Hashtable(t)) => {
-                for (i, (_, key, value)) in t.debug_entries().iter().take(16).enumerate() {
-                    out.push_str(&format!(
-                        "  key[{i}] = {} value[{i}] = {}\n",
-                        self.debug_preview_value(key),
-                        self.debug_preview_value(value)
-                    ));
-                }
-            }
-            _ => {}
+            _ => Ok(rendering::describe(self, &value)),
         }
-        if out.len() > 16384 {
-            let mut boundary = 16384;
-            while !out.is_char_boundary(boundary) {
-                boundary -= 1;
-            }
-            out.truncate(boundary);
-        }
-        Ok(out)
     }
     pub fn disassemble(&self, name: &str) -> Result<Vec<String>> {
         let selected = if name.is_empty() {
@@ -676,15 +811,18 @@ impl Vm {
                 _ => None,
             })
         } else {
-            self.lookup(&self.global, name)
+            self.debug_value(name, 0)
                 .ok()
                 .and_then(|v| match self.heap.get(&v) {
                     Ok(Object::Closure { function, .. }) => Some(*function),
                     _ => None,
                 })
         };
+        if !name.is_empty() && selected.is_none() {
+            return Err(Error::new(ErrorKind::Range, "Expected a Scheme closure"));
+        }
         let selected = selected
-            .or_else(|| self.functions.len().checked_sub(1))
+            .or(self.last_code)
             .ok_or_else(|| Error::new(ErrorKind::State, "No compiled code"))?;
         let function = &self.functions[selected];
         let parameters = function

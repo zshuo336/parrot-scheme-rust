@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"NumberResourceTest#integerTextConversionReservesSuperlinearWorkBeforeJdkParsing","assertions":[1],"rust_test":"unit::number_resource_tests::number_parsing_reserves_superlinear_work_and_decimal_workspace"},
+    {"method":"NumberResourceTest#exactDecimalExponentReservesWorkspaceBeforePowerOfTen","assertions":[1],"rust_test":"unit::number_resource_tests::number_parsing_reserves_superlinear_work_and_decimal_workspace"},
+    {"method":"NumberResourceTest#longExactDecimalReservesBeforeBigDecimalParsing","assertions":[1],"rust_test":"unit::number_resource_tests::number_parsing_reserves_superlinear_work_and_decimal_workspace"},
+    {"method":"NumberResourceTest#exactDecimalExponentCannotHideBehindAShortToken","assertions":[1],"rust_test":"unit::number_resource_tests::number_parsing_reserves_superlinear_work_and_decimal_workspace"},
+    {"method":"NumberResourceTest#integerFormattingReservesBeforeCallingForeignToString","assertions":[1],"rust_test":"unit::number_resource_tests::formatting_reserves_before_entering_the_foreign_conversion"},
+    {"method":"NumberResourceTest#numberTextParsingObservesCancellationBeforeForeignCode","assertions":[1,2],"rust_test":"unit::number_resource_tests::numeric_parsing_checks_cancellation_before_conversion"},
+    {"method":"NumberResourceTest#ordinaryNumberConversionsKeepTheirLanguageValues","assertions":[1,2],"rust_test":"unit::number_resource_tests::ordinary_numeric_conversions_keep_the_same_values_under_a_budget"},
+    {"method":"ReaderToolBudgetTest#readOnlyToolsCanBoundReaderAllocationAndWorkOutsideAnEngine","assertions":[1,2,3,4,5],"rust_test":"unit::number_resource_tests::tool_reader_enforces_allocation_and_work_outside_an_engine"}
+  ]
+}

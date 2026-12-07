@@ -1,24 +1,84 @@
 use crate::{
     Datum, Error, ErrorKind, Number, Result,
     compiler::{self, Function, Op},
+    env_bindings::EnvBindings,
     heap::{Heap, Object, Value},
     primitives, read,
 };
-use alloc::{
-    boxed::Box,
-    collections::{BTreeMap, BTreeSet},
-    format,
-    string::String,
-    vec,
-    vec::Vec,
-};
+use alloc::{boxed::Box, collections::BTreeMap, format, string::String, vec, vec::Vec};
+#[path = "code_gc.rs"]
+mod code_gc;
 #[path = "debug.rs"]
 mod debug;
+#[path = "export_datum.rs"]
+mod export_datum;
+pub(crate) mod list_spine;
+#[path = "printer.rs"]
+mod printer;
+use core::{num::NonZeroUsize, task::Poll};
 pub use debug::{DebugEvent, DebugFrame, DebugMode, DebugSnapshot, DebugTrace, Debugger};
+
+/// 按步读取一次提交。宿主持有此对象时独占 VM，丢弃对象即可放弃尚未编译的输入。
+#[must_use]
+pub struct Submission<'a> {
+    vm: &'a mut Vm,
+    reader: crate::DatumReader,
+    forms: Vec<crate::LocatedDatum>,
+    state: SubmissionState,
+}
+
+enum SubmissionState {
+    Reading,
+    Ready,
+    Failed,
+}
+
+impl Submission<'_> {
+    /// 在所有顶层表达式之间共享语法循环预算。Ready 表示输入已读完。
+    pub fn read_slice(&mut self, steps: NonZeroUsize) -> Result<Poll<()>> {
+        match self.state {
+            SubmissionState::Ready => return Ok(Poll::Ready(())),
+            SubmissionState::Failed => {
+                return Err(Error::new(ErrorKind::State, "Submission failed"));
+            }
+            SubmissionState::Reading => {}
+        }
+        match self.reader.read_forms(&mut self.forms, steps, true) {
+            Ok(Poll::Pending) => Ok(Poll::Pending),
+            Ok(Poll::Ready(())) => {
+                self.state = SubmissionState::Ready;
+                Ok(Poll::Ready(()))
+            }
+            Err(error) => {
+                self.state = SubmissionState::Failed;
+                Err(self.vm.locate_error(error))
+            }
+        }
+    }
+
+    /// 放弃本次提交，按节点释放已读取的表达式和解析工作区。Pending 后继续调用。
+    /// 第一次调用即终止读取与启动；Ready 后可丢弃句柄并重用 VM。
+    /// 直接丢弃句柄仍会同步释放剩余内容。每次定位待释放的叶子取决于当前树深度。
+    pub fn discard_slice(&mut self, steps: NonZeroUsize) -> Poll<()> {
+        self.state = SubmissionState::Failed;
+        self.reader.retire_forms(&mut self.forms, steps)
+    }
+
+    /// 读完剩余输入，同步编译并启动 VM。随后由宿主调用 Vm::run_slice 执行。
+    pub fn start(mut self) -> Result<()> {
+        while self.read_slice(NonZeroUsize::MAX)?.is_pending() {}
+        self.vm
+            .cancellation
+            .check()
+            .and_then(|()| self.vm.start_forms(self.forms))
+            .map_err(|error| self.vm.locate_error(error))
+    }
+}
 
 /// 资源上限不改变语言数值或控制语义；超限返回 resource。
 #[derive(Clone, Debug)]
 pub struct Limits {
+    pub resources: crate::ResourceLimits,
     pub source_bytes: usize,
     pub syntax_depth: usize,
     pub syntax_nodes: usize,
@@ -35,15 +95,17 @@ pub struct Limits {
 impl Default for Limits {
     fn default() -> Self {
         Self {
+            resources: crate::ResourceLimits::default(),
             source_bytes: 1 << 20,
             syntax_depth: 128,
             syntax_nodes: 100_000,
             number_bits: 65536,
             code_instructions: 1_000_000,
-            heap_objects: 100_000,
-            heap_bytes: 32 << 20,
-            frames: 4096,
-            stack_values: 100_000,
+            // Leave space for a million-pair list, its input vector and its handler.
+            heap_objects: 1_100_000,
+            heap_bytes: 512 << 20,
+            frames: usize::MAX,
+            stack_values: usize::MAX,
             instructions: 100_000_000,
             output_bytes: 1 << 20,
             gc_interval: 1024,
@@ -58,10 +120,19 @@ pub struct Statistics {
     pub collections: usize,
     pub heap_objects: usize,
     pub heap_bytes: usize,
+    pub code_functions: usize,
+    pub code_instructions: usize,
+    pub code_slots: usize,
 }
 #[derive(Clone, Debug)]
 pub struct Evaluation {
+    pub resources: crate::ResourceUsage,
+    /// 缓存的结果摘要；无法外部表示的循环对象使用调试预览。
+    /// 文本输出应使用 printed_values，以保留对应的打印错误。
     pub values: Vec<String>,
+    // 只在打印失败时分配头部，保持公开RunState的栈内尺寸。
+    #[allow(clippy::box_collection)]
+    print_failures: Option<Box<Vec<(usize, Error)>>>,
     /// 包括 unspecified 在内的原始多值结果，持有期间自动保活。
     pub objects: Vec<crate::Root>,
     pub output: String,
@@ -69,7 +140,28 @@ pub struct Evaluation {
     pub exit_status: Option<i32>,
     pub statistics: Statistics,
 }
+impl Evaluation {
+    /// 依次请求结果的外部表示，不将打印失败变成求值失败。
+    pub fn printed_values(&self) -> impl Iterator<Item = Result<&str>> {
+        self.values.iter().enumerate().map(|(index, value)| {
+            if let Some(errors) = &self.print_failures {
+                if let Ok(i) = errors.binary_search_by_key(&index, |(failed, _)| *failed) {
+                    return Err(errors[i].1.clone());
+                }
+            }
+            Ok(value.as_str())
+        })
+    }
+}
 #[derive(Clone, Debug)]
+// 裸机完成结果保留内联，避免每次返回都必须再申请一个Box。
+#[cfg_attr(
+    not(feature = "std"),
+    allow(
+        clippy::large_enum_variant,
+        reason = "Keep completion inline without a mandatory heap allocation"
+    )
+)]
 pub enum RunState {
     Yielded,
     #[cfg(feature = "std")]
@@ -80,6 +172,15 @@ pub enum RunState {
 }
 
 pub(crate) type Bundle = Vec<Value>;
+
+pub(crate) fn return_bundle<const N: usize>(values: [Value; N]) -> Result<Bundle> {
+    let mut result = Bundle::new();
+    result
+        .try_reserve_exact(N)
+        .map_err(|_| Error::allocation_failed("Return values allocation failed"))?;
+    result.extend(values);
+    Ok(result)
+}
 #[derive(Clone, Debug)]
 pub(crate) enum DynamicKind {
     Wind {
@@ -95,7 +196,31 @@ pub(crate) struct Dynamic {
     kind: DynamicKind,
 }
 impl Dynamic {
-    pub fn roots(&self, out: &mut Vec<Value>) {
+    fn logical_bytes(&self) -> usize {
+        48usize.saturating_add(match &self.kind {
+            DynamicKind::Wind { handlers, .. } => handlers.iter().fold(0usize, |bytes, handler| {
+                bytes.saturating_add(handler.logical_bytes())
+            }),
+            DynamicKind::Handler(_) => 0,
+        })
+    }
+    fn owned_bytes(&self) -> usize {
+        match &self.kind {
+            DynamicKind::Wind { handlers, .. } => handlers.iter().fold(
+                handlers
+                    .capacity()
+                    .saturating_mul(core::mem::size_of::<Dynamic>()),
+                |bytes, handler| bytes.saturating_add(handler.owned_bytes()),
+            ),
+            DynamicKind::Handler(_) => 0,
+        }
+    }
+    pub fn roots(
+        &self,
+        out: &mut impl crate::gc_work::TraceSink<Value>,
+        scan: &mut crate::gc_work::RootScan<'_>,
+    ) -> Result<()> {
+        scan.visit()?;
         match &self.kind {
             DynamicKind::Wind {
                 before,
@@ -105,11 +230,12 @@ impl Dynamic {
                 out.push(before.clone());
                 out.push(after.clone());
                 for handler in handlers {
-                    handler.roots(out);
+                    handler.roots(out, scan)?;
                 }
             }
             DynamicKind::Handler(handler) => out.push(handler.clone()),
         }
+        Ok(())
     }
 }
 #[derive(Clone, Debug)]
@@ -127,17 +253,53 @@ struct Activation {
     cancelled: bool,
 }
 impl Continuation {
-    pub fn roots(&self, out: &mut Vec<Value>) {
+    pub(crate) fn code_roots(
+        &self,
+        out: &mut impl crate::gc_work::TraceSink<usize>,
+        scan: &mut crate::gc_work::RootScan<'_>,
+    ) -> Result<()> {
         for frame in &self.frames {
-            frame.roots(out);
+            frame.code_roots(out, scan)?;
+        }
+        Ok(())
+    }
+    pub fn logical_bytes(&self) -> usize {
+        Self::snapshot_bytes(&self.frames, &self.dynamic)
+    }
+    fn snapshot_bytes(frames: &[Frame], dynamic: &[Dynamic]) -> usize {
+        let bytes = frames.iter().fold(48usize, |bytes, frame| {
+            bytes.saturating_add(frame.logical_bytes())
+        });
+        dynamic.iter().fold(bytes, |bytes, context| {
+            bytes.saturating_add(context.logical_bytes())
+        })
+    }
+    pub fn roots(
+        &self,
+        out: &mut impl crate::gc_work::TraceSink<Value>,
+        scan: &mut crate::gc_work::RootScan<'_>,
+    ) -> Result<()> {
+        for frame in &self.frames {
+            frame.roots(out, scan)?;
         }
         for context in &self.dynamic {
-            context.roots(out);
+            context.roots(out, scan)?;
         }
+        Ok(())
     }
     pub fn bytes(&self) -> usize {
-        self.frames.iter().map(Frame::bytes).sum::<usize>()
-            + self.dynamic.len() * core::mem::size_of::<Dynamic>()
+        let bytes = self
+            .frames
+            .iter()
+            .fold(0usize, |bytes, frame| bytes.saturating_add(frame.bytes()));
+        self.dynamic.iter().fold(
+            bytes.saturating_add(
+                self.dynamic
+                    .capacity()
+                    .saturating_mul(core::mem::size_of::<Dynamic>()),
+            ),
+            |bytes, context| bytes.saturating_add(context.owned_bytes()),
+        )
     }
 }
 #[derive(Clone, Debug)]
@@ -149,6 +311,12 @@ pub(crate) enum Frame {
         stack: Vec<Bundle>,
     },
     Receiver(Value),
+    ReaderPeek {
+        owner: Value,
+        offset: usize,
+        token: Value,
+        buffer: Value,
+    },
     WindEnter(Dynamic, Value),
     WindExit(Dynamic),
     Preserve(Bundle),
@@ -165,24 +333,83 @@ pub(crate) enum Frame {
     },
 }
 impl Frame {
-    pub fn roots(&self, out: &mut Vec<Value>) {
+    fn code_roots(
+        &self,
+        out: &mut impl crate::gc_work::TraceSink<usize>,
+        scan: &mut crate::gc_work::RootScan<'_>,
+    ) -> Result<()> {
+        scan.visit()?;
+        match self {
+            Self::Code { function, .. } => out.push(*function),
+            Self::Transfer { target, .. } => target.code_roots(out, scan)?,
+            _ => {}
+        }
+        Ok(())
+    }
+    fn operand_values(&self) -> usize {
+        match self {
+            Self::Code { stack, .. } => stack.iter().map(Vec::len).sum(),
+            _ => 0,
+        }
+    }
+    fn logical_bytes(&self) -> usize {
+        48usize.saturating_add(match self {
+            Self::Code { stack, .. } => stack.iter().fold(0usize, |bytes, values| {
+                bytes
+                    .saturating_add(16)
+                    .saturating_add(values.len().saturating_mul(8))
+            }),
+            Self::Preserve(values) => 16usize.saturating_add(values.len().saturating_mul(8)),
+            Self::WindEnter(context, _) | Self::WindExit(context) => context.logical_bytes(),
+            Self::Raised { dynamic, .. } => dynamic.iter().fold(0usize, |bytes, context| {
+                bytes.saturating_add(context.logical_bytes())
+            }),
+            Self::Transfer {
+                target,
+                values,
+                entering,
+            } => target
+                .logical_bytes()
+                .saturating_add(16)
+                .saturating_add(values.len().saturating_mul(8))
+                .saturating_add(entering.as_ref().map_or(0, Dynamic::logical_bytes)),
+            _ => 0,
+        })
+    }
+    pub fn roots(
+        &self,
+        out: &mut impl crate::gc_work::TraceSink<Value>,
+        scan: &mut crate::gc_work::RootScan<'_>,
+    ) -> Result<()> {
+        scan.visit()?;
         match self {
             Self::Code { env, stack, .. } => {
                 out.push(env.clone());
                 for b in stack {
-                    out.extend_from_slice(b);
+                    scan.visit()?;
+                    scan.copy(out, b)?;
                 }
             }
             Self::Receiver(v) => out.push(v.clone()),
+            Self::ReaderPeek {
+                owner,
+                token,
+                buffer,
+                ..
+            } => {
+                out.push(owner.clone());
+                out.push(token.clone());
+                out.push(buffer.clone());
+            }
             Self::WindEnter(context, thunk) => {
-                context.roots(out);
+                context.roots(out, scan)?;
                 out.push(thunk.clone());
             }
-            Self::WindExit(context) => context.roots(out),
-            Self::Preserve(values) => out.extend_from_slice(values),
+            Self::WindExit(context) => context.roots(out, scan)?,
+            Self::Preserve(values) => scan.copy(out, values)?,
             Self::Raised { dynamic, .. } => {
                 for context in dynamic {
-                    context.roots(out);
+                    context.roots(out, scan)?;
                 }
             }
             Self::Transfer {
@@ -190,46 +417,80 @@ impl Frame {
                 values,
                 entering,
             } => {
-                target.roots(out);
-                out.extend_from_slice(values);
+                target.roots(out, scan)?;
+                scan.copy(out, values)?;
                 if let Some(context) = entering {
-                    context.roots(out);
+                    context.roots(out, scan)?;
                 }
             }
             Self::HandlerExit(_) | Self::LibraryInitialized(_) => {}
         }
+        Ok(())
     }
     pub fn bytes(&self) -> usize {
-        core::mem::size_of::<Self>()
-            + match self {
-                Self::Code { stack, .. } => stack
-                    .iter()
-                    .map(|b| {
-                        b.len() * core::mem::size_of::<Value>() + core::mem::size_of::<Bundle>()
-                    })
-                    .sum(),
-                Self::Preserve(values) => values.len() * core::mem::size_of::<Value>(),
-                Self::Raised { dynamic, .. } => dynamic.len() * core::mem::size_of::<Dynamic>(),
-                Self::Transfer { target, values, .. } => {
-                    target.bytes() + values.len() * core::mem::size_of::<Value>()
-                }
-                _ => 0,
-            }
+        core::mem::size_of::<Self>().saturating_add(match self {
+            Self::Code { stack, .. } => stack.iter().fold(
+                stack
+                    .capacity()
+                    .saturating_mul(core::mem::size_of::<Bundle>()),
+                |bytes, bundle| {
+                    bytes.saturating_add(
+                        bundle
+                            .capacity()
+                            .saturating_mul(core::mem::size_of::<Value>()),
+                    )
+                },
+            ),
+            Self::Preserve(values) => values
+                .capacity()
+                .saturating_mul(core::mem::size_of::<Value>()),
+            Self::WindEnter(context, _) | Self::WindExit(context) => context.owned_bytes(),
+            Self::Raised { dynamic, .. } => dynamic.iter().fold(
+                dynamic
+                    .capacity()
+                    .saturating_mul(core::mem::size_of::<Dynamic>()),
+                |bytes, context| bytes.saturating_add(context.owned_bytes()),
+            ),
+            Self::Transfer {
+                target,
+                values,
+                entering,
+            } => target
+                .bytes()
+                .saturating_add(core::mem::size_of::<Continuation>())
+                .saturating_add(
+                    values
+                        .capacity()
+                        .saturating_mul(core::mem::size_of::<Value>()),
+                )
+                .saturating_add(entering.as_ref().map_or(0, Dynamic::owned_bytes)),
+            _ => 0,
+        })
     }
 }
 type Host = Box<dyn FnMut(&[Datum]) -> Result<Datum> + Send>;
 
 /// 一个 VM 由一个线程/Actor 独占；通过 run_slice 主动让出调度。
 pub struct Vm {
+    pub(crate) native_domain: Option<crate::NativeExecutionDomain>,
+    pub(crate) expansion_binding_uses: Option<Vec<alloc::sync::Arc<crate::syntax::Wrapped>>>,
+    bootstrapping: bool,
     pub(crate) expansion_retired: bool,
     pub(crate) raised_span: Option<crate::SourceSpan>,
-    last_span: Option<crate::SourceSpan>,
+    pub(crate) last_span: Option<crate::SourceSpan>,
     diagnostic_frame: Option<Frame>,
+    debug_failure_frames: Vec<(usize, Value)>,
     pub(crate) debugger: Debugger,
-    interactive: bool,
+    pub(crate) interactive: bool,
     source: Option<crate::SourceText>,
     #[cfg(feature = "std")]
     pub(crate) host_wait: Option<crate::PendingToken>,
+    #[cfg(feature = "std")]
+    pub(crate) owned_channels: Option<crate::async_io::Session>,
+    #[cfg(feature = "std")]
+    pub(crate) owned_requested: Option<crate::Root>,
+    #[cfg(feature = "std")]
+    pub(crate) owned_operation: Option<crate::async_io::Operation>,
     #[cfg(feature = "std")]
     pub(crate) clock: alloc::sync::Arc<dyn crate::Clock>,
     #[cfg(feature = "std")]
@@ -238,10 +499,14 @@ pub struct Vm {
     pub(crate) operation_identity: crate::pending::Identity,
     #[cfg(feature = "std")]
     pub(crate) cleanup_failures: Vec<Error>,
+    #[cfg(feature = "std")]
+    pub(crate) cleanup_failure_count: usize,
     pub(crate) host_io: Option<alloc::sync::Arc<dyn crate::HostIo>>,
-    pub(crate) capture_bytes: [Vec<u8>; 2],
+    pub(crate) capture_bytes: [crate::host_io::CaptureTail; 2],
     pub(crate) error_output: String,
     library_locations: Vec<crate::LocatedDatum>,
+    library_source_shapes: Vec<(String, usize, usize)>,
+    charged_library_sources: usize,
     pub(crate) host_output_bytes: usize,
     pub(crate) host_finished: bool,
     pub(crate) last_expansion_cost: u64,
@@ -259,7 +524,6 @@ pub struct Vm {
     pub(crate) native_transcoder: Value,
     pub(crate) realm: compiler::Realm,
     pub(crate) expansion: compiler::Expansion,
-    library_sources: Vec<Datum>,
     library_initializers: BTreeMap<usize, Value>,
     library_states: BTreeMap<usize, bool>,
     pub(crate) limits: Limits,
@@ -267,16 +531,26 @@ pub struct Vm {
     pub(crate) global: Value,
     standard: Value,
     functions: Vec<Function>,
+    installed_instructions: usize,
+    free_functions: code_gc::FreeCodeSlots,
+    retiring_function: Option<code_gc::RetiredFunction>,
+    last_code: Option<usize>,
+    code_epoch: usize,
     frames: Vec<Frame>,
     hosts: Vec<Host>,
-    output: String,
+    pub(crate) output: String,
     result: Option<Bundle>,
-    pending: Option<(Value, Bundle)>,
+    pub(crate) pending: Option<(Value, Bundle)>,
+    pub(crate) native_work: Option<crate::native_work::PendingWork>,
     exit_status: Option<i32>,
     running: bool,
     cancelled: bool,
     stats: Statistics,
     since_gc: usize,
+    operand_values: usize,
+    // Reuse empty single-value buffers within the current submission.
+    spare_operands: [Bundle; 8],
+    spare_operand_count: usize,
     gc_objects: usize,
     gc_bytes: usize,
     pub(crate) syntax_temporary: u64,
@@ -295,53 +569,333 @@ impl Default for Vm {
     }
 }
 impl Vm {
+    pub fn resources(&self) -> crate::ResourceUsage {
+        self.heap
+            .budget
+            .as_ref()
+            .map_or_else(Default::default, |b| b.usage())
+    }
+    pub(crate) fn attach_budget(&mut self, budget: Option<crate::resources::ResourceBudget>) {
+        self.heap.budget = budget.clone();
+        self.expansion.budget = budget.clone();
+        self.expansion.attach_budget(budget);
+    }
+    pub(crate) fn check_allocation(&self, count: usize, width: usize) -> Result<()> {
+        self.check_allocation_shape(count, width, width)
+    }
+    pub(crate) fn check_vector_allocation(&self, count: usize) -> Result<()> {
+        self.check_allocation_shape(count, core::mem::size_of::<Value>(), 8)
+    }
+    fn check_allocation_shape(
+        &self,
+        count: usize,
+        width: usize,
+        logical_width: usize,
+    ) -> Result<()> {
+        if self.running {
+            self.charge_work(0)?;
+        }
+        let bytes = (count as u64)
+            .checked_mul(width as u64)
+            .and_then(|bytes| bytes.checked_add(core::mem::size_of::<Object>() as u64))
+            .ok_or_else(|| Error::new(ErrorKind::Resource, "Allocation shape overflow"))?;
+        let logical = (count as u64)
+            .checked_mul(logical_width as u64)
+            .and_then(|n| n.checked_add(48))
+            .ok_or_else(|| Error::new(ErrorKind::Resource, "Logical allocation shape overflow"))?;
+        if let Some(budget) = &self.heap.budget {
+            budget.check_allocation(logical)?;
+        }
+        if bytes > self.limits.heap_bytes.saturating_sub(self.heap.bytes) as u64 {
+            return Err(Error::new(
+                ErrorKind::Resource,
+                "Managed heap byte limit exceeded",
+            ));
+        }
+        Ok(())
+    }
+    fn charge_snapshot(&self, bytes: usize) -> Result<()> {
+        self.charge_work(0)?;
+        if let Some(budget) = &self.heap.budget {
+            budget.snapshot(bytes as u64, (bytes as u64).div_ceil(8))?;
+        }
+        Ok(())
+    }
+    fn copy_dynamic(&self, contexts: &[Dynamic]) -> Result<Vec<Dynamic>> {
+        let bytes = contexts.iter().fold(16usize, |bytes, context| {
+            bytes.saturating_add(context.logical_bytes())
+        });
+        self.charge_work(0)?;
+        if let Some(budget) = &self.heap.budget {
+            budget.reserve(bytes as u64, 0, 0, (bytes as u64).div_ceil(8))?;
+        }
+        let mut copied = Vec::new();
+        copied
+            .try_reserve_exact(contexts.len())
+            .map_err(|_| Error::allocation_failed("Dynamic context allocation failed"))?;
+        copied.extend_from_slice(contexts);
+        Ok(copied)
+    }
+    fn push_dynamic(&mut self, context: Dynamic) -> Result<()> {
+        self.charge_work(0)?;
+        if let Some(budget) = &self.heap.budget {
+            budget.allocate(48)?;
+        }
+        self.dynamic
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Dynamic stack allocation failed"))?;
+        self.dynamic.push(context);
+        Ok(())
+    }
+    pub(crate) fn push_frame(&mut self, frame: Frame) -> Result<()> {
+        if self.frames.len() >= self.limits.frames {
+            return Err(Error::new(ErrorKind::Resource, "Frame limit exceeded"));
+        }
+        if let Some(budget) = &self.heap.budget {
+            budget.allocate(frame.logical_bytes() as u64)?;
+        }
+        self.frames
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Control stack allocation failed"))?;
+        self.frames.push(frame);
+        self.operand_values += self.frames.last().unwrap().operand_values();
+        Ok(())
+    }
+    fn pop_frame(&mut self) -> Option<Frame> {
+        let frame = self.frames.pop()?;
+        self.operand_values -= frame.operand_values();
+        Some(frame)
+    }
+    fn clear_frames(&mut self) {
+        self.native_work = None;
+        self.frames.clear();
+        self.operand_values = 0;
+    }
+    fn replace_frames(&mut self, frames: Vec<Frame>) {
+        self.operand_values = frames.iter().map(Frame::operand_values).sum();
+        self.frames = frames;
+    }
     pub fn captured_output(&self) -> &str {
         &self.output
     }
-    pub(crate) fn install_compiler_code(&mut self, functions: &[Function]) -> Result<usize> {
-        let old: usize = self.functions.iter().map(|f| f.code.len()).sum();
-        let added: usize = functions.iter().map(|f| f.code.len()).sum();
-        if old.saturating_add(added) > self.limits.code_instructions {
+    #[cfg(test)]
+    pub(crate) fn install_compiler_code(
+        &mut self,
+        functions: &[Function],
+        initializers: &BTreeMap<usize, usize>,
+    ) -> Result<usize> {
+        self.install_compiler_entry(functions, initializers, 0)
+    }
+
+    pub(crate) fn install_compiler_entry(
+        &mut self,
+        functions: &[Function],
+        initializers: &BTreeMap<usize, usize>,
+        entry: usize,
+    ) -> Result<usize> {
+        let mut first = entry;
+        for (library, &function) in initializers {
+            self.charge_work(1)?;
+            if !self.library_initializers.contains_key(library) {
+                first = first.min(function);
+            }
+        }
+        // Each earlier target expands the contiguous range. A backward scan visits each function once.
+        for (index, f) in functions.iter().enumerate().rev() {
+            if index < first || first == 0 {
+                break;
+            }
+            self.charge_work(1)?;
+            for chunk in f.code.chunks(64) {
+                self.charge_work(chunk.len() as u64)?;
+                for op in chunk {
+                    match op {
+                        Op::Closure(id)
+                        | Op::BindValues { function: id, .. }
+                        | Op::InvokeLibrary {
+                            function: Some(id), ..
+                        } => first = first.min(*id),
+                        _ => {}
+                    }
+                }
+            }
+        }
+        let functions = &functions[first..];
+        let mut total = self.installed_instructions;
+        for chunk in functions.chunks(64) {
+            self.cancellation.check()?;
+            total = chunk
+                .iter()
+                .fold(total, |n, f| n.saturating_add(f.code.len()));
+        }
+        if total > self.limits.code_instructions {
             return Err(Error::new(
                 ErrorKind::Resource,
                 "Expansion bytecode limit exceeded",
             ));
         }
-        let base = self.functions.len();
-        let mut functions = functions.to_vec();
-        for function in &mut functions {
-            for op in &mut function.code {
-                match op {
-                    Op::Closure(id)
-                    | Op::BindValues { function: id, .. }
+        let base = self.code_base(functions.len())?;
+        let epoch = self.next_code_epoch()?;
+        let mut functions = Function::copy_for_install(self, functions)?;
+        self.relocate_functions(&mut functions, base, epoch, first)?;
+        self.reserve_install_slots(base, functions.len())?;
+        self.install_library_initializers(initializers, base, first)?;
+        self.insert_code(base, functions);
+        Ok(base + (entry - first))
+    }
+
+    fn relocate_functions(
+        &self,
+        functions: &mut [Function],
+        base: usize,
+        epoch: usize,
+        source_start: usize,
+    ) -> Result<()> {
+        for function in functions {
+            // Retain the shared instruction array until a relocation needs to write.
+            let mut first = 0;
+            for chunk in function.code.chunks(64) {
+                self.charge_work(chunk.len() as u64)?;
+                if let Some(offset) = chunk.iter().position(|op| match op {
+                    Op::SyntaxPlan(_) => true,
+                    Op::Closure(_)
+                    | Op::BindValues { .. }
                     | Op::InvokeLibrary {
-                        function: Some(id), ..
-                    } => *id += base,
-                    Op::SyntaxPlan(plan) => plan.stamp(base),
-                    _ => {}
+                        function: Some(_), ..
+                    } => base != source_start,
+                    _ => false,
+                }) {
+                    first += offset;
+                    break;
+                }
+                first += chunk.len();
+            }
+            if first == function.code.len() {
+                continue;
+            }
+            for chunk in function.code.relocation_slice(self)?[first..].chunks_mut(64) {
+                self.charge_work(chunk.len() as u64)?;
+                for op in chunk {
+                    match op {
+                        Op::Closure(id)
+                        | Op::BindValues { function: id, .. }
+                        | Op::InvokeLibrary {
+                            function: Some(id), ..
+                        } => *id = base + (*id - source_start),
+                        Op::SyntaxPlan(plan) => plan.stamp(epoch, self.heap.budget.as_ref())?,
+                        _ => {}
+                    }
                 }
             }
         }
-        self.functions.extend(functions);
-        Ok(base)
+        Ok(())
     }
-    pub(crate) fn install_library_initializers(
-        &mut self,
-        initializers: &BTreeMap<usize, usize>,
-        base: usize,
-    ) -> Result<()> {
-        for (&library, &function) in initializers {
-            if self.library_initializers.contains_key(&library) {
-                continue;
-            }
-            let closure = self.heap.alloc(Object::Closure {
-                function: base + function,
-                env: self.global.clone(),
-            })?;
-            self.library_initializers.insert(library, closure);
+    fn reserve_install_slots(&mut self, base: usize, count: usize) -> Result<()> {
+        let growth = count.saturating_sub(self.functions.len() - base);
+        if growth > 0 {
+            let bytes = growth.saturating_mul(core::mem::size_of::<Function>());
+            crate::runtime_costs::reserve(self, growth as u64, bytes as u64)?;
+            self.functions
+                .try_reserve(growth)
+                .map_err(|_| Error::allocation_failed("Cannot grow installed function table"))?;
         }
         Ok(())
     }
+
+    fn install_library_initializers(
+        &mut self,
+        initializers: &BTreeMap<usize, usize>,
+        base: usize,
+        source_start: usize,
+    ) -> Result<()> {
+        // Heap allocation cannot run Scheme or collect between staging and publication.
+        let mut staged = Vec::new();
+        for (&library, &function) in initializers {
+            self.charge_work(1)?;
+            if self.library_initializers.contains_key(&library) {
+                continue;
+            }
+            let entry = core::mem::size_of::<(usize, Value)>() as u64;
+            crate::runtime_costs::reserve(self, 1, 2 * entry)?;
+            staged
+                .try_reserve(1)
+                .map_err(|_| Error::allocation_failed("Cannot stage library initializers"))?;
+            let closure = self.heap.alloc(Object::Closure {
+                function: base + (function - source_start),
+                env: self.global.clone(),
+            })?;
+            staged.push((library, closure));
+        }
+        self.library_initializers.extend(staged);
+        Ok(())
+    }
+    pub(crate) fn library_initialized(&self, library: usize) -> bool {
+        self.library_states.get(&library) == Some(&true)
+    }
+
+    // 编译器把运行期导入放在每个入口的指令前缀。提交新 realm 前核对这些依赖，
+    // 包括先前编译并缓存、但还没有执行过的库。
+    fn check_interaction_imports(&self, program: &compiler::Program) -> Result<()> {
+        if self.library_states.is_empty() {
+            return Ok(());
+        }
+        let mut function = &program.functions[0];
+        let mut pending = Vec::new();
+        let mut visited = Vec::new();
+        loop {
+            for instruction in function.code.iter() {
+                let Op::InvokeLibrary { library, .. } = instruction else {
+                    break;
+                };
+                self.charge_work(1)?;
+                match self.library_states.get(library) {
+                    Some(true) => continue,
+                    Some(false) => {
+                        return Err(Error::new(
+                            ErrorKind::Assertion,
+                            "Library initialization did not complete",
+                        ));
+                    }
+                    None => {}
+                }
+                if visited.get(*library) == Some(&true) {
+                    continue;
+                }
+                let initializer = if let Some(index) = program.initializers.get(library) {
+                    &program.functions[*index]
+                } else if let Some(closure) = self.library_initializers.get(library) {
+                    let Object::Closure { function, .. } = self.heap.get(closure)? else {
+                        return Err(Error::new(ErrorKind::State, "Invalid library initializer"));
+                    };
+                    &self.functions[*function]
+                } else {
+                    continue;
+                };
+                if !matches!(initializer.code.first(), Some(Op::InvokeLibrary { .. })) {
+                    continue;
+                }
+                if *library >= visited.len() {
+                    let growth = library + 1 - visited.len();
+                    crate::runtime_costs::reserve(self, growth as u64, growth as u64)?;
+                    visited.try_reserve(growth).map_err(|_| {
+                        Error::allocation_failed("Cannot check library dependencies")
+                    })?;
+                    visited.resize(library + 1, false);
+                }
+                visited[*library] = true;
+                crate::runtime_costs::reserve(self, 1, core::mem::size_of::<&Function>() as u64)?;
+                pending
+                    .try_reserve(1)
+                    .map_err(|_| Error::allocation_failed("Cannot stage library dependencies"))?;
+                pending.push(initializer);
+            }
+            let Some(next) = pending.pop() else {
+                return Ok(());
+            };
+            function = next;
+        }
+    }
+
     fn invoke_library(&mut self, library: usize, function: Option<usize>) -> Result<bool> {
         match self.library_states.get(&library) {
             Some(true) => return Ok(false),
@@ -363,8 +917,9 @@ impl Vm {
                 None => return Ok(false),
             },
         };
+        crate::runtime_costs::reserve(self, 1, core::mem::size_of::<(usize, bool)>() as u64)?;
+        self.push_frame(Frame::LibraryInitialized(library))?;
         self.library_states.insert(library, false);
-        self.frames.push(Frame::LibraryInitialized(library));
         self.pending = Some((procedure, Vec::new()));
         Ok(true)
     }
@@ -381,16 +936,26 @@ impl Vm {
         // 每个重入层还包含编译器的 Rust 调用帧；在嵌入式栈耗尽前拒绝递归展开。
         if self.activations.len() >= 4 {
             return Err(Error::new(
-                ErrorKind::Resource,
+                ErrorKind::Restriction,
                 "Expansion activation depth limit exceeded",
             ));
         }
         let nested = self.running;
         if nested {
+            let dynamic = self.copy_dynamic(&self.dynamic)?;
+            if let Some(budget) = &self.heap.budget {
+                budget.allocate(96)?;
+            }
+            self.activations
+                .try_reserve(1)
+                .map_err(|_| Error::allocation_failed("Expansion activation allocation failed"))?;
             self.activations.push(Activation {
                 continuation: Continuation {
-                    frames: core::mem::take(&mut self.frames),
-                    dynamic: self.dynamic.clone(),
+                    frames: {
+                        self.operand_values = 0;
+                        core::mem::take(&mut self.frames)
+                    },
+                    dynamic,
                     activation: self.activation,
                 },
                 pending: self.pending.take(),
@@ -402,9 +967,7 @@ impl Vm {
         } else {
             self.output.clear();
             self.error_output.clear();
-            self.capture_bytes = [Vec::new(), Vec::new()];
-            self.host_finished = false;
-            self.frames.clear();
+            self.clear_frames();
             self.dynamic.clear();
             crate::ports::reset(self)?;
         }
@@ -444,7 +1007,7 @@ impl Vm {
         if nested {
             let saved = self.activations.pop().unwrap();
             let inner = self.stats.clone();
-            self.frames = saved.continuation.frames;
+            self.replace_frames(saved.continuation.frames);
             self.dynamic = saved.continuation.dynamic;
             self.activation = saved.continuation.activation;
             self.pending = saved.pending;
@@ -463,7 +1026,52 @@ impl Vm {
         result
     }
     pub fn new(limits: Limits) -> Result<Self> {
+        Self::with_libraries(limits, crate::LibrarySet::default())
+    }
+    /// Creates a VM with an immutable standard library selection.
+    pub fn with_libraries(limits: Limits, libraries: crate::LibrarySet) -> Result<Self> {
+        Self::build(limits, libraries, None, Default::default())
+    }
+    /// Shares native callback exclusion with other VMs in the selected host domain.
+    pub fn with_native_domain(
+        limits: Limits,
+        libraries: crate::LibrarySet,
+        domain: crate::NativeExecutionDomain,
+    ) -> Result<Self> {
+        Self::build(limits, libraries, Some(domain), Default::default())
+    }
+    /// 创建使用指定宿主行尾的 VM。空字符串和未知行尾采用 LF。
+    pub fn with_host_line_separator(
+        limits: Limits,
+        libraries: crate::LibrarySet,
+        domain: Option<crate::NativeExecutionDomain>,
+        separator: &str,
+    ) -> Result<Self> {
+        Self::build(
+            limits,
+            libraries,
+            domain,
+            crate::codecs::Eol::from_separator(separator),
+        )
+    }
+    fn check_native_entry(&self) -> Result<()> {
         crate::native::check_entry()?;
+        if let Some(domain) = &self.native_domain {
+            domain.check_entry()?;
+        }
+        Ok(())
+    }
+    pub(crate) fn build(
+        limits: Limits,
+        libraries: crate::LibrarySet,
+        native_domain: Option<crate::NativeExecutionDomain>,
+        native_eol: crate::codecs::Eol,
+    ) -> Result<Self> {
+        crate::native::check_entry()?;
+        if let Some(domain) = &native_domain {
+            domain.check_entry()?;
+        }
+        limits.resources.validate()?;
         if limits.gc_interval == 0 || limits.syntax_depth > 512 {
             return Err(Error::new(
                 ErrorKind::Range,
@@ -471,7 +1079,7 @@ impl Vm {
             ));
         }
         let mut heap = Heap::new(limits.heap_objects, limits.heap_bytes);
-        let mut bindings = BTreeMap::new();
+        let mut bindings = EnvBindings::default();
         for name in primitives::NAMES
             .iter()
             .copied()
@@ -499,21 +1107,37 @@ impl Vm {
             .chain(crate::files::NAMES.iter().copied())
             .chain(crate::files::INTERNAL.iter().copied())
         {
-            bindings.insert(name.into(), Some(Value::Primitive(name)));
+            let canonical = match name {
+                "call/cc" => "call-with-current-continuation",
+                "exact->inexact" => "inexact",
+                "inexact->exact" => "exact",
+                _ => name,
+            };
+            bindings.insert(name, Some(Value::Primitive(canonical)))?;
         }
         let global = heap.alloc(Object::Env {
             parent: None,
             bindings,
         })?;
         let mut vm = Self {
+            native_domain: native_domain.clone(),
+            expansion_binding_uses: None,
+            bootstrapping: true,
             raised_span: None,
             last_span: None,
             diagnostic_frame: None,
+            debug_failure_frames: Vec::new(),
             debugger: Debugger::default(),
             interactive: false,
             source: None,
             #[cfg(feature = "std")]
             host_wait: None,
+            #[cfg(feature = "std")]
+            owned_channels: None,
+            #[cfg(feature = "std")]
+            owned_requested: None,
+            #[cfg(feature = "std")]
+            owned_operation: None,
             #[cfg(feature = "std")]
             clock: alloc::sync::Arc::new(crate::pending::SystemClock::default()),
             #[cfg(feature = "std")]
@@ -522,10 +1146,14 @@ impl Vm {
             operation_identity: crate::pending::Identity::default(),
             #[cfg(feature = "std")]
             cleanup_failures: Vec::new(),
+            #[cfg(feature = "std")]
+            cleanup_failure_count: 0,
             host_io: None,
-            capture_bytes: [Vec::new(), Vec::new()],
+            capture_bytes: Default::default(),
             error_output: String::new(),
             library_locations: Vec::new(),
+            library_source_shapes: Vec::new(),
+            charged_library_sources: 0,
             host_output_bytes: 0,
             host_finished: false,
             last_expansion_cost: 0,
@@ -542,8 +1170,12 @@ impl Vm {
             standard_ports: Vec::new(),
             command_line: vec!["embedded.ss".into()],
             realm: compiler::Realm::default(),
-            expansion: compiler::Expansion::default(),
-            library_sources: Vec::new(),
+            expansion: {
+                let mut expansion = compiler::Expansion::default();
+                expansion.native_domain = native_domain;
+                expansion.native_eol = native_eol;
+                expansion
+            },
             library_initializers: BTreeMap::new(),
             library_states: BTreeMap::new(),
             limits,
@@ -551,16 +1183,25 @@ impl Vm {
             standard: global.clone(),
             global,
             functions: Vec::new(),
+            installed_instructions: 0,
+            free_functions: code_gc::FreeCodeSlots::default(),
+            retiring_function: None,
+            last_code: None,
+            code_epoch: 0,
             frames: Vec::new(),
             hosts: Vec::new(),
             output: String::new(),
             result: None,
             pending: None,
+            native_work: None,
             exit_status: None,
             running: false,
             cancelled: false,
             stats: Statistics::default(),
             since_gc: 0,
+            operand_values: 0,
+            spare_operands: [const { Bundle::new() }; 8],
+            spare_operand_count: 0,
             gc_objects: 0,
             gc_bytes: 0,
             syntax_temporary: 0,
@@ -578,66 +1219,87 @@ impl Vm {
         crate::codecs::initialize(&mut vm)?;
         let old_source = vm.limits.source_bytes;
         let old_instructions = vm.limits.instructions;
+        let old_depth = vm.limits.syntax_depth;
+        let old_nodes = vm.limits.syntax_nodes;
+        let trusted = Limits::default();
         vm.limits.source_bytes = old_source
             .max(crate::stdlib::SOURCE.len())
             .max(crate::stdlib::PORT_READER.len());
         vm.limits.instructions = 100_000_000;
-        vm.eval(crate::stdlib::SOURCE)?;
-        vm.eval(crate::stdlib::PORT_READER)?;
-        vm.eval(crate::stdlib::FILES)?;
+        vm.limits.syntax_depth = old_depth.max(trusted.syntax_depth);
+        vm.limits.syntax_nodes = old_nodes.max(trusted.syntax_nodes);
+        let bootstrap = if libraries.is_full() {
+            None
+        } else {
+            Some(libraries.bootstrap()?)
+        };
+        if let Some(bootstrap) = &bootstrap {
+            vm.limits.source_bytes = vm.limits.source_bytes.max(bootstrap.source.len());
+            if !bootstrap.source.is_empty() {
+                vm.eval(&bootstrap.source)?;
+            }
+            let Object::Env { parent, bindings } = vm.heap.get(&vm.standard)? else {
+                unreachable!()
+            };
+            let parent = parent.clone();
+            let mut selected = EnvBindings::default();
+            for (name, value) in bindings.iter() {
+                if bootstrap.needed.contains(name) || name.starts_with('%') {
+                    selected.insert(name, value.clone())?;
+                }
+            }
+            let bindings = selected;
+            vm.heap
+                .replace(&vm.standard, Object::Env { parent, bindings })?;
+        } else {
+            vm.eval(crate::stdlib::SOURCE)?;
+            vm.eval(crate::stdlib::PORT_READER)?;
+            vm.eval(crate::stdlib::FILES)?;
+        }
         vm.limits.source_bytes = old_source;
         vm.limits.instructions = old_instructions;
-        let mut bindings = BTreeMap::new();
+        vm.limits.syntax_depth = old_depth;
+        vm.limits.syntax_nodes = old_nodes;
+        let mut bindings = EnvBindings::default();
+        let exported = |name: &str| bootstrap.as_ref().is_none_or(|b| b.exports.contains(name));
         for name in primitives::NAMES
             .iter()
             .copied()
             .chain(crate::conditions::names())
             .chain(crate::records::NAMES.iter().copied())
             .chain(crate::bytevectors::NAMES.iter().copied())
+            .chain(crate::enumerations::NAMES.iter().copied())
+            .chain(crate::integers::NAMES.iter().copied())
+            .chain(crate::numeric::NAMES.iter().copied())
+            .chain(crate::flonums::NAMES.iter().copied())
+            .chain(crate::complex::NAMES.iter().copied())
+            .chain(crate::hashtables::NAMES.iter().copied())
+            .chain(crate::unicode::NAMES.iter().copied())
+            .chain(crate::evaluation::NAMES.iter().copied())
+            .chain(crate::programs::NAMES.iter().copied())
+            .chain(crate::files::NAMES.iter().copied())
+            .chain(crate::ports::NAMES.iter().copied())
+            .chain(crate::codecs::NAMES.iter().copied())
+            .chain(crate::syntax::NAMES.iter().copied())
+            .filter(|name| exported(name))
         {
-            bindings.insert(name.into(), Some(Value::Primitive(name)));
-        }
-        for &name in crate::enumerations::NAMES {
-            bindings.insert(name.into(), Some(Value::Primitive(name)));
-        }
-        for &name in crate::integers::NAMES {
-            bindings.insert(name.into(), Some(Value::Primitive(name)));
-        }
-        for &name in crate::numeric::NAMES {
-            bindings.insert(name.into(), Some(Value::Primitive(name)));
-        }
-        for &name in crate::flonums::NAMES {
-            bindings.insert(name.into(), Some(Value::Primitive(name)));
-        }
-        for &name in crate::complex::NAMES {
-            bindings.insert(name.into(), Some(Value::Primitive(name)));
-        }
-        for &name in crate::hashtables::NAMES {
-            bindings.insert(name.into(), Some(Value::Primitive(name)));
-        }
-        for &name in crate::unicode::NAMES {
-            bindings.insert(name.into(), Some(Value::Primitive(name)));
-        }
-        for &name in crate::evaluation::NAMES {
-            bindings.insert(name.into(), Some(Value::Primitive(name)));
-        }
-        for &name in crate::programs::NAMES {
-            bindings.insert(name.into(), Some(Value::Primitive(name)));
-        }
-        for &name in crate::files::NAMES {
-            bindings.insert(name.into(), Some(Value::Primitive(name)));
-        }
-        for &name in crate::ports::NAMES {
-            bindings.insert(name.into(), Some(Value::Primitive(name)));
-        }
-        for &name in crate::codecs::NAMES {
-            bindings.insert(name.into(), Some(Value::Primitive(name)));
+            bindings.insert(name, Some(Value::Primitive(name)))?;
         }
         for (name, value) in &vm.condition_types {
-            bindings.insert(name.clone(), Some(value.clone()));
+            if exported(name) {
+                bindings.insert(name, Some(value.clone()))?;
+            }
+        }
+        if exported("call/cc") {
+            bindings.insert(
+                "call/cc",
+                Some(Value::Primitive("call-with-current-continuation")),
+            )?;
         }
         for name in crate::stdlib::EXPORTS {
-            bindings.insert((*name).into(), Some(vm.lookup(&vm.global, name)?));
+            if exported(name) {
+                bindings.insert(name, Some(vm.lookup(&vm.global, name)?))?;
+            }
         }
         vm.global = vm.heap.alloc(Object::Env {
             parent: None,
@@ -645,8 +1307,15 @@ impl Vm {
         })?;
         vm.result = None;
         vm.output.clear();
+        // The embedding host is configured after bootstrap. The first user
+        // submission must acquire its own ports, including in an interaction.
+        vm.current_ports.clear();
+        vm.standard_ports.clear();
         vm.stats = Statistics::default();
-        vm.collect();
+        vm.try_collect_garbage()?;
+        vm.bootstrapping = false;
+        vm.realm.library_set = libraries.clone();
+        vm.expansion.library_set = libraries;
         Ok(vm)
     }
     pub fn register<F>(&mut self, name: &str, callback: F) -> Result<()>
@@ -659,20 +1328,23 @@ impl Vm {
                 "Cannot register while running",
             ));
         }
-        if read(name, &self.limits)? != vec![Datum::Symbol(name.into())] {
+        if !matches!(read(name, &self.limits)?.as_slice(), [Datum::Symbol(symbol)] if symbol == name)
+        {
             return Err(Error::new(
                 ErrorKind::Reader,
                 "Host name must be an identifier",
             ));
         }
         let index = self.hosts.len();
-        self.bind(
-            &self.global.clone(),
-            name.into(),
-            Some(Value::Host(index)),
-            false,
-        )?;
-        self.hosts.push(Box::new(callback));
+        // Once the binding is visible, appending its callback must not allocate.
+        let callback: Host = <Box<F> as fallible_collections::FallibleBox<F>>::try_new(callback)
+            .map_err(|_| Error::allocation_failed("Host callback storage allocation failed"))?;
+        self.hosts
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Host callback table allocation failed"))?;
+        self.heap
+            .set_binding(&self.global, name, Some(Value::Host(index)))?;
+        self.hosts.push(callback);
         Ok(())
     }
     pub fn start(&mut self, source: &str) -> Result<()> {
@@ -682,6 +1354,9 @@ impl Vm {
     pub fn enable_interaction(&mut self) -> Result<()> {
         if self.running {
             return Err(Error::new(ErrorKind::State, "VM already running"));
+        }
+        if !self.interactive {
+            self.debugger.units += 1;
         }
         self.interactive = true;
         Ok(())
@@ -721,7 +1396,7 @@ impl Vm {
         let termination = if self.running {
             self.cancel();
             match self.run_slice(1) {
-                Err(e) if e.kind == ErrorKind::Cancelled && e.suppressed.is_empty() => Ok(()),
+                Err(e) if e.is_clean_cancellation() => Ok(()),
                 Err(e) => Err(e),
                 _ => Err(Error::new(
                     ErrorKind::State,
@@ -731,137 +1406,221 @@ impl Vm {
         } else {
             Ok(())
         };
-        self.files.close();
-        self.expansion.close_files();
-        termination
-    }
-    pub fn start_named(&mut self, name: &str, source: &str) -> Result<()> {
-        if self.running {
-            return Err(Error::new(ErrorKind::State, "VM already running"));
-        }
-        self.source = Some(crate::SourceText::new(name, source));
-        self.last_span = None;
-        self.debugger.submitted();
-        self.start_inner(source)
-            .map_err(|error| self.locate_error(error))
-    }
-    fn locate_error(&self, error: Error) -> Error {
-        if error.span.is_some() {
-            return error;
-        }
-        if self.running {
-            return error.with_span(
-                self.last_span
-                    .clone()
-                    .unwrap_or_else(|| self.debug_event().source),
-            );
-        }
-        let Some(source) = &self.source else {
-            return error;
-        };
-        let offset = error.offset.unwrap_or(0);
-        error.with_span(source.span(offset, offset))
-    }
-    fn start_inner(&mut self, source: &str) -> Result<()> {
-        crate::native::check_entry()?;
-        if self.running {
-            return Err(Error::new(ErrorKind::State, "VM already running"));
-        }
+        let termination = crate::error::merge_cleanup(termination, self.close_files());
+        let termination = crate::error::merge_cleanup(termination, self.close_expansions());
         #[cfg(feature = "std")]
         {
-            self.operation_identity.generation = alloc::sync::Arc::new(());
+            let cleanup = self.close_owned_channels();
+            crate::error::merge_cleanup(termination, cleanup)
         }
-        if !self.external_cancellation {
-            self.cancellation = crate::Cancellation::default();
+        #[cfg(not(feature = "std"))]
+        termination
+    }
+    fn charge_pending_library_sources(
+        &mut self,
+        budget: &crate::resources::ResourceBudget,
+    ) -> Result<()> {
+        // 库按登记顺序计费。某个库超额时，下一次提交继续检查该库。
+        for (name, utf8, utf16) in &self.library_source_shapes[self.charged_library_sources..] {
+            budget
+                .source_shape(name, *utf8, *utf16)
+                .map_err(|e| e.with_span(crate::SourceSpan::synthetic(name.clone(), 0, 0, 1, 1)))?;
+            self.charged_library_sources += 1;
         }
-        self.cancellation.check()?;
-        self.output.clear();
-        self.error_output.clear();
-        self.capture_bytes = [Vec::new(), Vec::new()];
-        self.host_output_bytes = 0;
-        self.host_finished = false;
-        if !self.interactive {
-            self.files.close();
+        Ok(())
+    }
+    fn admit_input_source(&mut self, name: &str, source: &str) -> Result<()> {
+        self.begin_submission_cancellation()
+            .map_err(|e| e.with_span(crate::SourceSpan::synthetic(name, 0, 0, 1, 1)))?;
+        if !self.bootstrapping {
+            if !self.interactive || self.heap.budget.is_none() {
+                let budget = crate::resources::ResourceBudget::new(self.limits.resources)?;
+                self.attach_budget(Some(budget));
+                self.charged_library_sources = 0;
+            }
+            if let Some(budget) = self.heap.budget.clone() {
+                self.charge_pending_library_sources(&budget)?;
+                budget
+                    .source(name, source, &self.cancellation)
+                    .map_err(|e| e.with_span(crate::SourceSpan::synthetic(name, 0, 0, 1, 1)))?;
+            }
         }
-        let name = self
-            .source
-            .as_ref()
-            .map(|source| source.identity().name.clone())
-            .unwrap_or_else(|| "embedded.ss".into());
+        Ok(())
+    }
+    /// 预览与执行共享交互会话账本；不改变绑定、执行结果或调试状态。
+    pub fn inspect_input(&mut self, name: &str, source: &str) -> Result<crate::InputStatus> {
+        self.check_native_entry()?;
+        if self.running {
+            return Err(Error::new(ErrorKind::State, "VM already running"));
+        }
+        self.admit_input_source(name, source)?;
         let mut reader = crate::DatumReader::with_cancellation(
             name,
             source,
             self.limits.clone(),
             self.cancellation.clone(),
         )?;
-        let locations = reader.read_all()?;
-        let forms = locations
-            .iter()
-            .map(|node| node.value.clone())
-            .collect::<Vec<_>>();
+        reader.budget = self.heap.budget.clone();
+        match reader.read_all() {
+            Ok(forms) if forms.is_empty() => Ok(crate::InputStatus::Empty),
+            Ok(_) => Ok(crate::InputStatus::Complete),
+            Err(error) if error.incomplete => Ok(crate::InputStatus::Incomplete),
+            Err(error) => Err(error),
+        }
+    }
+    pub fn start_named(&mut self, name: &str, source: &str) -> Result<()> {
+        self.prepare_named(name, source)?.start()
+    }
+
+    /// 接受源码并建立位置索引，返回可在当前线程分片读取的提交。
+    pub fn prepare_named(&mut self, name: &str, source: &str) -> Result<Submission<'_>> {
+        self.check_submission()?;
+        self.admit_input_source(name, source)?;
+        let source = crate::SourceText::with_cancellation(name.into(), source, &self.cancellation)?;
+        self.source = Some(source.clone());
+        self.last_span = None;
+        let reader = self
+            .submission_reader(source)
+            .map_err(|error| self.locate_error(error))?;
+        Ok(Submission {
+            vm: self,
+            reader,
+            forms: Vec::new(),
+            state: SubmissionState::Reading,
+        })
+    }
+    fn locate_error(&self, failure: Error) -> Error {
+        if failure.span.is_some() || failure.diagnostic_allocation_failed {
+            return failure;
+        }
+        if self.running {
+            return failure.with_span(
+                self.last_span
+                    .clone()
+                    .unwrap_or_else(|| self.debug_event().source),
+            );
+        }
+        let Some(source) = &self.source else {
+            return failure;
+        };
+        let offset = failure.offset.unwrap_or(0);
+        failure.with_span(source.span(offset, offset))
+    }
+    pub(crate) fn check_submission(&self) -> Result<()> {
+        self.check_native_entry()?;
+        if self.running {
+            return Err(Error::new(ErrorKind::State, "VM already running"));
+        }
+        if self.interactive && self.debugger.units >= 10000 {
+            return Err(Error::new(
+                ErrorKind::State,
+                "Interaction unit limit exceeded; reset the session",
+            ));
+        }
+        #[cfg(feature = "std")]
+        if self.interactive && self.cleanup_failure_count != 0 {
+            return Err(Error::new(
+                ErrorKind::State,
+                "Resource cleanup failed; reset the session",
+            ));
+        }
+        Ok(())
+    }
+    fn submission_reader(&mut self, source: crate::SourceText) -> Result<crate::DatumReader> {
+        #[cfg(feature = "std")]
+        {
+            self.operation_identity.generation = alloc::sync::Arc::new(());
+        }
+        self.cancellation.check()?;
+        self.output.clear();
+        self.error_output.clear();
+        self.capture_bytes = Default::default();
+        self.host_output_bytes = 0;
+        self.host_finished = false;
+        if !self.interactive {
+            self.close_files()?;
+        }
+        if source.text().len() > self.limits.source_bytes {
+            return Err(Error::new(
+                ErrorKind::Restriction,
+                "Source exceeds byte limit",
+            ));
+        }
+        let mut reader =
+            crate::DatumReader::from_source(source, self.limits.clone(), self.cancellation.clone());
+        reader.budget = self.heap.budget.clone();
+        Ok(reader)
+    }
+
+    fn start_forms(&mut self, locations: Vec<crate::LocatedDatum>) -> Result<()> {
         if !self.interactive {
             self.library_initializers.clear();
             self.library_states.clear();
         }
-        let mut expansion = core::mem::take(&mut self.expansion);
+        let mut expansion = self.expansion.take_for_compilation();
         expansion.locations = locations;
-        expansion
-            .locations
-            .extend(self.library_locations.iter().cloned());
         expansion.used = 0;
         expansion.filesystem = self.files.filesystem.clone();
         expansion.cancellation = self.cancellation.clone();
         expansion.native_functions = self.native_functions.clone();
+        expansion.native_domain = self.native_domain.clone();
         expansion.host_io = self.host_io.clone();
+        expansion.budget = self.heap.budget.clone();
         let program = if self.interactive {
             compiler::compile_interaction(
-                &forms,
                 &self.limits,
                 self.realm.clone(),
-                &self.library_sources,
+                &self.library_locations,
                 &self.native_libraries,
                 &mut expansion,
             )
         } else {
             compiler::compile_libraries(
-                &forms,
                 &self.limits,
-                &self.library_sources,
+                &self.library_locations,
                 &mut expansion,
                 &self.native_libraries,
             )
         };
-        let output = core::mem::take(&mut expansion.output);
-        let error_output = core::mem::take(&mut expansion.error_output);
+        // 本次提交的运行时缓冲区已清空，直接接收展开阶段已验收的两个缓冲区。
+        debug_assert!(self.output.is_empty() && self.error_output.is_empty());
+        core::mem::swap(&mut self.output, &mut expansion.output);
+        core::mem::swap(&mut self.error_output, &mut expansion.error_output);
         self.expansion = expansion;
-        self.output(&output)?;
-        self.error_output.push_str(&error_output);
         let program = match program {
             Ok(program) => program,
             Err(error) => {
                 if !self.interactive {
-                    self.expansion.close_files();
+                    return crate::error::merge_cleanup(Err(error), self.close_expansions());
                 }
                 return Err(error);
             }
         };
-        let base = self.retain_program(program)?;
+        if self.interactive {
+            self.check_interaction_imports(&program)?;
+        }
+        let base = self.retain_program(program, true)?;
         if !self.interactive || self.current_ports.is_empty() {
             crate::ports::reset(self)?;
         }
-        self.frames = vec![Frame::Code {
+        self.replace_frames(vec![Frame::Code {
             function: base,
             ip: 0,
             env: self.global.clone(),
             stack: Vec::new(),
-        }];
+        }]);
         self.result = None;
         self.pending = None;
         self.dynamic.clear();
         self.exit_status = None;
-        self.cancelled = false;
+        if self.interactive {
+            self.debugger.advance_submission(self.stats.instructions)?;
+            self.debugger.max_frames = self.debugger.max_frames.max(self.stats.max_frames);
+        }
         self.stats = Statistics::default();
         self.stats.instructions = self.expansion.used;
+        self.debugger.submitted();
+        self.debug_failure_frames.clear();
         self.running = true;
         Ok(())
     }
@@ -882,34 +1641,40 @@ impl Vm {
         if self.running {
             return Err(Error::new(ErrorKind::State, "VM already running"));
         }
-        self.files.close();
+        self.close_files()?;
         self.files.filesystem = filesystem;
         Ok(())
     }
-    pub(crate) fn retain_program(&mut self, mut program: compiler::Program) -> Result<usize> {
-        let old: usize = self.functions.iter().map(|f| f.code.len()).sum();
-        if old.saturating_add(program.instructions) > self.limits.code_instructions {
+    pub(crate) fn retain_program(
+        &mut self,
+        mut program: compiler::Program,
+        unit: bool,
+    ) -> Result<usize> {
+        if self
+            .installed_instructions
+            .saturating_add(program.instructions)
+            > self.limits.code_instructions
+        {
             return Err(Error::new(
                 ErrorKind::Resource,
                 "Retained bytecode limit exceeded",
             ));
         }
-        let base = self.functions.len();
-        for f in &mut program.functions {
-            for op in &mut f.code {
-                match op {
-                    Op::Closure(id)
-                    | Op::BindValues { function: id, .. }
-                    | Op::InvokeLibrary {
-                        function: Some(id), ..
-                    } => *id += base,
-                    Op::SyntaxPlan(plan) => plan.stamp(base),
-                    _ => {}
-                }
-            }
+        let base = self.code_base(program.functions.len())?;
+        let epoch = self.next_code_epoch()?;
+        self.relocate_functions(&mut program.functions, base, epoch, 0)?;
+        self.reserve_install_slots(base, program.functions.len())?;
+        let libraries = self.library_initializers.len();
+        self.install_library_initializers(&program.initializers, base, 0)?;
+        self.last_code = program
+            .functions
+            .len()
+            .checked_sub(1)
+            .map(|last| base + last);
+        self.insert_code(base, program.functions);
+        if !self.bootstrapping {
+            self.debugger.units += usize::from(unit) + self.library_initializers.len() - libraries;
         }
-        self.functions.extend(program.functions);
-        self.install_library_initializers(&program.initializers, base)?;
         self.realm = program.realm;
         Ok(base)
     }
@@ -924,11 +1689,35 @@ impl Vm {
                 "Cannot register library during execution",
             ));
         }
+        let session_budget = self.heap.budget.clone().filter(|_| self.interactive);
+        let utf16 = source.encode_utf16().count();
+        if let Some(budget) = &session_budget {
+            self.charge_pending_library_sources(budget)?;
+            budget
+                .source_shape(name, source.len(), utf16)
+                .map_err(|e| e.with_span(crate::SourceSpan::synthetic(name, 0, 0, 1, 1)))?;
+        }
         let mut reader = crate::DatumReader::new(name, source, self.limits.clone())?;
+        reader.budget = session_budget.clone();
         let forms = reader.read_all()?;
-        self.library_sources
-            .extend(forms.iter().map(|node| node.value.clone()));
+        if let Some(budget) = &session_budget {
+            let bytes = core::mem::size_of_val(forms.as_slice())
+                .saturating_add(core::mem::size_of::<(String, usize, usize)>())
+                .saturating_add(name.len());
+            budget.reserve(bytes as u64, 0, 0, forms.len() as u64)?;
+        }
+        self.library_locations
+            .try_reserve(forms.len())
+            .map_err(|_| Error::allocation_failed("Library location allocation failed"))?;
+        self.library_source_shapes
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Library source metadata allocation failed"))?;
+        self.library_source_shapes
+            .push((name.into(), source.len(), utf16));
         self.library_locations.extend(forms);
+        if session_budget.is_some() {
+            self.charged_library_sources += 1;
+        }
         Ok(())
     }
     pub fn cancel(&mut self) {
@@ -941,9 +1730,22 @@ impl Vm {
     pub fn statistics(&self) -> &Statistics {
         &self.stats
     }
-    #[cfg(feature = "std")]
     pub(crate) fn in_expansion(&self) -> bool {
         self.activation != 0
+    }
+    fn begin_submission_cancellation(&mut self) -> Result<()> {
+        self.spare_operands = [const { Bundle::new() }; 8];
+        self.spare_operand_count = 0;
+        self.cancelled = false;
+        if !self.external_cancellation {
+            if self.interactive {
+                // 交互信号处理器持有同一标志，预览和编译不能更换其身份。
+                self.cancellation.reset_owned();
+            } else {
+                self.cancellation = crate::Cancellation::default();
+            }
+        }
+        self.cancellation.check()
     }
     pub fn set_cancellation(&mut self, token: crate::Cancellation) -> Result<()> {
         if self.running {
@@ -957,7 +1759,7 @@ impl Vm {
         Ok(())
     }
     pub(crate) fn start_call(&mut self, procedure: Value, arguments: Bundle) -> Result<()> {
-        crate::native::check_entry()?;
+        self.check_native_entry()?;
         if self.running {
             return Err(Error::new(ErrorKind::State, "VM already running"));
         }
@@ -968,30 +1770,37 @@ impl Vm {
         if arguments.len() > 4096 {
             return Err(Error::new(ErrorKind::Arity, "Too many host arguments"));
         }
-        if !self.external_cancellation {
-            self.cancellation = crate::Cancellation::default();
-        }
-        self.cancellation.check()?;
-        self.frames.clear();
+        self.begin_submission_cancellation()?;
+        self.clear_frames();
         self.dynamic.clear();
         self.output.clear();
         self.error_output.clear();
-        self.capture_bytes = [Vec::new(), Vec::new()];
+        self.capture_bytes = Default::default();
         self.host_output_bytes = 0;
         self.host_finished = false;
         self.result = None;
         self.exit_status = None;
-        self.cancelled = false;
+        if self.interactive {
+            self.debugger.advance_submission(self.stats.instructions)?;
+            self.debugger.max_frames = self.debugger.max_frames.max(self.stats.max_frames);
+        }
         self.stats = Statistics::default();
         self.pending = Some((procedure, arguments));
         self.running = true;
         Ok(())
     }
-    pub(crate) fn charge(&mut self, work: u64) -> Result<()> {
+    pub(crate) fn charge_work(&self, work: u64) -> Result<()> {
         self.cancellation.check()?;
         if self.cancelled {
             return Err(Error::new(ErrorKind::Cancelled, "Evaluation cancelled"));
         }
+        if let Some(budget) = &self.heap.budget {
+            budget.work(work)?;
+        }
+        Ok(())
+    }
+    pub(crate) fn charge(&mut self, work: u64) -> Result<()> {
+        self.charge_work(work)?;
         let total = self
             .stats
             .instructions
@@ -1020,42 +1829,82 @@ impl Vm {
         }
     }
     pub fn run_slice(&mut self, budget: u64) -> Result<RunState> {
+        self.dispatch_slice(budget, false)
+    }
+    pub(crate) fn dispatch_slice(
+        &mut self,
+        budget: u64,
+        stop_at_host_boundary: bool,
+    ) -> Result<RunState> {
+        self.check_native_entry()?;
         if budget == 0 {
             return Err(Error::new(ErrorKind::Range, "Slice must be positive"));
         }
         if !self.running {
             return Err(Error::new(ErrorKind::State, "VM is not running"));
         }
-        let mut outcome = self.run_inner(budget);
-        if outcome.is_err() {
-            let error = self.locate_error(outcome.as_ref().unwrap_err().clone());
-            self.debugger.failure = Some(Box::new(self.debug_snapshot(Some(&error))));
+        let mut outcome = self.run_inner(budget, stop_at_host_boundary);
+        if let Err(failure) = outcome {
+            let mut failure = self.locate_error(failure);
+            if !failure.diagnostic_allocation_failed && failure.calls.is_none() {
+                self.attach_call_trace(&mut failure);
+            }
+            self.debugger.failure = None;
+            self.debug_failure_frames.clear();
+            if !failure.diagnostic_allocation_failed {
+                match <Box<_> as fallible_collections::FallibleBox<_>>::try_new(
+                    self.debug_snapshot(Some(&failure)),
+                ) {
+                    Ok(snapshot) => self.debugger.failure = Some(snapshot),
+                    Err(_) => failure.diagnostic_allocation_failed = true,
+                }
+            }
+            self.debugger.failed();
+            if self.interactive && !failure.diagnostic_allocation_failed {
+                for frame in self.diagnostic_frame.iter().chain(self.frames.iter().rev()) {
+                    if let Frame::Code { function, env, .. } = frame {
+                        if self.debug_failure_frames.try_reserve(1).is_err() {
+                            failure.diagnostic_allocation_failed = true;
+                            break;
+                        }
+                        self.debug_failure_frames.push((*function, env.clone()));
+                    }
+                }
+            }
             self.diagnostic_frame = None;
-            outcome = Err(error);
+            outcome = Err(failure);
             #[cfg(feature = "std")]
             if let Some(token) = self.host_wait.take() {
-                let error = outcome.err().unwrap();
-                outcome = Err(self.abandon_operation(token, crate::PendingState::Cancelled, error));
+                let failure = outcome.err().unwrap();
+                outcome =
+                    Err(self.abandon_operation(token, crate::PendingState::Cancelled, failure));
             }
             if self.activation == 0 && !self.interactive {
-                self.files.close();
-                self.expansion.close_files();
+                outcome = crate::error::merge_cleanup(outcome, self.close_files());
+                outcome = crate::error::merge_cleanup(outcome, self.close_expansions());
             }
-            self.frames.clear();
+            self.clear_frames();
             self.running = false;
             self.result = None;
             self.pending = None;
             self.dynamic.clear();
             self.collect();
+            self.stats.collections = self.heap.collections;
+            self.stats.heap_objects = self.heap.live;
+            self.stats.heap_bytes = self.heap.bytes;
             if let Err(flush) = self.finish_host_io() {
-                if let Err(error) = &mut outcome {
-                    error.suppressed.push(flush);
-                }
+                outcome = crate::error::merge_cleanup(outcome, Err(flush));
             }
         }
-        outcome.map_err(|error| self.locate_error(error))
+        outcome.map_err(|failure| self.locate_error(failure))
     }
-    fn run_inner(&mut self, budget: u64) -> Result<RunState> {
+    fn run_inner(&mut self, budget: u64, _stop_at_host_boundary: bool) -> Result<RunState> {
+        #[cfg(feature = "std")]
+        let budget = if _stop_at_host_boundary && self.host_wait.is_some() {
+            1
+        } else {
+            budget
+        };
         for _ in 0..budget {
             self.cancellation.check()?;
             if self.cancelled {
@@ -1064,7 +1913,7 @@ impl Vm {
             if self.result.is_some() {
                 return self.finish();
             }
-            if self.interactive && self.debugger.active() {
+            if self.interactive && self.native_work.is_none() && self.debugger.active() {
                 let event = self.debug_event();
                 let aliases = self.debug_aliases();
                 if self.debugger.before(event, &aliases) {
@@ -1088,7 +1937,7 @@ impl Vm {
                 || self.heap.live >= self.gc_objects
                 || self.heap.bytes >= self.gc_bytes
             {
-                self.collect();
+                self.collect_for_execution()?;
             }
             self.since_gc += 1;
             if let Err(error) = self.step() {
@@ -1119,25 +1968,27 @@ impl Vm {
                     ErrorKind::Unbound => "&undefined",
                     ErrorKind::Reader => "&lexical",
                     ErrorKind::Compile | ErrorKind::Syntax => "&syntax",
-                    ErrorKind::Unsupported => "&implementation-restriction",
+                    ErrorKind::Unsupported | ErrorKind::Restriction => {
+                        "&implementation-restriction"
+                    }
                     _ => "&assertion",
                 };
                 let condition = if let Some(condition) = &error.condition {
                     self.roots.get(condition)?
                 } else {
-                    self.failure_condition(kind, &error.message, None, Vec::new())?
+                    let error = self.locate_error(error);
+                    let message = match &error.span {
+                        Some(span) => {
+                            alloc::format!("{span} [{}] {}", error.kind.code(), error.message)
+                        }
+                        None => error.message,
+                    };
+                    self.failure_condition(kind, &message, None, Vec::new())?
                 };
                 self.raise(condition, false)?;
                 self.diagnostic_frame = None;
             }
-            let stack: usize = self
-                .frames
-                .iter()
-                .map(|f| match f {
-                    Frame::Code { stack, .. } => stack.iter().map(Vec::len).sum(),
-                    _ => 0,
-                })
-                .sum::<usize>()
+            let stack: usize = self.operand_values
                 + self
                     .pending
                     .as_ref()
@@ -1150,6 +2001,12 @@ impl Vm {
                     "Frame or operand stack limit exceeded",
                 ));
             }
+            // A host can publish completion before its callback returns. Give the
+            // executor a chance to observe a pause before retiring that operation.
+            #[cfg(feature = "std")]
+            if _stop_at_host_boundary && self.host_wait.is_some() {
+                break;
+            }
         }
         if self.result.is_some() {
             self.finish()
@@ -1160,6 +2017,9 @@ impl Vm {
             }
             #[cfg(feature = "std")]
             if let Some(token) = &self.host_wait {
+                if _stop_at_host_boundary && token.ready() {
+                    return Ok(RunState::Yielded);
+                }
                 return Ok(RunState::Waiting {
                     remaining: token.remaining(),
                 });
@@ -1167,93 +2027,185 @@ impl Vm {
             Ok(RunState::Yielded)
         }
     }
+    pub(crate) fn close_expansions(&mut self) -> Result<()> {
+        self.expansion.close_into(
+            &mut self.output,
+            &mut self.error_output,
+            self.limits.output_bytes,
+        )
+    }
     fn finish(&mut self) -> Result<RunState> {
         self.finish_host_io()?;
         if self.activation == 0 && !self.interactive {
-            self.files.close();
-            self.expansion.close_files();
+            let files = self.close_files();
+            crate::error::merge_cleanup(files, self.close_expansions())?;
         }
         let mut values = Vec::new();
+        let mut print_failures: Option<Box<Vec<(usize, Error)>>> = None;
         for value in self.result.as_ref().unwrap() {
             if *value != Value::Unspecified {
-                values.push(self.render(value, false)?);
+                values
+                    .try_reserve(1)
+                    .map_err(|_| Error::allocation_failed("Result text list allocation failed"))?;
+                match self.render_internal(value, false, false) {
+                    Ok(text) => values.push(text),
+                    Err(error) if error.kind == ErrorKind::Assertion => {
+                        let errors = match &mut print_failures {
+                            Some(errors) => errors,
+                            None => print_failures.insert(
+                                <Box<_> as fallible_collections::FallibleBox<_>>::try_new(
+                                    Vec::new(),
+                                )
+                                .map_err(|_| {
+                                    Error::allocation_failed(
+                                        "Result print error storage allocation failed",
+                                    )
+                                })?,
+                            ),
+                        };
+                        errors.try_reserve(1).map_err(|_| {
+                            Error::allocation_failed("Result print error storage allocation failed")
+                        })?;
+                        errors.push((values.len(), error));
+                        let root = self.roots.keep(value.clone())?;
+                        values.push(self.debug_preview(&root)?);
+                    }
+                    Err(error) => return Err(error),
+                }
             }
         }
-        self.collect();
+        self.collect_for_execution()?;
         self.stats.collections = self.heap.collections;
         self.stats.heap_objects = self.heap.live;
         self.stats.heap_bytes = self.heap.bytes;
         self.running = false;
-        let objects = self
-            .result
-            .as_ref()
-            .unwrap()
-            .iter()
-            .cloned()
-            .map(|value| self.roots.keep(value))
-            .collect();
+        let result = self.result.as_ref().unwrap();
+        let mut objects = Vec::new();
+        objects
+            .try_reserve_exact(result.len())
+            .map_err(|_| Error::allocation_failed("Result handle list allocation failed"))?;
+        for value in result {
+            objects.push(self.roots.keep(value.clone())?);
+        }
         Ok(RunState::Complete(Evaluation {
+            resources: self.resources(),
             values,
+            print_failures,
             objects,
-            output: self.output.clone(),
-            error_output: self.error_output.clone(),
+            output: Self::copy_result_output(&self.output)?,
+            error_output: Self::copy_result_output(&self.error_output)?,
             exit_status: self.exit_status,
             statistics: self.stats.clone(),
         }))
+    }
+    fn copy_result_output(text: &str) -> Result<String> {
+        let mut copy = String::new();
+        copy.try_reserve_exact(text.len())
+            .map_err(|_| Error::allocation_failed("Result output allocation failed"))?;
+        copy.push_str(text);
+        Ok(copy)
     }
     pub fn collect_garbage(&mut self) {
         self.collect();
     }
     fn collect(&mut self) {
-        let mut roots = vec![self.global.clone(), self.standard.clone()];
-        self.roots.trace(&mut roots);
-        self.files.roots(&mut roots);
+        // Compatibility entry point: an incomplete trace never sweeps. Callers
+        // requiring the allocation error use try_collect_garbage instead.
+        let _ = self.try_collect_garbage();
+    }
+    /// Collect unreachable objects and code, reporting workspace allocation failure.
+    /// An incomplete trace preserves all objects. A retry starts a fresh mark epoch.
+    pub fn try_collect_garbage(&mut self) -> Result<()> {
+        self.collect_with_cancellation(None)
+    }
+    fn collect_for_execution(&mut self) -> Result<()> {
+        let cancellation = self.cancellation.clone();
+        self.collect_with_cancellation(Some(&cancellation))?;
+        cancellation.check()
+    }
+    fn collect_with_cancellation(
+        &mut self,
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<()> {
+        use crate::gc_work::{TraceSink, Worklist};
+        let mut scan = crate::gc_work::RootScan::new(cancellation);
+        self.free_functions.prepare(self.functions.len())?;
+        let mut roots = Worklist::new();
+        roots.push(self.global.clone());
+        if let Some(work) = &self.native_work {
+            work.roots(&mut roots, &mut scan)?;
+        }
+        roots.push(self.standard.clone());
+        roots.check()?;
+        self.roots.trace(&mut roots, cancellation)?;
+        scan.copy_iter(&mut roots, self.files.roots())?;
         roots.push(self.eof.clone());
         roots.push(self.native_transcoder.clone());
         roots.extend_from_slice(&self.codecs);
         roots.extend_from_slice(&self.current_ports);
         roots.extend_from_slice(&self.standard_ports);
-        roots.extend(self.library_initializers.values().cloned());
+        scan.copy_iter(&mut roots, self.library_initializers.values())?;
         for activation in &self.activations {
-            activation.continuation.roots(&mut roots);
+            activation.continuation.roots(&mut roots, &mut scan)?;
             if let Some((procedure, args)) = &activation.pending {
                 roots.push(procedure.clone());
-                roots.extend_from_slice(args);
+                scan.copy(&mut roots, args)?;
             }
             if let Some(values) = &activation.result {
-                roots.extend_from_slice(values);
+                scan.copy(&mut roots, values)?;
             }
         }
         if let Some((target, values, dynamic)) = &self.expansion_escape {
-            target.roots(&mut roots);
-            roots.extend_from_slice(values);
+            target.roots(&mut roots, &mut scan)?;
+            scan.copy(&mut roots, values)?;
             for context in dynamic {
-                context.roots(&mut roots);
-            }
-        }
-        for function in &self.functions {
-            for op in &function.code {
-                if let Op::SyntaxPlan(plan) = op {
-                    plan.roots(&mut roots);
-                }
+                context.roots(&mut roots, &mut scan)?;
             }
         }
         for f in &self.frames {
-            f.roots(&mut roots);
+            f.roots(&mut roots, &mut scan)?;
         }
         for context in &self.dynamic {
-            context.roots(&mut roots);
+            context.roots(&mut roots, &mut scan)?;
         }
-        roots.extend(self.record_uids.values().cloned());
-        roots.extend(self.condition_types.values().cloned());
+        scan.copy_iter(&mut roots, self.record_uids.values())?;
+        scan.copy_iter(&mut roots, self.condition_types.values())?;
         if let Some(v) = &self.result {
-            roots.extend_from_slice(v);
+            scan.copy(&mut roots, v)?;
         }
         if let Some((proc, args)) = &self.pending {
             roots.push(proc.clone());
-            roots.extend_from_slice(args);
+            scan.copy(&mut roots, args)?;
         }
-        self.heap.collect(roots);
+        let mut code_roots = Worklist::new();
+        roots.check()?;
+        for (function, environment) in &self.debug_failure_frames {
+            scan.visit()?;
+            roots.push(environment.clone());
+            code_roots.push(*function);
+            roots.check()?;
+            code_roots.check()?;
+        }
+        code_roots.extend(self.last_code);
+        for frame in &self.frames {
+            frame.code_roots(&mut code_roots, &mut scan)?;
+        }
+        if let Some(frame) = &self.diagnostic_frame {
+            frame.roots(&mut roots, &mut scan)?;
+            frame.code_roots(&mut code_roots, &mut scan)?;
+        }
+        for activation in &self.activations {
+            activation
+                .continuation
+                .code_roots(&mut code_roots, &mut scan)?;
+        }
+        if let Some((target, _, _)) = &self.expansion_escape {
+            target.code_roots(&mut code_roots, &mut scan)?;
+        }
+        let live_code =
+            self.heap
+                .collect_with_code(roots, code_roots, &self.functions, cancellation)?;
+        self.sweep_code(&live_code, cancellation)?;
         self.since_gc = 0;
         // 阈值基于存活量增长，防止常驻对象超过半堆后每条指令都触发 GC。
         self.gc_objects = self
@@ -1266,6 +2218,7 @@ impl Vm {
             .bytes
             .saturating_add((self.heap.bytes / 2).max(4096))
             .min(self.limits.heap_bytes);
+        Ok(())
     }
     fn stack(&mut self) -> Result<&mut Vec<Bundle>> {
         match self.frames.last_mut() {
@@ -1274,31 +2227,91 @@ impl Vm {
         }
     }
     fn pop_bundle(&mut self) -> Result<Bundle> {
-        self.stack()?
+        let values = self
+            .stack()?
             .pop()
-            .ok_or_else(|| Error::new(ErrorKind::State, "Empty operand stack"))
+            .ok_or_else(|| Error::new(ErrorKind::State, "Empty operand stack"))?;
+        self.operand_values -= values.len();
+        Ok(values)
     }
     fn pop(&mut self) -> Result<Value> {
-        single(self.pop_bundle()?)
+        let mut values = self.pop_bundle()?;
+        if values.len() != 1 {
+            return Err(Error::new(
+                ErrorKind::Values,
+                format_args!("Expected one value, got {}", values.len()),
+            ));
+        }
+        let value = values.pop().unwrap();
+        self.recycle_operand(values);
+        Ok(value)
+    }
+    fn recycle_operand(&mut self, mut values: Bundle) {
+        if values.capacity() == 1 && self.spare_operand_count < self.spare_operands.len() {
+            values.clear();
+            self.spare_operands[self.spare_operand_count] = values;
+            self.spare_operand_count += 1;
+        }
+    }
+    fn operand_workspace<T>(&self, count: usize) -> Result<Vec<T>> {
+        self.charge_work(0)?;
+        let bytes = count
+            .checked_mul(core::mem::size_of::<T>())
+            .ok_or_else(|| Error::new(ErrorKind::Resource, "Operand workspace size overflow"))?;
+        if let Some(budget) = &self.heap.budget {
+            budget.reserve(bytes as u64, 0, 0, (count / 16) as u64)?;
+        }
+        let mut buffer = Vec::new();
+        buffer
+            .try_reserve_exact(count)
+            .map_err(|_| Error::allocation_failed("Operand workspace allocation failed"))?;
+        Ok(buffer)
     }
     fn push(&mut self, value: Value) -> Result<()> {
-        self.stack()?.push(vec![value]);
+        let mut values = if self.spare_operand_count > 0 {
+            self.spare_operand_count -= 1;
+            core::mem::take(&mut self.spare_operands[self.spare_operand_count])
+        } else {
+            let mut values = Bundle::new();
+            if let Some(budget) = &self.heap.budget {
+                budget.allocate(24)?;
+            }
+            values
+                .try_reserve_exact(1)
+                .map_err(|_| Error::allocation_failed("Operand value allocation failed"))?;
+            values
+        };
+        values.push(value);
+        self.push_bundle(values)
+    }
+    fn push_bundle(&mut self, values: Bundle) -> Result<()> {
+        let count = values.len();
+        let stack = self.stack()?;
+        stack
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Operand stack allocation failed"))?;
+        stack.push(values);
+        self.operand_values += count;
         Ok(())
     }
     fn deliver(&mut self, mut values: Bundle) -> Result<()> {
         loop {
             match self.frames.last() {
-                Some(Frame::Code { .. }) => self.stack()?.push(values),
+                Some(Frame::Code { .. }) => {
+                    self.push_bundle(values)?;
+                }
                 Some(Frame::Receiver(_)) => {
-                    let Some(Frame::Receiver(consumer)) = self.frames.pop() else {
+                    let Some(Frame::Receiver(consumer)) = self.pop_frame() else {
                         unreachable!()
                     };
                     self.pending = Some((consumer, values));
                 }
-                Some(_) => match self.frames.pop().unwrap() {
+                Some(_) => match self.pop_frame().unwrap() {
                     Frame::WindEnter(context, thunk) => {
-                        self.dynamic.push(context.clone());
-                        self.frames.push(Frame::WindExit(context));
+                        primitives::check_procedure(self, &thunk)?;
+                        let mut copied = self.copy_dynamic(core::slice::from_ref(&context))?;
+                        self.push_dynamic(copied.pop().unwrap())?;
+                        self.push_frame(Frame::WindExit(context))?;
                         self.pending = Some((thunk, Vec::new()));
                     }
                     Frame::WindExit(context) => {
@@ -1309,13 +2322,31 @@ impl Vm {
                         else {
                             unreachable!()
                         };
-                        self.set_handlers(handlers);
-                        self.frames.push(Frame::Preserve(values));
+                        self.set_handlers(handlers)?;
+                        self.push_frame(Frame::Preserve(values))?;
                         self.pending = Some((after, Vec::new()));
                     }
                     Frame::Preserve(saved) => {
                         values = saved;
                         continue;
+                    }
+                    Frame::ReaderPeek {
+                        owner,
+                        offset,
+                        token,
+                        buffer,
+                    } => {
+                        let results = self.list(&values, Value::Nil, true)?;
+                        crate::custom_ports::call(
+                            self,
+                            "%custom-read-result",
+                            vec![owner.clone(), token, buffer, results],
+                        )?;
+                        let offset = self.num(Number::Exact(
+                            num_rational::BigRational::from_integer(offset.into()),
+                        ))?;
+                        self.pending =
+                            Some((Value::Primitive("%port-custom-peek"), vec![owner, offset]));
                     }
                     Frame::LibraryInitialized(library) => {
                         if self.library_states.get(&library) == Some(&true) {
@@ -1339,7 +2370,12 @@ impl Vm {
                             self.dynamic = dynamic;
                             continue;
                         }
-                        let condition = self.condition("&non-continuable", Vec::new())?;
+                        let condition = self.failure_condition(
+                            "&non-continuable",
+                            "Non-continuable exception handler returned",
+                            None,
+                            values,
+                        )?;
                         return self.raise(condition, false);
                     }
                     Frame::Transfer {
@@ -1348,7 +2384,7 @@ impl Vm {
                         entering,
                     } => {
                         if let Some(context) = entering {
-                            self.dynamic.push(context);
+                            self.push_dynamic(context)?;
                         }
                         return self.transfer(*target, values);
                     }
@@ -1364,17 +2400,49 @@ impl Vm {
             self.dynamic.remove(index);
         }
     }
-    fn handlers(&self) -> Vec<Dynamic> {
-        self.dynamic
+    fn handlers(&self) -> Result<Vec<Dynamic>> {
+        self.charge_work(self.dynamic.len() as u64)?;
+        let count = self
+            .dynamic
             .iter()
-            .filter(|c| matches!(c.kind, DynamicKind::Handler(_)))
-            .cloned()
-            .collect()
+            .filter(|context| matches!(context.kind, DynamicKind::Handler(_)))
+            .count();
+        if let Some(budget) = &self.heap.budget {
+            budget.allocate(16u64.saturating_add((count as u64).saturating_mul(48)))?;
+        }
+        let mut handlers = Vec::new();
+        handlers
+            .try_reserve_exact(count)
+            .map_err(|_| Error::allocation_failed("Handler snapshot allocation failed"))?;
+        handlers.extend(
+            self.dynamic
+                .iter()
+                .filter(|context| matches!(context.kind, DynamicKind::Handler(_)))
+                .cloned(),
+        );
+        Ok(handlers)
     }
-    fn set_handlers(&mut self, handlers: Vec<Dynamic>) {
+    fn set_handlers(&mut self, handlers: Vec<Dynamic>) -> Result<()> {
+        self.charge_work((self.dynamic.len() as u64).saturating_add(handlers.len() as u64))?;
+        let winds = self
+            .dynamic
+            .iter()
+            .filter(|context| matches!(context.kind, DynamicKind::Wind { .. }))
+            .count();
+        let required = winds
+            .checked_add(handlers.len())
+            .ok_or_else(|| Error::new(ErrorKind::Resource, "Dynamic stack size overflow"))?;
+        let growth = required.saturating_sub(self.dynamic.capacity());
+        if let Some(budget) = &self.heap.budget {
+            budget.allocate((growth as u64).saturating_mul(48))?;
+        }
+        self.dynamic
+            .try_reserve(required.saturating_sub(self.dynamic.len()))
+            .map_err(|_| Error::allocation_failed("Dynamic stack allocation failed"))?;
         self.dynamic
             .retain(|c| matches!(c.kind, DynamicKind::Wind { .. }));
         self.dynamic.extend(handlers);
+        Ok(())
     }
     fn context(&mut self, kind: DynamicKind) -> Result<Dynamic> {
         self.dynamic_id = self
@@ -1388,60 +2456,76 @@ impl Vm {
     }
     // 钩子也由派发循环调用；钩子中的续延跳转可以直接替换整个传递过程。
     fn transfer(&mut self, target: Continuation, values: Bundle) -> Result<()> {
+        let bytes = self
+            .dynamic
+            .iter()
+            .chain(&target.dynamic)
+            .fold(48usize, |bytes, context| {
+                bytes.saturating_add(context.logical_bytes())
+            });
+        self.charge_work((bytes as u64).div_ceil(48))?;
         let winds = self
             .dynamic
             .iter()
-            .filter(|c| matches!(c.kind, DynamicKind::Wind { .. }))
-            .cloned()
-            .collect::<Vec<_>>();
+            .filter(|context| matches!(context.kind, DynamicKind::Wind { .. }));
         let destination = target
             .dynamic
             .iter()
-            .filter(|c| matches!(c.kind, DynamicKind::Wind { .. }))
-            .cloned()
-            .collect::<Vec<_>>();
+            .filter(|context| matches!(context.kind, DynamicKind::Wind { .. }));
+        let current_count = winds.clone().count();
+        let destination_count = destination.clone().count();
         let common = winds
-            .iter()
-            .zip(&destination)
+            .zip(destination)
             .take_while(|(a, b)| a.id == b.id)
             .count();
-        self.frames.clear();
-        if winds.len() > common {
-            let context = winds.last().unwrap().clone();
-            self.remove_dynamic(context.id);
+        self.clear_frames();
+        if current_count > common {
+            let index = self
+                .dynamic
+                .iter()
+                .rposition(|context| matches!(context.kind, DynamicKind::Wind { .. }))
+                .unwrap();
+            let context = self.dynamic.remove(index);
             if let DynamicKind::Wind {
                 after, handlers, ..
             } = context.kind
             {
-                self.set_handlers(handlers);
-                self.frames.push(Frame::Transfer {
+                self.set_handlers(handlers)?;
+                self.push_frame(Frame::Transfer {
                     target: Box::new(target),
                     values,
                     entering: None,
-                });
+                })?;
                 self.pending = Some((after, Vec::new()));
                 return Ok(());
             }
         }
-        if winds.len() < destination.len() {
-            let context = destination[winds.len()].clone();
+        if current_count < destination_count {
+            let context = target
+                .dynamic
+                .iter()
+                .filter(|context| matches!(context.kind, DynamicKind::Wind { .. }))
+                .nth(current_count)
+                .unwrap();
+            let mut copied = self.copy_dynamic(core::slice::from_ref(context))?;
+            let context = copied.pop().unwrap();
             if let DynamicKind::Wind {
                 before, handlers, ..
             } = &context.kind
             {
-                self.set_handlers(handlers.clone());
+                self.set_handlers(self.copy_dynamic(handlers)?)?;
                 let before = before.clone();
-                self.frames.push(Frame::Transfer {
+                self.push_frame(Frame::Transfer {
                     target: Box::new(target),
                     values,
                     entering: Some(context),
-                });
+                })?;
                 self.pending = Some((before, Vec::new()));
                 return Ok(());
             }
         }
         self.dynamic = target.dynamic;
-        self.frames = target.frames;
+        self.replace_frames(target.frames);
         self.deliver(values)
     }
     fn raise(&mut self, condition: Value, continuable: bool) -> Result<()> {
@@ -1450,28 +2534,62 @@ impl Vm {
             .iter()
             .rposition(|context| matches!(context.kind, DynamicKind::Handler(_)))
         else {
-            let mut error = Error::new(ErrorKind::Uncaught, self.render(&condition, false)?);
-            error.raised = self
-                .export(&condition, 0, &mut BTreeSet::new())
-                .ok()
-                .map(Box::new);
-            return Err(error);
+            let message = match crate::conditions::message_chars(self, &condition) {
+                Some(chars) => export_datum::copy_chars(chars)?,
+                None => self.render(&condition, false)?,
+            };
+            let mut failure = Error::from_message(ErrorKind::Uncaught, message);
+            // 条件可能包含语法对象或过程，无法导出成普通 datum；保留其原始身份。
+            failure.condition = Some(self.roots.keep_condition(condition.clone())?);
+            match self.export(&condition) {
+                Ok(datum) => match <Box<_> as fallible_collections::FallibleBox<_>>::try_new(datum)
+                {
+                    Ok(snapshot) => failure.raised = Some(snapshot),
+                    Err(_) => failure.diagnostic_allocation_failed = true,
+                },
+                Err(export_failure) => {
+                    failure.diagnostic_allocation_failed =
+                        export_failure.diagnostic_allocation_failed;
+                }
+            }
+            return Err(failure);
         };
         let DynamicKind::Handler(handler) = self.dynamic[index].kind.clone() else {
             unreachable!()
         };
-        let saved = self.dynamic.clone();
+        let saved = self.copy_dynamic(&self.dynamic)?;
         self.dynamic.remove(index);
-        self.frames.push(Frame::Raised {
+        self.push_frame(Frame::Raised {
             dynamic: saved,
             continuable,
-        });
+        })?;
         self.pending = Some((handler, vec![condition]));
         Ok(())
     }
     fn step(&mut self) -> Result<()> {
+        if let Some(mut work) = self.native_work.take() {
+            if let Some(result) = work.advance(self)? {
+                use crate::native_work::WorkResult;
+                match result {
+                    WorkResult::Value(value) => self.deliver(return_bundle([value])?)?,
+                    WorkResult::Invoke(proc, args) => self.invoke(proc, args)?,
+                }
+                if self.native_work.is_none() {
+                    self.diagnostic_frame = None;
+                }
+            } else {
+                self.native_work = Some(work);
+            }
+            return Ok(());
+        }
         #[cfg(feature = "std")]
         if self.host_wait.is_some() {
+            if self.owned_operation.is_some() {
+                return match self.resume_owned()? {
+                    Some(values) => self.deliver(values),
+                    None => Ok(()),
+                };
+            }
             let values = self.resume_host()?;
             return self.deliver(values);
         }
@@ -1479,15 +2597,15 @@ impl Vm {
         if let Some((proc, args)) = self.pending.take() {
             return self.invoke(proc, args);
         }
-        let (op, env) = match self.frames.last_mut() {
+        let (code, pc, env) = match self.frames.last_mut() {
             Some(Frame::Code {
                 function, ip, env, ..
             }) => {
-                let op = self.functions[*function]
-                    .code
-                    .get(*ip)
-                    .cloned()
-                    .ok_or_else(|| Error::new(ErrorKind::State, "Invalid instruction pointer"))?;
+                let code = self.functions[*function].code.clone();
+                let pc = *ip;
+                if pc >= code.len() {
+                    return Err(Error::new(ErrorKind::State, "Invalid instruction pointer"));
+                }
                 if let Some(span) = self.functions[*function]
                     .locations
                     .get(*ip)
@@ -1497,26 +2615,27 @@ impl Vm {
                     self.last_span = Some(span);
                 }
                 *ip += 1;
-                (op, env.clone())
+                (code, pc, env.clone())
             }
             _ => return Err(Error::new(ErrorKind::State, "Missing frame")),
         };
-        match op {
+        match &code[pc] {
             Op::InvokeLibrary { library, function } => {
-                self.invoke_library(library, function)?;
+                self.invoke_library(*library, *function)?;
             }
             Op::Builtin(name) => self.push(Value::Primitive(name))?,
-            Op::NativeHost(index) => self.push(Value::NativeHost(index))?,
+            Op::NativeHost(index) => self.push(Value::NativeHost(*index))?,
             Op::SyntaxPlan(plan) => {
-                let value = self.heap.alloc(Object::SyntaxPlan(plan))?;
+                self.reserve_syntax_plan_copy(plan)?;
+                let value = self.heap.alloc(Object::SyntaxPlan(plan.clone().into()))?;
                 self.push(value)?;
             }
             Op::Constant(d) => {
-                let v = self.import(&d, false, 0)?;
+                let v = self.import(d, false, 0)?;
                 self.push(v)?;
             }
             Op::Load(name) => {
-                if let Some(library) = crate::libraries::library_slot(&name) {
+                if let Some(library) = crate::libraries::library_slot(name) {
                     if !self.library_states.contains_key(&library)
                         && self.invoke_library(library, None)?
                     {
@@ -1537,58 +2656,69 @@ impl Vm {
                     } else {
                         &env
                     },
-                    &name,
+                    name,
                 )?;
                 self.push(value)?;
             }
             Op::Standard(name) => {
-                let value = self.standard_procedure(&name)?;
+                let value = self.standard_procedure(name)?;
                 self.push(value)?;
             }
             Op::Declare(name) => {
-                self.bind(&env, name, None, false)?;
-            }
-            Op::Define(name) => {
-                let value = self.pop()?;
-                if let Ok(Object::Closure { function, .. }) = self.heap.get(&value) {
-                    if self.functions[*function].name.is_empty() {
-                        self.functions[*function].name = name.clone();
-                    }
-                }
                 let target = if name.starts_with("\0library:") {
                     self.global.clone()
                 } else {
                     env.clone()
                 };
-                self.bind(&target, name, Some(value), false)?;
+                self.heap.set_binding(&target, name, None)?;
+            }
+            Op::Define(name) => {
+                let value = self.pop()?;
+                let target = if name.starts_with("\0library:") {
+                    self.global.clone()
+                } else {
+                    env.clone()
+                };
+                self.bind_definition(&target, name, value, true)?;
                 self.push(Value::Unspecified)?;
             }
             Op::Initialize(name) => {
                 let value = self.pop()?;
-                let Object::Env { bindings, .. } = self.heap.get(&env)? else {
-                    unreachable!()
-                };
-                if bindings.get(&name) != Some(&None) {
-                    return Err(Error::new(
-                        ErrorKind::Assertion,
-                        "Initializer continuation invoked more than once",
-                    ));
-                }
-                self.bind(&env, name, Some(value), false)?;
-                self.push(Value::Unspecified)?;
-            }
-            Op::Set(name) => {
-                let value = self.pop()?;
                 let target = if name.starts_with("\0library:") {
                     self.global.clone()
                 } else {
                     env.clone()
                 };
-                self.bind(&target, name, Some(value), true)?;
+                let Object::Env { bindings, .. } = self.heap.get(&target)? else {
+                    unreachable!()
+                };
+                if bindings.get(name) != Some(&None) {
+                    return Err(Error::new(
+                        ErrorKind::Assertion,
+                        if target == self.global {
+                            "Library or program initializer invoked more than once"
+                        } else {
+                            "Initializer continuation invoked more than once"
+                        },
+                    ));
+                }
+                self.bind_definition(&target, name, value, target == self.global)?;
+                self.push(Value::Unspecified)?;
+            }
+            Op::Set(name) => {
+                let target = if name.starts_with("\0library:") {
+                    &self.global
+                } else {
+                    &env
+                };
+                let owner = self.assignment_environment(target, name)?;
+                let value = self.pop()?;
+                self.heap.set_binding(&owner, name, Some(value))?;
                 self.push(Value::Unspecified)?;
             }
             Op::Pop => {
-                self.pop_bundle()?;
+                let values = self.pop_bundle()?;
+                self.recycle_operand(values);
             }
             Op::Dup => {
                 let v = self.pop()?;
@@ -1598,11 +2728,13 @@ impl Vm {
             Op::Swap => {
                 let b = self.pop_bundle()?;
                 let a = self.pop_bundle()?;
+                self.operand_values += a.len() + b.len();
                 self.stack()?.push(b);
                 self.stack()?.push(a);
             }
             Op::CaseLambda(n) => {
-                let mut closures = Vec::new();
+                let n = *n;
+                let mut closures = self.operand_workspace(n)?;
                 for _ in 0..n {
                     closures.push(self.pop()?);
                 }
@@ -1614,8 +2746,8 @@ impl Vm {
                 let key = self.pop()?;
                 let mut found = false;
                 for d in datums {
-                    let value = self.import(&d, false, 0)?;
-                    if primitives::eqv(self, &key, &value) {
+                    let value = self.import(d, false, 0)?;
+                    if primitives::eqv(self, &key, &value)? {
                         found = true;
                         break;
                     }
@@ -1627,13 +2759,19 @@ impl Vm {
                 groups,
                 tail,
             } => {
-                let mut bundles = Vec::new();
-                for _ in &groups {
+                let mut bundles = self.operand_workspace(groups.len())?;
+                self.heap.check_environment(
+                    groups
+                        .iter()
+                        .flat_map(|(fixed, rest)| fixed.iter().chain(rest)),
+                    |work| self.charge_work(work),
+                )?;
+                for _ in groups.iter() {
                     bundles.push(self.pop_bundle()?);
                 }
                 bundles.reverse();
-                let mut bindings = BTreeMap::new();
-                for ((names, rest), values) in groups.into_iter().zip(bundles) {
+                let mut bindings = EnvBindings::default();
+                for ((names, rest), values) in groups.iter().zip(bundles) {
                     if values.len() < names.len() || (rest.is_none() && values.len() != names.len())
                     {
                         return Err(Error::new(
@@ -1642,53 +2780,72 @@ impl Vm {
                         ));
                     }
                     for (name, value) in names.iter().zip(&values) {
-                        bindings.insert(name.clone(), Some(value.clone()));
+                        bindings.insert_owned(copy_formal(name)?, Some(value.clone()))?;
                     }
                     if let Some(name) = rest {
                         let value = self.list(&values[names.len()..], Value::Nil, true)?;
-                        bindings.insert(name, Some(value));
+                        bindings.insert_owned(copy_formal(name)?, Some(value))?;
                     }
                 }
                 let env = self.heap.alloc(Object::Env {
                     parent: Some(env),
                     bindings,
                 })?;
-                if tail {
-                    self.frames.pop();
+                if *tail {
+                    self.pop_frame();
                 }
-                self.frames.push(Frame::Code {
-                    function,
+                self.push_frame(Frame::Code {
+                    function: *function,
                     ip: 0,
                     env,
                     stack: Vec::new(),
-                });
+                })?;
             }
-            Op::Jump(to) => self.jump(to)?,
+            Op::Jump(to) => self.jump(*to)?,
             Op::JumpFalse(to) => {
                 if !self.pop()?.truth() {
-                    self.jump(to)?;
+                    self.jump(*to)?;
                 }
             }
             Op::Closure(function) => {
-                let v = self.heap.alloc(Object::Closure { function, env })?;
+                let v = self.heap.alloc(Object::Closure {
+                    function: *function,
+                    env,
+                })?;
                 self.push(v)?;
             }
             Op::Call(n, tail) => {
-                let mut args = Vec::with_capacity(n);
-                for _ in 0..n {
-                    args.push(self.pop()?);
-                }
-                args.reverse();
+                let (n, tail) = (*n, *tail);
+                let args = if n == 1 {
+                    let values = self.pop_bundle()?;
+                    if values.len() != 1 {
+                        return Err(Error::new(
+                            ErrorKind::Values,
+                            format_args!("Expected one value, got {}", values.len()),
+                        ));
+                    }
+                    values
+                } else {
+                    let mut args = self.operand_workspace(n)?;
+                    for _ in 0..n {
+                        args.push(self.pop()?);
+                    }
+                    args.reverse();
+                    args
+                };
                 let proc = self.pop()?;
-                let retired = if tail { self.frames.pop() } else { None };
+                let retired = if tail { self.pop_frame() } else { None };
                 if let Err(error) = self.invoke(proc, args) {
                     self.diagnostic_frame = retired;
                     return Err(error);
                 }
+                if self.native_work.is_some() {
+                    self.diagnostic_frame = retired;
+                }
             }
             Op::Return => {
                 let values = self.pop_bundle()?;
-                self.frames.pop();
+                self.pop_frame();
                 self.deliver(values)?;
             }
         }
@@ -1706,22 +2863,28 @@ impl Vm {
         loop {
             match proc {
                 Value::Primitive(name) => match primitives::call(self, name, args)? {
+                    primitives::Action::Work(work) => {
+                        self.native_work = Some(work);
+                        return Ok(());
+                    }
                     primitives::Action::Return(values) => return self.deliver(values),
                     primitives::Action::Apply(p, a) => {
                         proc = p;
                         args = a;
                     }
                     primitives::Action::Initialize(producer, result) => {
-                        self.frames.push(Frame::Preserve(vec![result]));
+                        self.push_frame(Frame::Preserve(vec![result]))?;
                         proc = producer;
                         args = Vec::new();
                     }
                     primitives::Action::Values(producer, consumer) => {
-                        self.frames.push(Frame::Receiver(consumer));
+                        self.push_frame(Frame::Receiver(consumer))?;
                         proc = producer;
                         args = Vec::new();
                     }
                     primitives::Action::Capture(p) => {
+                        let bytes = Continuation::snapshot_bytes(&self.frames, &self.dynamic);
+                        self.charge_snapshot(bytes)?;
                         let k = self.heap.alloc(Object::Continuation(Continuation {
                             frames: self.frames.clone(),
                             dynamic: self.dynamic.clone(),
@@ -1731,20 +2894,20 @@ impl Vm {
                         args = vec![k];
                     }
                     primitives::Action::Wind(before, thunk, after) => {
-                        let handlers = self.handlers();
+                        let handlers = self.handlers()?;
                         let context = self.context(DynamicKind::Wind {
                             before: before.clone(),
                             after,
                             handlers,
                         })?;
-                        self.frames.push(Frame::WindEnter(context, thunk));
+                        self.push_frame(Frame::WindEnter(context, thunk))?;
                         proc = before;
                         args = Vec::new();
                     }
                     primitives::Action::WithHandler(handler, thunk) => {
                         let context = self.context(DynamicKind::Handler(handler))?;
-                        self.frames.push(Frame::HandlerExit(context.id));
-                        self.dynamic.push(context);
+                        self.push_frame(Frame::HandlerExit(context.id))?;
+                        self.push_dynamic(context)?;
                         proc = thunk;
                         args = Vec::new();
                     }
@@ -1763,10 +2926,13 @@ impl Vm {
                             error
                         });
                     }
+                    #[cfg(feature = "std")]
+                    primitives::Action::Suspend => return Ok(()),
                     primitives::Action::Exit(code) => {
-                        self.frames.clear();
+                        let result = return_bundle([Value::Unspecified])?;
+                        self.clear_frames();
                         self.exit_status = Some(code);
-                        self.result = Some(vec![Value::Unspecified]);
+                        self.result = Some(result);
                         return Ok(());
                     }
                 },
@@ -1777,15 +2943,18 @@ impl Vm {
                     };
                 }
                 Value::Host(index) => {
-                    let input = args
-                        .iter()
-                        .map(|v| self.export(v, 0, &mut BTreeSet::new()))
-                        .collect::<Result<Vec<_>>>()?;
+                    let mut input = Vec::new();
+                    input.try_reserve_exact(args.len()).map_err(|_| {
+                        Error::allocation_failed("Host argument storage allocation failed")
+                    })?;
+                    for value in &args {
+                        input.push(self.export(value)?);
+                    }
                     let output = (self.hosts[index])(&input)?;
                     let value = self.import(&output, true, 0)?;
-                    return self.deliver(vec![value]);
+                    return self.deliver(return_bundle([value])?);
                 }
-                _ => match self.heap.get(&proc)?.clone() {
+                _ => match self.callable_object(&proc, args.len())? {
                     Object::Native(native) => match native.call(self, args)? {
                         primitives::Action::Return(values) => return self.deliver(values),
                         primitives::Action::Apply(p, a) => {
@@ -1799,27 +2968,6 @@ impl Vm {
                             ));
                         }
                     },
-                    Object::CaseClosure(clauses) => {
-                        let mut selected = None;
-                        for closure in clauses {
-                            let Object::Closure { function, .. } = self.heap.get(&closure)? else {
-                                return Err(Error::new(
-                                    ErrorKind::State,
-                                    "Invalid case-lambda clause",
-                                ));
-                            };
-                            let f = &self.functions[*function];
-                            if args.len() >= f.params.len()
-                                && (f.rest.is_some() || args.len() == f.params.len())
-                            {
-                                selected = Some(closure);
-                                break;
-                            }
-                        }
-                        proc = selected.ok_or_else(|| {
-                            Error::new(ErrorKind::Arity, "No matching case-lambda clause")
-                        })?;
-                    }
                     Object::Closure { function, env } => {
                         let f = &self.functions[function];
                         if args.len() < f.params.len()
@@ -1827,29 +2975,33 @@ impl Vm {
                         {
                             return Err(Error::new(
                                 ErrorKind::Arity,
-                                "Closure argument count mismatch",
+                                "Procedure argument count mismatch",
                             ));
                         }
-                        let mut bindings = BTreeMap::new();
+                        self.heap
+                            .check_environment(f.params.iter().chain(&f.rest), |work| {
+                                self.charge_work(work)
+                            })?;
+                        let mut bindings = EnvBindings::default();
                         for (name, value) in f.params.iter().zip(&args) {
-                            bindings.insert(name.clone(), Some(value.clone()));
+                            bindings.insert_owned(copy_formal(name)?, Some(value.clone()))?;
                         }
-                        let rest = f.rest.clone();
+                        let rest = f.rest.as_deref().map(copy_formal).transpose()?;
                         let required = f.params.len();
                         if let Some(name) = rest {
                             let value = self.list(&args[required..], Value::Nil, true)?;
-                            bindings.insert(name, Some(value));
+                            bindings.insert_owned(name, Some(value))?;
                         }
                         let env = self.heap.alloc(Object::Env {
                             parent: Some(env),
                             bindings,
                         })?;
-                        self.frames.push(Frame::Code {
+                        self.push_frame(Frame::Code {
                             function,
                             ip: 0,
                             env,
                             stack: Vec::new(),
-                        });
+                        })?;
                         return Ok(());
                     }
                     Object::Continuation(target) => {
@@ -1859,7 +3011,8 @@ impl Vm {
                                 .iter()
                                 .any(|saved| saved.continuation.activation == target.activation)
                         {
-                            self.expansion_escape = Some((target, args, self.dynamic.clone()));
+                            let dynamic = self.copy_dynamic(&self.dynamic)?;
+                            self.expansion_escape = Some((target, args, dynamic));
                             return Err(Error::new(
                                 ErrorKind::State,
                                 "Expansion continuation transfer",
@@ -1896,46 +3049,107 @@ impl Vm {
             }
         }
     }
-    pub(crate) fn bind(
+    fn bind_definition(
         &mut self,
         env: &Value,
-        name: String,
-        value: Option<Value>,
-        assign: bool,
+        name: &str,
+        value: Value,
+        name_closure: bool,
     ) -> Result<()> {
+        let unnamed = if name_closure && matches!(value, Value::Object(_)) {
+            match self.heap.get(&value) {
+                Ok(Object::Closure { function, .. })
+                    if self.functions[*function].name.is_empty() =>
+                {
+                    Some(*function)
+                }
+                _ => None,
+            }
+        } else {
+            None
+        };
+        if let Some(id) = unnamed {
+            self.functions[id]
+                .name
+                .try_reserve_exact(name.len())
+                .map_err(|_| Error::allocation_failed("Closure name allocation failed"))?;
+        }
+        self.heap.set_binding(env, name, Some(value))?;
+        if let Some(id) = unnamed {
+            self.functions[id].name.push_str(name);
+        }
+        Ok(())
+    }
+
+    fn assignment_environment(&self, env: &Value, name: &str) -> Result<Value> {
         let mut env = env.clone();
         loop {
-            let Object::Env {
-                parent,
-                mut bindings,
-            } = self.heap.get(&env)?.clone()
-            else {
+            let Object::Env { parent, bindings } = self.heap.get(&env)? else {
                 return Err(Error::new(ErrorKind::State, "Expected environment"));
             };
-            if !assign || bindings.contains_key(&name) {
-                if assign && bindings.get(&name) == Some(&None) {
+            if let Some(slot) = bindings.get(name) {
+                if slot.is_none() {
                     return Err(Error::new(
                         ErrorKind::Uninitialized,
-                        "Assignment before initialization",
+                        "Binding used before initialization",
                     ));
                 }
-                bindings.insert(name, value);
-                return self.heap.replace(&env, Object::Env { parent, bindings });
+                return Ok(env);
             }
             if let Some(p) = parent {
-                env = p;
+                env = p.clone();
             } else {
                 return Err(Error::new(
                     ErrorKind::Unbound,
-                    format!("Unbound assignment: {name}"),
+                    format!("Unbound identifier: {name}"),
                 ));
             }
         }
     }
     pub(crate) fn number(&self, value: &Value) -> Result<Number> {
+        crate::runtime_costs::copy_number(self, self.number_ref(value)?)
+    }
+    pub(crate) fn number_ref(&self, value: &Value) -> Result<&Number> {
         match self.heap.get(value)? {
-            Object::Number(n) => Ok(n.clone()),
+            Object::Number(n) => Ok(n),
             _ => Err(Error::new(ErrorKind::Type, "Expected number")),
+        }
+    }
+    pub(crate) fn number_optional(&self, value: &Value) -> Option<&Number> {
+        match self.heap.get_optional(value)? {
+            Object::Number(number) => Some(number),
+            _ => None,
+        }
+    }
+    fn callable_object(&self, value: &Value, arity: usize) -> Result<Object> {
+        let object = self.heap.get(value)?;
+        match object {
+            Object::CaseClosure(clauses) => {
+                self.charge_work(0)?;
+                for (index, clause) in clauses.iter().enumerate() {
+                    if index % 16 == 15 {
+                        self.charge_work(1)?;
+                    }
+                    let closure = self.heap.get(clause)?;
+                    let Object::Closure { function, .. } = closure else {
+                        return Err(Error::new(ErrorKind::State, "Invalid case-lambda clause"));
+                    };
+                    let f = &self.functions[*function];
+                    if arity >= f.params.len() && (f.rest.is_some() || arity == f.params.len()) {
+                        return Ok(closure.clone());
+                    }
+                }
+                Err(Error::new(
+                    ErrorKind::Arity,
+                    "No matching case-lambda clause",
+                ))
+            }
+            Object::Continuation(target) => {
+                self.charge_snapshot(target.logical_bytes())?;
+                Ok(object.clone())
+            }
+            Object::Native(_) | Object::Closure { .. } => Ok(object.clone()),
+            _ => Err(Error::new(ErrorKind::Type, "Expected procedure")),
         }
     }
     pub(crate) fn standard_procedure(&self, name: &str) -> Result<Value> {
@@ -1952,6 +3166,7 @@ impl Vm {
         mutable: bool,
     ) -> Result<Value> {
         for value in values.iter().rev() {
+            self.charge_work(1)?;
             tail = self
                 .heap
                 .alloc(Object::Pair(value.clone(), tail, mutable))?;
@@ -1960,27 +3175,45 @@ impl Vm {
     }
     pub(crate) fn elements(&self, value: &Value) -> Result<Bundle> {
         let mut result = Vec::new();
-        let mut seen = BTreeSet::new();
-        let mut tail = value.clone();
-        while tail != Value::Nil {
-            if !seen.insert(object_id(&tail)?) {
-                return Err(Error::new(ErrorKind::Type, "Cyclic list"));
-            }
-            let Object::Pair(a, b, _) = self.heap.get(&tail)? else {
-                return Err(Error::new(ErrorKind::Type, "Expected proper list"));
-            };
-            result.push(a.clone());
-            tail = b.clone();
-        }
+        self.append_elements(value, &mut result)?;
         Ok(result)
     }
-    pub(crate) fn output(&mut self, text: &str) -> Result<()> {
-        if text.len() > self.limits.output_bytes.saturating_sub(self.output.len()) {
-            return Err(Error::new(ErrorKind::Resource, "Output limit exceeded"));
+    pub(crate) fn import_symbol(&self, name: &str) -> Result<Value> {
+        self.charge_work(name.chars().count() as u64)?;
+        self.reserve_symbol_storage(name.encode_utf16().count(), 0)?;
+        Ok(Value::Symbol(name.into()))
+    }
+    pub(crate) fn reserve_symbol_storage(
+        &self,
+        utf16_units: usize,
+        workspace: usize,
+    ) -> Result<()> {
+        if let Some(budget) = &self.heap.budget {
+            budget.allocate(
+                48u64
+                    .saturating_add((utf16_units as u64).saturating_mul(2))
+                    .saturating_add(workspace as u64),
+            )?;
         }
-        self.output.push_str(text);
         Ok(())
     }
+
+    fn datum_buffer<T>(length: usize) -> Result<Vec<T>> {
+        let mut values = Vec::new();
+        values
+            .try_reserve_exact(length)
+            .map_err(|_| Error::allocation_failed("Datum import buffer allocation failed"))?;
+        Ok(values)
+    }
+
+    fn import_items(&mut self, data: &[Datum], mutable: bool, depth: usize) -> Result<Vec<Value>> {
+        let mut values = Self::datum_buffer(data.len())?;
+        for item in data {
+            values.push(self.import(item, mutable, depth)?);
+        }
+        Ok(values)
+    }
+
     pub(crate) fn import(&mut self, d: &Datum, mutable: bool, depth: usize) -> Result<Value> {
         if self.running {
             self.cancellation.check()?;
@@ -1992,24 +3225,36 @@ impl Vm {
             Datum::Unspecified => Value::Unspecified,
             Datum::Boolean(b) => Value::Boolean(*b),
             Datum::Character(c) => Value::Character(*c),
-            Datum::Symbol(n) => Value::Symbol(n.clone()),
-            Datum::Number(n) => return self.num(n.clone()),
-            Datum::String(s) => self
-                .heap
-                .alloc(Object::String(s.chars().collect(), mutable))?,
-            Datum::Bytevector(v) => self.heap.alloc(Object::Bytevector(v.clone(), mutable))?,
+            Datum::Symbol(n) => self.import_symbol(n)?,
+            Datum::Number(n) => {
+                self.check_allocation(n.bytes(), 1)?;
+                return self.num(n.clone());
+            }
+            Datum::String(s) => {
+                let length = s.chars().count();
+                self.charge_work(length as u64)?;
+                self.check_allocation(length, 4)?;
+                let mut chars = Self::datum_buffer(length)?;
+                chars.extend(s.chars());
+                self.heap.alloc(Object::String(chars, mutable))?
+            }
+            Datum::Bytevector(v) => {
+                self.check_allocation(v.len(), 1)?;
+                let mut bytes = Self::datum_buffer(v.len())?;
+                for chunk in v.chunks(256) {
+                    self.charge_work(chunk.len() as u64)?;
+                    bytes.extend_from_slice(chunk);
+                }
+                self.heap.alloc(Object::Bytevector(bytes, mutable))?
+            }
             Datum::Vector(v) => {
-                let xs = v
-                    .iter()
-                    .map(|d| self.import(d, mutable, depth + 1))
-                    .collect::<Result<Vec<_>>>()?;
+                self.check_vector_allocation(v.len())?;
+                let xs = self.import_items(v, mutable, depth + 1)?;
                 self.heap.alloc(Object::Vector(xs, mutable))?
             }
             Datum::List(xs, tail) => {
-                let values = xs
-                    .iter()
-                    .map(|d| self.import(d, mutable, depth + 1))
-                    .collect::<Result<Vec<_>>>()?;
+                self.check_allocation(xs.len(), 32)?;
+                let values = self.import_items(xs, mutable, depth + 1)?;
                 let tail = tail
                     .as_deref()
                     .map(|d| self.import(d, mutable, depth + 1))
@@ -2019,211 +3264,850 @@ impl Vm {
             }
         })
     }
-    pub(crate) fn export(
-        &self,
-        value: &Value,
-        depth: usize,
-        path: &mut BTreeSet<usize>,
-    ) -> Result<Datum> {
+    pub(crate) fn export(&self, value: &Value) -> Result<Datum> {
+        export_datum::export(self, value, false)
+    }
+    pub(crate) fn export_eval(&self, value: &Value) -> Result<Datum> {
+        export_datum::export(self, value, true)
+    }
+    fn export_workspace(&self, work: usize, bytes: usize) -> Result<()> {
         if self.running {
-            self.cancellation.check()?;
+            crate::runtime_costs::reserve(self, work as u64, bytes as u64)?;
         }
-        if depth > self.limits.syntax_depth {
-            return Err(Error::new(
-                ErrorKind::Resource,
-                "Value traversal depth exceeded",
-            ));
-        }
-        Ok(match value {
-            Value::Unspecified => Datum::Unspecified,
-            Value::Nil => Datum::list(Vec::new()),
-            Value::Boolean(b) => Datum::Boolean(*b),
-            Value::Character(c) => Datum::Character(*c),
-            Value::Symbol(s) => Datum::Symbol(s.clone()),
-            Value::Object(id) => {
-                if !path.insert(*id) {
-                    return Err(Error::new(
-                        ErrorKind::Assertion,
-                        "Cyclic value cannot cross datum boundary",
-                    ));
-                }
-                let result = match self.heap.get(value)? {
-                    Object::Number(n) => Datum::Number(n.clone()),
-                    Object::String(s, _) => Datum::String(s.iter().collect()),
-                    Object::Bytevector(v, _) => Datum::Bytevector(v.clone()),
-                    Object::Pair(a, b, _) => {
-                        let mut elements = vec![self.export(a, depth + 1, path)?];
-                        let mut tail = b.clone();
-                        let mut chain = Vec::new();
-                        while let Ok(Object::Pair(a, b, _)) = self.heap.get(&tail) {
-                            let id = object_id(&tail)?;
-                            if !path.insert(id) {
-                                return Err(Error::new(
-                                    ErrorKind::Assertion,
-                                    "Cyclic value cannot cross datum boundary",
-                                ));
-                            }
-                            chain.push(id);
-                            elements.push(self.export(a, depth + 1, path)?);
-                            tail = b.clone();
-                        }
-                        let rest = if tail == Value::Nil {
-                            None
-                        } else {
-                            Some(Box::new(self.export(&tail, depth + 1, path)?))
-                        };
-                        for id in chain {
-                            path.remove(&id);
-                        }
-                        Datum::List(elements, rest)
-                    }
-                    Object::Vector(xs, _) => Datum::Vector(
-                        xs.iter()
-                            .map(|x| self.export(x, depth + 1, path))
-                            .collect::<Result<Vec<_>>>()?,
-                    ),
-                    _ => {
-                        return Err(Error::new(
-                            ErrorKind::Type,
-                            "Procedure/environment cannot cross datum boundary",
-                        ));
-                    }
-                };
-                path.remove(id);
-                result
-            }
-            _ => {
-                return Err(Error::new(
-                    ErrorKind::Type,
-                    "Procedure cannot cross datum boundary",
-                ));
-            }
-        })
+        Ok(())
     }
     pub(crate) fn render(&self, value: &Value, display: bool) -> Result<String> {
-        fn go(
-            vm: &Vm,
-            v: &Value,
-            display: bool,
-            path: &mut BTreeSet<usize>,
-            depth: usize,
-        ) -> Result<String> {
-            if depth > vm.limits.syntax_depth {
-                return Err(Error::new(
-                    ErrorKind::Resource,
-                    "Print nesting limit exceeded",
-                ));
-            }
-            match v {
-                Value::Primitive(_) | Value::Host(_) | Value::NativeHost(_) => {
-                    Ok("#<procedure>".into())
-                }
-                Value::Object(id) => {
-                    if path.contains(id) {
-                        return Ok("#<cycle>".into());
-                    }
-                    path.insert(*id);
-                    let text = match vm.heap.get(v)? {
-                        Object::HostReference(reference) => crate::references::marker(reference),
-                        Object::Hashtable(_) => "#<hashtable>".into(),
-                        Object::EvaluationEnvironment(_) => "#<environment>".into(),
-                        Object::Port(_) => "#<port>".into(),
-                        Object::Eof => "#<eof>".into(),
-                        Object::Codec(_) => "#<codec>".into(),
-                        Object::Transcoder(_) => "#<transcoder>".into(),
-                        Object::Syntax(_) => "#<syntax>".into(),
-                        Object::SyntaxPlan(_) => "#<syntax-plan>".into(),
-                        Object::VariableTransformer(_) => "#<variable-transformer>".into(),
-                        Object::PortPosition { .. } => "#<custom-port-position>".into(),
-                        Object::Number(n) => n.write(),
-                        Object::String(s, _) => Datum::String(s.iter().collect()).render(display),
-                        Object::Bytevector(b, _) => Datum::Bytevector(b.clone()).write(),
-                        Object::Closure { .. }
-                        | Object::CaseClosure(_)
-                        | Object::Continuation(_) => "#<procedure>".into(),
-                        Object::Env { .. } => "#<environment>".into(),
-                        Object::Condition(_) => "#<condition>".into(),
-                        Object::Promise { .. } => "#<promise>".into(),
-                        Object::Enumeration { .. } => "#<enum-set>".into(),
-                        Object::RecordType(_) => "#<record-type>".into(),
-                        Object::Record(..) => "#<record>".into(),
-                        Object::ConstructorDescriptor { .. } => {
-                            "#<record-constructor-descriptor>".into()
-                        }
-                        Object::Native(_) => "#<procedure>".into(),
-                        Object::Vector(xs, _) => {
-                            let mut text = String::from("#(");
-                            for (i, x) in xs.iter().enumerate() {
-                                if i > 0 {
-                                    text.push(' ');
-                                }
-                                text.push_str(&go(vm, x, display, path, depth + 1)?);
-                            }
-                            text.push(')');
-                            text
-                        }
-                        Object::Pair(a, b, _) => {
-                            let mut text = String::from("(");
-                            text.push_str(&go(vm, a, display, path, depth + 1)?);
-                            let mut tail = b.clone();
-                            let mut chain = Vec::new();
-                            while tail != Value::Nil {
-                                let Value::Object(tid) = &tail else {
-                                    text.push_str(" . ");
-                                    text.push_str(&go(vm, &tail, display, path, depth + 1)?);
-                                    break;
-                                };
-                                if path.contains(tid) {
-                                    text.push_str(" . #<cycle>");
-                                    break;
-                                }
-                                if let Object::Pair(a, b, _) = vm.heap.get(&tail)? {
-                                    path.insert(*tid);
-                                    chain.push(*tid);
-                                    text.push(' ');
-                                    text.push_str(&go(vm, a, display, path, depth + 1)?);
-                                    tail = b.clone();
-                                } else {
-                                    text.push_str(" . ");
-                                    text.push_str(&go(vm, &tail, display, path, depth + 1)?);
-                                    break;
-                                }
-                            }
-                            for id in chain {
-                                path.remove(&id);
-                            }
-                            text.push(')');
-                            text
-                        }
-                    };
-                    path.remove(id);
-                    if text.len() > vm.limits.output_bytes {
-                        return Err(Error::new(
-                            ErrorKind::Resource,
-                            "Printed value limit exceeded",
-                        ));
-                    }
-                    Ok(text)
-                }
-                _ => Ok(vm.export(v, 0, &mut BTreeSet::new())?.render(display)),
-            }
-        }
-        go(self, value, display, &mut BTreeSet::new(), 0)
+        self.render_internal(value, display, true)
+    }
+    pub(crate) fn render_for_port(&self, value: &Value, display: bool) -> Result<String> {
+        printer::render_with_limit_kind(self, value, display, true, ErrorKind::Restriction)
+    }
+    fn render_internal(
+        &self,
+        value: &Value,
+        display: bool,
+        budget_numbers: bool,
+    ) -> Result<String> {
+        printer::render(self, value, display, budget_numbers)
     }
 }
-fn object_id(v: &Value) -> Result<usize> {
+pub(crate) fn object_id(v: &Value) -> Result<usize> {
     if let Value::Object(id) = v {
         Ok(*id)
     } else {
         Err(Error::new(ErrorKind::Type, "Expected pair"))
     }
 }
-fn single(mut values: Bundle) -> Result<Value> {
-    if values.len() != 1 {
-        return Err(Error::new(
-            ErrorKind::Values,
-            "Single-value context requires one value",
+fn copy_formal(name: &str) -> Result<String> {
+    let mut owned = String::new();
+    owned
+        .try_reserve_exact(name.len())
+        .map_err(|_| Error::allocation_failed("Cannot allocate formal parameter name"))?;
+    owned.push_str(name);
+    Ok(owned)
+}
+
+#[cfg(test)]
+mod interaction_library_budget_tests {
+    use super::*;
+
+    fn interaction(source_bytes: usize) -> Vm {
+        let mut vm = Vm::new(Limits {
+            resources: crate::ResourceLimits {
+                source_bytes: source_bytes as u64,
+                ..Default::default()
+            },
+            ..Default::default()
+        })
+        .unwrap();
+        vm.enable_interaction().unwrap();
+        vm
+    }
+
+    #[test]
+    fn pending_library_charges_resume_at_the_first_unpaid_library() {
+        let mut vm = interaction(13);
+        vm.add_library_source_named("first.sls", ";first").unwrap();
+        vm.add_library_source_named("second.sls", ";too-large")
+            .unwrap();
+        for _ in 0..2 {
+            let error = vm.inspect_input("preview.ss", "1").unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Resource);
+            assert_eq!(error.span.as_ref().unwrap().name.as_ref(), "second.sls");
+            assert_eq!(vm.resources().source_bytes, 6);
+        }
+        assert_eq!(vm.eval("1").unwrap_err().kind, ErrorKind::Resource);
+        assert_eq!(vm.resources().source_bytes, 6);
+    }
+
+    #[test]
+    fn interactive_library_registration_uses_the_preview_ledger_once() {
+        let library = "(library (late) (export answer) (import (rnrs)) (define answer \"雪\"))";
+        let program = "(import (rnrs) (late)) answer";
+        let mut vm = interaction(1 + library.len() + program.len());
+        vm.inspect_input("preview.ss", "1").unwrap();
+        vm.add_library_source_named("late.sls", library).unwrap();
+        assert_eq!(vm.resources().source_bytes, (1 + library.len()) as u64);
+        let result = vm.eval(program).unwrap();
+        assert_eq!(result.values, ["\"雪\""]);
+        assert_eq!(
+            result.resources.source_bytes,
+            (1 + library.len() + program.len()) as u64
+        );
+    }
+
+    #[test]
+    fn rejected_late_registration_preserves_the_library_set_and_session() {
+        let mut vm = interaction(8);
+        vm.eval("1").unwrap();
+        let before = vm.resources();
+        let shapes = vm.library_source_shapes.len();
+        let forms = vm.library_locations.len();
+        let error = vm
+            .add_library_source_named("big.sls", ";12345678")
+            .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert_eq!(error.span.as_ref().unwrap().name.as_ref(), "big.sls");
+        assert_eq!(vm.resources(), before);
+        assert_eq!(
+            (vm.library_source_shapes.len(), vm.library_locations.len()),
+            (shapes, forms)
+        );
+        assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+    }
+
+    #[test]
+    fn malformed_late_library_charges_reader_work_without_publishing_forms() {
+        let mut vm = interaction(128);
+        vm.eval("1").unwrap();
+        let before = vm.resources();
+        let error = vm
+            .add_library_source_named("broken.sls", "(foo ]")
+            .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Reader);
+        let after = vm.resources();
+        assert_eq!(after.source_bytes - before.source_bytes, 6);
+        assert!(after.work_units - before.work_units > 6);
+        assert!(vm.library_locations.is_empty());
+        assert!(vm.library_source_shapes.is_empty());
+        assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+    }
+}
+
+#[cfg(test)]
+mod submitted_source_tests {
+    use super::*;
+
+    #[test]
+    fn submission_slices_share_the_budget_across_top_level_forms() {
+        let mut vm = Vm::default();
+        let source = "1 2 3 4 5 (+ 40 2)";
+        let mut submit = vm.prepare_named("forms.ss", source).unwrap();
+        assert!(
+            submit
+                .read_slice(NonZeroUsize::new(3).unwrap())
+                .unwrap()
+                .is_pending()
+        );
+        assert_eq!(submit.forms.len(), 3);
+        assert!(
+            submit
+                .read_slice(NonZeroUsize::new(3).unwrap())
+                .unwrap()
+                .is_pending()
+        );
+        assert_eq!(submit.forms.len(), 5);
+        while submit.read_slice(NonZeroUsize::MIN).unwrap().is_pending() {}
+        assert!(submit.read_slice(NonZeroUsize::MIN).unwrap().is_ready());
+        submit.start().unwrap();
+        let RunState::Complete(result) = vm.run_slice(2000).unwrap() else {
+            panic!("incomplete evaluation")
+        };
+        let reference = Vm::default().eval_named("forms.ss", source).unwrap();
+        assert_eq!(result.values, ["42"]);
+        assert_eq!(result.resources, reference.resources);
+    }
+
+    #[test]
+    fn submission_slices_preserve_bindings_on_drop_and_late_reader_error() {
+        let mut vm = Vm::default();
+        vm.enable_interaction().unwrap();
+        vm.eval("(define retained 41)").unwrap();
+        let head = "(set! retained 0) ";
+        let source = format!("{head}'({})", "#t ".repeat(4096));
+        let mut submit = vm.prepare_named("drop.ss", &source).unwrap();
+        for _ in 0..3 {
+            assert!(
+                submit
+                    .read_slice(NonZeroUsize::new(256).unwrap())
+                    .unwrap()
+                    .is_pending()
+            );
+        }
+        drop(submit);
+        assert_eq!(vm.eval("(+ retained 1)").unwrap().values, ["42"]);
+        let source = format!("{head}\n'(a b c]");
+        let mut submit = vm.prepare_named("diagnostic.ss", &source).unwrap();
+        let error = loop {
+            match submit.read_slice(NonZeroUsize::MIN) {
+                Ok(Poll::Pending) => continue,
+                Err(e) => break e,
+                Ok(Poll::Ready(())) => panic!("expected a reader error"),
+            }
+        };
+        assert_eq!(error.kind, ErrorKind::Reader);
+        let span = error.span.unwrap();
+        assert_eq!(span.name, "diagnostic.ss");
+        assert_eq!((span.line, span.start_byte), (2, source.len() - 1));
+        assert_eq!(submit.start().unwrap_err().kind, ErrorKind::State);
+        assert_eq!(vm.eval("(+ retained 1)").unwrap().values, ["42"]);
+    }
+
+    #[test]
+    fn submission_slices_honor_cancellation_before_and_after_eof() {
+        for ready in [false, true] {
+            let mut vm = Vm::default();
+            vm.enable_interaction().unwrap();
+            vm.eval("(define retained 41)").unwrap();
+            let token = crate::Cancellation::default();
+            vm.set_cancellation(token.clone()).unwrap();
+            let mut submit = vm.prepare_named("cancel.ss", "(set! retained -1)").unwrap();
+            assert!(submit.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+            if ready {
+                assert!(submit.read_slice(NonZeroUsize::MAX).unwrap().is_ready());
+            }
+            token.cancel();
+            let error = if ready {
+                submit.start().unwrap_err()
+            } else {
+                let error = submit.read_slice(NonZeroUsize::MIN).unwrap_err();
+                drop(submit);
+                error
+            };
+            assert_eq!(error.kind, ErrorKind::Cancelled);
+            assert_eq!(error.span.unwrap().name, "cancel.ss");
+            vm.set_cancellation(crate::Cancellation::default()).unwrap();
+            assert_eq!(vm.eval("(+ retained 1)").unwrap().values, ["42"]);
+        }
+    }
+
+    #[test]
+    fn cancelled_inputs_keep_the_source_quota_and_report_the_requested_name() {
+        for interactive in [false, true] {
+            let mut vm = Vm::new(Limits {
+                resources: crate::ResourceLimits {
+                    source_bytes: 8,
+                    ..Default::default()
+                },
+                ..Default::default()
+            })
+            .unwrap();
+            if interactive {
+                vm.enable_interaction().unwrap();
+            }
+            let token = crate::Cancellation::default();
+            vm.set_cancellation(token.clone()).unwrap();
+            token.cancel();
+            let before = vm.resources();
+            for source in ["42", "\"猫\"", "123456789"] {
+                for error in [
+                    vm.inspect_input("request.ss", source).unwrap_err(),
+                    vm.start_named("request.ss", source).unwrap_err(),
+                ] {
+                    assert_eq!(error.kind, ErrorKind::Cancelled);
+                    let span = error.span.unwrap();
+                    assert_eq!(span.name, "request.ss");
+                    assert_eq!((span.line, span.column, span.start_byte), (1, 1, 0));
+                    assert!(span.source.is_none());
+                }
+                assert_eq!(vm.resources(), before);
+            }
+            vm.set_cancellation(crate::Cancellation::default()).unwrap();
+            assert_eq!(vm.eval_named("retry.ss", "42").unwrap().values, ["42"]);
+        }
+    }
+
+    #[test]
+    fn reader_diagnostics_share_the_submitted_source_revision() {
+        let mut vm = Vm::default();
+        let error = vm.start_named("unicode.ss", ";汉字\r\n(1 ]").unwrap_err();
+        let span = error.span.as_ref().unwrap();
+        assert_eq!(span.line, 2);
+        assert!(alloc::sync::Arc::ptr_eq(
+            span.source.as_ref().unwrap(),
+            vm.source.as_ref().unwrap().identity()
+        ));
+        assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
+    }
+}
+
+#[cfg(test)]
+mod operand_accounting_tests {
+    use super::*;
+
+    #[test]
+    fn single_operand_buffers_are_bounded_empty_and_local_to_one_submission() {
+        use crate::{ResourceLimits, resources::ResourceBudget};
+        let mut vm = Vm::default();
+        vm.begin_submission_cancellation().unwrap();
+        vm.replace_frames(vec![Frame::Code {
+            function: 0,
+            ip: 0,
+            env: vm.global.clone(),
+            stack: vec![],
+        }]);
+        vm.attach_budget(Some(
+            ResourceBudget::new(ResourceLimits::default()).unwrap(),
+        ));
+        let limit = vm.spare_operands.len();
+        for _ in 0..limit + 1 {
+            vm.push(Value::Boolean(true)).unwrap();
+        }
+        for _ in 0..limit + 1 {
+            assert_eq!(vm.pop().unwrap(), Value::Boolean(true));
+        }
+        let used = vm.resources().allocation_bytes;
+        assert_eq!(vm.spare_operand_count, limit);
+        assert!(vm.spare_operands.iter().all(Vec::is_empty));
+        for _ in 0..limit {
+            vm.push(Value::Nil).unwrap();
+        }
+        assert_eq!(vm.resources().allocation_bytes, used);
+        assert_eq!(vm.spare_operand_count, 0);
+        vm.recycle_operand(vec![Value::Nil, Value::Nil]);
+        assert_eq!(vm.spare_operand_count, 0);
+        for _ in 0..limit {
+            assert_eq!(vm.pop().unwrap(), Value::Nil);
+        }
+        vm.begin_submission_cancellation().unwrap();
+        assert_eq!(vm.spare_operand_count, 0);
+        assert!(vm.spare_operands.iter().all(|v| v.capacity() == 0));
+        vm.push(Value::Nil).unwrap();
+        assert!(vm.resources().allocation_bytes > used);
+    }
+
+    #[test]
+    fn cached_operands_match_frames_across_swap_and_continuation_restore() {
+        let mut vm = Vm::new(Limits::default()).unwrap();
+        vm.enable_interaction().unwrap();
+        for source in [
+            "(cond (42 => (lambda (x) (values x 1))))",
+            "(guard (c ((number? c) => (lambda (_) c))) (raise 42))",
+            "(define k #f) (+ 10 (call/cc (lambda (c) (set! k c) 1)))",
+            "(k 5)",
+            "(k 9)",
+            "(call-with-values (lambda () (values 1 2 3)) +)",
+        ] {
+            vm.start(source).unwrap();
+            loop {
+                assert_eq!(
+                    vm.operand_values,
+                    vm.frames.iter().map(Frame::operand_values).sum::<usize>(),
+                    "{source}"
+                );
+                let result = vm.run_slice(1).unwrap();
+                assert_eq!(
+                    vm.operand_values,
+                    vm.frames.iter().map(Frame::operand_values).sum::<usize>(),
+                    "{source}"
+                );
+                if matches!(result, RunState::Complete(_)) {
+                    break;
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod bootstrap_limit_tests {
+    use super::*;
+
+    #[test]
+    fn trusted_bootstrap_does_not_consume_or_relax_user_syntax_limits() {
+        for (depth, nodes) in [(1, 8), (32, 2048)] {
+            let mut vm = Vm::new(Limits {
+                syntax_depth: depth,
+                syntax_nodes: nodes,
+                source_bytes: 32,
+                instructions: 20000,
+                ..Default::default()
+            })
+            .unwrap();
+            assert_eq!(vm.limits.syntax_depth, depth);
+            assert_eq!(vm.limits.syntax_nodes, nodes);
+            assert_eq!(vm.limits.source_bytes, 32);
+            assert_eq!(vm.limits.instructions, 20000);
+            assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+            assert_eq!(
+                vm.eval(&" ".repeat(33)).unwrap_err().kind,
+                ErrorKind::Restriction
+            );
+            assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+        }
+        let mut depth_limited = Vm::new(Limits {
+            syntax_depth: 1,
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(
+            depth_limited.eval("'(((1)))").unwrap_err().kind,
+            ErrorKind::Restriction
+        );
+        assert_eq!(depth_limited.eval("42").unwrap().values, ["42"]);
+        let mut node_limited = Vm::new(Limits {
+            syntax_nodes: 8,
+            ..Default::default()
+        })
+        .unwrap();
+        assert_eq!(
+            node_limited.eval(&"0 ".repeat(9)).unwrap_err().kind,
+            ErrorKind::Resource
+        );
+        assert_eq!(node_limited.eval("42").unwrap().values, ["42"]);
+    }
+}
+
+#[cfg(all(test, feature = "std"))]
+mod native_slice_entry_tests {
+    use super::*;
+    use crate::{HostOutcome, NativeFunction, NativeLibrary, RunState};
+    use std::sync::{Arc, Mutex};
+
+    fn check_prestarted_slice(budget: u64, asynchronous: bool) {
+        let mut inner = Vm::default();
+        inner.start("(begin (display \"inner\") 42)").unwrap();
+        let inner = Arc::new(Mutex::new(inner));
+        let observed = Arc::new(Mutex::new(None));
+        let target = inner.clone();
+        let observation = observed.clone();
+        let callback = move |context: &mut crate::NativeContext<'_>, _: &[crate::Root]| {
+            let mut target = target.lock().unwrap();
+            let before = target.statistics().instructions;
+            let result = target.run_slice(budget);
+            let rejected = matches!(result, Err(ref error) if error.kind == ErrorKind::State);
+            *observation.lock().unwrap() = Some((
+                rejected,
+                before == target.statistics().instructions,
+                target.is_running(),
+                target.captured_output().is_empty(),
+            ));
+            Ok(alloc::vec![context.integer(7)?])
+        };
+        let function = if asynchronous {
+            NativeFunction::asynchronous(0, 0, move |context, arguments| {
+                callback(context, arguments).map(HostOutcome::Done)
+            })
+            .unwrap()
+        } else {
+            NativeFunction::new(0, 0, callback).unwrap()
+        };
+        let mut outer = Vm::default();
+        outer
+            .add_native_library(
+                NativeLibrary::new(
+                    "host slice",
+                    alloc::vec![1],
+                    BTreeMap::from([("probe".into(), function)]),
+                )
+                .unwrap(),
+            )
+            .unwrap();
+        assert_eq!(
+            outer.eval("(import (host slice)) (probe)").unwrap().values,
+            ["7"]
+        );
+        assert_eq!(*observed.lock().unwrap(), Some((true, true, true, true)));
+        let mut inner = inner.lock().unwrap();
+        loop {
+            match inner.run_slice(4096).unwrap() {
+                RunState::Complete(result) => {
+                    assert_eq!(result.values, ["42"]);
+                    assert_eq!(result.output, "inner");
+                    break;
+                }
+                RunState::Yielded => {}
+                RunState::Waiting { .. } => panic!("No asynchronous operation expected"),
+            }
+        }
+        assert_eq!(outer.eval("42").unwrap().values, ["42"]);
+    }
+
+    #[test]
+    fn prestarted_vm_cannot_run_from_native_callback() {
+        check_prestarted_slice(4096, false);
+    }
+
+    #[test]
+    fn native_entry_rejection_precedes_zero_slice_validation() {
+        check_prestarted_slice(0, false);
+    }
+
+    #[test]
+    fn prestarted_vm_cannot_run_from_async_native_callback() {
+        check_prestarted_slice(4096, true);
+    }
+
+    #[test]
+    fn independent_thread_can_execute_during_native_callback() {
+        let function = NativeFunction::new(0, 0, |context, _| {
+            let values = std::thread::spawn(|| Vm::default().eval("42").unwrap().values)
+                .join()
+                .unwrap();
+            assert_eq!(values, ["42"]);
+            Ok(alloc::vec![context.integer(42)?])
+        })
+        .unwrap();
+        let mut vm = Vm::default();
+        vm.add_native_library(
+            NativeLibrary::new(
+                "host slice",
+                alloc::vec![1],
+                BTreeMap::from([("probe".into(), function)]),
+            )
+            .unwrap(),
+        )
+        .unwrap();
+        assert_eq!(
+            vm.eval("(import (host slice)) (probe)").unwrap().values,
+            ["42"]
+        );
+    }
+}
+
+#[cfg(test)]
+mod control_snapshot_budget_tests {
+    use super::*;
+    use crate::{ResourceLimits, resources::ResourceBudget};
+
+    fn budget(vm: &mut Vm, allocation: u64, work: u64) {
+        vm.attach_budget(Some(
+            ResourceBudget::new(ResourceLimits {
+                allocation_bytes: allocation,
+                source_bytes: 0,
+                snapshot_bytes: allocation,
+                work_units: work,
+            })
+            .unwrap(),
         ));
     }
-    Ok(values.pop().unwrap())
+
+    fn contexts() -> Vec<Dynamic> {
+        let handlers = (0..64)
+            .map(|id| Dynamic {
+                id,
+                kind: DynamicKind::Handler(Value::Boolean(true)),
+            })
+            .collect::<Vec<_>>();
+        vec![Dynamic {
+            id: 100,
+            kind: DynamicKind::Wind {
+                before: Value::Boolean(true),
+                after: Value::Boolean(false),
+                handlers,
+            },
+        }]
+    }
+
+    #[test]
+    fn binding_metadata_limits_precede_environment_construction() {
+        let mut failures = Vec::new();
+        for closure in [false, true] {
+            for (width, length, allocation, work) in [
+                (1, 4096, 1024, 100_000),
+                (1, 4096, 1 << 20, 1),
+                (128, 8, 1 << 20, 1),
+            ] {
+                let mut vm = Vm::default();
+                let names: Vec<_> = (0..width)
+                    .map(|i| format!("{i}{}", "x".repeat(length)))
+                    .collect();
+                let values = vec![Value::Boolean(true); width];
+                let function = vm.functions.len();
+                let procedure = if closure {
+                    vm.functions.push(Function {
+                        params: names,
+                        ..Function::default()
+                    });
+                    Some(
+                        vm.heap
+                            .alloc(Object::Closure {
+                                function,
+                                env: vm.global.clone(),
+                            })
+                            .unwrap(),
+                    )
+                } else {
+                    vm.functions.push(Function {
+                        code: vec![Op::BindValues {
+                            function: 0,
+                            groups: vec![(names, None)].into(),
+                            tail: false,
+                        }]
+                        .into(),
+                        ..Function::default()
+                    });
+                    vm.replace_frames(vec![Frame::Code {
+                        function,
+                        ip: 0,
+                        env: vm.global.clone(),
+                        stack: vec![values.clone()],
+                    }]);
+                    None
+                };
+                let live = vm.heap.live;
+                budget(&mut vm, allocation, work);
+                vm.running = true;
+                let result = match procedure {
+                    Some(proc) => vm.invoke(proc, values.clone()),
+                    None => vm.step(),
+                };
+                if !result.is_err_and(|e| e.kind == ErrorKind::Resource)
+                    || vm.heap.live != live
+                    || (!closure && vm.stack().unwrap().as_slice() != [values])
+                {
+                    failures.push((closure, width, length, allocation, work));
+                }
+                vm.running = false;
+                vm.clear_frames();
+                vm.attach_budget(None);
+                assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+            }
+        }
+        assert!(
+            failures.is_empty(),
+            "binding metadata preflight failed: {failures:?}"
+        );
+    }
+
+    #[test]
+    fn case_dispatch_charges_only_the_clauses_examined() {
+        let mut vm = Vm::default();
+        let zero = vm.functions.len();
+        vm.functions.push(Function::default());
+        vm.functions.push(Function {
+            params: vec!["x".into()],
+            ..Function::default()
+        });
+        let make_clause = |vm: &mut Vm, function| {
+            vm.heap
+                .alloc(Object::Closure {
+                    function,
+                    env: vm.global.clone(),
+                })
+                .unwrap()
+        };
+        let accepts_zero = make_clause(&mut vm, zero);
+        let accepts_one = make_clause(&mut vm, zero + 1);
+        let mut clauses = vec![accepts_one; 128];
+        clauses.push(accepts_zero);
+        let procedure = vm.heap.alloc(Object::CaseClosure(clauses)).unwrap();
+        budget(&mut vm, 1 << 20, 1);
+        vm.running = true;
+        let first = vm.invoke(procedure.clone(), vec![Value::Boolean(true)]);
+        assert!(first.is_ok());
+        vm.clear_frames();
+        let last = vm.invoke(procedure, vec![]);
+        assert!(
+            matches!(last, Err(ref e) if e.kind == ErrorKind::Resource),
+            "{last:?}"
+        );
+        vm.running = false;
+        vm.attach_budget(None);
+        assert_eq!(
+            vm.eval("((case-lambda ((x) 1) (() 2)))").unwrap().values,
+            ["2"]
+        );
+        let bad = vm
+            .heap
+            .alloc(Object::Bytevector(vec![0; 65_536], false))
+            .unwrap();
+        assert_eq!(vm.invoke(bad, vec![]).unwrap_err().kind, ErrorKind::Type);
+    }
+
+    #[test]
+    fn operand_workspace_rejection_leaves_the_input_stack_intact() {
+        const WIDTH: usize = 128;
+        let mut failures = Vec::new();
+        for opcode in ["call", "tail-call", "case-lambda", "let-values"] {
+            for (allocation, work) in [(1, 100_000), (1 << 20, 1)] {
+                let mut vm = Vm::default();
+                let mut stack = vec![vec![Value::Boolean(true)]; WIDTH];
+                let op = match opcode {
+                    "call" | "tail-call" => {
+                        stack.insert(0, vec![Value::Primitive("values")]);
+                        Op::Call(WIDTH, opcode == "tail-call")
+                    }
+                    "case-lambda" => Op::CaseLambda(WIDTH),
+                    _ => Op::BindValues {
+                        function: 0,
+                        groups: (0..WIDTH)
+                            .map(|i| (vec![format!("x{i}")], None))
+                            .collect::<Vec<_>>()
+                            .into(),
+                        tail: false,
+                    },
+                };
+                let n = stack.len();
+                let function = vm.functions.len();
+                vm.functions.push(Function {
+                    code: vec![op].into(),
+                    ..Function::default()
+                });
+                vm.replace_frames(vec![Frame::Code {
+                    function,
+                    ip: 0,
+                    env: vm.global.clone(),
+                    stack: stack.clone(),
+                }]);
+                budget(&mut vm, allocation, work);
+                vm.running = true;
+                let error = vm.step().err();
+                if !error.is_some_and(|e| e.kind == ErrorKind::Resource)
+                    || vm.operand_values != n
+                    || vm.stack().ok() != Some(&mut stack)
+                {
+                    failures.push((opcode, allocation, work));
+                }
+                vm.running = false;
+                vm.clear_frames();
+                vm.attach_budget(None);
+                assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+            }
+        }
+        assert!(
+            failures.is_empty(),
+            "operand workspace preflight failed: {failures:?}"
+        );
+    }
+
+    #[test]
+    fn capture_checks_work_before_copying_operand_bundles() {
+        let mut vm = Vm::default();
+        vm.frames = vec![Frame::Code {
+            function: 0,
+            ip: 0,
+            env: vm.global.clone(),
+            stack: vec![vec![Value::Boolean(true); 4096]],
+        }];
+        budget(&mut vm, 1 << 20, 1);
+        vm.running = true;
+        let error = vm
+            .invoke(
+                Value::Primitive("call-with-current-continuation"),
+                vec![Value::Primitive("values")],
+            )
+            .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(error.message.contains("Work"), "{error:?}");
+        assert_eq!(vm.resources(), Default::default());
+    }
+
+    #[test]
+    fn capture_checks_cancellation_before_spending_snapshot_budget() {
+        let mut vm = Vm::default();
+        budget(&mut vm, 1 << 20, 1_000_000);
+        vm.running = true;
+        vm.cancellation.cancel();
+        let error = vm
+            .invoke(
+                Value::Primitive("call-with-current-continuation"),
+                vec![Value::Primitive("values")],
+            )
+            .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Cancelled);
+        assert_eq!(vm.resources(), Default::default());
+    }
+
+    #[test]
+    fn restore_checks_work_before_cloning_the_saved_continuation() {
+        let mut vm = Vm::default();
+        let value = vm
+            .heap
+            .alloc(Object::Continuation(Continuation {
+                frames: vec![Frame::Preserve(vec![Value::Boolean(true); 4096])],
+                dynamic: Vec::new(),
+                activation: vm.activation,
+            }))
+            .unwrap();
+        budget(&mut vm, 1 << 20, 1);
+        vm.running = true;
+        let error = vm.callable_object(&value, 0).unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(error.message.contains("Work"), "{error:?}");
+        assert_eq!(vm.resources(), Default::default());
+    }
+
+    #[test]
+    fn capture_accounts_for_handlers_owned_by_dynamic_winds() {
+        let mut vm = Vm::default();
+        vm.dynamic.extend(contexts());
+        budget(&mut vm, 1024, 1_000_000);
+        vm.running = true;
+        let error = vm
+            .invoke(
+                Value::Primitive("call-with-current-continuation"),
+                vec![Value::Primitive("values")],
+            )
+            .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(error.message.contains("Allocation"), "{error:?}");
+        assert_eq!(vm.resources(), Default::default());
+    }
+
+    #[test]
+    fn continuation_shape_includes_nested_handler_storage() {
+        let continuation = Continuation {
+            frames: vec![Frame::WindExit(contexts().remove(0))],
+            dynamic: contexts(),
+            activation: 0,
+        };
+        assert!(continuation.logical_bytes() >= 2 * 64 * 48);
+        assert!(continuation.bytes() >= 2 * 64 * core::mem::size_of::<Dynamic>());
+    }
+
+    #[test]
+    fn wind_handler_collection_checks_work_before_copying() {
+        let mut vm = Vm::default();
+        vm.dynamic.extend((0..64).map(|id| Dynamic {
+            id,
+            kind: DynamicKind::Handler(Value::Boolean(true)),
+        }));
+        budget(&mut vm, 1 << 20, 1);
+        vm.running = true;
+        let error = vm
+            .invoke(
+                Value::Primitive("dynamic-wind"),
+                vec![Value::Primitive("values"); 3],
+            )
+            .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(error.message.contains("Work"), "{error:?}");
+        assert_eq!(vm.dynamic.len(), 64);
+        assert_eq!(vm.resources(), Default::default());
+    }
+
+    #[test]
+    fn transfer_checks_scan_work_before_mutating_control_state() {
+        let mut vm = Vm::default();
+        vm.dynamic.extend(contexts());
+        vm.frames.push(Frame::Preserve(vec![Value::Boolean(true)]));
+        budget(&mut vm, 1 << 20, 1);
+        vm.running = true;
+        let error = vm
+            .transfer(
+                Continuation {
+                    frames: Vec::new(),
+                    dynamic: Vec::new(),
+                    activation: vm.activation,
+                },
+                Vec::new(),
+            )
+            .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(error.message.contains("Work"), "{error:?}");
+        assert_eq!(vm.dynamic.len(), 1);
+        assert_eq!(vm.frames.len(), 1);
+        assert_eq!(vm.resources(), Default::default());
+    }
 }

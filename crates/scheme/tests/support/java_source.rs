@@ -311,13 +311,117 @@ fn cancelled_reader_rejects_empty_malformed_and_last_datum() {
 #[test]
 fn line_endings_remain_distinct_bytes() {
     let source = SourceText::new("lines.ss", "中\r\n😀\r\u{85}x\u{2028}y\u{2029}z");
-    for (needle, line) in [("😀", 2), ("x", 3), ("y", 4), ("z", 5)] {
+    for (needle, line, column) in [("😀", 2, 1), ("x", 3, 1), ("y", 4, 1), ("z", 4, 3)] {
         let offset = source.text().find(needle).unwrap();
         let span = source.span(offset, offset + needle.len());
         assert_eq!(span.line, line);
-        assert_eq!(span.column, 1);
+        assert_eq!(span.column, column);
     }
     assert_eq!(source.identity().utf8_bytes, source.text().len());
+}
+
+#[test]
+fn source_revisions_retain_original_text_and_exact_utf8_slices() {
+    let text = "; comment\r\n(中 \"😀\" a\\x20;b)";
+    let root = reader("slices.ss", text).read_all().unwrap().remove(0);
+    let source = root.span.source.as_ref().unwrap();
+    assert_eq!(source.content(), text);
+    assert_eq!(root.span.text().unwrap(), Some("(中 \"😀\" a\\x20;b)"));
+    for (part, expected) in root.children.iter().zip(["中", "\"😀\"", "a\\x20;b"]) {
+        assert_eq!(source.slice(&part.span).unwrap(), expected);
+    }
+    let end = SourceSpan {
+        source: Some(source.clone()),
+        ..SourceSpan::synthetic("slices.ss", source.utf8_bytes, source.utf8_bytes, 2, 1)
+    };
+    assert_eq!(source.slice(&end).unwrap(), "");
+}
+
+#[test]
+fn source_slices_reject_revisions_bounds_and_partial_scalars() {
+    let source = Arc::new(SourceIdentity::text("same.ss", "中😀"));
+    let newer = Arc::new(SourceIdentity::text("same.ss", "中😃"));
+    let position = |owner: Option<Arc<SourceIdentity>>, start, end| SourceSpan {
+        source: owner,
+        ..SourceSpan::synthetic("same.ss", start, end, 1, 1)
+    };
+    assert!(source.slice(&position(Some(newer), 0, 3)).is_err());
+    assert!(source.slice(&position(None, 0, 3)).is_err());
+    for (start, end) in [(usize::MAX, 0), (0, 8), (3, 2), (1, 3), (0, 1), (3, 6)] {
+        assert!(
+            source
+                .slice(&position(Some(source.clone()), start, end))
+                .is_err()
+        );
+    }
+    assert_eq!(
+        source.slice(&position(Some(source.clone()), 0, 3)).unwrap(),
+        "中"
+    );
+    assert_eq!(
+        source.slice(&position(Some(source.clone()), 3, 7)).unwrap(),
+        "😀"
+    );
+    assert_eq!(
+        SourceSpan::synthetic("stream", 0, 0, 1, 1).text().unwrap(),
+        None
+    );
+}
+
+#[test]
+fn source_lines_support_every_physical_ending_and_preserve_paragraph_separators() {
+    for ending in ["\n", "\r", "\r\n", "\u{85}", "\r\u{85}", "\u{2028}"] {
+        let source = SourceIdentity::text(
+            "lines.ss",
+            &format!("中{ending}{ending}😀\u{2029}x{ending}"),
+        );
+        for (number, expected) in [
+            (1, Some("中")),
+            (2, Some("")),
+            (3, Some("😀\u{2029}x")),
+            (4, Some("")),
+            (5, None),
+        ] {
+            assert_eq!(source.line(number).unwrap(), expected);
+        }
+        assert!(source.line(0).is_err());
+    }
+    let empty = SourceIdentity::text("empty.ss", "");
+    assert_eq!(empty.line(1).unwrap(), Some(""));
+    assert_eq!(empty.line(2).unwrap(), None);
+}
+
+#[test]
+fn old_closures_keep_their_original_text_after_redefinition() {
+    let original = "(define (f) (car 1)) (define old f)";
+    let mut vm = parrot_scheme_rust::Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.eval_named("same.ss", original).unwrap();
+    vm.eval_named("same.ss", "(define (f) 42)").unwrap();
+    let error = vm.eval_named("same.ss", "(old)").unwrap_err();
+    let span = error.span.as_ref().unwrap();
+    assert_eq!(span.source.as_ref().unwrap().content(), original);
+    assert_eq!(span.text().unwrap(), Some("(car 1)"));
+    assert_eq!(vm.eval_named("same.ss", "(f)").unwrap().values, ["42"]);
+    assert_eq!(span.source.as_ref().unwrap().content(), original);
+}
+
+#[test]
+fn public_identity_rejects_unpaired_utf16_before_creating_a_digest() {
+    for text in [
+        vec![0xd800],
+        vec![0xdc00],
+        vec![0x61, 0xd800, 0x62],
+        vec![0xd800, 0xd800],
+    ] {
+        assert!(SourceIdentity::from_utf16("invalid.ss", &text).is_err());
+    }
+    assert_eq!(
+        SourceIdentity::from_utf16("valid.ss", &[0xd83d, 0xde00])
+            .unwrap()
+            .content(),
+        "😀"
+    );
 }
 #[test]
 fn reader_limits_before_stack_overflow_and_linear_token_work() {
@@ -330,7 +434,7 @@ fn reader_limits_before_stack_overflow_and_linear_token_work() {
         let error = DatumReader::new("limit.ss", &source, Limits::default())
             .and_then(|mut r| r.read_all())
             .unwrap_err();
-        assert_eq!(error.kind, ErrorKind::Resource);
+        assert_eq!(error.kind, ErrorKind::Restriction);
     }
     assert!(started.elapsed() < std::time::Duration::from_secs(2));
     assert!(matches!(

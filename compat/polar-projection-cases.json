@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "id": "polar-projection/extreme-signs",
+      "program": "(import (rnrs)) (define h (expt 2 1100)) (define t (/ 1 h)) (define (im r a) (imag-part (make-polar r a))) (list (im h t) (im h (- t)) (im (- h) t) (im (- h) (- t)) (im h 0.0) (im h -0.0) (im (- h) 0.0) (im (- h) -0.0))",
+      "expect": {"output": "", "values": ["(1.0 -1.0 -1.0 1.0 0.0 -0.0 -0.0 0.0)"], "error": null, "exit_status": null}
+    },
+    {
+      "id": "polar-projection/reader-and-scaled-products",
+      "program": "(import (rnrs)) (define h (expt 2 1100)) (define t (/ 1 h)) (define (im r a) (imag-part (make-polar r a))) (define literal (string-append (number->string h) \"@1/\" (number->string h))) (list (= (im h (inexact (/ 1 (expt 2 1050)))) (expt 2 50)) (= (im (inexact (expt 2 100)) t) (expt 2 -1000)) (= (im (expt 2 1024) 0.25) (* (expt 2 1023) (* 2.0 (sin 0.25)))) (= (imag-part (string->number literal)) 1.0) (= (imag-part (read (open-string-input-port literal))) 1.0))",
+      "expect": {"output": "", "values": ["(#t #t #t #t #t)"], "error": null, "exit_status": null}
+    },
+    {
+      "id": "polar-projection/subnormal-rounding",
+      "program": "(import (rnrs)) (define s (expt 2 -1074)) (define h (/ 1 s)) (define (im r a) (imag-part (make-polar r a))) (list (= (im h (/ s 2)) 1/2) (= (im (- h) (* 3/2 s)) -3/2) (= (im (* 1/2 (expt 2 1023)) (expt 2 -1022)) 1) (exact? (make-polar h 0)))",
+      "expect": {"output": "", "values": ["(#t #t #t #t)"], "error": null, "exit_status": null}
+    }
+  ]
+}

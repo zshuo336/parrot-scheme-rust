@@ -31,6 +31,12 @@ pub struct FileError {
     pub kind: FileErrorKind,
     pub message: String,
 }
+impl core::fmt::Display for FileError {
+    fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        formatter.write_str(&self.message)
+    }
+}
+impl core::error::Error for FileError {}
 pub type FileResult<T> = core::result::Result<T, FileError>;
 /// 设备宿主可提供闪存、VFS 或其他字节存储；句柄由求值会话拥有。
 pub trait FileHandle: Send {
@@ -38,6 +44,10 @@ pub trait FileHandle: Send {
     fn write(&mut self, data: &[u8]) -> FileResult<usize>;
     fn position(&mut self) -> FileResult<u64>;
     fn seek(&mut self, position: u64) -> FileResult<()>;
+    /// 消费句柄，关闭失败后也不能再次使用。旧驱动默认通过Drop释放资源。
+    fn close(self: Box<Self>) -> FileResult<()> {
+        Ok(())
+    }
 }
 pub trait FileSystem: Send + Sync {
     fn open(&self, filename: &str, options: FileOptions) -> FileResult<Box<dyn FileHandle>>;
@@ -47,6 +57,24 @@ pub trait FileSystem: Send + Sync {
 #[cfg(feature = "std")]
 #[derive(Default)]
 pub struct OsFileSystem;
+#[cfg(feature = "std")]
+struct DirectoryFiles(Option<std::path::PathBuf>);
+
+#[cfg(feature = "std")]
+impl OsFileSystem {
+    /// 相对文件名从指定目录解析。绝对文件名按原路径访问。
+    pub fn in_directory(
+        directory: impl AsRef<std::path::Path>,
+    ) -> std::io::Result<Arc<dyn FileSystem>> {
+        let path = directory.as_ref();
+        let directory = if path.is_absolute() {
+            path.to_owned()
+        } else {
+            std::env::current_dir()?.join(path)
+        };
+        Ok(Arc::new(DirectoryFiles(Some(directory))))
+    }
+}
 #[cfg(feature = "std")]
 fn os_error(error: std::io::Error) -> FileError {
     let kind = match error.kind() {
@@ -76,10 +104,81 @@ impl FileHandle for std::fs::File {
             .map(|_| ())
             .map_err(os_error)
     }
+    fn close(self: Box<Self>) -> FileResult<()> {
+        #[cfg(unix)]
+        {
+            use std::os::fd::IntoRawFd;
+            // 所有权已经移出File；即使close被信号中断也不重试，避免关闭复用的描述符。
+            nix::unistd::close((*self).into_raw_fd())
+                .map_err(|cause| os_error(std::io::Error::from_raw_os_error(cause as i32)))
+        }
+        #[cfg(not(unix))]
+        {
+            drop(self);
+            Ok(())
+        }
+    }
+}
+#[cfg(feature = "std")]
+impl DirectoryFiles {
+    fn path_error(error: std::io::Error) -> FileError {
+        let blocked = error.kind() == std::io::ErrorKind::NotADirectory;
+        let mut result = os_error(error);
+        if blocked {
+            result.kind = FileErrorKind::NotFound;
+        }
+        result
+    }
+
+    fn resolve<'a>(&self, filename: &'a str) -> alloc::borrow::Cow<'a, std::path::Path> {
+        let path = std::path::Path::new(filename);
+        match &self.0 {
+            Some(base) if !filename.is_empty() && !path.is_absolute() => {
+                alloc::borrow::Cow::Owned(base.join(path))
+            }
+            _ => alloc::borrow::Cow::Borrowed(path),
+        }
+    }
+    fn lookup_path(&self, filename: &str) -> std::io::Result<bool> {
+        let directory_only = filename.ends_with(std::path::is_separator);
+        let path = if directory_only && std::path::Path::new(filename).parent().is_some() {
+            filename.trim_end_matches(std::path::is_separator)
+        } else {
+            filename
+        };
+        match std::fs::metadata(self.resolve(path)) {
+            Ok(info) => Ok(!directory_only || info.is_dir()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
 }
 #[cfg(feature = "std")]
 impl FileSystem for OsFileSystem {
     fn open(&self, filename: &str, options: FileOptions) -> FileResult<Box<dyn FileHandle>> {
+        DirectoryFiles(None).open(filename, options)
+    }
+    fn exists(&self, filename: &str) -> FileResult<bool> {
+        DirectoryFiles(None).exists(filename)
+    }
+    fn delete(&self, filename: &str) -> FileResult<()> {
+        DirectoryFiles(None).delete(filename)
+    }
+}
+#[cfg(feature = "std")]
+impl FileSystem for DirectoryFiles {
+    fn open(&self, filename: &str, options: FileOptions) -> FileResult<Box<dyn FileHandle>> {
+        if filename.ends_with(std::path::is_separator) {
+            use std::io::ErrorKind;
+            let kind = if !self.lookup_path(filename).map_err(Self::path_error)? {
+                ErrorKind::NotFound
+            } else if options.output && !options.no_create && !options.no_fail {
+                ErrorKind::AlreadyExists
+            } else {
+                ErrorKind::IsADirectory
+            };
+            return Err(os_error(kind.into()));
+        }
         let mut flags = std::fs::OpenOptions::new();
         flags.read(options.input).write(options.output);
         if options.output {
@@ -93,50 +192,120 @@ impl FileSystem for OsFileSystem {
             }
         }
         flags
-            .open(filename)
+            .open(self.resolve(filename))
             .map(|f| Box::new(f) as Box<dyn FileHandle>)
-            .map_err(os_error)
+            .map_err(Self::path_error)
     }
     fn exists(&self, filename: &str) -> FileResult<bool> {
-        match std::fs::metadata(filename) {
-            Ok(_) => Ok(true),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
-            Err(e) => Err(os_error(e)),
+        match self.lookup_path(filename) {
+            Err(e) if e.kind() == std::io::ErrorKind::NotADirectory => Ok(false),
+            result => result.map_err(os_error),
         }
     }
     fn delete(&self, filename: &str) -> FileResult<()> {
-        std::fs::remove_file(filename).map_err(os_error)
+        let path = self.resolve(filename);
+        if filename.ends_with(std::path::is_separator) {
+            #[cfg(unix)]
+            return std::fs::remove_dir(path).map_err(|error| {
+                // rmdir can also report ENOTDIR for the final file or symlink.
+                if error.kind() == std::io::ErrorKind::NotADirectory
+                    && self
+                        .lookup_path(filename)
+                        .is_err_and(|e| e.kind() == std::io::ErrorKind::NotADirectory)
+                {
+                    Self::path_error(error)
+                } else {
+                    os_error(error)
+                }
+            });
+            #[cfg(not(unix))]
+            return Err(os_error(std::io::ErrorKind::Unsupported.into()));
+        }
+        let kind = std::fs::symlink_metadata(&path)
+            .map_err(Self::path_error)?
+            .file_type();
+        #[cfg(windows)]
+        let directory = {
+            use std::os::windows::fs::FileTypeExt;
+            kind.is_dir() || kind.is_symlink_dir()
+        };
+        #[cfg(not(windows))]
+        let directory = kind.is_dir();
+        if directory {
+            std::fs::remove_dir(path).map_err(os_error)
+        } else {
+            std::fs::remove_file(path).map_err(os_error)
+        }
     }
 }
 struct Entry {
     handle: Box<dyn FileHandle>,
     port: Value,
+    output: bool,
 }
+#[cfg_attr(not(feature = "std"), derive(Default))]
 pub(crate) struct Session {
     pub filesystem: Option<Arc<dyn FileSystem>>,
     handles: BTreeMap<usize, Entry>,
     serial: usize,
 }
+#[cfg(feature = "std")]
 impl Default for Session {
     fn default() -> Self {
         Self {
-            #[cfg(feature = "std")]
             filesystem: Some(Arc::new(OsFileSystem)),
-            #[cfg(not(feature = "std"))]
-            filesystem: None,
             handles: BTreeMap::new(),
             serial: 0,
         }
     }
 }
 impl Session {
-    pub fn close(&mut self) {
-        self.handles.clear();
+    fn take_next(&mut self) -> Option<Entry> {
+        self.handles.pop_first().map(|(_, entry)| entry)
     }
-    pub fn roots(&self, out: &mut Vec<Value>) {
-        for entry in self.handles.values() {
-            out.push(entry.port.clone());
+    pub fn roots(&self) -> impl Iterator<Item = &Value> {
+        self.handles.values().map(|entry| &entry.port)
+    }
+}
+impl Drop for Session {
+    fn drop(&mut self) {
+        while let Some(entry) = self.take_next() {
+            let _ = entry.handle.close();
         }
+    }
+}
+
+fn close_failure(vm: &mut Vm, port: Value, output: bool, cause: FileError) -> Error {
+    let mut error = Error::new(ErrorKind::Io, &cause.message);
+    error.cause = Some(crate::ErrorCause::from_shared(Arc::new(cause)));
+    let condition = (|| {
+        let category = vm.condition(if output { "&i/o-write" } else { "&i/o-read" }, vec![])?;
+        let port = vm.condition("&i/o-port", vec![port])?;
+        let message = vm
+            .heap
+            .alloc(Object::String(error.message.chars().collect(), false))?;
+        let message = vm.condition("&message", vec![message])?;
+        vm.heap
+            .alloc(Object::Condition(vec![category, port, message]))
+    })();
+    match condition.and_then(|condition| vm.roots.keep_condition(condition)) {
+        Ok(condition) => error.condition = Some(condition),
+        Err(cleanup) => return cleanup.with_cleanup(error),
+    }
+    error
+}
+
+impl Vm {
+    pub(crate) fn close_files(&mut self) -> Result<()> {
+        let mut outcome = Ok(());
+        while let Some(entry) = self.files.take_next() {
+            let closed = entry
+                .handle
+                .close()
+                .map_err(|cause| close_failure(self, entry.port, entry.output, cause));
+            outcome = crate::error::merge_cleanup(outcome, closed);
+        }
+        outcome
     }
 }
 pub(crate) const NAMES: &[&str] = &["file-exists?", "delete-file"];
@@ -184,7 +353,7 @@ fn unavailable() -> Error {
 }
 pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> {
     let expected = match name {
-        "%file-open" => 5,
+        "%file-open" => 6,
         "%file-read" | "%file-write" => 4,
         "%file-associate" | "%file-seek" | "%current-port-set!" => 2,
         _ => 1,
@@ -197,9 +366,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
     }
     if name == "%current-port-set!" {
         let index = vm.number(&args[0])?.as_index(2)?;
-        let port = crate::ports::port(vm, &args[1])?;
-        if port.closed
-            || !port.textual
+        let port = crate::ports::port_ref(vm, &args[1])?;
+        // A dynamic-wind exit can restore a port closed in the inner extent.
+        if !port.textual
             || if index == 0 {
                 !port.input
             } else {
@@ -209,7 +378,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             return Err(assertion("Invalid current port"));
         }
         vm.current_ports[index] = args[1].clone();
-        return Ok(Action::Return(vec![Value::Unspecified]));
+        return Action::return_values([Value::Unspecified]);
     }
     if matches!(name, "%file-open" | "file-exists?" | "delete-file") {
         let filename = path(vm, &args[0])?;
@@ -231,7 +400,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
                 fs.delete(&filename).map(|_| Value::Unspecified)
             };
             return match result {
-                Ok(v) => Ok(Action::Return(vec![v])),
+                Ok(v) => Action::return_values([v]),
                 Err(e) => failure(vm, args[0].clone(), e),
             };
         }
@@ -246,22 +415,20 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         let Object::Enumeration { universe, members } = vm.heap.get(&args[2])? else {
             return Err(assertion("Expected file options"));
         };
-        let Object::Vector(names, _) = vm.heap.get(universe)? else {
+        let Object::Enumeration {
+            universe: canonical,
+            ..
+        } = vm.heap.get(&args[5])?
+        else {
             return Err(assertion("Invalid file options universe"));
         };
-        if names
-            != &[
-                Value::Symbol("no-create".into()),
-                Value::Symbol("no-fail".into()),
-                Value::Symbol("no-truncate".into()),
-            ]
-        {
+        if universe != canonical || members.len() != 3 {
             return Err(assertion("Expected file options universe"));
         }
         options.no_create = members[0];
         options.no_fail = members[1];
         options.no_truncate = members[2];
-        if !matches!(&args[3], Value::Symbol(s) if matches!(s.as_str(), "none" | "line" | "block"))
+        if !matches!(&args[3], Value::Symbol(s) if matches!(s.as_ref(), "none" | "line" | "block"))
         {
             return Err(assertion("Expected buffer mode"));
         }
@@ -270,7 +437,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         }
         if vm.files.handles.len() >= 256 {
             return Err(Error::new(
-                ErrorKind::Resource,
+                ErrorKind::Restriction,
                 "Open file port limit exceeded",
             ));
         }
@@ -288,12 +455,13 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             Entry {
                 handle,
                 port: Value::Unspecified,
+                output: options.output,
             },
         );
         let id = vm.num(Number::Exact(num_rational::BigRational::from_integer(
             id.into(),
         )))?;
-        return Ok(Action::Return(vec![id]));
+        return Action::return_values([id]);
     }
     let requested_port = if let Ok(Object::Port(port)) = vm.heap.get(&args[0]) {
         Some((
@@ -308,8 +476,13 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         None => vm.number(&args[0])?.as_index(usize::MAX)?,
     };
     if name == "%file-close" {
-        vm.files.handles.remove(&id);
-        return Ok(Action::Return(vec![Value::Unspecified]));
+        if let Some(entry) = vm.files.handles.remove(&id) {
+            entry
+                .handle
+                .close()
+                .map_err(|cause| close_failure(vm, entry.port, entry.output, cause))?;
+        }
+        return Action::return_values([Value::Unspecified]);
     }
     if name == "%file-associate" {
         let mut port = crate::ports::port(vm, &args[1])?;
@@ -320,7 +493,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             .get_mut(&id)
             .ok_or_else(|| assertion("Closed file handle"))?
             .port = args[1].clone();
-        return Ok(Action::Return(vec![Value::Unspecified]));
+        return Action::return_values([Value::Unspecified]);
     }
     if !vm.files.handles.contains_key(&id) {
         if let Some((port, _)) = requested_port {
@@ -432,5 +605,5 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             n.into(),
         )))?
     };
-    Ok(Action::Return(vec![result]))
+    Action::return_values([result])
 }

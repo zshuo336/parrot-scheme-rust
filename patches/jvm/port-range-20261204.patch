@@ -1,0 +1,152 @@
+--- a/core/src/main/java/parrot/lang/scheme/PortOperations.java
++++ b/core/src/main/java/parrot/lang/scheme/PortOperations.java
+@@ -1,5 +1,6 @@
+ package parrot.lang.scheme;
+ 
++import java.math.BigInteger;
+ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Map;
+@@ -35,19 +36,14 @@
+                 return (look ? p.peekStep(0,s) : p.takeStep(s)).then(v->done(unit(v)<0 ? Value.EOF : textual ? new Value.Chr(unit(v)) : v));
+             });
+             String prefix=textual ? "get-string" : "get-bytevector";
+-            put(b,prefix+"-n",2,2,(a,s)->read(channel(a.get(0),true,textual,s),index(a.get(1),s),new ArrayList<>(),s));
+-            put(b,prefix+"-all",1,1,(a,s)-> {
++            put(b,prefix+"-n",2,2,(a,s)-> {
+                 Port p=channel(a.get(0),true,textual,s);
+-                List<Integer> units=new ArrayList<>();
+-                return read(p,LIMIT,units,s).then(result-> {
+-                    if(units.size()<LIMIT)return done(result);
+-                    return p.peekStep(0,s).then(v-> {
+-                        if(unit(v)>=0)throw new Source.Error("restriction","Port read exceeds limit",s);
+-                        p.consumePeekedEof();
+-                        return done(result);
+-                    });
+-                });
++                BigInteger count=Primitives.integer(a.get(1),s);
++                if(count.signum()<0)throw assertion("Read count must be nonnegative",s);
++                if(count.compareTo(BigInteger.valueOf(LIMIT))>0)return readToEof(p,s);
++                return read(p,count.intValue(),new ArrayList<>(),s);
+             });
++            put(b,prefix+"-all",1,1,(a,s)->readToEof(channel(a.get(0),true,textual,s),s));
+             put(b,prefix+"-n!",4,4,(a,s)-> {
+                 Port p=channel(a.get(0),true,textual,s); Value target=a.get(1);
+                 int length;
+@@ -92,6 +88,17 @@
+         if(p instanceof CustomPorts)return ((CustomPorts)p).writeBuffer(source,offset,end-offset,span);
+         int cp=p.textual ? ((Value.Str)source).ref(offset) : ((Value.Bytes)source).ref(offset);
+         return p.putStep(cp,span).then(ignored->defer(()->write(p,source,offset+1,end,span)));
++    }
++    private static Step readToEof(Port p,Source.Span span) {
++        List<Integer> units=new ArrayList<>();
++        return read(p,LIMIT,units,span).then(result-> {
++            if(units.size()<LIMIT)return done(result);
++            return p.peekStep(0,span).then(v-> {
++                if(unit(v)>=0)throw new Source.Error("restriction","Port read exceeds limit",span);
++                p.consumePeekedEof();
++                return done(result);
++            });
++        });
+     }
+     private static Step read(Port p,int count,List<Integer> units,Source.Span span) {
+         if(units.size()==count)return done(collected(p,units));
+--- a/core/src/main/java/parrot/lang/scheme/Ports.java
++++ b/core/src/main/java/parrot/lang/scheme/Ports.java
+@@ -191,12 +191,6 @@
+     }
+     static Value.Bytes bytevector(Value value,Source.Span span) {
+         if(!(value instanceof Value.Bytes))throw assertion("Expected bytevector",span); return (Value.Bytes)value;
+-    }
+-    static int index(Value value,Source.Span span) {
+-        java.math.BigInteger n=Primitives.integer(value,span);
+-        if(n.signum()<0)throw assertion("Index or count must be nonnegative",span);
+-        if(n.compareTo(java.math.BigInteger.valueOf(LIMIT))>0)throw new Source.Error("restriction","Port index or count exceeds limit",span);
+-        return n.intValue();
+     }
+     static void range(int start,int count,int length,Source.Span span) {
+         if(start>length||count>length-start)throw assertion("Port buffer range is out of bounds",span);
+--- a/core/src/test/java/parrot/lang/scheme/IntrinsicLimitTest.java
++++ b/core/src/test/java/parrot/lang/scheme/IntrinsicLimitTest.java
+@@ -63,10 +63,14 @@
+             "(let loop ((n 130) (parent #f)) (if (zero? n) parent "
+             + "(loop (- n 1) (make-record-type-descriptor 'node parent #f #f #f '#()))))");
+     }
+-    @Test void aRejectedPortCountDoesNotConsumeTheInputAndOutputRemainsUsable() {
++    @Test void oversizedReadResultPreservesTheNextByteAndOutputRemainsUsable() {
+         try (Engine engine = new Engine()) {
+             assertEquals("(restriction 65 42)", evaluate(engine,
+-                "(define p (open-bytevector-input-port #vu8(65))) "
++                "(define remaining 1048576) "
++                + "(define (read! b start count) (if (zero? remaining) "
++                + "(begin (bytevector-u8-set! b start 65) 1) "
++                + "(let ((n (min remaining count))) (set! remaining (- remaining n)) n))) "
++                + "(define p (make-custom-binary-input-port \"bounded\" read! #f #f #f)) "
+                 + "(let-values (((q extract) (open-bytevector-output-port))) "
+                 + "(let ((result " + classify("(get-bytevector-n p (expt 2 100))") + ")) "
+                 + "(put-u8 q 42) (list result (get-u8 p) (bytevector-u8-ref (extract) 0))))"));
+--- a/core/src/test/java/parrot/lang/scheme/PortRangeContractTest.java
++++ b/core/src/test/java/parrot/lang/scheme/PortRangeContractTest.java
+@@ -4,7 +4,7 @@
+ import static org.junit.jupiter.api.Assertions.*;
+ 
+ class PortRangeContractTest {
+-    private static final String PREFIX="(import (rnrs)) "
++    private static final String PREFIX="(import (rnrs) (rnrs mutable-strings)) "
+         +"(define (rejected thunk) (guard (c ((assertion-violation? c) #t) (else #f)) (thunk) #f)) ";
+     private void yes(String source) {
+         assertEquals("#t",new Engine().evaluate("port-range.ss",PREFIX+source).value.toString());
+@@ -56,9 +56,32 @@
+             +"(rejected (lambda () (get-bytevector-n! p (make-bytevector 1) 0 (expt 2 100)))) "
+             +"(rejected (lambda () (get-string-n! q (make-string 1) 0 (expt 2 100)))) (= calls 0))");
+     }
+-    @Test void unsupportedReadCountsRaiseCatchableRestrictionsWithoutConsumingInput() {
+-        yes("(define p (open-bytevector-input-port #vu8(1))) "
+-            +"(and (guard (c ((implementation-restriction-violation? c) #t) (else #f)) "
+-            +"(get-bytevector-n p (expt 2 100)) #f) (= (get-u8 p) 1))");
++    @Test void oversizedCountsReturnAvailableDataOrEof() {
++        yes("(define n (expt 2 100)) (define p (open-bytevector-input-port #vu8(1))) "
++            +"(define q (open-string-input-port \"a\\x1f600;\")) "
++            +"(and (equal? (get-bytevector-n p n) #vu8(1)) (eof-object? (get-bytevector-n p n)) "
++            +"(equal? (get-string-n q n) \"a\\x1f600;\") (eof-object? (get-string-n q n)))");
++    }
++    @Test void oversizedCountStopsAtFirstCallbackEof() {
++        yes("(define calls 0) (define (read! s start count) (set! calls (+ calls 1)) "
++            +"(case calls ((1) (string-set! s start #\\Q) 1) ((2) 0) (else (raise 'extra-read)))) "
++            +"(define p (make-custom-textual-input-port \"partial\" read! #f #f #f)) "
++            +"(and (rejected (lambda () (get-string-n p -1))) (rejected (lambda () (get-string-n p 1.0))) "
++            +"(string=? (get-string-n p 0) \"\") (= calls 0) "
++            +"(string=? (get-string-n p 1048577) \"Q\") (= calls 2))");
++    }
++    @Test void actualResultLimitRetainsNextByteForTheCaller() {
++        yes("(define remaining 1048577) (define (read! b start count) "
++            +"(let ((n (min remaining count))) (set! remaining (- remaining n)) n)) "
++            +"(define p (make-custom-binary-input-port \"bounded\" read! #f #f #f)) "
++            +"(and (guard (c ((implementation-restriction-violation? c) #t)) "
++            +"(get-bytevector-n p 1048577) #f) (zero? (get-u8 p)) (eof-object? (get-u8 p)))");
++    }
++    @Test void requestingExactlyTheLimitDoesNotLookAhead() {
++        yes("(define remaining 1048576) (define (read! b start count) "
++            +"(when (zero? remaining) (raise 'extra-read)) "
++            +"(let ((n (min remaining count))) (set! remaining (- remaining n)) n)) "
++            +"(define p (make-custom-binary-input-port \"bounded\" read! #f #f #f)) "
++            +"(= (bytevector-length (get-bytevector-n p 1048576)) 1048576)");
+     }
+ }
+--- a/testkit/java/parrot/lang/scheme/testkit/IntrinsicLimitProbe.java
++++ b/testkit/java/parrot/lang/scheme/testkit/IntrinsicLimitProbe.java
+@@ -37,10 +37,11 @@
+             require("42".equals(Engine.write(engine.evaluate("macro.ss", "(import (for (rnrs) run expand)) "
+                 + "(define-syntax answer (lambda (s) "
+                 + "(guard (c ((implementation-restriction-violation? c) #'42)) (expt 2 65537) #'0))) (answer)").value)), "macro handler");
+-            require("(restriction 65)".equals(evaluate(engine,
++            require("#t".equals(evaluate(engine,
+                 "(define p (open-bytevector-input-port #vu8(65))) "
+-                + "(list (guard (c ((implementation-restriction-violation? c) 'restriction)) "
+-                + "(get-bytevector-n p (expt 2 100))) (get-u8 p))")), "input remains unread");
++                + "(and (guard (c ((assertion-violation? c) #t)) (get-bytevector-n p -1) #f) "
++                + "(equal? (get-bytevector-n p (expt 2 100)) #vu8(65)) "
++                + "(eof-object? (get-u8 p)))")), "port read count and position");
+             require("(restriction (after before))".equals(evaluate(engine,
+                 "(define trace '()) (define result (guard (c ((implementation-restriction-violation? c) 'restriction)) "
+                 + "(dynamic-wind (lambda () (set! trace (cons 'before trace))) "

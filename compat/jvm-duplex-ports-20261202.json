@@ -1,0 +1,35 @@
+{
+  "parent": "compat/jvm-power-parity-20261202.json",
+  "patch": "patches/jvm/duplex-ports-20261202.patch",
+  "patch_sha256": "b4408c1fbaf593f91438d96c5e6e786ec7cc308b05c43dbdcf38d5cf7d35039f",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/CallbackTranscoded.java": [
+      "eb2605c03d7d9b9a28396828340d0c77ec2e9409fda11e7391be696f88af8c23",
+      "b1e4e41fee3e24544d6441cb6caaa7e4d074e8ff46ad23e073410d208d55b36c"
+    ],
+    "core/src/main/java/parrot/lang/scheme/CustomPorts.java": [
+      "64625a1e954d7a804f6618effd2debf951bd31b9ca22234b687dfcde18d9ae94",
+      "d999b395325ea85d2ccf592ff1a69b25496f578b3986e1089384c5a3d75a43e4"
+    ],
+    "core/src/main/java/parrot/lang/scheme/Ports.java": [
+      "7fcb95d49530fee49fd63792ca3f7b01a1715898a8014a1e4adb70667e5e1381",
+      "014f5bfd3af42d65cb7efb1ed00cd7b8a504ea6a1259d69b00f1c4768ebfaa67"
+    ],
+    "core/src/main/java/parrot/lang/scheme/TextCodecs.java": [
+      "62d70655c98686055e514f290218d452b26d974a367e7ec46f978248c2574a55",
+      "919abdf29b270439c72adc716660e0fd9a2134f5fe0e10a95f126a54db530f18"
+    ],
+    "core/src/test/java/parrot/lang/scheme/DuplexPortTest.java": [
+      null,
+      "05f7ffe8ca0df6adc71d824f77b6877a9c4dde2d1abbc0858999c0739dd1a814"
+    ]
+  },
+  "additional_junit_methods": 5,
+  "rust_methods": {
+    "DuplexPortTest#rewritingAtPeekOverwritesTheFirstCharacterAndInvalidatesCachedInput": "java_files::duplex::rewriting_at_peek_overwrites_the_first_character_and_invalidates_cached_input",
+    "DuplexPortTest#loneCrAndCombinedNewlineHaveDifferentByteBoundaries": "java_files::duplex::lone_cr_and_combined_newline_have_different_byte_boundaries",
+    "DuplexPortTest#multibytePeekAndUtf16DirectionChangesPreserveByteOrder": "java_files::duplex::multibyte_peek_and_utf16_direction_changes_preserve_byte_order",
+    "DuplexPortTest#aFailedEncodeDoesNotMoveTheReadPosition": "java_files::duplex::a_failed_encode_does_not_move_the_read_position",
+    "DuplexPortTest#aSavedTextCookieRestoresThePositionAfterAnOverwrite": "java_files::duplex::a_saved_text_cookie_restores_the_position_after_an_overwrite"
+  }
+}

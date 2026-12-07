@@ -1,0 +1,19 @@
+{
+  "parent": "compat/jvm-temporary-eof-20261202.json",
+  "patch": "patches/jvm/native-eol-20261202.patch",
+  "patch_sha256": "7b4774c21f9779d20ac7d1a3b035be9738a500741295db338d58aff52114ee8c",
+  "files": {
+    "cli/src/test/java/parrot/lang/scheme/cli/PackagedCliIT.java": [
+      "b6ca3de4c6506891440883d00d0b197bde541f1ec3763a2fd73b331d5d33a2cc",
+      "4a705722b4af76a5fa6c7805cdaaae0421e2139a1f5fabb4e1f79e2697b9d187"
+    ],
+    "core/src/main/java/parrot/lang/scheme/TextCodecs.java": [
+      "27ad75bb56ea222432790b31239a2ba00de7e2277668248cb2ca9341b8329898",
+      "9a3361339c190a3176c59a286bcd7702d2ffc526650520f58738ce16c62ff6df"
+    ]
+  },
+  "additional_junit_methods": 1,
+  "rust_methods": {
+    "PackagedCliIT#defaultTranscoderUsesTheHostLineSeparator": "default_transcoder_uses_the_host_line_separator"
+  }
+}

@@ -1,3 +1,4 @@
+use super::syntax_rules::copy_work;
 use super::*;
 use crate::syntax::{Pattern, Plan, Template, Wrapped};
 
@@ -6,11 +7,63 @@ pub(crate) struct Body {
     pub variables: Vec<(String, usize)>,
     pub expression: Datum,
 }
+#[derive(Default)]
+struct TemplateState {
+    variables: Vec<(String, usize)>,
+    context: Option<Arc<crate::syntax::Context>>,
+}
 fn invalid(message: &str) -> Error {
     Error::new(ErrorKind::Syntax, message)
 }
+
+fn boxed_node<T>(value: T) -> Result<Box<T>> {
+    <Box<T> as fallible_collections::FallibleBox<T>>::try_new(value)
+        .map_err(|_| Error::allocation_failed("Syntax node allocation failed"))
+}
+
 impl Compiler<'_> {
-    pub(super) fn quasisyntax(&mut self, d: &Datum, level: usize, depth: usize) -> Result<Datum> {
+    fn reserve_wrapper_nodes(&self, count: usize) -> Result<()> {
+        copy_work::charge(
+            self,
+            (count as u64).saturating_mul(core::mem::size_of::<Datum>() as u64),
+            count as u64,
+        )
+    }
+    pub(super) fn quasisyntax(&mut self, datum: &Datum) -> Result<Datum> {
+        let mut bindings = Vec::new();
+        let template = self.quasisyntax_single(datum, 1, 0, &mut bindings)?;
+        self.reserve_wrapper_nodes(2)?;
+        let syntax = list(vec![core_form("syntax"), template]);
+        if bindings.is_empty() {
+            return Ok(syntax);
+        }
+        self.reserve_wrapper_nodes(3)?;
+        Ok(list(vec![core_form("with-syntax"), list(bindings), syntax]))
+    }
+
+    fn quasisyntax_single(
+        &mut self,
+        datum: &Datum,
+        level: usize,
+        depth: usize,
+        bindings: &mut Vec<Datum>,
+    ) -> Result<Datum> {
+        let mut output = Vec::new();
+        self.quasisyntax_parts(datum, level, depth, false, bindings, &mut output)?;
+        output
+            .pop()
+            .ok_or_else(|| error("Expected one quasisyntax template"))
+    }
+
+    fn quasisyntax_parts(
+        &mut self,
+        datum: &Datum,
+        level: usize,
+        depth: usize,
+        splicing: bool,
+        bindings: &mut Vec<Datum>,
+        output: &mut Vec<Datum>,
+    ) -> Result<()> {
         self.expansion_tick()?;
         if depth > self.limits.syntax_depth {
             return Err(Error::new(
@@ -18,127 +71,118 @@ impl Compiler<'_> {
                 "Quasisyntax depth exceeded",
             ));
         }
-        if let Datum::List(items, tail) = d {
-            let marker = items.first().and_then(|d| self.keyword(d)).filter(|name| {
-                matches!(
-                    name.as_str(),
-                    "quasisyntax" | "unsyntax" | "unsyntax-splicing"
-                )
-            });
-            if let Some(marker) = marker {
+        let (items, tail, vector) = match datum {
+            Datum::List(items, tail, _) => (items.as_slice(), tail.as_deref(), false),
+            Datum::Vector(items, _) => (items.as_slice(), None, true),
+            _ => {
+                copy_work::datum(self, datum)?;
+                copy_work::reserve_slots(self, output, 1)?;
+                output.push(datum.clone());
+                return Ok(());
+            }
+        };
+        let marker = (!vector)
+            .then(|| items.first().and_then(|head| self.keyword_ref(head)))
+            .flatten();
+        let mut next_level = level;
+        let mut start = 0;
+        match marker {
+            Some("unsyntax" | "unsyntax-splicing") => {
                 if tail.is_some() {
                     return Err(error("Malformed quasisyntax marker"));
                 }
-                if marker != "quasisyntax" && level == 1 {
-                    if marker == "unsyntax-splicing" || items.len() != 2 {
+                if level == 1 {
+                    let flatten = marker == Some("unsyntax-splicing");
+                    if !splicing && (flatten || items.len() != 2) {
                         return Err(error("Misplaced or non-single unsyntax"));
                     }
-                    return Ok(items[1].clone());
+                    // Each expression is evaluated once outside the repetitions that use it.
+                    for expression in &items[1..] {
+                        let name = self.fresh_syntax_key()?;
+                        self.reserve_wrapper_nodes(if flatten { 4 } else { 2 })?;
+                        copy_work::datum(self, expression)?;
+                        copy_work::reserve_slots(self, bindings, 1)?;
+                        copy_work::reserve_slots(self, output, 1 + usize::from(flatten))?;
+                        let pattern = if flatten {
+                            list(vec![s(&name), core_form("...")])
+                        } else {
+                            s(&name)
+                        };
+                        bindings.push(list(vec![pattern, expression.clone()]));
+                        output.push(s(&name));
+                        if flatten {
+                            output.push(core_form("..."));
+                        }
+                    }
+                    return Ok(());
                 }
-                if marker == "quasisyntax" && items.len() != 2 {
+                next_level -= 1;
+                start = 1;
+            }
+            Some("quasisyntax") => {
+                if tail.is_some() || items.len() != 2 {
                     return Err(error("quasisyntax requires one operand"));
                 }
-                let new_level = if marker == "quasisyntax" {
-                    level + 1
-                } else {
-                    level - 1
-                };
-                let mut result = Datum::Constant(RuntimeDatum::list(Vec::new()));
-                for item in items[1..].iter().rev() {
-                    let expression = self.quasisyntax(item, new_level, depth + 1)?;
-                    result = Self::intrinsic("cons", vec![expression, result]);
-                }
-                let head = self.syntax_template(&items[0])?;
-                return Ok(Self::intrinsic("cons", vec![head, result]));
+                next_level += 1;
+                start = 1;
             }
+            _ => {}
         }
-        let (items, tail, vector) = match d {
-            Datum::List(items, tail) => (items.as_slice(), tail.as_deref(), false),
-            Datum::Vector(items) => (items.as_slice(), None, true),
-            _ => return self.syntax_template(d),
-        };
-        // Reader 正规化后的列表仍须逐个检查 cdr 上的标记，点尾也可以是 unsyntax。
-        let suffix = if vector {
-            None
-        } else {
-            items.iter().enumerate().skip(1).find_map(|(i, item)| {
-                self.keyword(item)
-                    .filter(|name| {
-                        matches!(
-                            name.as_str(),
-                            "quasisyntax" | "unsyntax" | "unsyntax-splicing"
-                        )
-                    })
-                    .map(|_| i)
-            })
-        };
-        let (items, mut result) = if let Some(index) = suffix {
-            let rest = Datum::List(items[index..].to_vec(), tail.cloned().map(Box::new));
-            (&items[..index], self.quasisyntax(&rest, level, depth + 1)?)
-        } else {
-            (
-                items,
-                match tail {
-                    Some(tail) => self.quasisyntax(tail, level, depth + 1)?,
-                    None => Datum::Constant(RuntimeDatum::list(Vec::new())),
-                },
-            )
-        };
-        let mut segments = Vec::new();
-        let mut index = 0;
-        while index < items.len() {
-            let mut end = index + 1;
-            while items
-                .get(end)
-                .is_some_and(|d| self.keyword(d).as_deref() == Some("..."))
+        let mut children = Vec::new();
+        if start != 0 {
+            copy_work::datum(self, &items[0])?;
+            copy_work::reserve_slots(self, &mut children, 1)?;
+            children.push(items[0].clone());
+        }
+        let mut result_tail = None;
+        for (index, item) in items.iter().enumerate().skip(start) {
+            // A list's canonical representation can contain an unquote in its cdr.
+            if !vector
+                && start == 0
+                && index > 0
+                && matches!(
+                    self.keyword_ref(item),
+                    Some("unsyntax" | "unsyntax-splicing" | "quasisyntax")
+                )
             {
-                end += 1;
-            }
-            segments.push((index, end));
-            index = end;
-        }
-        for (start, end) in segments.into_iter().rev() {
-            if end > start + 1 {
-                let repeated =
-                    self.syntax_template(&Datum::List(items[start..end].to_vec(), None))?;
-                result = Self::intrinsic(
-                    "append",
-                    vec![Self::intrinsic("%syntax-splice", vec![repeated]), result],
+                copy_work::forms(self, &items[index..], tail)?;
+                let rest = Datum::List(
+                    items[index..].to_vec(),
+                    tail.cloned().map(boxed_node).transpose()?,
+                    datum.source().cloned(),
                 );
-                continue;
+                result_tail = Some(boxed_node(self.quasisyntax_single(
+                    &rest,
+                    level,
+                    depth + 1,
+                    bindings,
+                )?)?);
+                break;
             }
-            let item = &items[start];
-            if level == 1 {
-                if let Datum::List(parts, None) = item {
-                    let marker = parts.first().and_then(|d| self.keyword(d));
-                    if matches!(marker.as_deref(), Some("unsyntax" | "unsyntax-splicing")) {
-                        for expression in parts[1..].iter().rev() {
-                            result = if marker.as_deref() == Some("unsyntax") {
-                                Self::intrinsic("cons", vec![expression.clone(), result])
-                            } else {
-                                Self::intrinsic(
-                                    "append",
-                                    vec![
-                                        Self::intrinsic("%syntax-splice", vec![expression.clone()]),
-                                        result,
-                                    ],
-                                )
-                            };
-                        }
-                        continue;
-                    }
-                }
-            }
-            let expression = self.quasisyntax(item, level, depth + 1)?;
-            result = Self::intrinsic("cons", vec![expression, result]);
+            self.quasisyntax_parts(item, next_level, depth + 1, true, bindings, &mut children)?;
         }
-        Ok(if vector {
-            Self::intrinsic("list->vector", vec![result])
+        if result_tail.is_none() {
+            if let Some(tail) = tail {
+                result_tail = Some(boxed_node(self.quasisyntax_single(
+                    tail,
+                    level,
+                    depth + 1,
+                    bindings,
+                )?)?);
+            }
+        }
+        copy_work::reserve_slots(self, output, 1)?;
+        output.push(if vector {
+            Datum::Vector(children, datum.source().cloned())
         } else {
-            result
-        })
+            Datum::List(children, result_tail, datum.source().cloned())
+        });
+        Ok(())
     }
     pub(super) fn pattern_binding(&self, name: &str) -> Option<(String, usize)> {
+        if self.macro_id(&s(name)).is_some() {
+            return None;
+        }
         self.pattern_scopes
             .iter()
             .rev()
@@ -166,32 +210,41 @@ impl Compiler<'_> {
                 return Ok(Pattern::Any);
             }
             if let Some(literal) = literals.get(name) {
-                return Ok(Pattern::Literal(Box::new(literal.clone())));
+                copy_work::datum(self, &literal.datum)?;
+                self.reserve_wrapper_nodes(1)?;
+                return Ok(Pattern::Literal(boxed_node(literal.clone())?));
             }
             if self.keyword(d).as_deref() == Some("...") {
                 return Err(invalid("Misplaced pattern ellipsis"));
             }
-            if dimensions.insert(name.into(), level).is_some() {
+            if dimensions.contains_key(name) {
                 return Err(invalid("Duplicate pattern variable"));
             }
+            copy_work::entry(self, name)?;
+            copy_work::text(self, name)?;
+            dimensions.insert(name.into(), level);
             return Ok(Pattern::Variable(name.into()));
         }
         Ok(match d {
-            Datum::List(items, tail) => Pattern::List(
+            Datum::List(items, tail, _) => Pattern::List(
                 self.pattern_sequence(items, literals, dimensions, level, nesting + 1)?,
                 tail.as_deref()
                     .map(|d| self.pattern(d, literals, dimensions, level, nesting + 1))
                     .transpose()?
-                    .map(Box::new),
+                    .map(boxed_node)
+                    .transpose()?,
             ),
-            Datum::Vector(items) => Pattern::Vector(self.pattern_sequence(
+            Datum::Vector(items, _) => Pattern::Vector(self.pattern_sequence(
                 items,
                 literals,
                 dimensions,
                 level,
                 nesting + 1,
             )?),
-            _ => Pattern::Constant(d.runtime()?),
+            _ => {
+                copy_work::datum(self, d)?;
+                Pattern::Constant(d.runtime()?)
+            }
         })
     }
     fn pattern_sequence(
@@ -204,10 +257,18 @@ impl Compiler<'_> {
     ) -> Result<Vec<(Pattern, bool)>> {
         let mut out = Vec::new();
         let mut i = 0;
+        let mut repeated = false;
         while i < items.len() {
             let repeat = items
                 .get(i + 1)
                 .is_some_and(|d| self.keyword(d).as_deref() == Some("..."));
+            if repeat && repeated {
+                return Err(invalid(
+                    "Only one repeated subpattern is permitted in a sequence",
+                ));
+            }
+            repeated |= repeat;
+            copy_work::reserve_slots(self, &mut out, 1)?;
             out.push((
                 self.pattern(
                     &items[i],
@@ -226,36 +287,42 @@ impl Compiler<'_> {
         if args.len() < 2 {
             return Err(invalid("syntax-case requires input and literals"));
         }
-        let context = self.syntax_context();
         let mut literals = BTreeMap::new();
-        for d in args[1]
+        let literal_list = args[1]
             .proper()
-            .map_err(|_| invalid("Expected syntax literal list"))?
-        {
-            let name = d
-                .as_symbol()
-                .ok_or_else(|| invalid("Expected literal identifier"))?;
-            if matches!(self.keyword(d).as_deref(), Some("_" | "..."))
-                || literals.contains_key(name)
-            {
-                return Err(invalid("Invalid or duplicate literal identifier"));
+            .map_err(|_| invalid("Expected syntax literal list"))?;
+        if !literal_list.is_empty() {
+            let context = self
+                .syntax_context()?
+                .shared(self.expansion.budget.as_ref())?;
+            for d in literal_list {
+                let name = d
+                    .as_symbol()
+                    .ok_or_else(|| invalid("Expected literal identifier"))?;
+                if matches!(self.keyword(d).as_deref(), Some("_" | "...")) {
+                    return Err(invalid("Invalid literal identifier"));
+                }
+                copy_work::entry(self, name)?;
+                copy_work::datum(self, d)?;
+                literals.insert(
+                    name.into(),
+                    Wrapped {
+                        datum: self.syntax_datum(d, 0)?,
+                        context: context.clone(),
+                    },
+                );
             }
-            literals.insert(
-                name.into(),
-                Wrapped {
-                    datum: self.syntax_datum(d, 0)?,
-                    context: context.clone(),
-                },
-            );
         }
-        let input = self.fresh();
+        self.reserve_wrapper_nodes(6)?;
+        let input = self.fresh_syntax_key()?;
         let mut next = Self::intrinsic(
             "syntax-violation",
             vec![
-                Datum::Boolean(false),
-                Datum::Literal(RuntimeDatum::String(
-                    "No matching syntax-case clause".into(),
-                )),
+                Datum::Boolean(false, None),
+                Datum::Literal(
+                    RuntimeDatum::String("No matching syntax-case clause".into()),
+                    None,
+                ),
                 s(&input),
             ],
         );
@@ -270,13 +337,25 @@ impl Compiler<'_> {
             }
             let mut dimensions = BTreeMap::new();
             let pattern = self.pattern(&parts[0], &literals, &mut dimensions, 0, 0)?;
-            let variables = dimensions.into_iter().collect::<Vec<_>>();
-            let plan = Datum::SyntaxPlan(Box::new(Plan::Pattern {
+            // 每个捕获变量生成一个运行时绑定以及一个同名的模式表项。
+            let mut variables = Vec::new();
+            copy_work::reserve_slots(self, &mut variables, dimensions.len())?;
+            variables.extend(dimensions);
+            let mut plan_names = Vec::new();
+            copy_work::reserve_slots(self, &mut plan_names, variables.len())?;
+            for (name, _) in &variables {
+                copy_work::text(self, name)?;
+                plan_names.push(name.clone());
+            }
+            // 生成的 let、lambda、if、匹配调用及其列表槽位。分支结果、守卫和名字另计。
+            self.reserve_wrapper_nodes(32)?;
+            copy_work::forms(self, &parts[1..], None)?;
+            let plan = Datum::SyntaxPlan(boxed_node(Plan::Pattern {
                 pattern,
-                variables: variables.iter().map(|(name, _)| name.clone()).collect(),
-            }));
-            let captures = self.fresh();
-            let fallback = self.fresh();
+                variables: plan_names,
+            })?);
+            let captures = self.fresh_syntax_key()?;
+            let fallback = self.fresh_syntax_key()?;
             let expression = if parts.len() == 3 {
                 list(vec![
                     core_form("if"),
@@ -287,28 +366,29 @@ impl Compiler<'_> {
             } else {
                 parts[1].clone()
             };
-            let expression = Datum::PatternBody(Box::new(Body {
-                variables: variables.clone(),
+            let mut bindings = Vec::new();
+            copy_work::reserve_slots(self, &mut bindings, variables.len())?;
+            for (index, (name, _)) in variables.iter().enumerate() {
+                self.reserve_wrapper_nodes(6)?;
+                copy_work::text(self, name)?;
+                bindings.push(list(vec![
+                    s(name),
+                    Self::intrinsic(
+                        "list-ref",
+                        vec![
+                            s(&captures),
+                            Datum::Literal(
+                                RuntimeDatum::Number(crate::Number::integer(index as i64)),
+                                None,
+                            ),
+                        ],
+                    ),
+                ]));
+            }
+            let expression = Datum::PatternBody(boxed_node(Body {
+                variables,
                 expression,
-            }));
-            let bindings = variables
-                .iter()
-                .enumerate()
-                .map(|(index, (name, _))| {
-                    list(vec![
-                        s(name),
-                        Self::intrinsic(
-                            "list-ref",
-                            vec![
-                                s(&captures),
-                                Datum::Literal(RuntimeDatum::Number(crate::Number::integer(
-                                    index as i64,
-                                ))),
-                            ],
-                        ),
-                    ])
-                })
-                .collect();
+            })?);
             let matched = list(vec![core_form("let"), list(bindings), expression]);
             let test = list(vec![
                 core_form("if"),
@@ -333,6 +413,8 @@ impl Compiler<'_> {
                 capture,
             ]);
         }
+        copy_work::datum(self, &args[0])?;
+        self.reserve_wrapper_nodes(6)?;
         Ok(list(vec![
             core_form("let"),
             list(vec![list(vec![s(&input), args[0].clone()])]),
@@ -357,10 +439,16 @@ impl Compiler<'_> {
                     "with-syntax binding requires pattern and expression",
                 ));
             }
+            copy_work::forms(self, pair, None)?;
+            copy_work::reserve_slots(self, &mut patterns, 1)?;
+            copy_work::reserve_slots(self, &mut inputs, 1)?;
             patterns.push(pair[0].clone());
             inputs.push(pair[1].clone());
         }
+        copy_work::forms(self, &args[1..], None)?;
+        self.reserve_wrapper_nodes(8)?;
         let mut body = vec![core_form("let"), list(Vec::new())];
+        copy_work::reserve_slots(self, &mut body, args.len() - 1)?;
         body.extend_from_slice(&args[1..]);
         self.syntax_case(&[
             Self::intrinsic("list", inputs),
@@ -369,22 +457,57 @@ impl Compiler<'_> {
         ])
     }
     pub(super) fn syntax_template(&mut self, d: &Datum) -> Result<Datum> {
-        let mut variables = Vec::new();
-        let template = self.template(d, &mut variables, 0, false, 0)?;
-        let mut args = vec![Datum::SyntaxPlan(Box::new(Plan::Template(template)))];
-        args.extend(variables.into_iter().map(|(name, _)| {
-            Datum::Identifier(Box::new(Identifier {
-                name: name.clone(),
-                key: self.fresh(),
-                binding: IdentifierBinding::Runtime(self.slot(&name)),
-            }))
-        }));
+        let mut state = TemplateState::default();
+        let template = self.template(d, &mut state, 0, false, 0)?;
+        let variables = state.variables;
+        let mut args = vec![Datum::SyntaxPlan(boxed_node(Plan::Template(template))?)];
+        copy_work::reserve_slots(self, &mut args, variables.len())?;
+        for (name, _) in variables {
+            self.reserve_wrapper_nodes(1)?;
+            let slot = self.slot(&name);
+            copy_work::text(self, &slot)?;
+            args.push(Datum::Identifier(boxed_node(Identifier {
+                name,
+                key: self.fresh_syntax_key()?,
+                binding: IdentifierBinding::Runtime(slot),
+                reference: None,
+                definition: None,
+                source: None,
+            })?));
+        }
         Ok(Self::intrinsic("%syntax-render", args))
+    }
+    fn template_context(
+        &self,
+        d: &Datum,
+        state: &mut TemplateState,
+    ) -> Result<Arc<crate::syntax::Context>> {
+        self.expansion.cancellation.check()?;
+        if let Datum::Identifier(id) = d {
+            if let Some(reference) = &id.reference {
+                return Ok(reference.context.clone());
+            }
+        }
+        if !self.introductions.is_empty() {
+            return self
+                .syntax_context_for(d)?
+                .shared(self.expansion.budget.as_ref());
+        }
+        // Template recursion only reads the lexical environment. Introduced bindings above
+        // depend on the particular datum; plain nodes all see the same context.
+        if let Some(context) = &state.context {
+            return Ok(context.clone());
+        }
+        let context = self
+            .syntax_context()?
+            .shared(self.expansion.budget.as_ref())?;
+        state.context = Some(context.clone());
+        Ok(context)
     }
     fn template(
         &mut self,
         d: &Datum,
-        variables: &mut Vec<(String, usize)>,
+        state: &mut TemplateState,
         level: usize,
         escaped: bool,
         nesting: usize,
@@ -401,6 +524,7 @@ impl Compiler<'_> {
                 if dimension > level {
                     return Err(invalid("Pattern variable outside its repetition dimension"));
                 }
+                let variables = &mut state.variables;
                 let index = variables
                     .iter()
                     .position(|(n, _)| n == name)
@@ -408,23 +532,28 @@ impl Compiler<'_> {
                         variables.push((name.into(), dimension));
                         variables.len() - 1
                     });
-                return Ok(Template::Variable { index, dimension });
+                return Ok(Template::Variable {
+                    index,
+                    axes: level - dimension..level,
+                });
             }
             if !escaped && self.keyword(d).as_deref() == Some("...") {
                 return Err(invalid("Misplaced template ellipsis"));
             }
         }
         let (items, tail, vector) = match d {
-            Datum::List(items, tail) => (items.as_slice(), tail.as_deref(), false),
-            Datum::Vector(items) => (items.as_slice(), None, true),
+            Datum::List(items, tail, _) => (items.as_slice(), tail.as_deref(), false),
+            Datum::Vector(items, _) => (items.as_slice(), None, true),
             _ => {
-                return Ok(Template::Constant(Box::new(Wrapped {
+                copy_work::datum(self, d)?;
+                return Ok(Template::Constant(boxed_node(Wrapped {
                     datum: self.syntax_datum(d, 0)?,
-                    context: self.syntax_context_for(d),
-                })));
+                    context: self.template_context(d, state)?,
+                })?));
             }
         };
         if !escaped
+            && !vector
             && items
                 .first()
                 .is_some_and(|d| self.keyword(d).as_deref() == Some("..."))
@@ -432,57 +561,58 @@ impl Compiler<'_> {
             if items.len() != 2 || tail.is_some() {
                 return Err(invalid("Ellipsis escape requires one template"));
             }
-            return self.template(&items[1], variables, level, true, nesting + 1);
+            return self.template(&items[1], state, level, true, nesting + 1);
         }
         let mut out = Vec::new();
         let mut i = 0;
         let mut dynamic = false;
         while i < items.len() {
-            let mut repeats = 0;
-            if !escaped {
-                while items
-                    .get(i + 1 + repeats)
-                    .is_some_and(|d| self.keyword(d).as_deref() == Some("..."))
-                {
-                    repeats += 1;
-                }
-            }
+            let repeats = self.template_repetitions(&items[i + 1..], escaped, |d| {
+                self.keyword_ref(d) == Some("...")
+            })?;
             let template =
-                self.template(&items[i], variables, level + repeats, escaped, nesting + 1)?;
-            for depth in level..level + repeats {
-                if !template.drives(depth) {
+                self.template(&items[i], state, level + repeats, escaped, nesting + 1)?;
+            for axis in level..level + repeats {
+                if !template.drives(axis, &self.expansion.cancellation)? {
                     return Err(invalid(
                         "Template ellipsis has no repeated pattern variable",
                     ));
                 }
             }
             dynamic |= template.dynamic();
+            copy_work::reserve_slots(self, &mut out, 1)?;
             out.push((template, repeats));
             i += 1 + repeats;
         }
         let tail = tail
-            .map(|d| self.template(d, variables, level, escaped, nesting + 1))
+            .map(|d| self.template(d, state, level, escaped, nesting + 1))
             .transpose()?
-            .map(Box::new);
+            .map(boxed_node)
+            .transpose()?;
         dynamic |= tail.as_ref().is_some_and(|t| t.dynamic());
         if !dynamic {
+            let mut items = Vec::new();
+            copy_work::reserve_slots(self, &mut items, out.len())?;
+            items.extend(out.into_iter().map(|(t, _)| t.into_constant_datum()));
             let datum = if vector {
-                Datum::Vector(out.iter().map(|(t, _)| t.constant_datum()).collect())
+                Datum::Vector(items, d.source().cloned())
             } else {
                 Datum::List(
-                    out.iter().map(|(t, _)| t.constant_datum()).collect(),
-                    tail.as_ref().map(|t| Box::new(t.constant_datum())),
+                    items,
+                    tail.map(|t| boxed_node(t.into_constant_datum()))
+                        .transpose()?,
+                    d.source().cloned(),
                 )
             };
-            return Ok(Template::Constant(Box::new(Wrapped {
+            return Ok(Template::Constant(boxed_node(Wrapped {
                 datum,
-                context: self.syntax_context_for(d),
-            })));
+                context: self.template_context(d, state)?,
+            })?));
         }
         Ok(if vector {
-            Template::Vector(out)
+            Template::Vector(out, d.source().cloned())
         } else {
-            Template::List(out, tail)
+            Template::List(out, tail, d.source().cloned())
         })
     }
 }

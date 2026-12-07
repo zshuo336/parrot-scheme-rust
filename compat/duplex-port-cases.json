@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "id": "duplex-ports/textual-position-overwrite",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (define data (string-copy \"abc\")) (define cursor 0) (define p (make-custom-textual-input/output-port \"text\" (lambda (b s n) (if (= cursor 3) 0 (begin (string-set! b s (string-ref data cursor)) (set! cursor (+ cursor 1)) 1))) (lambda (b s n) (string-set! data cursor (string-ref b s)) (set! cursor (+ cursor 1)) 1) (lambda () (vector cursor)) (lambda (v) (set! cursor (vector-ref v 0))) #f)) (lookahead-char p) (let ((mark (port-position p))) (put-string p \"XY\") (set-port-position! p mark) (list data (get-string-n p 3)))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(\"XYc\" \"XYc\")"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    }
+  ]
+}

@@ -2,22 +2,55 @@ use crate::{
     Datum, Error, ErrorKind, Evaluation, Result, RunState, Vm,
     heap::{Object, Value},
 };
-use alloc::{
-    collections::BTreeSet,
-    sync::{Arc, Weak},
-    vec::Vec,
-};
+use alloc::{sync::Arc, vec::Vec};
 use core::fmt;
+use spin::Mutex;
 
 /// 持有此句柄期间对象会被 GC 保留。句柄只可交回创建它的 VM。
-#[derive(Clone)]
 pub struct Root {
-    owner: Arc<()>,
-    value: Arc<Value>,
+    owner: Arc<Mutex<Registry>>,
+    slot: usize,
+}
+impl Clone for Root {
+    fn clone(&self) -> Self {
+        let mut registry = self.owner.lock();
+        let Slot::Live { references, .. } = &mut registry.slots[self.slot] else {
+            unreachable!("Root slot is not live");
+        };
+        assert!(
+            *references < isize::MAX as usize,
+            "Root clone count overflow"
+        );
+        *references += 1;
+        Self {
+            owner: self.owner.clone(),
+            slot: self.slot,
+        }
+    }
+}
+impl Drop for Root {
+    fn drop(&mut self) {
+        let mut registry = self.owner.lock();
+        let Slot::Live { references, .. } = &mut registry.slots[self.slot] else {
+            unreachable!("Root slot is not live");
+        };
+        *references -= 1;
+        if *references == 0 {
+            registry.slots[self.slot] = Slot::Free {
+                next: registry.free,
+            };
+            registry.free = Some(self.slot);
+            registry.live -= 1;
+        }
+    }
 }
 impl PartialEq for Root {
     fn eq(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.owner, &other.owner) && self.value == other.value
+        if !Arc::ptr_eq(&self.owner, &other.owner) {
+            return false;
+        }
+        let registry = self.owner.lock();
+        registry.value(self.slot) == registry.value(other.slot)
     }
 }
 impl fmt::Debug for Root {
@@ -53,56 +86,139 @@ pub enum ValueKind {
 
 #[derive(Default)]
 pub(crate) struct Roots {
-    owner: Arc<()>,
-    values: Vec<Weak<Value>>,
+    owner: Arc<Mutex<Registry>>,
+}
+
+enum Slot {
+    Live { value: Value, references: usize },
+    Free { next: Option<usize> },
+}
+
+#[derive(Default)]
+struct Registry {
+    slots: Vec<Slot>,
+    free: Option<usize>,
+    live: usize,
+}
+impl Registry {
+    fn value(&self, slot: usize) -> &Value {
+        match &self.slots[slot] {
+            Slot::Live { value, .. } => value,
+            Slot::Free { .. } => unreachable!("Root slot is not live"),
+        }
+    }
 }
 impl Roots {
     pub(crate) fn identity(&self) -> usize {
         Arc::as_ptr(&self.owner) as usize
     }
-    pub(crate) fn keep(&mut self, value: Value) -> Root {
-        let value = Arc::new(value);
-        self.values.push(Arc::downgrade(&value));
-        Root {
-            owner: self.owner.clone(),
+    pub(crate) fn reserve(&mut self, additional: usize) -> Result<()> {
+        let mut registry = self.owner.lock();
+        let retired = registry.slots.len() - registry.live;
+        registry
+            .slots
+            .try_reserve(additional.saturating_sub(retired))
+            .map_err(|_| Error::allocation_failed("Host root registry allocation failed"))
+    }
+    pub(crate) fn keep(&mut self, value: Value) -> Result<Root> {
+        self.reserve(1)?;
+        let mut registry = self.owner.lock();
+        let entry = Slot::Live {
             value,
-        }
+            references: 1,
+        };
+        // A slot is reused only after its last handle is dropped under this lock.
+        let slot = if let Some(slot) = registry.free {
+            let Slot::Free { next } = registry.slots[slot] else {
+                unreachable!("Root free list contains a live slot");
+            };
+            registry.free = next;
+            registry.slots[slot] = entry;
+            slot
+        } else {
+            let slot = registry.slots.len();
+            registry.slots.push(entry);
+            slot
+        };
+        registry.live += 1;
+        Ok(Root {
+            owner: self.owner.clone(),
+            slot,
+        })
+    }
+    pub(crate) fn keep_condition(&mut self, value: Value) -> Result<alloc::boxed::Box<Root>> {
+        let root = self.keep(value)?;
+        <alloc::boxed::Box<Root> as fallible_collections::FallibleBox<Root>>::try_new(root)
+            .map_err(|_| Error::allocation_failed("Condition root storage allocation failed"))
     }
     pub(crate) fn get(&self, root: &Root) -> Result<Value> {
         if !Arc::ptr_eq(&self.owner, &root.owner) {
             return Err(Error::new(ErrorKind::State, "Value belongs to another VM"));
         }
-        Ok((*root.value).clone())
+        Ok(self.owner.lock().value(root.slot).clone())
     }
-    pub(crate) fn trace(&mut self, out: &mut Vec<Value>) {
-        self.values.retain(|value| {
-            if let Some(value) = value.upgrade() {
-                out.push((*value).clone());
-                true
-            } else {
-                false
+    pub(crate) fn get_many(&self, roots: &[Root]) -> Result<Vec<Value>> {
+        let mut values = Vec::new();
+        values
+            .try_reserve_exact(roots.len())
+            .map_err(|_| Error::allocation_failed("Host value list allocation failed"))?;
+        for root in roots {
+            values.push(self.get(root)?);
+        }
+        Ok(values)
+    }
+    pub(crate) fn keep_many(&mut self, values: Vec<Value>) -> Result<Vec<Root>> {
+        let mut roots = Vec::new();
+        roots
+            .try_reserve_exact(values.len())
+            .map_err(|_| Error::allocation_failed("Host handle list allocation failed"))?;
+        self.reserve(values.len())?;
+        for value in values {
+            roots.push(self.keep(value)?);
+        }
+        Ok(roots)
+    }
+    pub(crate) fn trace(
+        &self,
+        out: &mut impl crate::gc_work::TraceSink<Value>,
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<()> {
+        let registry = self.owner.lock();
+        for slots in registry.slots.chunks(64) {
+            if let Some(token) = cancellation {
+                token.check()?;
             }
-        });
+            for slot in slots {
+                if let Slot::Live { value, .. } = slot {
+                    out.push(value.clone());
+                }
+            }
+        }
+        Ok(())
     }
 }
 
 impl Vm {
     pub fn import_value(&mut self, datum: &Datum, mutable: bool) -> Result<Root> {
+        self.roots.reserve(1)?;
         let value = self.import(datum, mutable, 0)?;
-        Ok(self.roots.keep(value))
+        self.roots.keep(value)
     }
     pub fn export_value(&self, root: &Root) -> Result<Datum> {
-        self.export(&self.roots.get(root)?, 0, &mut BTreeSet::new())
+        self.export(&self.roots.get(root)?)
     }
     pub fn value_kind(&self, root: &Root) -> Result<ValueKind> {
-        Ok(match self.roots.get(root)? {
+        self.kind_of_value(&self.roots.get(root)?)
+    }
+    pub(crate) fn kind_of_value(&self, value: &Value) -> Result<ValueKind> {
+        Ok(match value {
             Value::Unspecified => ValueKind::Unspecified,
             Value::Nil => ValueKind::Null,
             Value::Boolean(_) => ValueKind::Boolean,
             Value::Character(_) => ValueKind::Character,
             Value::Symbol(_) => ValueKind::Symbol,
             Value::Primitive(_) | Value::Host(_) | Value::NativeHost(_) => ValueKind::Procedure,
-            value => match self.heap.get(&value)? {
+            value => match self.heap.get(value)? {
                 Object::HostReference(_) => ValueKind::HostReference,
                 Object::Number(_) => ValueKind::Number,
                 Object::String(..) => ValueKind::String,
@@ -139,25 +255,21 @@ impl Vm {
         }
     }
     pub fn value_eqv(&self, a: &Root, b: &Root) -> Result<bool> {
-        Ok(crate::primitives::eqv(
-            self,
-            &self.roots.get(a)?,
-            &self.roots.get(b)?,
-        ))
+        crate::primitives::eqv(self, &self.roots.get(a)?, &self.roots.get(b)?)
     }
     pub fn pair_car(&mut self, root: &Root) -> Result<Root> {
         let value = self.roots.get(root)?;
         let Object::Pair(car, _, _) = self.heap.get(&value)? else {
             return Err(Error::new(ErrorKind::Type, "Expected pair"));
         };
-        Ok(self.roots.keep(car.clone()))
+        self.roots.keep(car.clone())
     }
     pub fn pair_cdr(&mut self, root: &Root) -> Result<Root> {
         let value = self.roots.get(root)?;
         let Object::Pair(_, cdr, _) = self.heap.get(&value)? else {
             return Err(Error::new(ErrorKind::Type, "Expected pair"));
         };
-        Ok(self.roots.keep(cdr.clone()))
+        self.roots.keep(cdr.clone())
     }
     pub fn vector_ref(&mut self, root: &Root, index: usize) -> Result<Root> {
         let value = self.roots.get(root)?;
@@ -168,7 +280,7 @@ impl Vm {
             .get(index)
             .ok_or_else(|| Error::new(ErrorKind::Range, "Vector index out of bounds"))?
             .clone();
-        Ok(self.roots.keep(value))
+        self.roots.keep(value)
     }
     pub fn set_pair_car(&mut self, root: &Root, value: &Root) -> Result<()> {
         self.set_pair_field(root, value, true)
@@ -179,81 +291,48 @@ impl Vm {
     fn set_pair_field(&mut self, root: &Root, value: &Root, car: bool) -> Result<()> {
         let target = self.roots.get(root)?;
         let value = self.roots.get(value)?;
-        let Object::Pair(a, b, mutable) = self.heap.get(&target)?.clone() else {
-            return Err(Error::new(ErrorKind::Type, "Expected pair"));
+        let Object::Pair(a, b, mutable) = self.heap.get(&target)? else {
+            return Err(Error::try_message(ErrorKind::Type, "Expected pair"));
         };
         if !mutable {
-            return Err(Error::new(ErrorKind::Assertion, "Immutable pair"));
+            return Err(Error::try_message(ErrorKind::Assertion, "Immutable pair"));
         }
-        self.heap.replace(
-            &target,
-            if car {
-                Object::Pair(value, b, true)
-            } else {
-                Object::Pair(a, value, true)
-            },
-        )
+        let changed_cdr = !car && b != &value;
+        let updated = if car {
+            Object::Pair(value, b.clone(), true)
+        } else {
+            Object::Pair(a.clone(), value, true)
+        };
+        self.heap.replace(&target, updated)?;
+        use crate::native_work::PendingWork;
+        match &mut self.native_work {
+            Some(PendingWork::ListShape(walk)) if changed_cdr => walk.restart_after_cdr_write(),
+            Some(PendingWork::ListConversion(walk)) if changed_cdr => {
+                walk.restart_after_cdr_write()
+            }
+            Some(PendingWork::ListCopy(work)) if car || changed_cdr => work.restart(),
+            Some(PendingWork::ListAppend(work)) if car || changed_cdr => work.restart(),
+            Some(PendingWork::ListApply(work)) if car || changed_cdr => work.restart(),
+            Some(PendingWork::IntegerListBytes(work)) if car || changed_cdr => work.restart(),
+            _ => {}
+        }
+        Ok(())
     }
     pub fn set_vector_ref(&mut self, root: &Root, index: usize, value: &Root) -> Result<()> {
         let target = self.roots.get(root)?;
         let value = self.roots.get(value)?;
-        let Object::Vector(mut values, mutable) = self.heap.get(&target)?.clone() else {
-            return Err(Error::new(ErrorKind::Type, "Expected vector"));
-        };
-        if !mutable {
-            return Err(Error::new(ErrorKind::Assertion, "Immutable vector"));
-        }
-        *values
-            .get_mut(index)
-            .ok_or_else(|| Error::new(ErrorKind::Range, "Vector index out of bounds"))? = value;
-        self.heap.replace(&target, Object::Vector(values, true))
+        self.heap.set_vector_element(&target, index, value)
     }
     /// 标准外部表示拒绝循环数据；调试预览不参与此接口。
     pub fn write_value(&self, root: &Root) -> Result<alloc::string::String> {
         let value = self.roots.get(root)?;
-        let mut work = alloc::vec![(value.clone(), false)];
-        let mut path = BTreeSet::new();
-        let mut count = 0usize;
-        while let Some((value, leave)) = work.pop() {
-            let Value::Object(id) = value else { continue };
-            if leave {
-                path.remove(&id);
-                continue;
-            }
-            count += 1;
-            if count > self.limits.syntax_nodes {
-                return Err(Error::new(
-                    ErrorKind::Resource,
-                    "Writer traversal limit exceeded",
-                ));
-            }
-            if !path.insert(id) {
-                return Err(Error::new(
-                    ErrorKind::Assertion,
-                    "Cyclic datum has no external representation",
-                ));
-            }
-            work.push((Value::Object(id), true));
-            match self.heap.get(&Value::Object(id))? {
-                Object::Pair(a, b, _) => {
-                    work.push((b.clone(), false));
-                    work.push((a.clone(), false));
-                }
-                Object::Vector(values, _) => {
-                    work.extend(values.iter().rev().cloned().map(|v| (v, false)))
-                }
-                _ => {}
-            }
-        }
+        self.check_writer_graph(&value)?;
         self.render(&value, false)
     }
     /// 调用已保活的过程，不通过源码插值或全局临时绑定传递参数。
     pub fn call_value(&mut self, procedure: &Root, arguments: &[Root]) -> Result<Evaluation> {
         let procedure = self.roots.get(procedure)?;
-        let arguments = arguments
-            .iter()
-            .map(|v| self.roots.get(v))
-            .collect::<Result<Vec<_>>>()?;
+        let arguments = self.roots.get_many(arguments)?;
         self.start_call(procedure, arguments)?;
         loop {
             match self.run_slice(4096)? {
@@ -263,5 +342,238 @@ impl Vm {
                 RunState::Yielded => {}
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn uncaught_conditions_hold_one_registry_slot_until_the_last_handle_drops() {
+        let mut vm = Vm::default();
+        vm.eval("(define retained 'old)").unwrap();
+        let baseline = vm.roots.owner.lock().live;
+        for value in ["#t", "(lambda () #t)", "(make-message-condition \"λ🙂\")"] {
+            let failure = vm
+                .eval(&alloc::format!("(set! retained (raise {value}))"))
+                .unwrap_err();
+            assert_eq!(failure.kind, ErrorKind::Uncaught);
+            assert_eq!(vm.roots.owner.lock().live, baseline + 1);
+            let handle = failure.condition.as_deref().unwrap().clone();
+            drop(failure);
+            vm.try_collect_garbage().unwrap();
+            assert!(vm.value_kind(&handle).is_ok());
+            assert_eq!(vm.roots.owner.lock().live, baseline + 1);
+            drop(handle);
+            assert_eq!(vm.roots.owner.lock().live, baseline);
+            assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+        }
+    }
+
+    #[test]
+    fn sparse_root_retirement_amortizes_full_registry_scans() {
+        let mut roots = Roots::default();
+        roots.reserve(1024).unwrap();
+        let initial = roots.owner.lock().slots.capacity();
+        let held = (1..initial)
+            .map(|_| roots.keep(Value::Boolean(true)).unwrap())
+            .collect::<Vec<_>>();
+        let iterations = initial * 4;
+        for _ in 0..iterations {
+            drop(roots.keep(Value::Boolean(false)).unwrap());
+        }
+        assert_eq!(roots.owner.lock().slots.capacity(), initial);
+        assert_eq!(roots.owner.lock().slots.len(), initial);
+        assert_eq!(roots.owner.lock().live, held.len());
+        assert!(
+            held.iter()
+                .all(|root| roots.get(root).unwrap() == Value::Boolean(true))
+        );
+        let mut traced = Vec::new();
+        roots.trace(&mut traced, None).unwrap();
+        assert_eq!(traced.len(), held.len());
+        assert!(traced.iter().all(|value| *value == Value::Boolean(true)));
+        drop(held);
+        roots.trace(&mut Vec::new(), None).unwrap();
+        assert_eq!(roots.owner.lock().live, 0);
+    }
+
+    #[test]
+    fn released_roots_reuse_registry_capacity_without_collection() {
+        let mut roots = Roots::default();
+        let survivor = roots.keep(Value::Boolean(true)).unwrap();
+        let clone = survivor.clone();
+        let capacity = roots.owner.lock().slots.capacity();
+        for _ in 0..65_536 {
+            let transient = roots.keep(Value::Boolean(false)).unwrap();
+            assert_eq!(roots.get(&transient).unwrap(), Value::Boolean(false));
+            drop(transient);
+            assert!(
+                roots.owner.lock().slots.capacity() <= capacity,
+                "retired registrations grew from {capacity} to {} slots",
+                roots.owner.lock().slots.capacity()
+            );
+        }
+        drop(survivor);
+        let mut traced = Vec::new();
+        roots.trace(&mut traced, None).unwrap();
+        assert_eq!(traced, [Value::Boolean(true)]);
+        assert_eq!(roots.get(&clone).unwrap(), Value::Boolean(true));
+        drop(clone);
+        roots.trace(&mut Vec::new(), None).unwrap();
+        assert_eq!(roots.owner.lock().live, 0);
+    }
+
+    #[test]
+    fn root_batch_reservation_reclaims_retired_entries_before_growth() {
+        let mut roots = Roots::default();
+        roots.reserve(32).unwrap();
+        let capacity = roots.owner.lock().slots.capacity();
+        let mut held = (0..capacity)
+            .map(|_| roots.keep(Value::Nil).unwrap())
+            .collect::<Vec<_>>();
+        let survivor = held.pop().unwrap();
+        drop(held);
+        roots.reserve(capacity - 1).unwrap();
+        assert_eq!(roots.owner.lock().slots.capacity(), capacity);
+        assert_eq!(roots.owner.lock().live, 1);
+        let held = (1..capacity)
+            .map(|_| roots.keep(Value::Boolean(false)).unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(roots.owner.lock().slots.capacity(), capacity);
+        let failure = roots.reserve(usize::MAX).unwrap_err();
+        assert_eq!(failure.kind, ErrorKind::Resource);
+        assert_eq!(roots.owner.lock().live, capacity);
+        assert_eq!(roots.get(&survivor).unwrap(), Value::Nil);
+        assert!(held.iter().all(|root| roots.get(root).is_ok()));
+    }
+
+    #[test]
+    fn failed_root_registry_reservation_keeps_handles_and_tracing_intact() {
+        let mut roots = Roots::default();
+        let first = roots.keep(Value::Boolean(true)).unwrap();
+        let retired = roots.keep(Value::Nil).unwrap();
+        drop(retired);
+        let before = {
+            let registry = roots.owner.lock();
+            (
+                registry.slots.len(),
+                registry.slots.capacity(),
+                registry.live,
+                registry.free,
+            )
+        };
+        let failure = roots.reserve(usize::MAX).unwrap_err();
+        assert_eq!(failure.kind, ErrorKind::Resource);
+        assert_eq!(failure.message, "Host root registry allocation failed");
+        {
+            let registry = roots.owner.lock();
+            assert_eq!(
+                (
+                    registry.slots.len(),
+                    registry.slots.capacity(),
+                    registry.live,
+                    registry.free
+                ),
+                before
+            );
+        }
+        assert_eq!(roots.get(&first).unwrap(), Value::Boolean(true));
+        let next = roots.keep(Value::Boolean(false)).unwrap();
+        let mut traced = Vec::new();
+        roots.trace(&mut traced, None).unwrap();
+        assert_eq!(traced, [Value::Boolean(true), Value::Boolean(false)]);
+        assert_eq!(roots.owner.lock().live, 2);
+        assert_eq!(
+            Roots::default().get(&first).unwrap_err().kind,
+            ErrorKind::State
+        );
+        drop(first);
+        drop(next);
+        traced.clear();
+        roots.trace(&mut traced, None).unwrap();
+        assert!(traced.is_empty());
+        assert_eq!(roots.owner.lock().live, 0);
+    }
+
+    #[test]
+    fn interrupted_root_snapshot_releases_registry_and_retries_all_slots() {
+        let mut roots = Roots::default();
+        let handles: Vec<_> = (0..193).map(|_| roots.keep(Value::Nil).unwrap()).collect();
+        let token = crate::Cancellation::after_polls(2).0;
+        let mut seen = Vec::new();
+        assert_eq!(
+            roots.trace(&mut seen, Some(&token)).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
+        assert_eq!(seen.len(), 64);
+        assert_eq!(roots.get(handles.last().unwrap()).unwrap(), Value::Nil);
+        seen.clear();
+        roots.trace(&mut seen, None).unwrap();
+        assert_eq!(seen.len(), handles.len());
+    }
+
+    #[test]
+    fn cloned_roots_delay_slot_reuse_and_compare_values_with_one_lock() {
+        let mut roots = Roots::default();
+        let first = roots.keep(Value::Boolean(true)).unwrap();
+        let clone = first.clone();
+        let slot = first.slot;
+        drop(first);
+        let other = roots.keep(Value::Boolean(true)).unwrap();
+        assert_ne!(other.slot, slot);
+        assert_eq!(clone, other);
+        assert_eq!(clone, clone);
+        assert_ne!(clone, Roots::default().keep(Value::Boolean(true)).unwrap());
+        drop(clone);
+        let replacement = roots.keep(Value::Boolean(false)).unwrap();
+        assert_eq!(replacement.slot, slot);
+        assert_ne!(replacement, other);
+        assert_eq!(roots.get(&other).unwrap(), Value::Boolean(true));
+    }
+
+    #[test]
+    fn root_handles_outlive_their_vm_without_holding_its_heap() {
+        let root = Roots::default().keep(Value::Nil).unwrap();
+        let clone = root.clone();
+        assert_eq!(root, clone);
+        drop(root);
+        assert_eq!(clone, clone.clone());
+    }
+
+    #[cfg(feature = "std")]
+    #[test]
+    fn root_clones_and_last_drops_race_with_gc_and_slot_reuse() {
+        let mut vm = Vm::default();
+        let pair = vm
+            .import_value(&Datum::list(alloc::vec![Datum::Boolean(true)]), true)
+            .unwrap();
+        let worker = pair.clone();
+        let barrier = Arc::new(std::sync::Barrier::new(2));
+        let worker_barrier = barrier.clone();
+        let thread = std::thread::spawn(move || {
+            worker_barrier.wait();
+            for _ in 0..20_000 {
+                let first = worker.clone();
+                let second = first.clone();
+                assert_eq!(first, second);
+                drop((first, second));
+            }
+            drop(worker);
+        });
+        barrier.wait();
+        for _ in 0..256 {
+            let transient = vm.import_value(&Datum::Boolean(false), false).unwrap();
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(vm.export_value(&transient).unwrap(), Datum::Boolean(false));
+            assert_eq!(vm.write_value(&pair).unwrap(), "(#t)");
+            drop(transient);
+        }
+        thread.join().unwrap();
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.write_value(&pair).unwrap(), "(#t)");
+        drop(pair);
+        assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
     }
 }

@@ -1,0 +1,17 @@
+{
+ "schema_version":1,
+ "groups":[
+  {"method":"BytevectorContractTest#mandatoryEndiannessAcceptsEverySchemeTruthValueAndFalseStillDetectsBom","assertions":[1,2],"rust_test":"java_bytevector_contract::mandatory_endianness_uses_scheme_truth_and_optional_bom_detection"},
+  {"method":"BytevectorContractTest#generalOperationsPreserveDisjointnessFreshStorageAndSignedFills","assertions":[2,3,4,5],"rust_test":"java_bytevector_contract::every_signed_fill_returns_mutable_independent_bytes"},
+  {"method":"BytevectorContractTest#integerFieldsMatchIndependentTwosComplementArraysAcrossSizesSignsAndOffsets","assertions":[1,2,3,4,5],"rust_test":"java_bytevector_contract::all_integer_fields_match_independent_twos_complement_arrays"},
+  {"method":"BytevectorContractTest#nativeIntegerFieldsUseHostByteOrderAndRejectOnlyUnalignedNativeAccess","assertions":[1,2,3,4,5,6],"rust_test":"java_bytevector_contract::native_fields_match_host_order_and_only_native_access_requires_alignment"},
+  {"method":"BytevectorContractTest#genericFieldsAndIntegerListsPreserveWideNumbersAndElementOrder","assertions":[1],"rust_test":"java_bytevector_contract::generic_lists_preserve_all_wide_numbers_and_orders"},
+  {"method":"BytevectorContractTest#overlappingCopyAgreesWithIndependentArraycopyForEverySmallRange","assertions":[1,2,3],"rust_test":"java_bytevector_contract::overlapping_copies_match_every_small_array_range"},
+  {"method":"BytevectorContractTest#ieeeRepresentationsMatchIndependentByteBuffersIncludingSignedZeroAndSubnormals","assertions":[1,2,3,4,5],"rust_test":"java_bytevector_contract::ieee_fields_match_host_byte_buffers_and_exact_float_bits"},
+  {"method":"BytevectorContractTest#unicodeEncodingsMatchIndependentCharsetsAndUtf32ScalarWordsWithoutAddingBom","assertions":[1,2,3,4,5,6],"rust_test":"java_bytevector_contract::unicode_encoding_matches_host_utf8_utf16_and_scalar_words"},
+  {"method":"BytevectorContractTest#invalidTypesRangesListsAndMutationFailuresDoNotModifyDestinations","assertions":[1,3],"rust_test":"java_bytevector_contract::invalid_domains_and_immutable_mutations_are_assertions"},
+  {"method":"BytevectorContractTest#everyStandardProcedureChecksItsArityAndEndiannessUsesOnlyTheSymbolName","assertions":[1,2],"rust_test":"java_bytevector_contract::all_sixty_standard_arities_are_checked_before_domains"},
+  {"method":"BytevectorContractTest#ieeeFieldsRejectInvalidDomainsBeforeChangingStorage","assertions":[2],"rust_test":"java_bytevector_contract::invalid_ieee_domains_leave_storage_unchanged"},
+  {"method":"BytevectorContractTest#encodingConversionsReturnIndependentMutableStorageAndRespectEveryBomOrder","assertions":[1,2,3,4],"rust_test":"java_bytevector_contract::encoding_results_are_independent_mutable_and_bom_orders_are_respected"}
+ ]
+}

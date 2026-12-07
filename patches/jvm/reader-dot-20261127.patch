@@ -1,0 +1,75 @@
+diff --git a/core/src/main/java/parrot/lang/scheme/CallbackDatumReader.java b/core/src/main/java/parrot/lang/scheme/CallbackDatumReader.java
+index 2f8a81e..aedd24b 100644
+--- a/core/src/main/java/parrot/lang/scheme/CallbackDatumReader.java
++++ b/core/src/main/java/parrot/lang/scheme/CallbackDatumReader.java
+@@ -125,10 +125,10 @@ final class CallbackDatumReader {
+             if(cp==')'||cp==']')throw failure("Mismatched brackets");
+             if(cp=='.')return peek(1).then(after-> {
+                 if(unit(after)<0||Reader.delimiter(unit(after))) {
++                    if(kind!=0)throw failure("Dot is not allowed in a vector or bytevector");
+                     if(items.isEmpty())throw failure("Dot requires preceding element");
+                     return take().then(dot->read(nesting+1)).then(tail->skip(nesting+1).then(space->take().then(close-> {
+                         if(unit(close)!=closing)throw failure("Expected closing bracket after dotted tail");
+-                        if(kind!=0)throw failure("Vector must be a proper sequence");
+                         return done(sequenceValue(items,tail,kind));
+                     })));
+                 }
+diff --git a/core/src/main/java/parrot/lang/scheme/Reader.java b/core/src/main/java/parrot/lang/scheme/Reader.java
+index d56cb35..8acdf66 100644
+--- a/core/src/main/java/parrot/lang/scheme/Reader.java
++++ b/core/src/main/java/parrot/lang/scheme/Reader.java
+@@ -85,7 +85,7 @@ public final class Reader {
+         int start=bytes, row=line, col=column;
+         if (end()) throw incomplete("Expected datum");
+         int cp=take(); Object value;
+-        if (cp=='(' || cp=='[') value=readList(cp=='('?')':']',depth);
++        if (cp=='(' || cp=='[') value=readSequence(cp=='('?')':']',depth,true);
+         else if(cp==')'||cp==']') throw error("reader","Unexpected closing bracket");
+         else if(cp=='\''||cp=='`'||cp==',') {
+             String keyword=cp=='\''?"quote":cp=='`'?"quasiquote":"unquote";
+@@ -94,12 +94,10 @@ public final class Reader {
+         } else if(cp=='"') value=readString();
+         else if(cp=='#'&&!end()&&peek()=='\\') {take();value=readCharacter();}
+         else if(cp=='#'&&!end()&&peek()=='(') {
+-            take();Datum.Form form=readList(')',depth);
+-            if(form.tail!=null)throw error("reader","Vector must be a proper sequence");
++            take();Datum.Form form=readSequence(')',depth,false);
+             value=new Datum.Vector(form.elements);
+         } else if(cp=='#'&&startsWith("vu8(")) {
+-            for(int i=0;i<4;i++)take();Datum.Form form=readList(')',depth);
+-            if(form.tail!=null)throw error("reader","Bytevector must be a proper sequence");
++            for(int i=0;i<4;i++)take();Datum.Form form=readSequence(')',depth,false);
+             byte[] data=new byte[form.elements.size()];
+             for(int i=0;i<data.length;i++){
+                 Object n=form.elements.get(i).value;
+@@ -128,11 +126,12 @@ public final class Reader {
+         Datum inner=read(depth+1);
+         return new Datum.Form(List.of(new Datum(new Datum.Symbol(keyword),span(start,bytes,row,col)),inner));
+     }
+-    private Datum.Form readList(int close,int depth){
++    private Datum.Form readSequence(int close,int depth,boolean allowDottedTail){
+         List<Datum> items=new ArrayList<>();Datum tail=null;skipSpace(depth+1);
+         while(!end()&&peek()!=close){
+             if(peek()==')'||peek()==']')throw error("reader","Mismatched brackets");
+             if(peek()=='.'&&(input.peek(1)<0||delimiter(input.peek(1)))){
++                if(!allowDottedTail)throw error("reader","Dot is not allowed in a vector or bytevector");
+                 take();if(items.isEmpty())throw error("reader","Dot requires preceding element");
+                 tail=read(depth+1);skipSpace(depth+1);
+                 if(end())throw incomplete("Expected closing bracket after dotted tail");
+diff --git a/core/src/test/java/parrot/lang/scheme/R6rsReaderGrammarTest.java b/core/src/test/java/parrot/lang/scheme/R6rsReaderGrammarTest.java
+index f5e2a42..7d6a6a4 100644
+--- a/core/src/test/java/parrot/lang/scheme/R6rsReaderGrammarTest.java
++++ b/core/src/test/java/parrot/lang/scheme/R6rsReaderGrammarTest.java
+@@ -115,6 +115,12 @@ class R6rsReaderGrammarTest {
+         sameDatum("[a [b . c] #(d #vu8(#xFF #e1.0 2/1))]", "(a (b . c) #(d #vu8(255 1 2)))");
+         for (String text : List.of("[)", "(]", "[a . b c]", "[. a]", "#(a . b)", "#vu8(1 . 2)", "#vu8(256)", "#vu8(-1)", "#vu8(1.0)", "#vu8(#i1)", "#VU8(1)", "#u8(1)", "#true", "#false", "#1=(a)", "|symbol|")) reject(text);
+     }
++    @Test void vectorSyntaxRejectsAnExplicitDotEvenWhenTheTailIsAProperList() {
++        for (String text : List.of("#(a . (b))", "#(a . ())", "#(a . [b])",
++                "#vu8(1 . (2))", "#vu8(1 . ())", "#vu8(1 . [2])")) reject(text);
++        sameDatum("#((a . b) (x . [y]) .5 ...)", "#((a . b) (x y) 0.5 ...)");
++        sameDatum("#vu8(#x1 #e2.0)", "#vu8(1 2)");
++    }
+     @Test void numericProductionsCoverExactnessRadixExponentAndComplexForms() {
+         String[][] cases = {{"#e#b101/10", "5/2"}, {"#O#I17", "15.0"}, {"#D+1", "1"}, {"#x-f/10", "-15/16"},
+             {".5", "0.5"}, {"1.", "1.0"}, {"1e+2", "100.0"}, {"1S-2", "0.01"}, {"#e1.25L1", "25/2"},

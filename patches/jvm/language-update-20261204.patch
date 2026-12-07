@@ -1,0 +1,528 @@
+--- a/core/src/main/java/parrot/lang/scheme/Hashtables.java
++++ b/core/src/main/java/parrot/lang/scheme/Hashtables.java
+@@ -9,14 +9,17 @@
+ 
+ /** Storage never calls Scheme; hashing and equivalence callbacks run in the VM. */
+ final class Hashtables {
++    private static final int MAX_ENTRIES = 65536;
+     static final class Table extends Value {
+         final Value.Procedure hash, equivalence;
+         final boolean internalHash, mutable;
+-        final Map<BigInteger,List<Entry>> buckets = new LinkedHashMap<>();
++        Map<BigInteger,List<Entry>> buckets;
+         BigInteger revision = BigInteger.ZERO;
+         int size;
+-        Table(Value.Procedure hash,Value.Procedure equivalence,boolean internalHash,boolean mutable) {
++        Table(Value.Procedure hash,Value.Procedure equivalence,boolean internalHash,boolean mutable,
++              Map<BigInteger,List<Entry>> buckets) {
+             this.hash = hash; this.equivalence = equivalence; this.internalHash = internalHash; this.mutable = mutable;
++            this.buckets = buckets;
+         }
+         void changed() { revision = revision.add(BigInteger.ONE); }
+     }
+@@ -40,12 +43,11 @@
+             Value.Procedure equality = b.get(eqv ? "eqv?" : "eq?");
+             Value.Procedure hash = new Primitives.Native(1,1,(a,s) -> unsigned(identityHash(a.get(0),eqv)));
+             b.put(eqv ? "make-eqv-hashtable" : "make-eq-hashtable",new Primitives.Native(0,1,(a,s) -> {
+-                if (!a.isEmpty()) capacity(a.get(0),s); return new Table(hash,equality,true,true);
++                return new Table(hash,equality,true,true,newBuckets(a,0,s));
+             }));
+         }
+         b.put("make-hashtable",new Primitives.Native(2,3,(a,s) -> {
+-            if (a.size() == 3) capacity(a.get(2),s);
+-            return new Table(Primitives.procedure(a.get(0),s),Primitives.procedure(a.get(1),s),false,true);
++            return new Table(Primitives.procedure(a.get(0),s),Primitives.procedure(a.get(1),s),false,true,newBuckets(a,2,s));
+         }));
+         put(b,"hashtable?",1,(a,s) -> Value.bool(a.get(0) instanceof Table));
+         put(b,"hashtable-size",1,(a,s) -> new Value.Int(table(a.get(0),s).size));
+@@ -53,7 +55,7 @@
+         put(b,"hashtable-equivalence-function",1,(a,s) -> table(a.get(0),s).equivalence);
+         put(b,"hashtable-hash-function",1,(a,s) -> { Table table = table(a.get(0),s); return table.internalHash ? Value.FALSE : table.hash; });
+         b.put("hashtable-copy",new Primitives.Native(1,2,(a,s) -> {
+-            Table original = table(a.get(0),s), copy = new Table(original.hash,original.equivalence,original.internalHash,a.size()==2 && a.get(1)!=Value.FALSE);
++            Table original = table(a.get(0),s), copy = new Table(original.hash,original.equivalence,original.internalHash,a.size()==2 && a.get(1)!=Value.FALSE,new LinkedHashMap<>());
+             original.buckets.forEach((hash,entries) -> {
+                 List<Entry> next = new ArrayList<>();
+                 for (Entry entry : entries) { RuntimeChecks.check(); next.add(new Entry(copy,entry.key,entry.value)); } copy.buckets.put(hash,next);
+@@ -61,8 +63,10 @@
+             copy.size = original.size; return copy;
+         }));
+         b.put("hashtable-clear!",new Primitives.Native(1,2,(a,s) -> {
+-            Table table = writable(a.get(0),s); if (a.size()==2) capacity(a.get(1),s);
+-            table.buckets.clear(); table.size = 0; table.changed(); return Value.UNSPECIFIED;
++            Table table = writable(a.get(0),s);
++            if (a.size() == 2) table.buckets = newBuckets(a,1,s);
++            else table.buckets.clear();
++            table.size = 0; table.changed(); return Value.UNSPECIFIED;
+         }));
+         put(b,"hashtable-keys",1,(a,s) -> entries(table(a.get(0),s)).get(0));
+         b.put("hashtable-entries",new Primitives.Multiple(1,(a,s) -> entries(table(a.get(0),s))));
+@@ -80,7 +84,7 @@
+             Table table = writable(a.get(0),s); BigInteger hash = hash(a.get(3),s); version(table,a.get(4),s);
+             Entry entry = a.get(5)==Value.FALSE ? null : entry(a.get(5),s);
+             if (entry == null) {
+-                if (table.size >= 65536) throw new Source.Error("restriction","Hashtable entry limit exceeded",s);
++                if (table.size >= MAX_ENTRIES) throw new Source.Error("restriction","Hashtable entry limit exceeded",s);
+                 table.buckets.computeIfAbsent(hash,unused -> new ArrayList<>()).add(new Entry(table,a.get(1),a.get(2))); table.size++;
+             } else {
+                 if (entry.owner != table) throw assertion("Hashtable entry owner mismatch",s); entry.value = a.get(2);
+@@ -150,7 +154,16 @@
+     private static void version(Table table,Value revision,Source.Span span) {
+         if (!table.revision.equals(Primitives.integer(revision,span))) throw assertion("Hashtable changed during callback or continuation reentry",span);
+     }
+-    private static void capacity(Value value,Source.Span span) { Primitives.boundedLength(value,span); }
++    private static Map<BigInteger,List<Entry>> newBuckets(List<Value> args, int index, Source.Span span) {
++        if (args.size() <= index) return new LinkedHashMap<>();
++        BigInteger hint = Primitives.integer(args.get(index),span);
++        if (hint.signum() < 0) throw new Source.Error("range","Expected nonnegative hashtable capacity",span);
++        int count = hint.min(BigInteger.valueOf(MAX_ENTRIES)).intValue();
++        // LinkedHashMap allocates a power-of-two bucket array on first insertion.
++        int buckets = count <= 1 ? 1 : Integer.highestOneBit(count - 1) << 1;
++        ResourceBudget.array(buckets,8);
++        return new LinkedHashMap<>(buckets,1.0f);
++    }
+     private static Table table(Value value,Source.Span span) {
+         if (!(value instanceof Table)) throw assertion("Expected hashtable",span); return (Table)value;
+     }
+--- a/core/src/main/java/parrot/lang/scheme/Libraries.java
++++ b/core/src/main/java/parrot/lang/scheme/Libraries.java
+@@ -56,7 +56,10 @@
+     private final List<Compiler.Code> initializers = new ArrayList<>();
+     private final Map<List<String>,NativeLibrary> nativeLibraries = new HashMap<>();
+     private final Map<List<String>,Map<String,Binding>> nativeBindings = new HashMap<>();
+-    private int work;
++    private int declarationCount;
++    private static final class Resolution {
++        int importSets;
++    }
+     private final java.util.function.Consumer<String> output;
+     private final HostIO io;
+     final java.nio.file.Path workingDirectory;
+@@ -203,13 +206,18 @@
+         List<Datum> exports = proper(form.get(2)), imports = proper(form.get(3));
+         if (exports.isEmpty() || !named(exports.get(0), "export") || imports.isEmpty() || !named(imports.get(0), "import"))
+             fail("Library requires export then import declarations", datum.span);
+-        List<Library> candidates = libraries.computeIfAbsent(name, unused -> new ArrayList<>());
+-        for (Library candidate : candidates) if (candidate.version.equals(version)) fail("Duplicate library identity: " + name, datum.span);
+-        if (++work > 1024) fail("Library declaration limit exceeded", datum.span);
+-        candidates.add(new Library(name, List.copyOf(version), exports.subList(1, exports.size()), imports.subList(1, imports.size()),
+-            form.subList(4, form.size()), datum.span));
++        for (Library candidate : libraries.getOrDefault(name, List.of()))
++            if (candidate.version.equals(version)) fail("Duplicate library identity: " + name, datum.span);
++        if (declarationCount >= 1024) fail("Library declaration limit exceeded", datum.span);
++        Library declared = new Library(name, List.copyOf(version), exports.subList(1, exports.size()),
++            imports.subList(1, imports.size()), form.subList(4, form.size()), datum.span);
++        libraries.computeIfAbsent(name, unused -> new ArrayList<>()).add(declared);
++        declarationCount++;
+     }
+     private ImportScope imports(List<Datum> specifications) {
++        return imports(specifications, new Resolution());
++    }
++    private ImportScope imports(List<Datum> specifications, Resolution resolution) {
+         ImportScope result = new ImportScope();
+         for (Datum spec : specifications) {
+             checkCancelled(spec.span);
+@@ -230,7 +238,7 @@
+                 }
+                 set = form.get(1);
+             } else shifts.add(BigInteger.ZERO);
+-            Exports exported=importSet(set,0);
++            Exports exported=importSet(set,0,resolution);
+             ResourceBudget.array(exported.units.size(),64);
+             if(shifts.contains(BigInteger.ZERO))result.runDependencies.addAll(exported.units);
+             for (Map.Entry<String, Export> imported : exported.entrySet()) {
+@@ -245,19 +253,20 @@
+         }
+         return result;
+     }
+-    private Exports importSet(Datum datum, int depth) {
++    private Exports importSet(Datum datum, int depth, Resolution resolution) {
+         checkCancelled(datum.span);
+-        if (depth > 128 || ++work > 10000) throw new Source.Error("restriction", "Library resolution work limit exceeded", datum.span);
++        if (depth > 128 || ++resolution.importSets > 10000) throw new Source.Error("restriction", "Library resolution work limit exceeded", datum.span);
+         List<Datum> form = proper(datum);
+         if (form.isEmpty()) fail("Empty import set", datum.span);
+         String tag = form.get(0).value instanceof Datum.Symbol ? symbol(form.get(0)) : "";
+         if (tag.equals("library")) {
+             if (form.size() != 2) fail("library import wrapper requires one reference", datum.span);
+-            return reference(form.get(1));
+-        }
+-        if (!Set.of("only", "except", "prefix", "rename").contains(tag)) return reference(datum);
++            return reference(form.get(1),resolution);
++        }
++        if (tag.equals("for")) fail("A library reference beginning with for requires a library wrapper", datum.span);
++        if (!Set.of("only", "except", "prefix", "rename").contains(tag)) return reference(datum,resolution);
+         if (form.size() < 2) fail("Missing nested import set", datum.span);
+-        Exports original = importSet(form.get(1), depth + 1), result = new Exports(original);
++        Exports original = importSet(form.get(1), depth + 1,resolution), result = new Exports(original);
+         Set<String> names = new HashSet<>();
+         if (tag.equals("prefix")) {
+             if (form.size() != 3) fail("prefix requires one identifier", datum.span);
+@@ -295,7 +304,7 @@
+         if (tag.equals("only")) result.keySet().retainAll(names); else result.keySet().removeAll(names);
+         return result;
+     }
+-    private Exports reference(Datum datum) {
++    private Exports reference(Datum datum, Resolution resolution) {
+         List<Datum> reference = proper(datum); List<String> name = name(reference, datum.span);
+         Datum version = reference.get(reference.size() - 1).value instanceof Datum.Form ? reference.get(reference.size() - 1) : null;
+         NativeLibrary nativeLibrary=nativeLibraries.get(name);
+@@ -313,7 +322,7 @@
+         List<Library> candidates = new ArrayList<>(available);
+         candidates.sort((a,b) -> compareVersions(b.version, a.version));
+         for (Library library : candidates) {
+-            if (version == null || versionMatches(library.version, version, 0)) return instantiate(library);
++            if (version == null || versionMatches(library.version, version, 0)) return instantiate(library,resolution);
+         }
+         fail("No matching library: " + name, datum.span); return new Exports();
+     }
+@@ -331,13 +340,13 @@
+         });
+         return exports;
+     }
+-    private Exports instantiate(Library library) {
++    private Exports instantiate(Library library, Resolution resolution) {
+         if (library.resolved != null) return library.resolved;
+         if (visiting.size() >= 128) throw new Source.Error("restriction", "Library dependency depth limit exceeded", library.span);
+         if (!visiting.add(library)) fail("Circular library dependency: " + library.name, library.span);
+         Compiler.Code code=null;
+         try {
+-            code = compiler().compile(library.body, imports(library.imports));
++            code = compiler().compile(library.body, imports(library.imports,resolution));
+             Exports exports = new Exports();
+             for (Datum export : library.exports) {
+                 if (export.value instanceof Datum.Symbol) export(code, exports, export, export);
+--- a/core/src/main/java/parrot/lang/scheme/NumericLibrary.java
++++ b/core/src/main/java/parrot/lang/scheme/NumericLibrary.java
+@@ -338,6 +338,28 @@
+         if(changed.signum()==0)return new Value.Int(n);
+         return Primitives.bounded(new Value.Int(n.xor(changed.shiftLeft(boundedBitIndex(start,span)))),span);
+     }
++    private static BigInteger rotateField(BigInteger bits, BigInteger width, BigInteger count, Source.Span span) {
++        BigInteger distance = count.mod(width);
++        BigInteger split = width.subtract(distance);
++        BigInteger wrapped = highBits(bits, split);
++        BigInteger unwrapped = lowBits(bits, split, span);
++        if (unwrapped.signum() == 0) return wrapped;
++        return wrapped.or(unwrapped.shiftLeft(boundedBitIndex(distance, span)));
++    }
++
++    private static BigInteger reverseField(BigInteger bits, BigInteger width, Source.Span span) {
++        int first = bits.getLowestSetBit();
++        int length = boundedBitIndex(width.subtract(BigInteger.valueOf(first)), span);
++        byte[] reversed = new byte[(length + 7) / 8];
++        for (int offset = 0; offset < length; offset++) {
++            RuntimeChecks.check();
++            if (bits.testBit(first + offset)) {
++                int dest = length - 1 - offset;
++                reversed[reversed.length - 1 - dest / 8] |= 1 << (dest % 8);
++            }
++        }
++        return new BigInteger(1, reversed);
++    }
+     private static void bitwise(Map<String, Value.Procedure> bindings) {
+         bindings.put("bitwise-not", new Primitives.Native(1, 1, (a,s) -> new Value.Int(Primitives.integer(a.get(0), s).not())));
+         for (String mode : List.of("and", "ior", "xor")) bindings.put("bitwise-" + mode, new Primitives.Native(0, Integer.MAX_VALUE, (a,s) -> {
+@@ -395,25 +417,14 @@
+             BigInteger n=Primitives.integer(a.get(0),s); BigInteger[] f=field(a,s);
+             BigInteger count=mode.equals("rotate") ? bitIndex(a.get(3),s) : BigInteger.ZERO;
+             if(f[1].signum()==0)return new Value.Int(n);
+-            BigInteger upper=highBits(n,f[0]);
+-            if(upper.signum()==0||upper.equals(BigInteger.valueOf(-1)))return new Value.Int(n);
+-            if(mode.equals("rotate")) {
+-                count=count.mod(f[1]);
+-                if(count.signum()==0)return new Value.Int(n);
+-            }
+-            int width=boundedBitIndex(f[1],s);
+-            BigInteger bits=upper.and(mask(width));
+-            if (mode.equals("rotate")) {
+-                int rotate=count.intValue();
+-                bits=bits.shiftLeft(rotate).or(bits.shiftRight(width-rotate)).and(mask(width));
+-            } else {
+-                BigInteger reversed = BigInteger.ZERO;
+-                for (int i = 0; i < width; i++) {
+-                    RuntimeChecks.check(); if (bits.testBit(i)) reversed = reversed.setBit(width - 1 - i);
+-                }
+-                bits = reversed;
+-            }
+-            return copyField(n,f[0],f[1],bits,s);
++            // A bit permutation commutes with complement. Store only differences from the sign bit.
++            boolean negative = n.signum() < 0;
++            BigInteger magnitude = negative ? n.not() : n;
++            BigInteger bits = lowBits(highBits(magnitude, f[0]), f[1], s);
++            if (bits.signum() == 0) return new Value.Int(n);
++            BigInteger permuted = mode.equals("rotate")
++                ? rotateField(bits, f[1], count, s) : reverseField(bits, f[1], s);
++            return copyField(n, f[0], f[1], negative ? permuted.not() : permuted, s);
+         }));
+     }
+ }
+--- a/core/src/main/java/parrot/lang/scheme/Primitives.java
++++ b/core/src/main/java/parrot/lang/scheme/Primitives.java
+@@ -66,6 +66,21 @@
+     private static Value.Pair pair(Value value, Source.Span span) {
+         if (!(value instanceof Value.Pair)) throw type("Expected pair", span);
+         return (Value.Pair) value;
++    }
++    /** Returns -1 for a dotted or cyclic chain. Each cdr read checks the VM's work budget. */
++    private static long properListLength(Value value) {
++        Value fast = value, slow = value;
++        long length = 0;
++        while (fast instanceof Value.Pair) {
++            fast = ((Value.Pair) fast).cdr();
++            length++;
++            if (!(fast instanceof Value.Pair)) break;
++            fast = ((Value.Pair) fast).cdr();
++            length++;
++            slow = ((Value.Pair) slow).cdr();
++            if (fast == slow) return -1;
++        }
++        return fast == Value.NIL ? length : -1;
+     }
+     private static Value.Str string(Value value, Source.Span span) {
+         if (!(value instanceof Value.Str)) throw type("Expected string", span);
+@@ -327,7 +342,7 @@
+                     case "boolean?": return v instanceof Value.Bool;
+                     case "pair?": return v instanceof Value.Pair;
+                     case "null?": return v == Value.NIL;
+-                    case "list?": try { Value.properList(v); return true; } catch(IllegalArgumentException ex) { return false; }
++                    case "list?": return properListLength(v) >= 0;
+                     case "symbol?": return v instanceof Value.Sym;
+                     case "string?": return v instanceof Value.Str;
+                     case "char?": return v instanceof Value.Chr;
+@@ -356,7 +371,11 @@
+                 Value v=a.get(0); for(int i=path.length()-1;i>=0;i--) { Value.Pair p=pair(v,s); v=path.charAt(i)=='a'?p.car():p.cdr(); } return v;
+             });
+         }
+-        fixed("length",1,(a,s) -> new Value.Int(list(a.get(0),s).size()));
++        fixed("length",1,(a,s) -> {
++            long length = properListLength(a.get(0));
++            if (length < 0) throw type("Expected proper list",s);
++            return new Value.Int(length);
++        });
+         fixed("reverse",1,(a,s) -> { List<Value> values=new ArrayList<>(list(a.get(0),s)); java.util.Collections.reverse(values);return Value.list(values,true); });
+         def("append",0,Integer.MAX_VALUE,(a,s) -> {
+             if(a.isEmpty()) return Value.NIL; Value tail=a.get(a.size()-1);
+--- a/core/src/test/java/parrot/lang/scheme/BaseObjectContractTest.java
++++ b/core/src/test/java/parrot/lang/scheme/BaseObjectContractTest.java
+@@ -9,6 +9,19 @@
+     }
+     private void yes(String source) { assertEquals("#t",eval(source),source); }
+     private void rejected(String source) { yes("(guard (c ((assertion-violation? c) #t) (else #f)) "+source+" #f)"); }
++    @Test void longProperListHasExactLengthWithoutMaterializingItsElements() {
++        assertEquals("(#t 1048577)", eval("(let ((xs (cons 'a (cons 'b (vector->list (make-vector 1048575 #f)))))) "
++            + "(list (list? xs) (length xs)))"));
++    }
++    @Test void listShapeTracksChangesToTheTailAndIgnoresCyclesThroughCar() {
++        assertEquals("((#t 0) (#t 5) (#f bad) (#f bad) (#t 5))", eval(
++            "(define xs (list 1 2 3 4 5)) (define last (list-tail xs 4)) (set-car! xs xs) "
++            + "(define (shape x) (list (list? x) (guard (c ((assertion-violation? c) 'bad)) (length x)))) "
++            + "(let* ((empty (shape '())) (proper (shape xs)) "
++            + "(cycle (begin (set-cdr! last (cdr xs)) (shape xs))) "
++            + "(dotted (begin (set-cdr! last 'end) (shape xs)))) "
++            + "(set-cdr! last '()) (list empty proper cycle dotted (shape xs)))"));
++    }
+     @Test void everyBaseObjectProcedureChecksItsPublicArity() {
+         String[] rows={"eq?:2:2","eqv?:2:2","equal?:2:2","not:1:1","boolean?:1:1","boolean=?:2:9",
+             "pair?:1:1","cons:2:2","car:1:1","cdr:1:1","set-car!:2:2","set-cdr!:2:2","null?:1:1","list?:1:1",
+--- a/core/src/test/java/parrot/lang/scheme/BitwiseContractTest.java
++++ b/core/src/test/java/parrot/lang/scheme/BitwiseContractTest.java
+@@ -140,10 +140,30 @@
+     @Test void actualGrowingResultsRaiseCatchableImplementationRestrictions() {
+         for(String form:List.of("(bitwise-copy-bit 0 huge 1)","(bitwise-copy-bit -1 huge 0)",
+                 "(bitwise-bit-field -1 0 huge)","(bitwise-copy-bit-field 0 0 huge -1)",
+-                "(bitwise-reverse-bit-field 1 0 huge)","(bitwise-rotate-bit-field 1 0 huge 1)",
++                "(bitwise-reverse-bit-field 1 0 huge)","(bitwise-rotate-bit-field 1 0 huge (- huge 1))",
+                 "(bitwise-arithmetic-shift-left 1 huge)"))
+             assertEquals("restriction",eval("(define huge (expt 2 100)) "
+                 +"(guard (c ((implementation-restriction-violation? c) 'restriction) (else 'wrong)) "+form+")"),form);
++    }
++    @Test void widePermutationsAreLimitedByTheSignificantResult() {
++        BigInteger width = BigInteger.ONE.shiftLeft(100);
++        for (long number : new long[]{1, 3, 8, 29}) {
++            BigInteger positive = BigInteger.valueOf(number);
++            for (BigInteger n : List.of(positive, positive.not())) {
++                BigInteger expected = n.signum() < 0 ? positive.shiftLeft(2).not() : positive.shiftLeft(2);
++                BigInteger rotated = integer("bitwise-rotate-bit-field", n, BigInteger.ZERO, width, BigInteger.TWO);
++                assertEquals(expected, rotated);
++                assertEquals(n, integer("bitwise-rotate-bit-field", rotated, BigInteger.ZERO, width,
++                                        width.subtract(BigInteger.TWO)));
++            }
++        }
++        BigInteger upper = BigInteger.ONE.shiftLeft(65535);
++        BigInteger end = BigInteger.valueOf(65537);
++        assertEquals(upper, integer("bitwise-reverse-bit-field", BigInteger.TWO, BigInteger.ZERO, end));
++        assertEquals(upper.not(), integer("bitwise-reverse-bit-field", BigInteger.TWO.not(), BigInteger.ZERO, end));
++        assertEquals(BigInteger.TWO, integer("bitwise-reverse-bit-field", upper, BigInteger.ZERO, end));
++        assertEquals("restriction", eval("(guard (c ((implementation-restriction-violation? c) 'restriction)) "
++            + "(bitwise-reverse-bit-field 3 0 65537))"));
+     }
+     private static final Map<String,int[]> ARITIES=Map.ofEntries(
+         Map.entry("bitwise-not",new int[]{1,1}),Map.entry("bitwise-and",new int[]{0,99}),
+--- a/core/src/test/java/parrot/lang/scheme/HashtableContractTest.java
++++ b/core/src/test/java/parrot/lang/scheme/HashtableContractTest.java
+@@ -1,6 +1,7 @@
+ package parrot.lang.scheme;
+ 
+ import java.util.LinkedHashMap;
++import java.util.List;
+ import java.util.Map;
+ import org.junit.jupiter.api.Test;
+ import static org.junit.jupiter.api.Assertions.*;
+@@ -30,6 +31,31 @@
+             + "(hashtable-hash-function (make-eqv-hashtable)) "
+             + "(eq? symbol-hash (hashtable-hash-function (hashtable-copy h))) "
+             + "(eq? eq? (hashtable-equivalence-function (hashtable-copy h))))"));
++    }
++    @Test void capacityHintsCanExceedTheEntryLimitAndInvalidClearPreservesContents() {
++        assertEquals("((1 42 #f 7) (1 42 #f 7) (1 42 #f 7))", eval(
++            "(define hint (expt 2 100)) "
++            + "(define (check h) (hashtable-set! h 'old 42) "
++            + "(let ((snapshot (hashtable-copy h))) (hashtable-clear! h hint) "
++            + "(hashtable-set! h 'new 7) "
++            + "(guard (c ((assertion-violation? c) "
++            + "(list (hashtable-size h) (hashtable-ref snapshot 'old #f) "
++            + "(hashtable-ref h 'old #f) (hashtable-ref h 'new #f)))) "
++            + "(hashtable-clear! h -1) 'unexpected))) "
++            + "(map check (list (make-eq-hashtable hint) (make-eqv-hashtable hint) "
++            + "(make-hashtable symbol-hash eq? hint)))"));
++    }
++    @Test void clearWithAnUnaffordableReservationKeepsTheExistingEntry() {
++        ResourceLimits limits = new ResourceLimits(512 * 1024, 65536, 65536);
++        try (Engine engine = new Engine(text -> {}, Map.of(), List.of(), limits);
++             Engine.Interaction repl = engine.interaction()) {
++            repl.evaluate("setup.ss", "(define h (make-eq-hashtable)) (hashtable-set! h 'key 42)");
++            Source.Error error = assertThrows(Source.Error.class,
++                () -> repl.evaluate("clear.ss", "(hashtable-clear! h 1048576)"));
++            assertEquals("resource", error.code);
++            assertEquals("(1 42)", Engine.write(repl.evaluate("read.ss",
++                "(list (hashtable-size h) (hashtable-ref h 'key #f))").value));
++        }
+     }
+     @Test void allMutationShapesRejectImmutableTablesWithoutChangingTheOriginal() {
+         for (String operation : new String[]{"(hashtable-set! c 'new 1)", "(hashtable-set! c 'key 1)",
+--- a/core/src/test/java/parrot/lang/scheme/ImplementationRestrictionTest.java
++++ b/core/src/test/java/parrot/lang/scheme/ImplementationRestrictionTest.java
+@@ -23,10 +23,10 @@
+         assertEquals("1048575", eval("(string-length (make-string 1048575 #\\x1F642))"));
+         assertEquals("1048575", eval("(bytevector-length (make-bytevector 1048575 255))"));
+     }
+-    @Test void legalUnsupportedHashtableCapacitiesHaveTheSameCondition() {
++    @Test void largeHashtableHintsDoNotRequireLargeCollections() {
+         for (String form : new String[]{"(make-eq-hashtable 1048576)", "(make-eqv-hashtable 1099511627776)",
+                 "(make-hashtable symbol-hash eq? (expt 2 4096))", "(hashtable-clear! (make-eq-hashtable) 1048576)"})
+-            assertEquals("restriction", classified(form));
++            assertEquals("success", classified(form));
+     }
+     @Test void legalUnsupportedFormattingPrecisionIsNotAnAssertion() {
+         for (String precision : new String[]{"1048576", "1099511627776", "(expt 2 4096)"})
+@@ -51,9 +51,9 @@
+         }
+     }
+     @Test void rejectedCapacityDoesNotClearTheTableAndTheInteractionRemainsUsable() {
+-        assertEquals("(restriction 1 42)", eval("(define h (make-eq-hashtable)) (hashtable-set! h 'key 42) "
+-            + "(list (guard (c ((implementation-restriction-violation? c) 'restriction)) "
+-            + "(hashtable-clear! h 1048576) 'wrong) (hashtable-size h) (hashtable-ref h 'key #f))"));
++        assertEquals("(assertion 1 42)", eval("(define h (make-eq-hashtable)) (hashtable-set! h 'key 42) "
++            + "(list (guard (c ((assertion-violation? c) 'assertion)) "
++            + "(hashtable-clear! h -1) 'wrong) (hashtable-size h) (hashtable-ref h 'key #f))"));
+         try (Engine engine = new Engine(); Engine.Interaction repl = engine.interaction()) {
+             repl.evaluate("define.ss", "(define n 40)");
+             Source.Error error = assertThrows(Source.Error.class,
+--- a/core/src/test/java/parrot/lang/scheme/InteractionTest.java
++++ b/core/src/test/java/parrot/lang/scheme/InteractionTest.java
+@@ -9,6 +9,32 @@
+ import static org.junit.jupiter.api.Assertions.*;
+ 
+ class InteractionTest {
++    @Test void independentEnvironmentsDoNotExhaustLaterImportsOrDeclarations() {
++        String lib = "(library (lifetime one) (export answer) (import (rnrs base)) (define answer 42))";
++        try (Engine engine = new Engine(text -> {}, Map.of("one.sls", lib));
++             Engine.Interaction session = engine.interaction()) {
++            String program = "(let loop ((n 10001)) (let ((e (environment '(lifetime one)))) "
++                + "(if (= n 1) (eval 'answer e) (loop (- n 1)))))";
++            assertEquals("42", value(session, program));
++            value(session, "(library (lifetime two) (export answer) (import (lifetime one)))");
++            assertEquals("42", value(session, "(import (lifetime two)) answer"));
++        }
++    }
++
++    @Test void transitiveImportsShareOneLimitAndFailureAllowsIndependentRetry() {
++        String leaf = "(library (leaf) (export) (import))";
++        String repeated = "(leaf) ".repeat(5000);
++        String first = "(library (first) (export) (import " + repeated + "))";
++        String second = "(library (second) (export) (import " + repeated + "))";
++        try (Engine engine = new Engine(text -> {}, Map.of("leaf", leaf, "first", first, "second", second));
++             Engine.Interaction session = engine.interaction()) {
++            Source.Error error = assertThrows(Source.Error.class, () -> value(session, "(import (first) (second))"));
++            assertEquals("restriction", error.code);
++            assertTrue(error.getMessage().contains("Library resolution work limit"));
++            assertEquals("42", value(session, "(import (second)) 42"));
++        }
++    }
++
+     private String value(Engine.Interaction session,String source) {
+         return Engine.write(session.evaluate("test.ss",source).value);
+     }
+--- a/core/src/test/java/parrot/lang/scheme/LibraryImportIdentityTest.java
++++ b/core/src/test/java/parrot/lang/scheme/LibraryImportIdentityTest.java
+@@ -108,4 +108,21 @@
+             +"(prefix (library (only)) c:) (prefix (library (except)) d:) "
+             +"(prefix (library (prefix)) e:) (prefix (library (rename)) f:)) (list a:n b:n c:n d:n e:n f:n)"));
+     }
++    @Test void wrappedForLibrarySupportsValueAndMacroImportsAtRunLevel() {
++        String source="(library (for helpers) (export n get-n) (import (rnrs)) "
++            +"(define n 42) (define-syntax get-n (syntax-rules () ((_) n)))) ";
++        assertEquals("(42 42 42 42)",eval(source+"(import (rnrs) (rnrs eval) "
++            +"(for (prefix (library (for helpers)) x:) run)) "
++            +"(let ((e (environment '(library (for helpers))))) "
++            +"(list x:n (x:get-n) (eval 'n e) (eval '(get-n) e)))"));
++    }
++    @Test void implicitForLibraryIsRejectedInEveryNestedImportSetPosition() {
++        String source=library("for helpers",42);
++        for(String spec : List.of("(prefix (for helpers) x:)", "(only (for helpers) n)",
++                "(except (for helpers) n)", "(rename (for helpers) (n x))", "(for (for helpers) run)")) {
++            rejected(source+"(import (rnrs) "+spec+") 1");
++            assertEquals("#t",eval(source+"(import (rnrs) (rnrs eval)) "
++                +"(guard (c (else (assertion-violation? c))) (environment '"+spec+") #f)"),spec);
++        }
++    }
+ }
+--- a/testkit/java/parrot/lang/scheme/testkit/ImplementationRestrictionProbe.java
++++ b/testkit/java/parrot/lang/scheme/testkit/ImplementationRestrictionProbe.java
+@@ -12,9 +12,9 @@
+             for (String length : new String[]{"1048576", "1099511627776", "(expt 2 4096)"}) {
+                 for (String constructor : new String[]{"make-vector", "make-string", "make-bytevector"})
+                     check(engine, "(" + constructor + " " + length + ")", "restriction");
+-                check(engine, "(make-eq-hashtable " + length + ")", "restriction");
+-                check(engine, "(make-eqv-hashtable " + length + ")", "restriction");
+-                check(engine, "(make-hashtable symbol-hash eq? " + length + ")", "restriction");
++                check(engine, "(make-eq-hashtable " + length + ")", "success");
++                check(engine, "(make-eqv-hashtable " + length + ")", "success");
++                check(engine, "(make-hashtable symbol-hash eq? " + length + ")", "success");
+                 check(engine, "(number->string 1.0 10 " + length + ")", "restriction");
+                 check(engine, "(vector-ref '#(42) " + length + ")", "assertion");
+                 check(engine, "(string-ref \"x\" " + length + ")", "assertion");
+@@ -24,10 +24,10 @@
+             for (String invalid : new String[]{"-1", "1.0", "1/2", "#f"})
+                 for (String constructor : new String[]{"make-vector", "make-string", "make-bytevector", "make-eq-hashtable"})
+                     check(engine, "(" + constructor + " " + invalid + ")", "assertion");
+-            require("(restriction 1 42)".equals(evaluate(engine,
++            require("(assertion 1 42)".equals(evaluate(engine,
+                 "(define h (make-eq-hashtable)) (hashtable-set! h 'key 42) "
+-                + "(list (guard (c ((implementation-restriction-violation? c) 'restriction)) "
+-                + "(hashtable-clear! h 1048576) 'wrong) (hashtable-size h) (hashtable-ref h 'key #f))")),
++                + "(list (guard (c ((assertion-violation? c) 'assertion)) "
++                + "(hashtable-clear! h -1) 'wrong) (hashtable-size h) (hashtable-ref h 'key #f))")),
+                 "failed clear preserves data");
+             require("(1048575 1048575 1048575)".equals(evaluate(engine,
+                 "(list (vector-length (make-vector 1048575)) (string-length (make-string 1048575)) "
+@@ -41,7 +41,7 @@
+                 require("42".equals(Engine.write(session.evaluate("reuse.ss", "(+ n 2)").value)), "session reuse");
+             }
+         }
+-        return new String[]{"constructor-restriction", "capacity-and-precision-restriction",
++        return new String[]{"constructor-restriction", "capacity-hints-and-precision-restriction",
+             "invalid-domains-and-indices", "failed-clear-preserves-data", "largest-supported-lengths", "session-reuse"};
+     }
+ 

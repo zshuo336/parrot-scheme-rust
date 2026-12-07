@@ -1,0 +1,10 @@
+{
+ "schema_version":1,
+ "groups":[
+  {"method":"ReplTest#liveClosureSourceRemainsAvailableAfterMoreThan256Inputs","assertions":[1,2,3,4],"rust_test":"cli::source_diagnostics::live_closure_source_remains_after_more_than_256_inputs"},
+  {"method":"ReplTest#resettingTheSessionDoesNotHideTheDefiningLibrarySourceOfAMacroFailure","assertions":[1,2,3,4],"rust_test":"cli::source_diagnostics::reset_does_not_hide_macro_defining_library_source"},
+  {"method":"ReplTest#sourceCommandUsesTheSamePhysicalLineEndingsAsTheReader","assertions":[1,2,3,4],"rust_test":"cli::source_diagnostics::source_command_uses_all_reader_physical_line_endings"},
+  {"method":"ReplTest#macroFailuresShowExpansionSourcesAndTheReplCanInspectThem","assertions":[1,2,3,4,5,6,7],"rust_test":"cli::source_diagnostics::macro_failures_show_expansion_sources_and_repl_can_inspect"},
+  {"method":"MainTest#batchMacroErrorsIdentifyBothTheLibraryDefinitionAndClientCall","assertions":[1,2,3,4,5],"rust_test":"cli::source_diagnostics::batch_macro_errors_identify_library_definition_and_client_call"}
+ ]
+}

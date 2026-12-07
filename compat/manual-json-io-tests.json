@@ -1,0 +1,10 @@
+{
+  "schema_version":1,
+  "groups":[
+    {"method":"JsonIOTest#frameLengthCountsUtf8BytesAndWritesProtocolOnly","assertions":[1,2],"rust_test":"cli::json_io::frame_length_counts_utf8_and_writes_only_protocol"},
+    {"method":"JsonIOTest#frameRejectsMissingDuplicateNegativeOversizedAndTruncatedLengths","assertions":[1,2],"rust_test":"cli::json_io::rejects_missing_duplicate_negative_oversized_and_truncated_lengths"},
+    {"method":"JsonIOTest#jsonRejectsCommentsDuplicatesTrailingInputAndExcessiveNesting","assertions":[1],"rust_test":"cli::json_io::rejects_comments_duplicates_trailing_input_and_excessive_nesting"},
+    {"method":"JsonIOTest#invalidUtf8IsNotSilentlyReplaced","assertions":[1],"rust_test":"cli::json_io::invalid_utf8_is_a_recoverable_parse_error"},
+    {"method":"JsonIOTest#nullResultsAndNullRequestIdentifiersRemainInTheWireEnvelope","assertions":[1],"rust_test":"cli::json_io::null_results_and_request_ids_remain_in_envelope"}
+  ]
+}

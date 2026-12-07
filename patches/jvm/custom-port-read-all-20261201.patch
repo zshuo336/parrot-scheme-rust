@@ -1,0 +1,61 @@
+diff --git a/core/src/main/java/parrot/lang/scheme/PortOperations.java b/core/src/main/java/parrot/lang/scheme/PortOperations.java
+index b62ea14..26b5d31 100644
+--- a/core/src/main/java/parrot/lang/scheme/PortOperations.java
++++ b/core/src/main/java/parrot/lang/scheme/PortOperations.java
+@@ -38,9 +38,14 @@ final class PortOperations {
+             put(b,prefix+"-n",2,2,(a,s)->read(channel(a.get(0),true,textual,s),index(a.get(1),s),new ArrayList<>(),s));
+             put(b,prefix+"-all",1,1,(a,s)-> {
+                 Port p=channel(a.get(0),true,textual,s);
+-                return read(p,LIMIT,new ArrayList<>(),s).then(result->p.peekStep(0,s).then(v-> {
+-                    if(unit(v)>=0)throw new Source.Error("restriction","Port read exceeds limit",s); return done(result);
+-                }));
++                List<Integer> units=new ArrayList<>();
++                return read(p,LIMIT,units,s).then(result-> {
++                    if(units.size()<LIMIT)return done(result);
++                    return p.peekStep(0,s).then(v-> {
++                        if(unit(v)>=0)throw new Source.Error("restriction","Port read exceeds limit",s);
++                        return done(result);
++                    });
++                });
+             });
+             put(b,prefix+"-n!",4,4,(a,s)-> {
+                 Port p=channel(a.get(0),true,textual,s); Value target=a.get(1);
+diff --git a/core/src/test/java/parrot/lang/scheme/CustomPortTest.java b/core/src/test/java/parrot/lang/scheme/CustomPortTest.java
+index 90c94e9..3405532 100644
+--- a/core/src/test/java/parrot/lang/scheme/CustomPortTest.java
++++ b/core/src/test/java/parrot/lang/scheme/CustomPortTest.java
+@@ -33,6 +33,34 @@ class CustomPortTest {
+             +"(list (port-position p) (lookahead-u8 p) (port-position p) (get-u8 p) (port-position p) "
+             +"(get-bytevector-all p) (eof-object? (get-u8 p)) (begin (set-port-position! p 0) (get-u8 p)))"));
+     }
++    @Test void readAllStopsAtFirstEofWithOrWithoutPrecedingData() {
++        for(boolean textual: new boolean[]{true,false}) {
++            String constructor=textual ? "make-custom-textual-input-port" : "make-custom-binary-input-port";
++            String readAll=textual ? "get-string-all" : "get-bytevector-all";
++            String store=textual ? "(string-set! b s #\\A)" : "(bytevector-u8-set! b s 65)";
++            for(boolean hasData: new boolean[]{true,false}) {
++                String code="(import (rnrs) (rnrs mutable-strings)) "
++                    +"(define stage "+(hasData ? "0" : "1")+") "
++                    +"(define p ("+constructor+" \"segment\" (lambda (b s n) "
++                    +"(case stage ((0) "+store+" (set! stage 1) 1) "
++                    +"((1) (set! stage 2) 0) (else (raise 'past-eof)))) #f #f #f)) "
++                    +"(let ((v ("+readAll+" p))) (if (eof-object? v) 'eof v))";
++                try(Engine engine=new Engine()) {
++                    String expected=hasData ? (textual ? "\"A\"" : "#vu8(65)") : "eof";
++                    assertEquals(expected,Engine.write(engine.evaluate("segment.ss",code).value));
++                }
++            }
++        }
++    }
++    @Test void readAllChecksCapacityOnlyAtTheLimitAndPreservesTheNextByte() {
++        String code="(define (source length) (make-custom-binary-input-port \"limit\" "
++            +"(lambda (b s n) (let ((k (min length n))) (set! length (- length k)) k)) #f #f #f)) "
++            +"(define size "+Ports.LIMIT+") (define p (source (+ size 1))) "
++            +"(define full-length (bytevector-length (get-bytevector-all (source size)))) "
++            +"(define overflow (guard (c ((implementation-restriction-violation? c) 'limit)) (get-bytevector-all p))) "
++            +"(let* ((extra (get-u8 p)) (end (get-u8 p))) (list full-length overflow extra (eof-object? end)))";
++        assertEquals("("+Ports.LIMIT+" limit 0 #t)",eval(code));
++    }
+     @Test void textualPositionCookiesPreserveLookaheadAndAreOpaque() {
+         assertEquals("(#\\x1f600 #\\x1f600 #\\x41 #t)",eval(input(true,"\"\\x1f600;A\"")
+             +"(define pos (begin (peek-char p) (port-position p))) (define first (get-char p)) (set-port-position! p pos) "

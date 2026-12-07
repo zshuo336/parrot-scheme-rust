@@ -1,0 +1,16 @@
+{
+ "schema_version":1,
+ "groups":[
+  {"method":"ExpansionSourceTest#nestedRulesRetainCallAndDefinitionTextWithoutReplacingTheErrorLocation","assertions":[1,2,3,4,5,6,7,8,10,11],"rust_test":"java_expansion_source::nested_rules_retain_calls_definitions_and_original_location"},
+  {"method":"ExpansionSourceTest#nestedRulesRetainCallAndDefinitionTextWithoutReplacingTheErrorLocation","assertions":[9],"rust_test":"contract::immutable_expansion_trace"},
+  {"method":"ExpansionSourceTest#syntaxAndCompileFailuresIncludeTheCurrentlyFailingTransformer","assertions":[1,3,4,5,6,7,9,10],"rust_test":"java_expansion_source::syntax_and_compile_errors_include_failing_transformer"},
+  {"method":"ExpansionSourceTest#proceduralTransformersRetainTemplateCallsAndRaisedSyntaxConditions","assertions":[1,2,3,4,5,6,7],"rust_test":"java_expansion_source::procedural_transformers_keep_template_calls_and_syntax_conditions"},
+  {"method":"ExpansionSourceTest#identifierReferencesAndVariableAssignmentsAreNamedByTheirSyntaxBinding","assertions":[1,2,3,4,5,6,7,8],"rust_test":"java_expansion_source::identifier_references_and_assignment_use_syntax_binding_names"},
+  {"method":"ExpansionSourceTest#generatedTransformerDefinitionsKeepTheirOwnExpansionHistory","assertions":[1,2,3,4],"rust_test":"java_expansion_source::generated_transformer_definitions_keep_their_expansion_history"},
+  {"method":"ExpansionSourceTest#importedMacrosIdentifyTheUseSiteAndTheOriginalLibraryRevision","assertions":[2,3,4,5],"rust_test":"java_expansion_source::imported_macros_keep_use_site_and_original_library_revision"},
+  {"method":"ExpansionSourceTest#failedInteractionKeepsOldMacroRevisionAfterRedefinitionAndCanRecover","assertions":[1,2,3,4],"rust_test":"java_expansion_source::failed_interaction_keeps_old_macro_revision_after_redefinition_and_recovers"},
+  {"method":"ExpansionSourceTest#plainExpressionsHaveNoInventedExpansionHistory","assertions":[1,2,3,4],"rust_test":"java_expansion_source::plain_expressions_have_no_invented_history"},
+  {"method":"ExpansionSourceTest#enumerationMacrosRetainTheirDeclarationAndFailingMemberSources","assertions":[1,2,3,4],"rust_test":"java_expansion_source::enumeration_macros_keep_declaration_and_failing_member_source"},
+  {"method":"ExpansionSourceTest#longExpansionHistoriesRemainIterableAndRespectDiagnosticLimits","assertions":[1,3,4,5],"rust_test":"java_expansion_source::long_expansion_histories_are_iterative_and_respect_limits"}
+ ]
+}

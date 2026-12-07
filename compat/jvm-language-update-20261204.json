@@ -1,0 +1,96 @@
+{
+  "parent": "compat/jvm-string-append-scalar-20261203.json",
+  "previous_manifest_sha256": "55f877a06d8f6b2e70b3325c05a8e76a62cba7b241fa804f7c9a14fac18dbda5",
+  "patch": "patches/jvm/language-update-20261204.patch",
+  "patch_sha256": "ff04db08ee2fcfefe7b2a84785fbce79f39bd336a675a60a4b26b4079dbff759",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/Hashtables.java": [
+      "4c0593b32c19010596268d93d0e2372fd4fee97d839f0b062ec6f2062ba59e6a",
+      "bcba34b3712db595507eee372052dab10b0e0e4807571ed79e6c83d5c94da0f6"
+    ],
+    "core/src/main/java/parrot/lang/scheme/Libraries.java": [
+      "a397fc95aef141f6804ae2b77ec73e0f3de60d05514598ed009b0dca77e5ca1a",
+      "8b4961a6342405d7fc1e956b1dbfd0d59854ef40c705cccf3f96855661619b29"
+    ],
+    "core/src/main/java/parrot/lang/scheme/NumericLibrary.java": [
+      "daa5cc01b00c500f8c4cdc6e0c2eff22957947ccadcd6416e5bfca3b0bb9760c",
+      "86b2ef4e6dce6bcfa378d69e7d2bb421ccd78859f291cbeeca17955e2da54c20"
+    ],
+    "core/src/main/java/parrot/lang/scheme/Primitives.java": [
+      "91445b190797eff152589f557685f65e05814bc27713e42509a0a40a4a6f1a14",
+      "c14695d07b2222dbc901636c22ef8873130a4dd2b8083af866cffc38805eea1c"
+    ],
+    "core/src/test/java/parrot/lang/scheme/BaseObjectContractTest.java": [
+      "844cefe25ec73531f02c9c7d202f5e824d1f76c73e023f7627c40c5eb2d59dc5",
+      "b91caa7adfd0323389bf88af9adfc9cece65aef70dc32f19927403b42712b59f"
+    ],
+    "core/src/test/java/parrot/lang/scheme/BitwiseContractTest.java": [
+      "a24b1e82aa2e5027278eb39c7ea0e2a77f7c2204f3cbac5aa82de6ed680e4e0f",
+      "b9d022362442f0b3c59563c44bfc78e13dafabcae0c405da224cd33ec90868a7"
+    ],
+    "core/src/test/java/parrot/lang/scheme/HashtableContractTest.java": [
+      "c769218fbfbe12045c0662ce406c71599442534f62f6cc96a60d4aee1471571d",
+      "f0e5c012ef75583f71a8c5389b46ce7045fdb80c9e05a16ee31470680cb31f99"
+    ],
+    "core/src/test/java/parrot/lang/scheme/ImplementationRestrictionTest.java": [
+      "9277ef35d9bbe79167a948c114fadc3dce934a9d1fce294493591a726975c069",
+      "0c503590ee0347dc3c5de9b0f3407804f4cb6d7d67dbeaed80f9040b4866a490"
+    ],
+    "core/src/test/java/parrot/lang/scheme/InteractionTest.java": [
+      "69c57b0a1b9b7a19adc406d8aabf9eccce7b27969954bfbb721a95bb1405b94d",
+      "4f740ab59de9f9c081fad5de98231912f622589267638615082da35d133bf3a6"
+    ],
+    "core/src/test/java/parrot/lang/scheme/LibraryImportIdentityTest.java": [
+      "ddbae12cfbe27a1fcab48d2bd625f9ca4278136f35bb9b09003b155aa7e82b91",
+      "01ebf57dcd98a3e13f2825b529e32435a1f1dfc09b2db195f5e9471b9d44eae6"
+    ],
+    "testkit/java/parrot/lang/scheme/testkit/ImplementationRestrictionProbe.java": [
+      "0cab9a47ab60464f651e62b5a89fbb49b2d17c5d9d89939e160981094eac2ce1",
+      "e2dd1af6fe78e9acb01aa53b45c44cf423f70e670a042969d42d951f12387109"
+    ]
+  },
+  "additional_junit_methods": 9,
+  "rust_methods": {
+    "BaseObjectContractTest#listShapeTracksChangesToTheTailAndIgnoresCyclesThroughCar": "list_shape_tracks_changes_to_the_tail_and_ignores_cycles_through_car",
+    "BaseObjectContractTest#longProperListHasExactLengthWithoutMaterializingItsElements": "long_proper_list_has_exact_length_without_materializing_its_elements",
+    "BitwiseContractTest#widePermutationsAreLimitedByTheSignificantResult": "wide_permutations_are_limited_by_the_significant_result",
+    "HashtableContractTest#capacityHintsCanExceedTheEntryLimitAndInvalidClearPreservesContents": "large_hashtable_hints_preserve_copies_and_survive_invalid_clear",
+    "HashtableContractTest#clearWithAnUnaffordableReservationKeepsTheExistingEntry": "vm_budget_rejection_leaves_the_hashtable_entry_available",
+    "ImplementationRestrictionTest#largeHashtableHintsDoNotRequireLargeCollections": "java_0708_implementationrestrictiontest_largehashtablehintsdonotrequirelargecollections_1",
+    "InteractionTest#independentEnvironmentsDoNotExhaustLaterImportsOrDeclarations": "independent_environments_do_not_exhaust_later_imports_or_declarations",
+    "InteractionTest#transitiveImportsShareOneLimitAndFailureAllowsIndependentRetry": "transitive_imports_share_one_limit_and_failure_allows_independent_retry",
+    "LibraryImportIdentityTest#implicitForLibraryIsRejectedInEveryNestedImportSetPosition": "implicit_for_library_is_rejected_in_every_nested_import_set_position",
+    "LibraryImportIdentityTest#wrappedForLibrarySupportsValueAndMacroImportsAtRunLevel": "wrapped_for_library_supports_value_and_macro_imports_at_run_level"
+  },
+  "changed_methods": {
+    "BitwiseContractTest#actualGrowingResultsRaiseCatchableImplementationRestrictions": "java_0076_bitwisecontracttest_actualgrowingresultsraisecatchableimplementationrestrictions_1",
+    "ImplementationRestrictionTest#rejectedCapacityDoesNotClearTheTableAndTheInteractionRemainsUsable": "java_0714_implementationrestrictiontest_rejectedcapacitydoesnotclearthetableandtheinteractionremainsusable_1"
+  },
+  "removed_methods": [
+    "ImplementationRestrictionTest#legalUnsupportedHashtableCapacitiesHaveTheSameCondition"
+  ],
+  "shared_cases": {
+    "language-update/list-shape": {
+      "path": "compat/language-update/list-shape.ss",
+      "program_sha256": "c6710bf2f5c7639904bd80bcbf778c32fd6e8ff92ae699bfb9bf83cd402ad040",
+      "expect": {"output": "", "values": ["((#t 3) (#f bad) (#f bad) (#t 3))"], "error": null, "exit_status": null}
+    },
+    "language-update/significant-bits": {
+      "path": "compat/language-update/significant-bits.ss",
+      "program_sha256": "d3147dde5a564adde77dbceef30295da02e92e0ee19c26ab491ee9e84b7a36c9",
+      "expect": {"output": "", "values": ["(((12 3) (-13 -4) (116 29) (-117 -30)) #t #t 2 restriction)"], "error": null, "exit_status": null}
+    },
+    "language-update/hashtable-hints": {
+      "path": "compat/language-update/hashtable-hints.ss",
+      "program_sha256": "08cae4b80ef3397d58ebed83564004d4c7e185ea8e56ae62e0475906763ae4c8",
+      "expect": {"output": "", "values": ["((rejected 42 #f 7) (rejected 42 #f 7) (rejected 42 #f 7))"], "error": null, "exit_status": null}
+    },
+    "language-update/for-library": {
+      "path": "compat/language-update/for-library.ss",
+      "program_sha256": "7fd765250d05f1e80df0f243b71eb15fa11aee1640fed514fa8768c14245e043",
+      "expect": {"output": "", "values": ["(42 42 42 42 #t)"], "error": null, "exit_status": null}
+    }
+  },
+  "upstream_archive_sha256": "8317b3f48fb58fff17865866694a6420749f78b34f2ed46283987e151a5c60f7",
+  "upstream_manifest_sha256": "77a1a51ccfe36b5d396c4261d647fa2ee5601e30cf0405daf3c2149078f40c9d"
+}

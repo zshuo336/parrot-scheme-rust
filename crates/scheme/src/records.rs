@@ -4,7 +4,11 @@ use crate::{
     primitives::Action,
     vm::{Bundle, Vm},
 };
-use alloc::{string::String, vec, vec::Vec};
+use alloc::{
+    string::{String, ToString},
+    vec,
+    vec::Vec,
+};
 
 pub(crate) const NAMES: &[&str] = &[
     "make-record-type-descriptor",
@@ -27,12 +31,17 @@ pub(crate) const NAMES: &[&str] = &[
     "condition-accessor",
 ];
 pub(crate) const INTERNAL: &[&str] = &[
+    "%make-syntactic-constructor-descriptor",
+    "%record-require-rtd",
+    "%record-require-cd",
+    "%record-require-protocol",
     "%rcd-rtd",
     "%rcd-parent",
     "%rcd-protocol",
     "%rtd-total",
     "%rtd-own",
     "%make-record",
+    "%condition-type",
     "%condition-component",
     "%standard-failure",
 ];
@@ -43,6 +52,8 @@ pub(crate) struct RecordType {
     pub uid: Option<String>,
     pub sealed: bool,
     pub opaque: bool,
+    pub declared_opaque: bool,
+    pub depth: usize,
     pub fields: Vec<(String, bool)>,
     pub offset: usize,
 }
@@ -69,7 +80,7 @@ pub(crate) enum Native {
     ConditionAccessor(Value, Value),
 }
 impl Native {
-    pub fn roots(&self, roots: &mut Vec<Value>) {
+    pub fn roots(&self, roots: &mut impl crate::gc_work::TraceSink<Value>) {
         match self {
             Self::Predicate(rtd)
             | Self::Accessor(rtd, _)
@@ -93,7 +104,7 @@ impl Native {
         let result = match self {
             Self::Predicate(rtd) => Value::Boolean(matches!(vm.heap.get(&args[0]), Ok(Object::Record(actual,_)) if accepts(vm,rtd,actual))),
             Self::Accessor(rtd,index) | Self::Mutator(rtd,index) => {
-                let Object::Record(actual, fields) = vm.heap.get(&args[0])?.clone() else { return Err(assertion("Expected record")); };
+                let Ok(Object::Record(actual, fields)) = vm.heap.get(&args[0]).cloned() else { return Err(assertion("Expected record")); };
                 if !accepts(vm,rtd,&actual) { return Err(assertion("Record has incompatible type")); }
                 if matches!(self, Self::Mutator(..)) {
                     let mut fields = fields; fields[*index] = args[1].clone();
@@ -107,7 +118,7 @@ impl Native {
                 return Ok(Action::Apply(proc.clone(), vec![component]));
             }
         };
-        Ok(Action::Return(vec![result]))
+        Action::return_values([result])
     }
 }
 fn assertion(message: &str) -> Error {
@@ -117,12 +128,15 @@ fn count(args: &[Value], expected: usize) -> Result<()> {
     if args.len() == expected {
         Ok(())
     } else {
-        Err(assertion("Record procedure arity mismatch"))
+        Err(Error::new(
+            ErrorKind::Arity,
+            "Record procedure arity mismatch",
+        ))
     }
 }
 pub(crate) fn descriptor<'a>(vm: &'a Vm, rtd: &Value) -> Result<&'a RecordType> {
-    match vm.heap.get(rtd)? {
-        Object::RecordType(t) => Ok(t),
+    match vm.heap.get(rtd) {
+        Ok(Object::RecordType(t)) => Ok(t),
         _ => Err(assertion("Expected record type descriptor")),
     }
 }
@@ -141,19 +155,24 @@ pub(crate) fn accepts(vm: &Vm, rtd: &Value, actual: &Value) -> bool {
         actual = parent.clone();
     }
 }
-pub(crate) fn condition_parts(vm: &Vm, value: &Value) -> Result<Vec<Value>> {
-    match vm.heap.get(value)? {
-        Object::Condition(parts) => Ok(parts.clone()),
-        Object::Record(rtd, _)
+pub(crate) fn condition_components<'a>(vm: &'a Vm, value: &'a Value) -> Option<&'a [Value]> {
+    match vm.heap.get_optional(value) {
+        Some(Object::Condition(parts)) => Some(parts),
+        Some(Object::Record(rtd, _))
             if vm
                 .condition_types
                 .get("&condition")
                 .is_some_and(|base| accepts(vm, base, rtd)) =>
         {
-            Ok(vec![value.clone()])
+            Some(core::slice::from_ref(value))
         }
-        _ => Err(assertion("Expected condition")),
+        _ => None,
     }
+}
+pub(crate) fn condition_parts(vm: &Vm, value: &Value) -> Result<Vec<Value>> {
+    condition_components(vm, value)
+        .map(<[Value]>::to_vec)
+        .ok_or_else(|| assertion("Expected condition"))
 }
 pub(crate) fn component(vm: &Vm, rtd: &Value, value: &Value) -> Result<Value> {
     for part in condition_parts(vm, value)? {
@@ -174,7 +193,7 @@ fn boolean(value: &Value) -> Result<bool> {
 }
 fn symbol(value: &Value) -> Result<String> {
     if let Value::Symbol(name) = value {
-        Ok(name.clone())
+        Ok(name.to_string())
     } else {
         Err(assertion("Expected symbol"))
     }
@@ -186,20 +205,38 @@ pub(crate) fn make_type(vm: &mut Vm, mut t: RecordType) -> Result<Value> {
             return Err(assertion("Cannot extend sealed record type"));
         }
         t.offset = parent.total();
+        t.depth = parent.depth + 1;
         t.opaque |= parent.opaque;
     }
     if let Some(uid) = &t.uid {
-        if let Some(existing) = vm.record_uids.get(uid) {
+        let existing = vm.record_uids.get(uid).or_else(|| {
+            uid.strip_prefix("parrot:r6rs:")
+                .and_then(|name| vm.condition_types.get(name))
+        });
+        if let Some(existing) = existing {
             let old = descriptor(vm, existing)?;
             if old.parent != t.parent
                 || old.sealed != t.sealed
-                || old.opaque != t.opaque
-                || old.fields != t.fields
+                || old.declared_opaque != t.declared_opaque
+                || old
+                    .fields
+                    .iter()
+                    .map(|field| field.1)
+                    .ne(t.fields.iter().map(|field| field.1))
             {
-                return Err(assertion("Incompatible nongenerative record type"));
+                return Err(assertion("Incompatible nongenerative record declaration"));
+            }
+            if old.fields != t.fields {
+                return Err(assertion("Incompatible nongenerative record fields"));
             }
             return Ok(existing.clone());
         }
+    }
+    if t.depth > 128 || t.total() > 65536 || vm.record_uids.len() >= 4096 {
+        return Err(Error::new(
+            ErrorKind::Restriction,
+            "Record descriptor limit exceeded",
+        ));
     }
     let uid = t.uid.clone();
     let value = vm.heap.alloc(Object::RecordType(t))?;
@@ -215,12 +252,15 @@ fn make_rcd(
     protocol: Option<Value>,
 ) -> Result<Value> {
     let t = descriptor(vm, &rtd)?.clone();
+    if let Some(proc) = &protocol {
+        crate::primitives::check_procedure(vm, proc)?;
+    }
     let parent = if let Some(parent) = parent {
-        let Object::ConstructorDescriptor {
+        let Ok(Object::ConstructorDescriptor {
             rtd: parent_rtd,
             protocol: parent_protocol,
             ..
-        } = vm.heap.get(&parent)?
+        }) = vm.heap.get(&parent)
         else {
             return Err(assertion("Expected parent constructor descriptor"));
         };
@@ -231,18 +271,10 @@ fn make_rcd(
         }
         Some(parent)
     } else if let Some(parent) = t.parent {
-        if protocol.is_some() {
-            return Err(assertion(
-                "Custom child protocol requires parent descriptor",
-            ));
-        }
         Some(make_rcd(vm, parent, None, None)?)
     } else {
         None
     };
-    if let Some(proc) = &protocol {
-        crate::primitives::check_procedure(vm, proc)?;
-    }
     vm.heap.alloc(Object::ConstructorDescriptor {
         rtd,
         parent,
@@ -253,7 +285,26 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
     let value = match name {
         "make-record-type-descriptor" => {
             count(&args, 6)?;
-            let Object::Vector(fields, _) = vm.heap.get(&args[5])? else {
+            let name = symbol(&args[0])?;
+            let parent = if args[1] == Value::Boolean(false) {
+                None
+            } else {
+                descriptor(vm, &args[1])?;
+                Some(args[1].clone())
+            };
+            let uid = if args[2] == Value::Boolean(false) {
+                None
+            } else {
+                Some(symbol(&args[2])?)
+            };
+            let sealed = boolean(&args[3])?;
+            let opaque = boolean(&args[4])?;
+            if let Some(parent) = &parent {
+                if descriptor(vm, parent)?.sealed {
+                    return Err(assertion("Cannot extend sealed record type"));
+                }
+            }
+            let Ok(Object::Vector(fields, _)) = vm.heap.get(&args[5]) else {
                 return Err(assertion("Expected record field vector"));
             };
             let mut own = Vec::new();
@@ -269,30 +320,22 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
                 };
                 own.push((symbol(&parts[1])?, mutable));
             }
-            let parent = if args[1] == Value::Boolean(false) {
-                None
-            } else {
-                Some(args[1].clone())
-            };
-            let uid = if args[2] == Value::Boolean(false) {
-                None
-            } else {
-                Some(symbol(&args[2])?)
-            };
             make_type(
                 vm,
                 RecordType {
-                    name: symbol(&args[0])?,
+                    name,
                     parent,
                     uid,
-                    sealed: boolean(&args[3])?,
-                    opaque: boolean(&args[4])?,
+                    sealed,
+                    opaque,
+                    declared_opaque: opaque,
+                    depth: 1,
                     fields: own,
                     offset: 0,
                 },
             )?
         }
-        "make-record-constructor-descriptor" => {
+        "make-record-constructor-descriptor" | "%make-syntactic-constructor-descriptor" => {
             count(&args, 3)?;
             make_rcd(
                 vm,
@@ -309,6 +352,24 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
                 },
             )?
         }
+        "%record-require-rtd" | "%record-require-cd" | "%record-require-protocol" => {
+            count(&args, 1)?;
+            match name {
+                "%record-require-rtd" => {
+                    descriptor(vm, &args[0])?;
+                }
+                "%record-require-cd" => {
+                    if !matches!(
+                        vm.heap.get(&args[0]),
+                        Ok(Object::ConstructorDescriptor { .. })
+                    ) {
+                        return Err(assertion("Expected record constructor descriptor"));
+                    }
+                }
+                _ => crate::primitives::check_procedure(vm, &args[0])?,
+            }
+            args[0].clone()
+        }
         "record-type-descriptor?" => {
             count(&args, 1)?;
             Value::Boolean(matches!(vm.heap.get(&args[0]), Ok(Object::RecordType(_))))
@@ -321,7 +382,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
         }
         "record-rtd" => {
             count(&args, 1)?;
-            let Object::Record(rtd, _) = vm.heap.get(&args[0])? else {
+            let Ok(Object::Record(rtd, _)) = vm.heap.get(&args[0]) else {
                 return Err(assertion("Expected visible record"));
             };
             if descriptor(vm, rtd)?.opaque {
@@ -335,7 +396,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
             let native = if name == "record-predicate" {
                 Native::Predicate(args[0].clone())
             } else {
-                let index = vm.number(&args[1])?.as_index(t.fields.len())?;
+                let index = crate::primitives::collection_index(vm, &args[1])?;
                 let Some((_, mutable)) = t.fields.get(index) else {
                     return Err(assertion("Record field index out of bounds"));
                 };
@@ -350,16 +411,26 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
             };
             vm.heap.alloc(Object::Native(native))?
         }
-        "condition-predicate" | "condition-accessor" => {
-            count(&args, if name == "condition-predicate" { 1 } else { 2 })?;
-            descriptor(vm, &args[0])?;
+        "%condition-type" | "condition-predicate" | "condition-accessor" => {
+            count(&args, if name == "condition-accessor" { 2 } else { 1 })?;
             if !accepts(vm, vm.condition_types.get("&condition").unwrap(), &args[0]) {
-                return Err(assertion("Expected condition type"));
+                return Err(assertion("Expected condition record type descriptor"));
+            }
+            if name == "%condition-type" {
+                return Action::return_values([args[0].clone()]);
             }
             let native = if name == "condition-predicate" {
                 Native::ConditionPredicate(args[0].clone())
             } else {
-                crate::primitives::check_procedure(vm, &args[1])?;
+                if crate::primitives::check_procedure(vm, &args[1]).is_err() {
+                    let condition = vm.failure_condition(
+                        "&assertion",
+                        "Expected procedure",
+                        Some(Value::Symbol("condition-accessor".into())),
+                        vec![args[1].clone()],
+                    )?;
+                    return Ok(Action::Raise(condition, false));
+                }
                 Native::ConditionAccessor(args[0].clone(), args[1].clone())
             };
             vm.heap.alloc(Object::Native(native))?
@@ -370,11 +441,11 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
         }
         "%rcd-rtd" | "%rcd-parent" | "%rcd-protocol" => {
             count(&args, 1)?;
-            let Object::ConstructorDescriptor {
+            let Ok(Object::ConstructorDescriptor {
                 rtd,
                 parent,
                 protocol,
-            } = vm.heap.get(&args[0])?
+            }) = vm.heap.get(&args[0])
             else {
                 return Err(assertion("Expected constructor descriptor"));
             };
@@ -403,14 +474,17 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
             )?;
             let t = descriptor(vm, &args[0])?.clone();
             match name {
-                "record-type-name" => Value::Symbol(t.name),
+                "record-type-name" => Value::Symbol(t.name.into()),
                 "record-type-parent" => t.parent.unwrap_or(Value::Boolean(false)),
-                "record-type-uid" => t.uid.map(Value::Symbol).unwrap_or(Value::Boolean(false)),
+                "record-type-uid" => t
+                    .uid
+                    .map(|name| Value::Symbol(name.into()))
+                    .unwrap_or(Value::Boolean(false)),
                 "record-type-generative?" => Value::Boolean(t.uid.is_none()),
                 "record-type-sealed?" => Value::Boolean(t.sealed),
                 "record-type-opaque?" => Value::Boolean(t.opaque),
                 "record-field-mutable?" => {
-                    let index = vm.number(&args[1])?.as_index(t.fields.len())?;
+                    let index = crate::primitives::collection_index(vm, &args[1])?;
                     Value::Boolean(
                         t.fields
                             .get(index)
@@ -421,9 +495,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
                 "record-type-field-names" => vm.heap.alloc(Object::Vector(
                     t.fields
                         .into_iter()
-                        .map(|(name, _)| Value::Symbol(name))
+                        .map(|(name, _)| Value::Symbol(name.into()))
                         .collect(),
-                    false,
+                    true,
                 ))?,
                 "%rtd-total" => vm.num(crate::Number::integer(t.total() as i64))?,
                 "%rtd-own" => vm.num(crate::Number::integer(t.fields.len() as i64))?,
@@ -436,5 +510,5 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
             }
         }
     };
-    Ok(Action::Return(vec![value]))
+    Action::return_values([value])
 }

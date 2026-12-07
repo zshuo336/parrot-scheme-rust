@@ -3,72 +3,168 @@
 //! Rust 原生 Scheme 语言运行时。当前实现范围和剩余标准能力见 docs/PLAN.md。
 extern crate alloc;
 
+#[cfg(feature = "std")]
+mod async_io;
+
+#[cfg(test)]
+mod base_numeric_contract_tests;
+#[cfg(test)]
+mod bitwise_contract_tests;
 mod bytevectors;
+mod call_trace;
 mod cancellation;
 mod codecs;
+pub use codecs::HOST_LINE_SEPARATOR;
+mod compilation_inspector;
 mod compiler;
 mod complex;
 mod conditions;
+mod container_fill;
+mod custom_join;
 mod custom_ports;
+#[cfg(test)]
+mod datum_roundtrip_tests;
+mod decimal;
 #[cfg(feature = "std")]
 mod engine;
 mod enumerations;
+mod env_bindings;
 mod error;
 mod evaluation;
+mod exact_complex_trig;
 #[cfg(feature = "std")]
 mod executor;
 mod files;
+mod finite_decimal;
 mod flonums;
+mod gc_work;
 mod hashtables;
 mod heap;
+#[cfg(feature = "std")]
+pub mod host_bindings;
+#[cfg(test)]
+mod host_boundary_budget_tests;
+pub mod host_contract;
+#[cfg(feature = "std")]
+pub mod host_execution;
 mod host_io;
+#[cfg(feature = "std")]
+pub mod host_registry;
+mod instruction_set;
 mod integers;
 #[cfg(feature = "std")]
 mod interrupt;
 mod libraries;
+mod library_set;
+#[cfg(test)]
+mod mixed_arithmetic_contract_tests;
 mod native;
+#[cfg(test)]
+mod native_domain_tests;
+mod native_work;
 mod number;
+#[cfg(test)]
+mod number_resource_tests;
+mod number_text;
 mod numeric;
+#[cfg(test)]
+mod numeric_budget_tests;
+#[cfg(all(test, feature = "std"))]
+mod owner_contract_tests;
+#[cfg(test)]
+mod ownership_budget_tests;
 #[cfg(feature = "std")]
 mod pending;
+mod port_token;
 mod ports;
+mod power_work;
+#[cfg(test)]
+mod primitive_cancellation_tests;
 mod primitives;
 mod programs;
 mod promises;
 mod reader;
+#[cfg(test)]
+mod reader_resource_tests;
 mod records;
+mod reduced_angle;
 mod references;
+mod resources;
+mod runtime_costs;
+#[cfg(test)]
+mod shortest_decimal_tests;
 mod source;
+mod source_name;
+#[cfg(test)]
+mod specialized_numeric_tests;
 mod standard_libraries;
 mod stdlib;
+mod strict_math;
 mod syntax;
+#[cfg(test)]
+mod syntax_context_resource_tests;
 mod unicode;
+mod utf8_capture;
 mod values;
 mod vm;
+#[cfg(feature = "std")]
+mod wake;
 
+#[cfg(feature = "std")]
+pub use async_io::{AsyncByteChannel, Channels, IoCompletion, IoReply, OwnedChannels};
+pub use call_trace::{CallFrame, CallTrace};
 pub use cancellation::Cancellation;
+pub use compilation_inspector::{
+    CompilationInspector, ExpansionStep, Inspection, InspectionIdentifier,
+};
 #[cfg(feature = "std")]
 pub use engine::{Engine, EngineConfig, Fiber, FiberState, Interaction};
-pub use error::{Error, ErrorKind, Result};
+pub use error::{Error, ErrorCause, ErrorKind, Result};
 #[cfg(feature = "std")]
-pub use executor::{AwaitError, Enrollment, Execution, ExecutionScope, SchemeExecutor};
+pub use executor::{
+    AwaitError, Enrollment, Execution, ExecutionPause, ExecutionScope, SchemeExecutor,
+};
 #[cfg(feature = "std")]
 pub use files::OsFileSystem;
 pub use files::{FileError, FileErrorKind, FileHandle, FileOptions, FileResult, FileSystem};
 pub use host_io::{HostIo, HostIoResult, HostStream};
+pub use instruction_set::{INSTRUCTION_SET_VERSION, InstructionEntry, instruction_set};
 #[cfg(feature = "std")]
 pub use interrupt::ThreadInterrupt;
-pub use native::{NativeContext, NativeFunction, NativeLibrary};
+pub use library_set::LibrarySet;
+pub use native::{NativeContext, NativeExecutionDomain, NativeFunction, NativeLibrary};
 pub use number::Number;
 #[cfg(feature = "std")]
-pub use pending::{Clock, FatalPanic, HostOutcome, PendingState, PendingToken};
+pub use pending::{Clock, ExecutionIdentity, FatalPanic, HostOutcome, PendingState, PendingToken};
 pub use reader::{
-    Datum, DatumInput, DatumReader, LocatedDatum, StreamDatumReader, read, read_with_cancellation,
+    Datum, DatumInput, DatumReader, InputStatus, LocatedDatum, StreamDatumReader, read,
+    read_with_cancellation,
 };
 pub use references::{HostReference, HostType};
-pub use source::{SourceIdentity, SourceSpan, SourceText};
+pub use resources::{ResourceLimits, ResourceUsage};
+pub use source::{
+    ExpansionTrace, SourceExpansion, SourceIdentity, SourceSpan, SourceText, expansion_trace,
+};
+pub use source_name::SourceName;
 pub use values::{Root, ValueKind};
 pub use vm::{
     DebugEvent, DebugFrame, DebugMode, DebugSnapshot, DebugTrace, Debugger, Evaluation, Limits,
-    RunState, Statistics, Vm,
+    RunState, Statistics, Submission, Vm,
 };
+
+/// 与导入解析器共用的标准库导出声明，返回只读静态名称。
+#[derive(Clone, Copy, Debug)]
+pub struct StandardLibrary {
+    pub component: &'static str,
+    pub values: &'static [&'static str],
+    pub syntax: &'static [&'static str],
+}
+pub fn standard_libraries() -> impl ExactSizeIterator<Item = StandardLibrary> {
+    standard_libraries::STANDARD
+        .iter()
+        .map(|&(component, values, syntax)| StandardLibrary {
+            component,
+            values,
+            syntax,
+        })
+}

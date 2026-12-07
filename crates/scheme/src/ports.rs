@@ -4,7 +4,13 @@ use crate::{
     primitives::Action,
     vm::{Bundle, Vm},
 };
-use alloc::{string::String, vec, vec::Vec};
+use alloc::{
+    string::{String, ToString},
+    vec,
+    vec::Vec,
+};
+
+pub(crate) const LIMIT: usize = 1_048_576;
 
 #[derive(Clone, Debug)]
 pub(crate) struct Port {
@@ -21,17 +27,116 @@ pub(crate) struct Port {
     pub output: bool,
     pub closed: bool,
     standard: bool,
-    host: Option<usize>,
+    pub(crate) host: Option<usize>,
     transcoder: Option<Value>,
-    backing: Option<Value>,
+    pub(crate) backing: Option<Value>,
     decoder: crate::codecs::Decoder,
-    encoder_first: bool,
+    pub(crate) encoder_first: bool,
     pub exhausted: bool,
     pub custom: Option<Vec<Value>>,
     pub revision: u64,
     ahead: Vec<u32>,
+    duplex: Option<alloc::boxed::Box<DuplexCursor>>,
+}
+#[derive(Clone, Debug, Default)]
+struct DuplexCursor {
+    fetched: u64,
+    delivered: u64,
+    writing: bool,
+    ends: alloc::collections::VecDeque<u64>,
+    text_marks: alloc::collections::VecDeque<Value>,
+}
+fn snapshot_error(_: alloc::collections::TryReserveError) -> Error {
+    Error::allocation_failed("Port snapshot allocation failed")
+}
+pub(crate) fn snapshot_slice<T: Clone>(values: &[T]) -> Result<Vec<T>> {
+    let mut copy = Vec::new();
+    copy.try_reserve_exact(values.len())
+        .map_err(snapshot_error)?;
+    copy.extend_from_slice(values);
+    Ok(copy)
+}
+fn snapshot_queue<T: Clone>(
+    values: &alloc::collections::VecDeque<T>,
+) -> Result<alloc::collections::VecDeque<T>> {
+    let mut copy = alloc::collections::VecDeque::new();
+    copy.try_reserve_exact(values.len())
+        .map_err(snapshot_error)?;
+    copy.extend(values.iter().cloned());
+    Ok(copy)
+}
+fn snapshot_mode(mode: &str) -> Result<String> {
+    let mut copy = String::new();
+    copy.try_reserve_exact(mode.len()).map_err(snapshot_error)?;
+    copy.push_str(mode);
+    Ok(copy)
 }
 impl Port {
+    fn snapshot(&self) -> Result<Self> {
+        let duplex = if let Some(cursor) = &self.duplex {
+            let copy = DuplexCursor {
+                fetched: cursor.fetched,
+                delivered: cursor.delivered,
+                writing: cursor.writing,
+                ends: snapshot_queue(&cursor.ends)?,
+                text_marks: snapshot_queue(&cursor.text_marks)?,
+            };
+            Some(
+                <alloc::boxed::Box<_> as fallible_collections::FallibleBox<_>>::try_new(copy)
+                    .map_err(|_| Error::allocation_failed("Port snapshot allocation failed"))?,
+            )
+        } else {
+            None
+        };
+        Ok(Self {
+            reader_byte: self.reader_byte,
+            reader_line: self.reader_line,
+            reader_column: self.reader_column,
+            reader_cr: self.reader_cr,
+            file: self.file,
+            buffer_mode: self.buffer_mode.as_deref().map(snapshot_mode).transpose()?,
+            data: snapshot_slice(&self.data)?,
+            position: self.position,
+            textual: self.textual,
+            input: self.input,
+            output: self.output,
+            closed: self.closed,
+            standard: self.standard,
+            host: self.host,
+            transcoder: self.transcoder.clone(),
+            backing: self.backing.clone(),
+            decoder: self.decoder.clone(),
+            encoder_first: self.encoder_first,
+            exhausted: self.exhausted,
+            custom: self.custom.as_deref().map(snapshot_slice).transpose()?,
+            revision: self.revision,
+            ahead: snapshot_slice(&self.ahead)?,
+            duplex,
+        })
+    }
+    pub(crate) fn enable_duplex(&mut self) -> Result<()> {
+        self.duplex = Some(
+            <alloc::boxed::Box<_> as fallible_collections::FallibleBox<_>>::try_new(
+                DuplexCursor::default(),
+            )
+            .map_err(|_| Error::allocation_failed("Port cursor allocation failed"))?,
+        );
+        Ok(())
+    }
+    pub(crate) fn bookmarks_mut(&mut self) -> Option<&mut alloc::collections::VecDeque<Value>> {
+        self.duplex.as_mut().map(|d| &mut d.text_marks)
+    }
+    pub(crate) fn first_text_mark(&self) -> Option<&Value> {
+        self.duplex.as_ref()?.text_marks.front()
+    }
+    pub(crate) fn rewindable_custom(&self) -> bool {
+        self.input
+            && self.output
+            && self
+                .custom
+                .as_ref()
+                .is_some_and(|h| h[2] != Value::Boolean(false) && h[3] != Value::Boolean(false))
+    }
     pub fn new(data: Vec<u32>, textual: bool, input: bool, output: bool) -> Self {
         Self {
             reader_byte: 0,
@@ -56,14 +161,59 @@ impl Port {
             custom: None,
             revision: 0,
             ahead: Vec::new(),
+            duplex: None,
         }
     }
     pub fn bytes(&self) -> usize {
         (self.data.capacity() + self.ahead.capacity()) * core::mem::size_of::<u32>()
+            + self.duplex.as_ref().map_or(0, |d| {
+                core::mem::size_of::<DuplexCursor>()
+                    + d.ends.capacity() * core::mem::size_of::<u64>()
+                    + d.text_marks.capacity() * core::mem::size_of::<Value>()
+            })
     }
-    pub fn roots(&self, out: &mut Vec<Value>) {
+    pub fn buffered_bytes(&self) -> usize {
+        (self.data.len() + self.ahead.len()) * core::mem::size_of::<u32>()
+            + self.duplex.as_ref().map_or(0, |d| {
+                core::mem::size_of::<DuplexCursor>()
+                    + d.ends.len() * core::mem::size_of::<u64>()
+                    + d.text_marks.len() * core::mem::size_of::<Value>()
+            })
+    }
+    fn decoded_end(&self) -> u64 {
+        self.duplex.as_ref().map_or(0, |d| {
+            d.fetched - (self.data.len() - self.position) as u64 - self.decoder.prefetched_bytes()
+        })
+    }
+    fn remember_scalar(&mut self, scalar: u32) -> Result<()> {
+        let end = self.decoded_end();
+        self.ahead
+            .try_reserve(1)
+            .map_err(|_| Error::new(ErrorKind::Resource, "Port lookahead limit exceeded"))?;
+        if let Some(d) = &mut self.duplex {
+            d.ends
+                .try_reserve(1)
+                .map_err(|_| Error::new(ErrorKind::Resource, "Port lookahead limit exceeded"))?;
+            d.ends.push_back(end);
+        }
+        self.ahead.push(scalar);
+        Ok(())
+    }
+    fn deliver_scalar(&mut self) {
+        let end = self.decoded_end();
+        if let Some(d) = &mut self.duplex {
+            d.delivered = d.ends.pop_front().unwrap_or(end);
+        }
+        if !self.ahead.is_empty() {
+            self.ahead.remove(0);
+        }
+    }
+    pub fn roots(&self, out: &mut impl crate::gc_work::TraceSink<Value>) {
         out.extend(self.transcoder.iter().cloned());
         out.extend(self.backing.iter().cloned());
+        if let Some(d) = &self.duplex {
+            out.extend(d.text_marks.iter().cloned());
+        }
         if let Some(handlers) = &self.custom {
             out.extend_from_slice(handlers);
         }
@@ -121,22 +271,30 @@ pub(crate) const NAMES: &[&str] = &[
     "port-transcoder",
 ];
 pub(crate) const INTERNAL: &[&str] = &[
+    "%port-collection-limit",
     "%file-buffer-mode!",
     "%open-output-port",
     "%extract-output-port",
     "%transcoded-encode",
+    "%transcoded-unread",
+    "%transcoded-after-write",
     "%transcoded-owner",
     "%transcoded-token",
     "%transcoded-check",
     "%transcoded-read-state",
     "%transcoded-byte",
     "%port-look",
+    "%port-custom-peek",
     "%port-read-atom",
     "%port-read-failure",
     "%port-sequence",
     "%port-account",
     "%port-depth",
     "%port-token-size",
+    "%port-token-start",
+    "%port-token-step",
+    "%port-token-bytes",
+    "%port-token-result",
 ];
 fn fail(message: &str) -> Error {
     Error::new(ErrorKind::Assertion, message)
@@ -149,8 +307,11 @@ fn arity(a: &[Value], min: usize, max: usize) -> Result<()> {
     }
 }
 pub(crate) fn port(vm: &Vm, value: &Value) -> Result<Port> {
+    port_ref(vm, value)?.snapshot()
+}
+pub(crate) fn port_ref<'a>(vm: &'a Vm, value: &Value) -> Result<&'a Port> {
     match vm.heap.get(value) {
-        Ok(Object::Port(p)) => Ok(p.clone()),
+        Ok(Object::Port(p)) => Ok(p),
         _ => Err(fail("Expected port")),
     }
 }
@@ -162,21 +323,43 @@ fn check(p: &Port, input: bool, textual: bool) -> Result<()> {
     }
 }
 fn integer(vm: &Vm, v: &Value, max: usize) -> Result<usize> {
-    vm.number(v)?
+    vm.charge_work(1)?;
+    vm.number_ref(v)?
         .as_index(max)
         .map_err(|_| fail("Invalid port index"))
 }
-fn string(vm: &Vm, v: &Value) -> Result<Vec<char>> {
-    match vm.heap.get(v) {
-        Ok(Object::String(s, _)) => Ok(s.clone()),
-        _ => Err(fail("Expected string")),
+fn read_count(vm: &Vm, value: &Value) -> Result<Option<usize>> {
+    use num_traits::{Signed, ToPrimitive};
+    let count = vm.number_ref(value)?.integer_ref()?;
+    if count.is_negative() {
+        return Err(fail("Read count must be nonnegative"));
     }
+    // An oversized request reads to EOF subject to the actual result limit.
+    Ok(count.to_usize().filter(|n| *n <= LIMIT))
 }
-fn bv(vm: &Vm, v: &Value) -> Result<Vec<u8>> {
-    match vm.heap.get(v) {
-        Ok(Object::Bytevector(s, _)) => Ok(s.clone()),
-        _ => Err(fail("Expected bytevector")),
+fn input_string_snapshot(vm: &Vm, source: &Value) -> Result<Vec<u32>> {
+    let Ok(Object::String(chars, _)) = vm.heap.get(source) else {
+        return Err(fail("Expected string"));
+    };
+    // The source snapshot and the managed port store are charged separately.
+    let bytes = 16 + (chars.len() as u64).saturating_mul(4);
+    crate::runtime_costs::reserve(vm, 0, bytes)?;
+    let mut units = Vec::new();
+    units
+        .try_reserve_exact(chars.len())
+        .map_err(|_| Error::allocation_failed("Input string snapshot allocation failed"))?;
+    for chunk in chars.chunks(64) {
+        vm.charge_work(0)?;
+        units.extend(chunk.iter().copied().map(u32::from));
     }
+    Ok(units)
+}
+fn collect_port_buffer<T>(units: impl ExactSizeIterator<Item = T>) -> Result<Vec<T>> {
+    let mut data = Vec::new();
+    data.try_reserve_exact(units.len())
+        .map_err(|_| Error::allocation_failed("Port buffer allocation failed"))?;
+    data.extend(units);
+    Ok(data)
 }
 fn character(v: &Value) -> Result<char> {
     if let Value::Character(c) = v {
@@ -191,24 +374,27 @@ fn number(vm: &mut Vm, n: usize) -> Result<Value> {
     )))
 }
 fn ret(v: Value) -> Result<Action> {
-    Ok(Action::Return(vec![v]))
+    Action::return_values([v])
 }
 pub(crate) fn result_data(vm: &mut Vm, data: &[u32], textual: bool) -> Result<Value> {
     if textual {
         vm.heap.alloc(Object::String(
-            data.iter()
-                .map(|c| char::from_u32(*c).expect("port scalar"))
-                .collect(),
+            collect_port_buffer(
+                data.iter()
+                    .map(|c| char::from_u32(*c).expect("port scalar")),
+            )?,
             true,
         ))
     } else {
         vm.heap.alloc(Object::Bytevector(
-            data.iter().map(|c| *c as u8).collect(),
+            collect_port_buffer(data.iter().map(|c| *c as u8))?,
             true,
         ))
     }
 }
 pub(crate) fn reset(vm: &mut Vm) -> Result<()> {
+    #[cfg(feature = "std")]
+    vm.acquire_owned_channels()?;
     let mut ports = Vec::new();
     for i in 0..3 {
         let raw = standard(vm, i)?;
@@ -264,11 +450,32 @@ fn standard(vm: &mut Vm, index: usize) -> Result<Value> {
     let mut p = Port::new(Vec::new(), false, index == 0, index != 0);
     p.standard = true;
     p.host = Some(index);
+    #[cfg(feature = "std")]
+    if vm.owned_channels.is_some() {
+        p.custom = Some(vec![
+            if index == 0 {
+                Value::Primitive("%owned-read")
+            } else {
+                Value::Boolean(false)
+            },
+            if index == 0 {
+                Value::Boolean(false)
+            } else {
+                Value::Primitive("%owned-write")
+            },
+            Value::Boolean(false),
+            Value::Boolean(false),
+            Value::Boolean(false),
+        ]);
+    }
     vm.heap.alloc(Object::Port(p))
 }
 pub(crate) fn store(vm: &mut Vm, value: &Value, mut p: Port) -> Result<()> {
-    p.revision = port(vm, value)?
-        .revision
+    let revision = match vm.heap.get(value)? {
+        Object::Port(current) => current.revision,
+        _ => return Err(fail("Expected port")),
+    };
+    p.revision = revision
         .checked_add(1)
         .ok_or_else(|| Error::new(ErrorKind::Resource, "Port revision limit exceeded"))?;
     vm.heap.replace(value, Object::Port(p))
@@ -281,17 +488,9 @@ pub(crate) fn io_failure(
     lexical: bool,
 ) -> Result<Action> {
     if lexical {
-        if let Ok(port) = port(vm, &p) {
-            vm.raised_span = Some(crate::SourceSpan::synthetic(
-                "<input-port>",
-                port.reader_byte,
-                port.reader_byte,
-                port.reader_line,
-                port.reader_column,
-            ));
-        }
+        return lexical_failure(vm, p, "Invalid datum in input port");
     }
-    let mut parts = if matches!(kind, "&i/o-decoding" | "&i/o-encoding") {
+    let parts = if matches!(kind, "&i/o-decoding" | "&i/o-encoding") {
         let mut all = vec![p];
         all.extend(fields);
         vec![vm.condition(kind, all)?]
@@ -301,106 +500,139 @@ pub(crate) fn io_failure(
             vm.condition(kind, fields)?,
         ]
     };
-    if lexical {
-        parts.push(vm.condition("&lexical", vec![])?);
-    }
     let c = vm.heap.alloc(Object::Condition(parts))?;
-    Ok(Action::RaiseCoded(
-        c,
-        if lexical {
-            ErrorKind::Reader
-        } else {
-            ErrorKind::Io
-        },
-    ))
+    Ok(Action::RaiseCoded(c, ErrorKind::Io))
+}
+
+pub(crate) fn reader_message(
+    source: &str,
+    line: usize,
+    column: usize,
+    kind: ErrorKind,
+    message: &str,
+) -> Result<String> {
+    use core::fmt::Write;
+    let mut out = String::new();
+    // usize has at most 20 decimal digits on the supported targets.
+    out.try_reserve_exact(
+        source
+            .len()
+            .saturating_add(message.len())
+            .saturating_add(kind.code().len())
+            .saturating_add(52),
+    )
+    .map_err(|_| Error::allocation_failed("Reader condition message allocation failed"))?;
+    write!(out, "{source}:{line}:{column} [{}] {message}", kind.code())
+        .expect("reserved string capacity");
+    Ok(out)
+}
+
+pub(crate) fn lexical_failure(vm: &mut Vm, port: Value, message: &str) -> Result<Action> {
+    let mut chars = Vec::new();
+    chars
+        .try_reserve_exact(message.chars().count())
+        .map_err(|_| Error::allocation_failed("Reader condition message allocation failed"))?;
+    chars.extend(message.chars());
+    let text = vm.heap.alloc(Object::String(chars, false))?;
+    lexical_condition(vm, port, text)
+}
+
+fn lexical_condition(vm: &mut Vm, port: Value, text: Value) -> Result<Action> {
+    if let Ok(p) = port_ref(vm, &port) {
+        vm.raised_span = Some(crate::SourceSpan::synthetic(
+            "<input-port>",
+            p.reader_byte,
+            p.reader_byte,
+            p.reader_line,
+            p.reader_column,
+        ));
+    }
+    let parts = vec![
+        vm.condition("&lexical", vec![])?,
+        vm.condition("&i/o-read", vec![])?,
+        vm.condition("&i/o-port", vec![port])?,
+        vm.condition("&message", vec![text])?,
+    ];
+    let condition = vm.heap.alloc(Object::Condition(parts))?;
+    Ok(Action::RaiseCoded(condition, ErrorKind::Reader))
 }
 fn write_data(vm: &mut Vm, value: &Value, data: &[u32], textual: bool) -> Result<Action> {
-    let mut p = port(vm, value)?;
-    check(&p, false, textual)?;
+    check(port_ref(vm, value)?, false, textual)?;
     vm.charge(data.len() as u64)?;
+    let p = port_ref(vm, value)?;
     if p.custom.is_some() {
         let buffer = result_data(vm, data, textual)?;
-        return crate::custom_ports::scheme(vm, "%custom-write", vec![value.clone(), buffer]);
+        return custom_write(vm, value, buffer, 0..data.len());
     }
     if let Some(tx) = &p.transcoder {
         let tx = crate::codecs::transcoder(vm, tx)?;
-        if let Some(backing) = &p.backing {
-            let backing = backing.clone();
-            let mut raw = port(vm, &backing)?;
-            if raw.custom.is_some() {
-                let text = result_data(vm, data, true)?;
-                return crate::custom_ports::scheme(
-                    vm,
-                    "%transcoded-write",
-                    vec![value.clone(), backing, text],
-                );
+        let mut first = p.encoder_first;
+        let backing = p
+            .backing
+            .clone()
+            .ok_or_else(|| fail("Expected transcoded port backing"))?;
+        let raw = port_ref(vm, &backing)?;
+        if raw.custom.is_some() {
+            let text = result_data(vm, data, true)?;
+            return crate::custom_ports::scheme(
+                vm,
+                "%transcoded-write",
+                vec![value.clone(), backing, text],
+            );
+        }
+        let host = raw.host;
+        for &c in data {
+            let was_first = first;
+            let mut buffer = [0; 6];
+            let bytes = match crate::codecs::encode(c, &tx, &mut first, &mut buffer) {
+                Ok(bytes) => bytes,
+                Err(cp) => {
+                    return io_failure(
+                        vm,
+                        value.clone(),
+                        "&i/o-encoding",
+                        vec![Value::Character(
+                            char::from_u32(cp).expect("encoder scalar"),
+                        )],
+                        false,
+                    );
+                }
+            };
+            // The JVM consumes the BOM before the sink attempts its first byte.
+            if was_first && !first {
+                vm.heap.start_port_encoder(value)?;
             }
-            for &c in data {
-                match crate::codecs::encode(c, &tx, &mut p.encoder_first) {
-                    Ok(bytes) => {
-                        if let Some(index) = raw.host {
-                            vm.host_write(
-                                value.clone(),
-                                if index == 2 {
-                                    crate::HostStream::Error
-                                } else {
-                                    crate::HostStream::Output
-                                },
-                                &bytes.iter().map(|b| *b as u8).collect::<Vec<_>>(),
-                            )?;
-                        } else {
-                            append(vm, &mut raw, &bytes)?;
-                        }
-                    }
-                    Err(c) => {
-                        store(vm, &backing, raw)?;
-                        store(vm, value, p)?;
-                        return io_failure(
-                            vm,
-                            value.clone(),
-                            "&i/o-encoding",
-                            vec![Value::Character(char::from_u32(c).expect("encoder scalar"))],
-                            false,
-                        );
-                    }
+            if let Some(index) = host {
+                vm.host_write(value.clone(), output_stream(index), bytes)?;
+            } else {
+                for &byte in bytes {
+                    vm.heap.write_port_units(
+                        &backing,
+                        &[u32::from(byte)],
+                        vm.limits.heap_bytes / 4,
+                    )?;
                 }
             }
-            store(vm, &backing, raw)?;
-            store(vm, value, p)?;
-            return ret(Value::Unspecified);
         }
-    }
-    if let Some(index) = p.host {
+    } else if let Some(index) = p.host {
         vm.host_write(
             value.clone(),
-            if index == 2 {
-                crate::HostStream::Error
-            } else {
-                crate::HostStream::Output
-            },
+            output_stream(index),
             &data.iter().map(|b| *b as u8).collect::<Vec<_>>(),
         )?;
     } else {
-        append(vm, &mut p, data)?;
-        store(vm, value, p)?;
+        vm.heap
+            .write_port_units(value, data, vm.limits.heap_bytes / 4)?;
     }
     ret(Value::Unspecified)
 }
-fn append(vm: &Vm, p: &mut Port, data: &[u32]) -> Result<()> {
-    let end = p
-        .position
-        .checked_add(data.len())
-        .ok_or_else(|| fail("Port position overflow"))?;
-    if end > vm.limits.heap_bytes / 4 {
-        return Err(Error::new(
-            ErrorKind::Resource,
-            "Port buffer limit exceeded",
-        ));
+
+fn output_stream(index: usize) -> crate::HostStream {
+    if index == 2 {
+        crate::HostStream::Error
+    } else {
+        crate::HostStream::Output
     }
-    p.data.resize(p.data.len().max(end), 0);
-    p.data[p.position..end].copy_from_slice(data);
-    p.position = end;
-    Ok(())
 }
 fn transcode(vm: &mut Vm, value: &Value, tx: &Value) -> Result<Value> {
     crate::codecs::transcoder(vm, tx)?;
@@ -410,10 +642,13 @@ fn transcode(vm: &mut Vm, value: &Value, tx: &Value) -> Result<Value> {
     }
     let mut p = Port::new(Vec::new(), true, raw.input, raw.output);
     p.file = raw.file;
-    p.buffer_mode = raw.buffer_mode.clone();
+    if raw.rewindable_custom() {
+        p.enable_duplex()?;
+    }
+    p.buffer_mode = raw.buffer_mode.as_deref().map(snapshot_mode).transpose()?;
     p.transcoder = Some(tx.clone());
     p.backing = Some(if raw.custom.is_some() || raw.host.is_some() {
-        vm.heap.alloc(Object::Port(raw.clone()))?
+        vm.heap.alloc(Object::Port(raw.snapshot()?))?
     } else {
         value.clone()
     });
@@ -448,12 +683,13 @@ fn fill(vm: &mut Vm, value: &Value, p: &mut Port, count: usize) -> Result<()> {
             compact_stream(&mut raw);
         }
         match crate::codecs::next_stream(
+            vm,
             &raw.data,
             &mut raw.position,
             &tx,
             &mut p.decoder,
             raw.host.is_none() || raw.exhausted,
-        ) {
+        )? {
             crate::codecs::Step::Need => {
                 host_byte(vm, value, &mut raw)?;
             }
@@ -467,6 +703,8 @@ fn fill(vm: &mut Vm, value: &Value, p: &mut Port, count: usize) -> Result<()> {
                 p.data.push(c);
             }
             crate::codecs::Step::End => {
+                // The decoded port now owns this EOF until its reader consumes it.
+                raw.exhausted = false;
                 p.exhausted = true;
                 break;
             }
@@ -475,9 +713,52 @@ fn fill(vm: &mut Vm, value: &Value, p: &mut Port, count: usize) -> Result<()> {
     store(vm, &backing, raw)?;
     store(vm, value, p.clone())
 }
+fn read_line(vm: &mut Vm, value: Value, mut p: Port) -> Result<Action> {
+    let mut data = Vec::new();
+    loop {
+        fill(vm, &value, &mut p, 1)?;
+        let Some(unit) = p.data.get(p.position).copied() else {
+            p.exhausted = false;
+            store(vm, &value, p)?;
+            return if data.is_empty() {
+                ret(vm.eof.clone())
+            } else {
+                let result = result_data(vm, &data, true)?;
+                ret(result)
+            };
+        };
+        p.position += 1;
+        vm.charge(1)?;
+        if unit == crate::codecs::BAD {
+            store(vm, &value, p)?;
+            return io_failure(vm, value, "&i/o-decoding", vec![], false);
+        }
+        if unit == 10 {
+            store(vm, &value, p)?;
+            let result = result_data(vm, &data, true)?;
+            return ret(result);
+        }
+        // EOF和换行优先于限额；普通超限字符已被消费。
+        if data.len() == LIMIT {
+            store(vm, &value, p)?;
+            return Err(Error::new(ErrorKind::Restriction, "Line exceeds limit"));
+        }
+        if data.len() >= vm.limits.heap_bytes / 4 || data.try_reserve(1).is_err() {
+            store(vm, &value, p)?;
+            return Err(Error::new(
+                ErrorKind::Resource,
+                "Line buffer exceeds heap limit",
+            ));
+        }
+        data.push(unit);
+    }
+}
 // 宿主流不支持 seek；只保留未消费的前瞻，不累积整个会话的输入。
 fn compact_stream(p: &mut Port) {
-    if p.position >= 4096 {
+    if p.position == p.data.len() {
+        p.data.clear();
+        p.position = 0;
+    } else if p.position >= 4096 {
         p.data.drain(..p.position);
         p.position = 0;
     }
@@ -510,22 +791,28 @@ fn host_byte(vm: &mut Vm, requested: &Value, raw: &mut Port) -> Result<()> {
     }
     vm.cancellation.check()
 }
+
 fn callbacks(vm: &Vm, p: &Port) -> Result<bool> {
     Ok(p.custom.is_some()
         || p.backing
             .as_ref()
-            .map(|b| port(vm, b).map(|raw| raw.custom.is_some()))
+            .map(|b| port_ref(vm, b).map(|raw| raw.custom.is_some()))
             .transpose()?
             .unwrap_or(false))
 }
 fn transcoded_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
     let n = match name {
-        "%transcoded-encode" | "%transcoded-check" | "%transcoded-read-state" => 2,
+        "%transcoded-check" | "%transcoded-read-state" | "%transcoded-after-write" => 2,
+        "%transcoded-encode" => 3,
         "%transcoded-byte" => 3,
         _ => 1,
     };
     arity(&a, n, n)?;
     let mut p = port(vm, &a[0])?;
+    #[cfg(feature = "std")]
+    if matches!(name, "%transcoded-read-state" | "%transcoded-encode") {
+        vm.note_owned_port(&a[0])?;
+    }
     if p.closed {
         return Err(fail("Closed transcoded port"));
     }
@@ -535,14 +822,37 @@ fn transcoded_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             .as_ref()
             .ok_or_else(|| fail("Expected transcoded port"))?,
     )?;
-    if matches!(name, "%transcoded-byte" | "%transcoded-check")
-        && vm.number(&a[1])?.as_integer()? != p.revision.into()
+    if matches!(
+        name,
+        "%transcoded-byte" | "%transcoded-check" | "%transcoded-after-write"
+    ) && vm.number(&a[1])?.as_integer()? != p.revision.into()
     {
         return Err(fail(
             "Transcoded port changed during callback or continuation reentry",
         ));
     }
     let value = match name {
+        "%transcoded-unread" => match &p.duplex {
+            Some(d) if !d.writing => vm.num(Number::Exact(
+                num_rational::BigRational::from_integer((d.fetched - d.delivered).into()),
+            ))?,
+            _ => Value::Boolean(false),
+        },
+        "%transcoded-after-write" => {
+            p.decoder.after_write();
+            *p.duplex
+                .as_deref_mut()
+                .ok_or_else(|| fail("Expected duplex cursor"))? = DuplexCursor {
+                writing: true,
+                ..DuplexCursor::default()
+            };
+            p.data.clear();
+            p.position = 0;
+            p.ahead.clear();
+            p.exhausted = false;
+            store(vm, &a[0], p)?;
+            Value::Unspecified
+        }
         "%transcoded-owner" => p
             .backing
             .ok_or_else(|| fail("Transcoded port has no owner"))?,
@@ -556,45 +866,70 @@ fn transcoded_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         "%transcoded-encode" => {
             check(&p, false, true)?;
             let c = character(&a[1])?;
-            let bytes = match crate::codecs::encode(c as u32, &tx, &mut p.encoder_first) {
-                Ok(bytes) => bytes,
-                Err(_) => {
-                    return io_failure(
-                        vm,
-                        a[0].clone(),
-                        "&i/o-encoding",
-                        vec![a[1].clone()],
-                        false,
-                    );
+            let mut buffer = [0; 6];
+            if a[2] != Value::Boolean(false) {
+                p.encoder_first = vm.number(&a[2])?.as_integer()? == 0.into();
+            }
+            let bytes =
+                match crate::codecs::encode(c as u32, &tx, &mut p.encoder_first, &mut buffer) {
+                    Ok(bytes) => bytes,
+                    Err(_) => {
+                        return io_failure(
+                            vm,
+                            a[0].clone(),
+                            "&i/o-encoding",
+                            vec![a[1].clone()],
+                            false,
+                        );
+                    }
+                };
+            let mut bytes = bytes.to_vec();
+            if tx.kind == crate::codecs::Codec::Utf16
+                && p.duplex.is_some()
+                && p.decoder.little_endian()
+            {
+                for unit in bytes.chunks_exact_mut(2) {
+                    unit.swap(0, 1);
                 }
-            };
-            let result = result_data(vm, &bytes, false)?;
+            }
+            let result = vm.heap.alloc(Object::Bytevector(bytes, true))?;
             store(vm, &a[0], p)?;
             result
         }
         "%transcoded-read-state" => {
             check(&p, true, true)?;
+            if let Some(d) = &mut p.duplex {
+                d.writing = false;
+            }
             let next = if let Some(c) = p.ahead.first().copied() {
                 crate::codecs::Step::Unit(c)
             } else {
                 crate::codecs::next_stream(
+                    vm,
                     &p.data,
                     &mut p.position,
                     &tx,
                     &mut p.decoder,
                     p.exhausted,
-                )
+                )?
             };
             let result = match next {
                 crate::codecs::Step::Need => Value::Boolean(false),
-                crate::codecs::Step::End => vm.eof.clone(),
-                crate::codecs::Step::Unit(c) => {
+                crate::codecs::Step::End => {
                     if a[1].truth() {
-                        if !p.ahead.is_empty() {
-                            p.ahead.remove(0);
+                        p.exhausted = false;
+                        let end = p.decoded_end();
+                        if let Some(d) = &mut p.duplex {
+                            d.delivered = end;
                         }
+                    }
+                    vm.eof.clone()
+                }
+                crate::codecs::Step::Unit(c) => {
+                    if a[1].truth() || c == crate::codecs::BAD {
+                        p.deliver_scalar();
                     } else if p.ahead.is_empty() {
-                        p.ahead.push(c);
+                        p.remember_scalar(c)?;
                     }
                     if c == crate::codecs::BAD {
                         p.ahead.clear();
@@ -616,6 +951,11 @@ fn transcoded_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 p.exhausted = true;
             } else {
                 let b = integer(vm, &a[2], 255)?;
+                if let Some(d) = &mut p.duplex {
+                    d.fetched = d.fetched.checked_add(1).ok_or_else(|| {
+                        Error::new(ErrorKind::Resource, "Port byte position exceeded")
+                    })?;
+                }
                 p.data.push(b as u32);
             }
             store(vm, &a[0], p)?;
@@ -627,27 +967,132 @@ fn transcoded_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
 }
 pub(crate) fn write_text(vm: &mut Vm, value: Option<Value>, text: &str) -> Result<Action> {
     let value = value.unwrap_or_else(|| vm.current_ports[1].clone());
-    write_data(
-        vm,
-        &value,
-        &text.chars().map(|c| c as u32).collect::<Vec<_>>(),
-        true,
-    )
+    let data = output_units(vm, text.chars().count(), text.chars().map(u32::from))?;
+    write_data(vm, &value, &data, true)
+}
+fn output_units(vm: &Vm, count: usize, units: impl Iterator<Item = u32>) -> Result<Vec<u32>> {
+    let bytes = count
+        .checked_mul(core::mem::size_of::<u32>())
+        .ok_or_else(|| Error::new(ErrorKind::Resource, "Port output workspace limit exceeded"))?;
+    crate::runtime_costs::reserve(vm, count as u64, bytes as u64)?;
+    let mut data = Vec::new();
+    data.try_reserve_exact(count)
+        .map_err(|_| Error::allocation_failed("Port output workspace allocation failed"))?;
+    data.extend(units);
+    Ok(data)
+}
+fn custom_write(
+    vm: &mut Vm,
+    port: &Value,
+    buffer: Value,
+    range: core::ops::Range<usize>,
+) -> Result<Action> {
+    if range.is_empty() {
+        return ret(Value::Unspecified);
+    }
+    let start = number(vm, range.start)?;
+    let end = number(vm, range.end)?;
+    crate::custom_ports::scheme(vm, "%custom-write", vec![port.clone(), buffer, start, end])
+}
+fn output_range(vm: &Vm, len: usize, indices: &[Value]) -> Result<core::ops::Range<usize>> {
+    let start = indices.first().map_or(Ok(0), |v| integer(vm, v, len))?;
+    let remaining = len - start;
+    let count = indices
+        .get(1)
+        .map_or(Ok(remaining), |v| integer(vm, v, remaining))?;
+    Ok(start..start + count)
+}
+fn account_reader_character(p: &mut Port, c: char) {
+    p.reader_byte = p.reader_byte.saturating_add(c.len_utf8());
+    match c {
+        '\r' => {
+            p.reader_line += 1;
+            p.reader_column = 1;
+        }
+        '\n' | '\u{85}' if p.reader_cr => {}
+        '\n' | '\u{85}' | '\u{2028}' => {
+            p.reader_line += 1;
+            p.reader_column = 1;
+        }
+        _ => p.reader_column += 1,
+    }
+    p.reader_cr = c == '\r';
+}
+// The VM has already obtained this scalar through %stream-peek, including callback revision checks.
+pub(crate) fn consume_reader_character(vm: &mut Vm, value: &Value, c: char) -> Result<()> {
+    let mut p = port(vm, value)?;
+    check(&p, true, true)?;
+    if !p.ahead.is_empty() {
+        if p.ahead[0] != c as u32 {
+            return Err(Error::new(ErrorKind::State, "Reader lookahead changed"));
+        }
+        p.deliver_scalar();
+    } else {
+        if p.data.get(p.position) != Some(&(c as u32)) {
+            return Err(Error::new(ErrorKind::State, "Reader lookahead changed"));
+        }
+        p.position += 1;
+    }
+    if p.position >= 4096 && p.position >= p.data.len() / 2 {
+        p.data.drain(..p.position);
+        p.position = 0;
+    }
+    account_reader_character(&mut p, c);
+    if let Some(marks) = p.bookmarks_mut() {
+        marks.pop_front();
+    }
+    store(vm, value, p)
 }
 fn reader_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
+    if matches!(
+        name,
+        "%port-token-start" | "%port-token-step" | "%port-token-bytes" | "%port-token-result"
+    ) {
+        return crate::port_token::call(vm, name, a);
+    }
     let count = match name {
         "%port-sequence" => 4,
         "%port-account" | "%port-token-size" => 3,
         _ => 2,
     };
     arity(&a, count, count)?;
+    if name == "%port-custom-peek" {
+        let result = reader_call(vm, "%port-look", a.clone())?;
+        if !matches!(&result, Action::Return(values) if values == &[Value::Boolean(false)]) {
+            return Ok(result);
+        }
+        let p = port_ref(vm, &a[0])?;
+        if p.textual && p.rewindable_custom() {
+            return crate::custom_ports::scheme(vm, "%custom-marked-peek", a);
+        }
+        let callback = p
+            .custom
+            .as_ref()
+            .and_then(|handlers| handlers.first())
+            .cloned()
+            .ok_or_else(|| fail("Expected custom input callback"))?;
+        let offset = integer(vm, &a[1], vm.limits.source_bytes)?;
+        let token = vm.num(Number::Exact(num_rational::BigRational::from_integer(
+            p.revision.into(),
+        )))?;
+        let buffer = vm.heap.alloc(Object::String(vec!['\0'], true))?;
+        let zero = number(vm, 0)?;
+        let one = number(vm, 1)?;
+        vm.push_frame(crate::vm::Frame::ReaderPeek {
+            owner: a[0].clone(),
+            offset,
+            token,
+            buffer: buffer.clone(),
+        })?;
+        return Ok(Action::Apply(callback, vec![buffer, zero, one]));
+    }
     let value = match name {
         "%port-depth" => {
             vm.number(&a[1])?
                 .as_index(vm.limits.syntax_depth)
                 .map_err(|_| {
                     Error::new(
-                        ErrorKind::Resource,
+                        ErrorKind::Restriction,
                         "Datum or comment nesting limit exceeded",
                     )
                 })?;
@@ -668,20 +1113,7 @@ fn reader_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             if name == "%port-account" {
                 if let Value::Character(c) = a[2] {
                     let mut p = port(vm, &a[0])?;
-                    p.reader_byte = p.reader_byte.saturating_add(c.len_utf8());
-                    match c {
-                        '\r' => {
-                            p.reader_line += 1;
-                            p.reader_column = 1;
-                        }
-                        '\n' | '\u{85}' if p.reader_cr => {}
-                        '\n' | '\u{85}' | '\u{2028}' | '\u{2029}' => {
-                            p.reader_line += 1;
-                            p.reader_column = 1;
-                        }
-                        _ => p.reader_column += 1,
-                    }
-                    p.reader_cr = c == '\r';
+                    account_reader_character(&mut p, c);
                     store(vm, &a[0], p)?;
                 }
             }
@@ -693,20 +1125,28 @@ fn reader_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 }
             {
                 return Err(Error::new(
-                    ErrorKind::Resource,
+                    if name == "%port-token-size" {
+                        ErrorKind::Restriction
+                    } else {
+                        ErrorKind::Resource
+                    },
                     "Port reader source or token size limit exceeded",
                 ));
             }
             number(vm, total)?
         }
-        "%port-read-failure" => return io_failure(vm, a[0].clone(), "&i/o-read", vec![], true),
-        "%port-read-atom" => {
-            let text: String = string(vm, &a[1])?.iter().collect();
-            match crate::reader::read_one(&text, &vm.limits) {
-                Ok((Some(datum), bytes)) if bytes == text.len() => vm.import(&datum, true, 0)?,
-                Err(e) if e.kind == ErrorKind::Resource => return Err(e),
-                _ => return io_failure(vm, a[0].clone(), "&i/o-read", vec![], true),
+        "%port-read-failure" => {
+            if !matches!(vm.heap.get(&a[1]), Ok(Object::String(_, _))) {
+                return Err(fail("Expected string"));
             }
+            return lexical_condition(vm, a[0].clone(), a[1].clone());
+        }
+        "%port-read-atom" => {
+            let Object::String(chars, _) = vm.heap.get(&a[1])? else {
+                return Err(fail("Expected string"));
+            };
+            let text = crate::port_token::token_text(chars)?;
+            return crate::port_token::atom(vm, a[0].clone(), &text);
         }
         "%port-sequence" => {
             let kind = integer(vm, &a[1], 2)?;
@@ -721,7 +1161,14 @@ fn reader_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                         .collect::<Result<Vec<_>>>();
                     match data {
                         Ok(data) => vm.heap.alloc(Object::Bytevector(data, true))?,
-                        Err(_) => return io_failure(vm, a[0].clone(), "&i/o-read", vec![], true),
+                        Err(e) if matches!(e.kind, ErrorKind::Assertion | ErrorKind::Type) => {
+                            return lexical_failure(
+                                vm,
+                                a[0].clone(),
+                                "Bytevector literal requires exact octets",
+                            );
+                        }
+                        Err(e) => return Err(e),
                     }
                 }
                 _ => return io_failure(vm, a[0].clone(), "&i/o-read", vec![], true),
@@ -735,8 +1182,6 @@ fn reader_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 if let Some(c) = p.data.get(p.position + offset) {
                     Value::Character(char::from_u32(*c).expect("port scalar"))
                 } else if p.exhausted {
-                    p.exhausted = false;
-                    store(vm, &a[0], p)?;
                     vm.eof.clone()
                 } else {
                     Value::Boolean(false)
@@ -744,22 +1189,29 @@ fn reader_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             } else if p
                 .backing
                 .as_ref()
-                .map(|v| port(vm, v).map(|p| p.custom.is_some()))
+                .map(|v| port_ref(vm, v).map(|p| p.custom.is_some()))
                 .transpose()?
                 .unwrap_or(false)
             {
                 let tx =
                     crate::codecs::transcoder(vm, p.transcoder.as_ref().expect("transcoded port"))?;
                 while p.ahead.len() <= offset {
+                    if let Some(d) = &mut p.duplex {
+                        d.writing = false;
+                    }
                     match crate::codecs::next_stream(
+                        vm,
                         &p.data,
                         &mut p.position,
                         &tx,
                         &mut p.decoder,
                         p.exhausted,
-                    ) {
+                    )? {
                         crate::codecs::Step::Unit(c) => {
                             if c == crate::codecs::BAD {
+                                if p.ahead.is_empty() {
+                                    p.deliver_scalar();
+                                }
                                 store(vm, &a[0], p)?;
                                 return io_failure(
                                     vm,
@@ -769,7 +1221,7 @@ fn reader_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                                     false,
                                 );
                             }
-                            p.ahead.push(c);
+                            p.remember_scalar(c)?;
                         }
                         crate::codecs::Step::End => {
                             store(vm, &a[0], p)?;
@@ -806,13 +1258,20 @@ fn reader_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
     ret(value)
 }
 pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
+    if name == "%port-collection-limit" {
+        arity(&a, 0, 0)?;
+        return Err(Error::new(
+            ErrorKind::Restriction,
+            "Port read exceeds limit",
+        ));
+    }
     if name == "%file-buffer-mode!" {
         arity(&a, 2, 2)?;
         let mut p = port(vm, &a[0])?;
         let Value::Symbol(mode) = &a[1] else {
             return Err(fail("Expected buffer mode"));
         };
-        p.buffer_mode = Some(mode.clone());
+        p.buffer_mode = Some(mode.to_string());
         store(vm, &a[0], p)?;
         return ret(Value::Unspecified);
     }
@@ -833,7 +1292,15 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         }
         "port?" | "input-port?" | "output-port?" | "textual-port?" | "binary-port?" => {
             arity(&a, 1, 1)?;
-            let yes = port(vm, &a[0]).is_ok_and(|p| match name {
+            if matches!(name, "textual-port?" | "binary-port?") {
+                let p = port_ref(vm, &a[0])?;
+                return ret(Value::Boolean(if name == "textual-port?" {
+                    p.textual
+                } else {
+                    !p.textual
+                }));
+            }
+            let yes = port_ref(vm, &a[0]).is_ok_and(|p| match name {
                 "input-port?" => p.input,
                 "output-port?" => p.output,
                 "textual-port?" => p.textual,
@@ -845,7 +1312,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         "buffer-mode?" => {
             arity(&a, 1, 1)?;
             return ret(Value::Boolean(
-                matches!(&a[0], Value::Symbol(s) if matches!(s.as_str(), "none" | "line" | "block")),
+                matches!(&a[0], Value::Symbol(s) if matches!(s.as_ref(), "none" | "line" | "block")),
             ));
         }
         "current-input-port"
@@ -872,9 +1339,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             let textual = name == "open-string-input-port";
             arity(&a, 1, if textual { 1 } else { 2 })?;
             let data = if textual {
-                string(vm, &a[0])?.into_iter().map(|c| c as u32).collect()
+                input_string_snapshot(vm, &a[0])?
             } else {
-                bv(vm, &a[0])?.into_iter().map(u32::from).collect()
+                let Ok(Object::Bytevector(bytes, _)) = vm.heap.get(&a[0]) else {
+                    return Err(fail("Expected bytevector"));
+                };
+                collect_port_buffer(bytes.iter().copied().map(u32::from))?
             };
             let p = vm
                 .heap
@@ -911,6 +1381,60 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         arity(&a, 1, usize::MAX)?;
         a[0].clone()
     };
+    if matches!(
+        name,
+        "put-char" | "put-u8" | "put-string" | "put-bytevector" | "put-datum"
+    ) {
+        let p = port_ref(vm, &value)?;
+        arity(
+            &a,
+            2,
+            if matches!(name, "put-string" | "put-bytevector") {
+                4
+            } else {
+                2
+            },
+        )?;
+        let textual = !matches!(name, "put-u8" | "put-bytevector");
+        check(p, false, textual)?;
+        let data = match name {
+            "put-char" => return write_data(vm, &value, &[character(&a[1])? as u32], true),
+            "put-u8" => return write_data(vm, &value, &[integer(vm, &a[1], 255)? as u32], false),
+            "put-datum" => {
+                let text = vm.render_for_port(&a[1], false)?;
+                return write_text(vm, Some(value), &text);
+            }
+            "put-string" => match vm.heap.get(&a[1]) {
+                Ok(Object::String(chars, _)) => {
+                    let range = output_range(vm, chars.len(), &a[2..])?;
+                    if p.custom.is_some() {
+                        return custom_write(vm, &value, a[1].clone(), range);
+                    }
+                    output_units(vm, range.len(), chars[range].iter().copied().map(u32::from))?
+                }
+                _ => return Err(fail("Expected string")),
+            },
+            _ => match vm.heap.get(&a[1]) {
+                Ok(Object::Bytevector(bytes, _)) => {
+                    let range = output_range(vm, bytes.len(), &a[2..])?;
+                    if p.custom.is_some() {
+                        return custom_write(vm, &value, a[1].clone(), range);
+                    }
+                    output_units(vm, range.len(), bytes[range].iter().copied().map(u32::from))?
+                }
+                _ => return Err(fail("Expected bytevector")),
+            },
+        };
+        return write_data(vm, &value, &data, textual);
+    }
+    if name == "%extract-output-port" {
+        arity(&a, 1, 1)?;
+        let p = port_ref(vm, &value)?;
+        if !p.output || p.standard {
+            return Err(fail("Not an extractable output port"));
+        }
+        return ret(vm.heap.extract_port_output(&value)?);
+    }
     let mut p = port(vm, &value)?;
     match name {
         "port-transcoder" => {
@@ -928,7 +1452,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             p.closed = true;
             if let Some(backing) = &p.backing {
                 let backing = backing.clone();
-                if port(vm, &backing)?.custom.is_some() {
+                if port_ref(vm, &backing)?.custom.is_some() {
                     store(vm, &value, p)?;
                     return Ok(Action::Apply(Value::Primitive("close-port"), vec![backing]));
                 }
@@ -942,6 +1466,24 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                     return ret(Value::Unspecified);
                 }
                 return crate::custom_ports::scheme(vm, "%custom-close", vec![value, callback]);
+            }
+            if p.output {
+                let host_index = p.host.or_else(|| {
+                    p.backing
+                        .as_ref()
+                        .and_then(|backing| port_ref(vm, backing).ok()?.host)
+                });
+                if let (Some(index), Some(host)) = (host_index, vm.host_io.clone()) {
+                    store(vm, &value, p)?;
+                    if let Err(cause) = host.flush(if index == 2 {
+                        crate::HostStream::Error
+                    } else {
+                        crate::HostStream::Output
+                    }) {
+                        return Err(vm.host_failure(value, false, cause));
+                    }
+                    return ret(Value::Unspecified);
+                }
             }
         }
         "port-has-port-position?" | "port-has-set-port-position!?" => {
@@ -960,6 +1502,14 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             arity(&a, 1, 1)?;
             if p.custom.is_some() {
                 check(&p, p.input, p.textual)?;
+                if let Some(cookie) = p.first_text_mark() {
+                    return ret(vm.heap.alloc(Object::PortPosition {
+                        owner: value,
+                        cookie: cookie.clone(),
+                        ahead: Vec::new(),
+                        eof: false,
+                    })?);
+                }
                 return crate::custom_ports::scheme(vm, "%custom-position", vec![value]);
             }
             if p.closed || p.standard || p.backing.is_some() {
@@ -981,7 +1531,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             if p.closed || p.standard || p.backing.is_some() {
                 return Err(fail("Port has no settable position"));
             }
-            vm.number(&a[1])?.as_integer()?;
+            if vm.number(&a[1])?.as_integer()? < 0.into() {
+                return Err(fail("Port position must be nonnegative"));
+            }
             match integer(vm, &a[1], p.data.len()) {
                 Ok(pos) => p.position = pos,
                 Err(_) => {
@@ -995,17 +1547,6 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 }
             }
         }
-        "%extract-output-port" => {
-            arity(&a, 1, 1)?;
-            if !p.output || p.standard {
-                return Err(fail("Not an extractable output port"));
-            }
-            let result = result_data(vm, &p.data, p.textual)?;
-            p.data.clear();
-            p.position = 0;
-            store(vm, &value, p)?;
-            return ret(result);
-        }
         "flush-output-port" | "output-port-buffer-mode" => {
             arity(&a, 1, 1)?;
             check(&p, false, p.textual)?;
@@ -1013,7 +1554,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 let host_index = p.host.or_else(|| {
                     p.backing
                         .as_ref()
-                        .and_then(|backing| port(vm, backing).ok()?.host)
+                        .and_then(|backing| port_ref(vm, backing).ok()?.host)
                 });
                 if let (Some(index), Some(host)) = (host_index, vm.host_io.clone()) {
                     if let Err(cause) = host.flush(if index == 2 {
@@ -1025,7 +1566,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                     }
                 }
                 if let Some(backing) = &p.backing {
-                    if port(vm, backing)?.custom.is_some() {
+                    if port_ref(vm, backing)?.custom.is_some() {
                         return Ok(Action::Apply(
                             Value::Primitive("flush-output-port"),
                             vec![backing.clone()],
@@ -1034,7 +1575,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 }
             }
             return ret(if name == "output-port-buffer-mode" {
-                Value::Symbol(p.buffer_mode.unwrap_or_else(|| "none".into()))
+                Value::Symbol(p.buffer_mode.unwrap_or_else(|| "none".into()).into())
             } else {
                 Value::Unspecified
             });
@@ -1074,6 +1615,10 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             }
             fill(vm, &value, &mut p, 1)?;
             let Some(c) = p.data.get(p.position).copied() else {
+                if p.exhausted && !matches!(name, "lookahead-char" | "peek-char" | "lookahead-u8") {
+                    p.exhausted = false;
+                    store(vm, &value, p)?;
+                }
                 return ret(vm.eof.clone());
             };
             if c == crate::codecs::BAD {
@@ -1100,10 +1645,15 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             let streaming = p.host.is_some()
                 || p.backing
                     .as_ref()
-                    .map(|b| port(vm, b).map(|raw| raw.host.is_some()))
+                    .map(|b| port_ref(vm, b).map(|raw| raw.host.is_some()))
                     .transpose()?
                     .unwrap_or(false);
             if callbacks(vm, &p)? || streaming {
+                p.reader_line = 1;
+                p.reader_column = 1;
+                p.reader_byte = 0;
+                p.reader_cr = false;
+                store(vm, &value, p)?;
                 return crate::custom_ports::scheme(vm, "%port-datum", vec![value]);
             }
             fill(vm, &value, &mut p, usize::MAX)?;
@@ -1116,8 +1666,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 .iter()
                 .map(|c| char::from_u32(*c).expect("port scalar"))
                 .collect();
-            match crate::reader::read_one(&source, &vm.limits) {
-                Ok((datum, bytes)) => {
+            let (datum, bytes) = crate::reader::read_port_one(&source, &vm.limits);
+            match datum {
+                Ok(datum) => {
                     if datum.is_none() && available < p.data.len() {
                         p.position = available + 1;
                         store(vm, &value, p)?;
@@ -1136,8 +1687,28 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                     store(vm, &value, p)?;
                     return io_failure(vm, value, "&i/o-decoding", vec![], false);
                 }
-                Err(e) if e.kind == ErrorKind::Reader => {
-                    return io_failure(vm, value, "&i/o-read", vec![], true);
+                Err(e) if matches!(e.kind, ErrorKind::Reader | ErrorKind::Restriction) => {
+                    p.reader_line = 1;
+                    p.reader_column = 1;
+                    p.reader_byte = 0;
+                    p.reader_cr = false;
+                    for c in source[..bytes].chars() {
+                        account_reader_character(&mut p, c);
+                        p.position += 1;
+                    }
+                    let (line, column) = (p.reader_line, p.reader_column);
+                    store(vm, &value, p)?;
+                    if e.kind == ErrorKind::Restriction {
+                        return Err(e.with_span(crate::SourceSpan::synthetic(
+                            "<input-port>",
+                            bytes,
+                            bytes,
+                            line,
+                            column,
+                        )));
+                    }
+                    let message = reader_message("<input-port>", line, column, e.kind, &e.message)?;
+                    return lexical_failure(vm, value, &message);
                 }
                 Err(e) => return Err(e),
             }
@@ -1153,6 +1724,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             let textual = name.starts_with("get-string") || name == "get-line";
             check(&p, true, textual)?;
             let into = name.ends_with('!');
+            let mut all = name.ends_with("-all");
             let count = if into {
                 arity(&a, 4, 4)?;
                 let len = match vm.heap.get(&a[1])? {
@@ -1164,11 +1736,19 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 integer(vm, &a[3], len - start)?
             } else if name.ends_with("-n") {
                 arity(&a, 2, 2)?;
-                integer(vm, &a[1], vm.limits.heap_bytes / 4)?
+                match read_count(vm, &a[1])? {
+                    Some(n) => n,
+                    None => {
+                        all = true;
+                        LIMIT
+                    }
+                }
             } else {
                 arity(&a, 1, 1)?;
                 if name == "get-bytevector-some" {
                     1
+                } else if all {
+                    LIMIT
                 } else {
                     usize::MAX
                 }
@@ -1177,7 +1757,10 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 if name == "get-line" {
                     return crate::custom_ports::scheme(vm, "%custom-line", vec![value]);
                 }
-                let n = number(vm, count.min(vm.limits.heap_bytes / 4))?;
+                if all {
+                    return crate::custom_ports::scheme(vm, "%custom-read-all", vec![value]);
+                }
+                let n = number(vm, count)?;
                 return if into {
                     crate::custom_ports::scheme(
                         vm,
@@ -1189,37 +1772,18 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 };
             }
             if name == "get-line" {
-                loop {
-                    if p.data[p.position..].contains(&10) {
-                        break;
-                    }
-                    let available = p.data.len() - p.position;
-                    fill(vm, &value, &mut p, available + 1)?;
-                    if p.data.len() - p.position == available {
-                        break;
-                    }
-                }
-            } else {
-                fill(vm, &value, &mut p, count)?;
+                return read_line(vm, value, p);
             }
+            fill(vm, &value, &mut p, count)?;
             if count != 0 && p.position == p.data.len() {
+                if p.exhausted {
+                    p.exhausted = false;
+                    store(vm, &value, p)?;
+                }
                 return ret(vm.eof.clone());
             }
-            let mut end = p.position + count.min(p.data.len() - p.position);
-            let mut consumed = end;
-            if name == "get-line" {
-                let scan_end = end;
-                for index in p.position..scan_end {
-                    vm.charge(1)?;
-                    if p.data[index] == 10 {
-                        end = index;
-                        consumed = end + 1;
-                        break;
-                    }
-                }
-            } else {
-                vm.charge((end - p.position) as u64)?;
-            }
+            let end = p.position + count.min(p.data.len() - p.position);
+            vm.charge((end - p.position) as u64)?;
             if let Some(i) = p.data[p.position..end]
                 .iter()
                 .position(|c| *c == crate::codecs::BAD)
@@ -1230,62 +1794,459 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             }
             let result = if into {
                 let start = integer(vm, &a[2], usize::MAX)?;
-                let mut object = vm.heap.get(&a[1])?.clone();
-                match &mut object {
-                    Object::String(s, _) => {
-                        for (i, c) in p.data[p.position..end].iter().enumerate() {
-                            s[start + i] = char::from_u32(*c).expect("port scalar");
-                        }
+                let units = &p.data[p.position..end];
+                let count = number(vm, units.len())?;
+                let range = start..start + units.len();
+                if textual {
+                    let target = &mut vm.heap.writable_chars(&a[1])?[range];
+                    for (slot, &unit) in target.iter_mut().zip(units) {
+                        *slot = char::from_u32(unit).expect("port scalar");
                     }
-                    Object::Bytevector(b, _) => {
-                        for (i, c) in p.data[p.position..end].iter().enumerate() {
-                            b[start + i] = *c as u8;
-                        }
+                } else {
+                    let target = &mut vm.heap.writable_bytes(&a[1])?[range];
+                    for (slot, &unit) in target.iter_mut().zip(units) {
+                        *slot = unit as u8;
                     }
-                    _ => unreachable!(),
                 }
-                vm.heap.replace(&a[1], object)?;
-                number(vm, end - p.position)?
+                count
             } else {
                 result_data(vm, &p.data[p.position..end], textual)?
             };
-            p.position = consumed;
+            let consumed = end - p.position;
+            p.position = end;
+            if all && consumed == count {
+                store(vm, &value, p.clone())?;
+                // 与JVM一致：先消费限额内结果，再前瞻；超限单元留给后续读取。
+                fill(vm, &value, &mut p, 1)?;
+                if let Some(next) = p.data.get(p.position).copied() {
+                    if next == crate::codecs::BAD {
+                        p.position += 1;
+                        store(vm, &value, p)?;
+                        return io_failure(vm, value, "&i/o-decoding", vec![], false);
+                    }
+                    return Err(Error::new(
+                        ErrorKind::Restriction,
+                        "Port read exceeds limit",
+                    ));
+                }
+            }
+            if consumed < count || all {
+                p.exhausted = false;
+            }
             store(vm, &value, p)?;
             return ret(result);
-        }
-        "put-char" | "put-u8" | "put-string" | "put-bytevector" | "put-datum" => {
-            arity(
-                &a,
-                2,
-                if matches!(name, "put-string" | "put-bytevector") {
-                    4
-                } else {
-                    2
-                },
-            )?;
-            let textual = !matches!(name, "put-u8" | "put-bytevector");
-            check(&p, false, textual)?;
-            let data: Vec<u32> = match name {
-                "put-char" => vec![character(&a[1])? as u32],
-                "put-u8" => vec![integer(vm, &a[1], 255)? as u32],
-                "put-datum" => vm.render(&a[1], false)?.chars().map(|c| c as u32).collect(),
-                "put-string" => string(vm, &a[1])?.into_iter().map(|c| c as u32).collect(),
-                _ => bv(vm, &a[1])?.into_iter().map(u32::from).collect(),
-            };
-            let start = if let Some(v) = a.get(2) {
-                integer(vm, v, data.len())?
-            } else {
-                0
-            };
-            let count = if let Some(v) = a.get(3) {
-                integer(vm, v, data.len() - start)?
-            } else {
-                data.len() - start
-            };
-            return write_data(vm, &value, &data[start..start + count], textual);
         }
         _ => return Err(Error::new(ErrorKind::State, "Unknown port primitive")),
     }
     store(vm, &value, p)?;
     ret(Value::Unspecified)
+}
+
+#[cfg(test)]
+mod output_slice_tests {
+    use super::*;
+    use crate::{ResourceLimits, resources::ResourceBudget};
+
+    fn output(vm: &mut Vm, textual: bool) -> Value {
+        vm.heap
+            .alloc(Object::Port(Port::new(vec![0; 4], textual, false, true)))
+            .unwrap()
+    }
+
+    fn budget(vm: &mut Vm, bytes: u64) {
+        vm.attach_budget(Some(
+            ResourceBudget::new(ResourceLimits {
+                allocation_bytes: bytes,
+                source_bytes: 0,
+                snapshot_bytes: 0,
+                ..Default::default()
+            })
+            .unwrap(),
+        ));
+    }
+
+    #[test]
+    fn utf16_memory_port_keeps_the_accepted_prefix_after_budget_failure() {
+        for count in 0..4 {
+            let mut vm = Vm::default();
+            let raw = vm
+                .heap
+                .alloc(Object::Port(Port::new(Vec::new(), false, false, true)))
+                .unwrap();
+            let tx = vm
+                .heap
+                .alloc(Object::Transcoder(crate::codecs::Transcoder {
+                    codec: vm.codecs[2].clone(),
+                    kind: crate::codecs::Codec::Utf16,
+                    eol: crate::codecs::Eol::None,
+                    mode: crate::codecs::Mode::Raise,
+                }))
+                .unwrap();
+            let p = transcode(&mut vm, &raw, &tx).unwrap();
+            // A nonzero byte budget is required; each accepted output byte costs four.
+            budget(&mut vm, (count * 4 + 1) as u64);
+            let result = write_data(&mut vm, &p, &[65], true);
+            assert!(matches!(result, Err(ref e) if e.kind == ErrorKind::Resource));
+            let prefix = &[254, 255, 0, 65][..count];
+            let saved = port_ref(&vm, &raw).unwrap();
+            assert_eq!(saved.data, prefix);
+            assert_eq!(saved.position, count);
+            assert_eq!(vm.resources().allocation_bytes, (count * 4) as u64);
+            budget(&mut vm, 8);
+            write_data(&mut vm, &p, &[90], true).unwrap();
+            let saved = port_ref(&vm, &raw).unwrap();
+            assert_eq!(&saved.data[count..], &[0, 90]);
+            assert_eq!(saved.position, count + 2);
+        }
+    }
+
+    #[test]
+    fn input_string_snapshot_charges_copy_before_port_and_preserves_source() {
+        for length in [0usize, 1, 65] {
+            let mut vm = Vm::default();
+            let source = vm
+                .heap
+                .alloc(Object::String(vec!['🦀'; length], true))
+                .unwrap();
+            let copy = 16 + length as u64 * 4;
+            let port = 160 + length as u64 * 4;
+            let before = (vm.heap.live, vm.heap.bytes);
+            for (limit, charged) in [(copy - 1, 0), (copy, copy), (copy + port - 1, copy)] {
+                budget(&mut vm, limit);
+                assert!(
+                    matches!(call(&mut vm, "open-string-input-port", vec![source.clone()]), Err(e) if e.kind == ErrorKind::Resource)
+                );
+                assert_eq!(vm.resources().allocation_bytes, charged);
+                assert_eq!((vm.heap.live, vm.heap.bytes), before);
+            }
+            budget(&mut vm, copy + port);
+            let Action::Return(handles) =
+                call(&mut vm, "open-string-input-port", vec![source.clone()]).unwrap()
+            else {
+                panic!("expected input port")
+            };
+            assert_eq!(vm.resources().allocation_bytes, copy + port);
+            if length != 0 {
+                vm.heap.set_string_character(&source, 0, 'z').unwrap();
+            }
+            assert_eq!(
+                port_ref(&vm, &handles[0]).unwrap().data,
+                vec!['🦀' as u32; length]
+            );
+        }
+    }
+
+    #[test]
+    fn extracting_checks_allocation_before_resetting_the_port() {
+        for textual in [false, true] {
+            let mut vm = Vm::default();
+            let value = vm
+                .heap
+                .alloc(Object::Port(Port::new(Vec::new(), textual, false, true)))
+                .unwrap();
+            write_data(&mut vm, &value, &[65, 90], textual).unwrap();
+            let bytes = vm.heap.bytes;
+            let revision = port_ref(&vm, &value).unwrap().revision;
+            budget(&mut vm, 1);
+            assert!(
+                matches!(vm.heap.extract_port_output(&value), Err(ref e) if e.kind == ErrorKind::Resource)
+            );
+            let p = port_ref(&vm, &value).unwrap();
+            assert_eq!(
+                (&p.data[..], p.position, p.revision),
+                (&[65, 90][..], 2, revision)
+            );
+            assert_eq!(vm.heap.bytes, bytes);
+            budget(&mut vm, 256);
+            let result = vm.heap.extract_port_output(&value).unwrap();
+            match vm.heap.get(&result).unwrap() {
+                Object::String(s, true) if textual => assert_eq!(s, &['A', 'Z']),
+                Object::Bytevector(b, true) if !textual => assert_eq!(b, &[65, 90]),
+                _ => panic!("incorrect extraction"),
+            }
+            let p = port_ref(&vm, &value).unwrap();
+            assert_eq!((p.data.len(), p.position, p.revision), (0, 0, revision + 1));
+        }
+    }
+
+    #[test]
+    fn growing_port_records_capacity_and_logical_bytes_once() {
+        let mut vm = Vm::default();
+        let value = output(&mut vm, false);
+        let old_capacity = port_ref(&vm, &value).unwrap().data.capacity();
+        let old_heap = vm.heap.bytes;
+        budget(&mut vm, 16);
+        write_data(&mut vm, &value, &[1, 2, 3, 4, 5, 6, 7, 8], false).unwrap();
+        let p = port_ref(&vm, &value).unwrap();
+        assert_eq!(p.data, [1, 2, 3, 4, 5, 6, 7, 8]);
+        assert_eq!(
+            vm.heap.bytes - old_heap,
+            (p.data.capacity() - old_capacity) * 4
+        );
+        assert_eq!(vm.resources().allocation_bytes, 16);
+        let copy = p.clone();
+        store(&mut vm, &value, copy).unwrap();
+        assert_eq!(vm.resources().allocation_bytes, 16);
+    }
+
+    #[test]
+    fn memory_port_commits_the_allowed_prefix_before_size_error() {
+        let mut vm = Vm::default();
+        let mut p = Port::new(vec![11; LIMIT - 1], false, false, true);
+        p.position = LIMIT - 1;
+        let value = vm.heap.alloc(Object::Port(p)).unwrap();
+        budget(&mut vm, 4);
+        assert!(
+            matches!(write_data(&mut vm,&value,&[12,13],false),Err(ref e) if e.kind==ErrorKind::Restriction)
+        );
+        let p = port_ref(&vm, &value).unwrap();
+        assert_eq!((p.position, p.revision, p.data.len()), (LIMIT, 1, LIMIT));
+        assert_eq!(p.data[LIMIT - 2..], [11, 12]);
+        assert_eq!(vm.resources().allocation_bytes, 4);
+    }
+
+    #[test]
+    fn reserved_port_growth_charges_the_gap_and_keeps_the_allocation() {
+        let mut vm = Vm::default();
+        let mut p = Port::new(Vec::with_capacity(64), false, false, true);
+        p.data.push(10);
+        p.position = 3;
+        let pointer = p.data.as_ptr();
+        let value = vm.heap.alloc(Object::Port(p)).unwrap();
+        budget(&mut vm, 12);
+        write_data(&mut vm, &value, &[42], false).unwrap();
+        let p = port_ref(&vm, &value).unwrap();
+        assert_eq!(p.data, [10, 0, 0, 42]);
+        assert_eq!(p.data.as_ptr(), pointer);
+        assert_eq!((p.position, p.revision), (4, 1));
+        assert_eq!(vm.resources().allocation_bytes, 12);
+        // Ordinary replacement must see the length already charged by the write.
+        let copy = p.clone();
+        store(&mut vm, &value, copy).unwrap();
+        assert_eq!(vm.resources().allocation_bytes, 12);
+    }
+
+    #[test]
+    fn rejected_reserved_growth_preserves_the_port_for_a_smaller_write() {
+        let mut vm = Vm::default();
+        let mut p = Port::new(Vec::with_capacity(8), false, false, true);
+        p.data.push(11);
+        p.position = 1;
+        let pointer = p.data.as_ptr();
+        let value = vm.heap.alloc(Object::Port(p)).unwrap();
+        budget(&mut vm, 4);
+        assert!(
+            matches!(write_data(&mut vm, &value, &[12,13], false), Err(ref e) if e.kind == ErrorKind::Resource)
+        );
+        let p = port_ref(&vm, &value).unwrap();
+        assert_eq!((p.position, p.revision), (1, 0));
+        assert_eq!(p.data, [11]);
+        assert_eq!(vm.resources().allocation_bytes, 0);
+        write_data(&mut vm, &value, &[12], false).unwrap();
+        let p = port_ref(&vm, &value).unwrap();
+        assert_eq!(p.data.as_ptr(), pointer);
+        assert_eq!(p.data, [11, 12]);
+    }
+
+    #[test]
+    fn overwriting_existing_units_keeps_capacity_and_updates_aliases() {
+        let mut vm = Vm::default();
+        let mut initial = Port::new(Vec::with_capacity(128), true, false, true);
+        initial.data.extend_from_slice(&[65, 66, 67]);
+        initial.position = 1;
+        let p = vm.heap.alloc(Object::Port(initial)).unwrap();
+        let alias = p.clone();
+        write_data(&mut vm, &p, &[0x1f600], true).unwrap();
+        let stored = port_ref(&vm, &alias).unwrap();
+        assert_eq!(stored.data.capacity(), 128);
+        assert_eq!(stored.data, [65, 0x1f600, 67]);
+        assert_eq!((stored.position, stored.revision), (2, 1));
+    }
+
+    #[test]
+    fn overwriting_a_retired_revision_preserves_contents_and_position() {
+        let mut vm = Vm::default();
+        let mut initial = Port::new(vec![65, 66], false, false, true);
+        initial.revision = u64::MAX;
+        let p = vm.heap.alloc(Object::Port(initial)).unwrap();
+        assert!(
+            matches!(write_data(&mut vm,&p,&[7],false),Err(ref e) if e.kind == ErrorKind::Resource)
+        );
+        let stored = port_ref(&vm, &p).unwrap();
+        assert_eq!(stored.data, [65, 66]);
+        assert_eq!((stored.position, stored.revision), (0, u64::MAX));
+    }
+
+    #[test]
+    fn one_scalar_slice_uses_only_four_workspace_bytes() {
+        let mut vm = Vm::default();
+        let dest = output(&mut vm, true);
+        let mut chars = vec!['x'; 4096];
+        chars[4095] = '😀';
+        let text = vm.heap.alloc(Object::String(chars, true)).unwrap();
+        let start = number(&mut vm, 4095).unwrap();
+        let one = number(&mut vm, 1).unwrap();
+        budget(&mut vm, 4);
+        call(&mut vm, "put-string", vec![dest.clone(), text, start, one]).unwrap();
+        assert_eq!(port(&vm, &dest).unwrap().data[0], '😀' as u32);
+        assert_eq!(vm.resources().allocation_bytes, 4);
+    }
+
+    #[test]
+    fn one_byte_slice_uses_only_four_workspace_bytes() {
+        let mut vm = Vm::default();
+        let dest = output(&mut vm, false);
+        let bytes = vm
+            .heap
+            .alloc(Object::Bytevector(vec![255; 4096], true))
+            .unwrap();
+        let start = number(&mut vm, 4095).unwrap();
+        budget(&mut vm, 4);
+        call(&mut vm, "put-bytevector", vec![dest.clone(), bytes, start]).unwrap();
+        assert_eq!(port(&vm, &dest).unwrap().data[0], 255);
+        assert_eq!(vm.resources().allocation_bytes, 4);
+    }
+
+    #[test]
+    fn insufficient_output_workspace_keeps_prior_port_contents() {
+        let mut vm = Vm::default();
+        let dest = output(&mut vm, true);
+        budget(&mut vm, 7);
+        let result = write_text(&mut vm, Some(dest.clone()), "文😀");
+        assert!(matches!(result, Err(ref e) if e.kind == ErrorKind::Resource));
+        let p = port(&vm, &dest).unwrap();
+        assert_eq!((p.position, p.revision), (0, 0));
+        assert_eq!(p.data, [0; 4]);
+    }
+
+    #[test]
+    fn empty_or_invalid_slice_does_not_allocate_workspace() {
+        let mut vm = Vm::default();
+        let dest = output(&mut vm, true);
+        let text = vm.heap.alloc(Object::String(vec!['雪'; 32], true)).unwrap();
+        let end = number(&mut vm, 32).unwrap();
+        let one = number(&mut vm, 1).unwrap();
+        budget(&mut vm, 1);
+        call(
+            &mut vm,
+            "put-string",
+            vec![dest.clone(), text.clone(), end.clone()],
+        )
+        .unwrap();
+        let rev = port(&vm, &dest).unwrap().revision;
+        assert!(call(&mut vm, "put-string", vec![dest.clone(), text, end, one]).is_err());
+        let p = port(&vm, &dest).unwrap();
+        assert_eq!((p.position, p.revision), (0, rev));
+        assert_eq!(vm.resources().allocation_bytes, 0);
+    }
+}
+
+#[cfg(test)]
+mod read_limit_tests {
+    use super::*;
+
+    #[test]
+    fn output_growth_stays_bounded_and_preserves_partial_prefix() {
+        let mut vm = Vm::default();
+        let mut p = Port::new(vec![97; LIMIT - 1], true, false, true);
+        p.position = LIMIT - 1;
+        let value = vm.heap.alloc(Object::Port(p)).unwrap();
+        let error = vm
+            .heap
+            .write_port_units(&value, &[120, 121], vm.limits.heap_bytes / 4)
+            .unwrap_err();
+        let p = port_ref(&vm, &value).unwrap();
+        assert_eq!(error.kind, ErrorKind::Restriction);
+        assert_eq!(p.position, LIMIT);
+        assert_eq!(p.data.len(), LIMIT);
+        assert_eq!(p.data.capacity(), LIMIT);
+        assert_eq!(p.data[LIMIT - 2..], [97, 120]);
+    }
+
+    #[test]
+    fn output_growth_zero_fills_seek_gap_without_truncating_tail() {
+        let mut vm = Vm::default();
+        let mut p = Port::new(vec![11, 12], false, false, true);
+        p.position = 5;
+        let value = vm.heap.alloc(Object::Port(p)).unwrap();
+        write_data(&mut vm, &value, &[42], false).unwrap();
+        let mut p = port(&vm, &value).unwrap();
+        assert_eq!(p.data, [11, 12, 0, 0, 0, 42]);
+        p.position = 1;
+        store(&mut vm, &value, p).unwrap();
+        write_data(&mut vm, &value, &[19, 23], false).unwrap();
+        let p = port_ref(&vm, &value).unwrap();
+        assert_eq!(p.data, [11, 19, 23, 0, 0, 42]);
+        assert_eq!(p.position, 3);
+    }
+
+    #[test]
+    fn buffered_line_checks_eof_newline_and_decoding_before_capacity() {
+        for tail in [
+            vec![],
+            vec![10, 122],
+            vec![97, 122],
+            vec![crate::codecs::BAD, 122],
+        ] {
+            let mut vm = Vm::default();
+            let mut data = vec![97; LIMIT];
+            data.extend_from_slice(&tail);
+            let value = vm
+                .heap
+                .alloc(Object::Port(Port::new(data, true, true, false)))
+                .unwrap();
+            let result = call(&mut vm, "get-line", vec![value.clone()]);
+            match tail.first().copied() {
+                None | Some(10) => {
+                    let Ok(Action::Return(values)) = result else {
+                        panic!("boundary line must succeed");
+                    };
+                    assert!(
+                        matches!(vm.heap.get(&values[0]), Ok(Object::String(chars, true)) if chars.len() == LIMIT)
+                    );
+                }
+                Some(crate::codecs::BAD) => {
+                    assert!(matches!(result, Ok(Action::RaiseCoded(_, ErrorKind::Io))));
+                }
+                _ => assert!(matches!(result, Err(error) if error.kind == ErrorKind::Restriction)),
+            }
+            assert_eq!(
+                port(&vm, &value).unwrap().position,
+                LIMIT + usize::from(!tail.is_empty())
+            );
+            assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+        }
+    }
+
+    #[test]
+    fn buffered_read_all_preserves_overflow_and_consumes_decoding_error() {
+        for textual in [false, true] {
+            for tail in [97, crate::codecs::BAD] {
+                if !textual && tail == crate::codecs::BAD {
+                    continue;
+                }
+                let mut vm = Vm::default();
+                let mut data = vec![97; LIMIT];
+                data.extend([tail, 122]);
+                let value = vm
+                    .heap
+                    .alloc(Object::Port(Port::new(data, textual, true, false)))
+                    .unwrap();
+                let operation = if textual {
+                    "get-string-all"
+                } else {
+                    "get-bytevector-all"
+                };
+                let result = call(&mut vm, operation, vec![value.clone()]);
+                if tail == crate::codecs::BAD {
+                    assert!(matches!(result, Ok(Action::RaiseCoded(_, ErrorKind::Io))));
+                    assert_eq!(port(&vm, &value).unwrap().position, LIMIT + 1);
+                } else {
+                    assert!(matches!(result, Err(error) if error.kind == ErrorKind::Restriction));
+                    assert_eq!(port(&vm, &value).unwrap().position, LIMIT);
+                }
+                assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+            }
+        }
+    }
 }

@@ -1,6 +1,319 @@
 use super::*;
 use alloc::rc::Rc;
 
+#[cfg(test)]
+mod syntax_subtree_copy_tests {
+    use super::*;
+
+    fn limit(vm: &mut Vm, work_units: u64) {
+        vm.attach_budget(Some(
+            crate::resources::ResourceBudget::new(crate::ResourceLimits {
+                work_units,
+                ..Default::default()
+            })
+            .unwrap(),
+        ));
+    }
+
+    #[test]
+    fn extracting_a_child_accounts_for_copy_work_and_keeps_its_context() {
+        let mut vm = Vm::default();
+        let parent = Wrapped {
+            datum: Datum::Unspecified,
+            context: Arc::new(Context::default()),
+        };
+        let d = Datum::Literal(crate::Datum::Bytevector(vec![42; 8192]), None);
+        let live = vm.heap.live;
+        limit(&mut vm, 8);
+        assert!(matches!(child(&mut vm, &d, &parent), Err(e) if e.kind == ErrorKind::Resource));
+        assert_eq!(vm.heap.live, live);
+        limit(&mut vm, 100000);
+        let v = child(&mut vm, &d, &parent).unwrap();
+        let Object::Syntax(s) = vm.heap.get(&v).unwrap() else {
+            panic!("expected syntax")
+        };
+        assert!(Arc::ptr_eq(&s.context, &parent.context));
+        assert!(
+            matches!(&s.datum, Datum::Literal(crate::Datum::Bytevector(b), _) if b.len() == 8192 && b.iter().all(|v| *v == 42))
+        );
+    }
+
+    #[test]
+    fn materializing_a_suffix_charges_only_its_retained_elements_and_tail() {
+        let mut vm = Vm::default();
+        let parent = Arc::new(Wrapped {
+            datum: Datum::List(
+                vec![
+                    Datum::Symbol("p".repeat(65536), None),
+                    Datum::Boolean(true, None),
+                ],
+                Some(Box::new(Datum::Symbol("t".repeat(2048), None))),
+                None,
+            ),
+            context: Arc::new(Context::default()),
+        });
+        let rest = Cursor::Wrapped(parent.clone(), 1);
+        let live = vm.heap.live;
+        limit(&mut vm, 10);
+        assert!(matches!(rest.materialize(&mut vm), Err(e) if e.kind == ErrorKind::Resource));
+        assert_eq!(vm.heap.live, live);
+        limit(&mut vm, 4096);
+        let out = rest.materialize(&mut vm).unwrap();
+        let Object::Syntax(s) = vm.heap.get(&out).unwrap() else {
+            panic!("expected syntax")
+        };
+        assert!(Arc::ptr_eq(&s.context, &parent.context));
+        assert!(
+            matches!(&s.datum, Datum::List(xs, Some(t),_) if matches!(xs.as_slice(), [Datum::Boolean(true, None)]) && matches!(t.as_ref(), Datum::Symbol(name,_) if name.len()==2048))
+        );
+    }
+}
+
+#[cfg(test)]
+mod template_render_tests {
+    use super::*;
+    use crate::{ResourceLimits, resources::ResourceBudget};
+
+    fn budget(vm: &mut Vm, bytes: u64, work: u64) {
+        vm.attach_budget(Some(
+            ResourceBudget::new(ResourceLimits {
+                allocation_bytes: bytes,
+                work_units: work,
+                source_bytes: 0,
+                snapshot_bytes: 0,
+            })
+            .unwrap(),
+        ));
+    }
+
+    fn repeated(vm: &mut Vm, values: Vec<Value>) -> Result<Value> {
+        let pattern = Template::Variable {
+            index: 0,
+            axes: 0..1,
+        };
+        let template = Template::Vector(vec![(pattern, 1)], None);
+        let plan = vm
+            .heap
+            .alloc(Object::SyntaxPlan(Arc::new(Plan::Template(template))))?;
+        let list = vm.list(&values, Value::Nil, true)?;
+        budget(vm, 131072, 8192);
+        let Action::Return(output) = call(vm, "%syntax-render", vec![plan, list])? else {
+            panic!("expected template value")
+        };
+        Ok(output[0].clone())
+    }
+
+    #[test]
+    fn wide_repetition_fits_a_linear_workspace_and_work_budget() {
+        let mut previous: Option<crate::ResourceUsage> = None;
+        for width in [64, 128, 256] {
+            let mut vm = Vm::default();
+            let input: Vec<_> = (0..width)
+                .map(|i| Value::Character(char::from_u32(i).unwrap()))
+                .collect();
+            let output = repeated(&mut vm, input.clone()).unwrap();
+            let Object::Vector(actual, _) = vm.heap.get(&output).unwrap() else {
+                unreachable!()
+            };
+            assert_eq!(actual, &input);
+            let usage = vm.resources();
+            if let Some(last) = previous {
+                assert!(
+                    last.work_units < usage.work_units
+                        && usage.work_units <= 2 * last.work_units + 8
+                );
+                assert!(
+                    last.allocation_bytes < usage.allocation_bytes
+                        && usage.allocation_bytes <= 2 * last.allocation_bytes + 128
+                );
+            }
+            previous = Some(usage);
+        }
+    }
+
+    #[test]
+    fn repeated_invalid_lists_are_never_published_in_the_render_cache() {
+        let mut vm = Vm::default();
+        let dotted = vm
+            .heap
+            .alloc(Object::Pair(Value::Nil, Value::Boolean(false), true))
+            .unwrap();
+        let mut captures = RenderCaptures::new(&[]);
+        for _ in 0..2 {
+            let error = captures.elements(&vm, &dotted).unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Type);
+            assert!(captures.lists.is_empty());
+        }
+        let list = vm.list(&[Value::Boolean(true)], Value::Nil, true).unwrap();
+        assert_eq!(
+            captures.elements(&vm, &list).unwrap(),
+            &[Value::Boolean(true)]
+        );
+        assert_eq!(captures.lists.len(), 1);
+    }
+
+    #[test]
+    fn failed_template_workspace_allows_the_next_evaluation() {
+        let mut vm = Vm::default();
+        let error = repeated(&mut vm, vec![Value::Nil; 4096]).unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        vm.attach_budget(None);
+        assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
+    }
+
+    #[test]
+    fn repeated_captures_use_their_own_dimensions_and_require_equal_lengths() {
+        let mut vm = Vm::default();
+        let program = "(import (rnrs))
+          (define-syntax rows
+            (lambda (s)
+              (syntax-case s ()
+                ((_ ((x ...) ...) ((y ...) ...))
+                 #'(list (list (list x y x) ...) ...)))))
+          (rows ((1 2) () (3)) ((10 20) () (30)))";
+        assert_eq!(
+            vm.eval(program).unwrap().values,
+            ["(((1 10 1) (2 20 2)) () ((3 30 3)))"]
+        );
+        let invalid = program.replace("((10 20) () (30))", "((10) () (30))");
+        let error = vm.eval(&invalid).unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Syntax);
+        assert!(error.message.contains("repetition lengths differ"));
+    }
+}
+
+#[cfg(test)]
+mod capture_workspace_tests {
+    use super::*;
+    use crate::{ResourceLimits, resources::ResourceBudget};
+
+    fn machine(allocation: u64) -> Vm {
+        let mut vm = Vm::default();
+        vm.attach_budget(Some(
+            ResourceBudget::new(ResourceLimits {
+                allocation_bytes: allocation,
+                snapshot_bytes: 0,
+                source_bytes: 0,
+                ..Default::default()
+            })
+            .unwrap(),
+        ));
+        vm
+    }
+
+    #[test]
+    fn capture_array_rejection_precedes_pair_allocation() {
+        let mut vm = machine(32);
+        let many = Capture::Many((0..16).map(|_| Capture::One(Value::Nil)).collect());
+        let live = vm.heap.live;
+        let error = capture(&mut vm, &many, 0).unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert_eq!(vm.heap.live, live);
+        assert_eq!(vm.resources().allocation_bytes, 0);
+    }
+
+    #[test]
+    fn capture_array_for_pattern_result_is_charged_before_building_the_list() {
+        let mut vm = Vm::default();
+        let plan = vm
+            .heap
+            .alloc(Object::SyntaxPlan(Arc::new(Plan::Pattern {
+                pattern: Pattern::Variable("x".into()),
+                variables: vec!["x".into()],
+            })))
+            .unwrap();
+        let slot = core::mem::size_of::<(&str, Capture)>() as u64 + 32;
+        for (extra, success) in [(0, false), (core::mem::size_of::<Value>() as u64, true)] {
+            vm.attach_budget(Some(
+                ResourceBudget::new(ResourceLimits {
+                    allocation_bytes: slot + 32 + extra,
+                    snapshot_bytes: 0,
+                    source_bytes: 0,
+                    ..Default::default()
+                })
+                .unwrap(),
+            ));
+            let result = call(
+                &mut vm,
+                "%syntax-match",
+                vec![plan.clone(), Value::Character('x')],
+            );
+            if success {
+                let Ok(Action::Return(values)) = result else {
+                    panic!("expected captures")
+                };
+                assert!(matches!(
+                    vm.heap.get(&values[0]),
+                    Ok(Object::Pair(Value::Character('x'), Value::Nil, true))
+                ));
+                assert_eq!(vm.resources().allocation_bytes, slot + 32 + extra);
+            } else {
+                assert!(matches!(result, Err(ref e) if e.kind == ErrorKind::Resource));
+            }
+        }
+    }
+
+    #[test]
+    fn a_capture_checks_space_before_changing_the_table() {
+        let mut vm = machine(1);
+        let pattern = Pattern::Variable("x".into());
+        let mut captures = Captures::new();
+        let result = matches(&mut vm, &pattern, &Value::Nil, &mut captures, 0);
+        assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+        assert!(captures.is_empty());
+    }
+
+    #[test]
+    fn ellipsis_bounds_the_temporary_cursor_array_without_variables() {
+        let mut vm = machine(100);
+        let patterns = [(Pattern::Any, true)];
+        let values = Cursor::Items(Rc::new(vec![Value::Nil; 256]), 0);
+        let mut captures = Captures::new();
+        let result = sequence(&mut vm, &patterns, None, values, &mut captures, 0);
+        assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+        assert!(captures.is_empty());
+    }
+
+    #[test]
+    fn matching_checks_vector_copy_and_list_cycle_storage() {
+        for vector in [true, false] {
+            let mut vm = Vm::default();
+            let items = vec![Value::Nil; 128];
+            let (input, pattern) = if vector {
+                (
+                    vm.heap.alloc(Object::Vector(items, true)).unwrap(),
+                    Pattern::Vector(Vec::new()),
+                )
+            } else {
+                (
+                    vm.list(&items, Value::Nil, true).unwrap(),
+                    Pattern::List(Vec::new(), None),
+                )
+            };
+            let budget = ResourceBudget::new(ResourceLimits {
+                allocation_bytes: 1,
+                source_bytes: 0,
+                snapshot_bytes: 0,
+                ..Default::default()
+            })
+            .unwrap();
+            vm.attach_budget(Some(budget));
+            let error = matches(&mut vm, &pattern, &input, &mut Captures::new(), 0).unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Resource);
+        }
+    }
+
+    #[test]
+    fn shorter_repetition_preserves_prefix_suffix_and_nested_groups() {
+        let mut vm = Vm::default();
+        let program = "(import (rnrs)) (define-syntax split (lambda (stx)
+            (syntax-case stx () ((_ prefix (x ...) ... tail)
+             #'(list prefix (list (list x ...) ...) tail)))))
+            (split 1 (2 3) () (4) 5)";
+        assert_eq!(vm.eval(program).unwrap().values, ["(1 ((2 3) () (4)) 5)"]);
+    }
+}
+
 #[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;
@@ -9,8 +322,8 @@ mod tests {
         let mut vm = Vm::default();
         let pattern = Pattern::Variable("x".into());
         let template = Template::Constant(Box::new(Wrapped {
-            datum: Datum::Symbol("x".into()),
-            context: Context::default(),
+            datum: Datum::Symbol("x".into(), None),
+            context: Arc::new(Context::default()),
         }));
         let token = vm.cancellation.clone();
         token.cancel();
@@ -27,7 +340,7 @@ mod tests {
             ErrorKind::Cancelled
         );
         assert_eq!(
-            render(&mut vm, &template, &[], &mut Vec::new(), 0)
+            render(&mut vm, &template, &mut RenderCaptures::new(&[]), 0)
                 .unwrap_err()
                 .kind,
             ErrorKind::Cancelled
@@ -47,9 +360,16 @@ pub(crate) enum Pattern {
 #[derive(Clone, Debug)]
 pub(crate) enum Template {
     Constant(Box<Wrapped>),
-    Variable { index: usize, dimension: usize },
-    List(Vec<(Template, usize)>, Option<Box<Template>>),
-    Vector(Vec<(Template, usize)>),
+    Variable {
+        index: usize,
+        axes: core::ops::Range<usize>,
+    },
+    List(
+        Vec<(Template, usize)>,
+        Option<Box<Template>>,
+        Option<crate::SourceSpan>,
+    ),
+    Vector(Vec<(Template, usize)>, Option<crate::SourceSpan>),
 }
 #[derive(Clone, Debug)]
 pub(crate) enum Plan {
@@ -64,20 +384,27 @@ impl Template {
     pub fn dynamic(&self) -> bool {
         !matches!(self, Self::Constant(_))
     }
-    pub fn drives(&self, depth: usize) -> bool {
-        match self {
-            Self::Variable { dimension, .. } => *dimension > depth,
-            Self::List(items, tail) => {
-                items.iter().any(|(t, _)| t.drives(depth))
-                    || tail.as_ref().is_some_and(|t| t.drives(depth))
+    pub fn drives(&self, depth: usize, token: &crate::Cancellation) -> Result<bool> {
+        token.check()?;
+        Ok(match self {
+            Self::Variable { axes, .. } => axes.contains(&depth),
+            Self::List(items, _, _) | Self::Vector(items, _) => {
+                for (item, _) in items {
+                    if item.drives(depth, token)? {
+                        return Ok(true);
+                    }
+                }
+                if let Self::List(_, Some(tail), _) = self {
+                    return tail.drives(depth, token);
+                }
+                false
             }
-            Self::Vector(items) => items.iter().any(|(t, _)| t.drives(depth)),
             _ => false,
-        }
+        })
     }
-    pub fn constant_datum(&self) -> Datum {
+    pub fn into_constant_datum(self) -> Datum {
         if let Self::Constant(s) = self {
-            s.datum.clone()
+            s.datum
         } else {
             unreachable!("static template invariant")
         }
@@ -85,7 +412,7 @@ impl Template {
     fn visit(&mut self, f: &mut impl FnMut(&mut Wrapped)) {
         match self {
             Self::Constant(s) => f(s),
-            Self::List(items, tail) => {
+            Self::List(items, tail, _) => {
                 for (t, _) in items {
                     t.visit(f);
                 }
@@ -93,7 +420,7 @@ impl Template {
                     t.visit(f);
                 }
             }
-            Self::Vector(items) => {
+            Self::Vector(items, _) => {
                 for (t, _) in items {
                     t.visit(f);
                 }
@@ -101,24 +428,30 @@ impl Template {
             _ => {}
         }
     }
-    fn roots(&self, out: &mut Vec<Value>) {
+    fn roots(
+        &self,
+        out: &mut impl crate::gc_work::TraceSink<Value>,
+        scan: &mut crate::gc_work::RootScan<'_>,
+    ) -> Result<()> {
+        scan.visit()?;
         match self {
-            Self::Constant(s) => s.roots(out),
-            Self::List(items, tail) => {
+            Self::Constant(s) => s.datum.trace_roots(out, scan)?,
+            Self::List(items, tail, _) => {
                 for (t, _) in items {
-                    t.roots(out);
+                    t.roots(out, scan)?;
                 }
                 if let Some(t) = tail {
-                    t.roots(out);
+                    t.roots(out, scan)?;
                 }
             }
-            Self::Vector(items) => {
+            Self::Vector(items, _) => {
                 for (t, _) in items {
-                    t.roots(out);
+                    t.roots(out, scan)?;
                 }
             }
             _ => {}
         }
+        Ok(())
     }
 }
 impl Pattern {
@@ -141,50 +474,71 @@ impl Pattern {
             _ => {}
         }
     }
-    fn variables(&self, out: &mut Vec<String>) {
+    fn variables<'a>(&'a self, vm: &Vm, out: &mut Vec<&'a str>) -> Result<()> {
+        vm.charge_work(1)?;
         match self {
-            Self::Variable(name) => out.push(name.clone()),
+            Self::Variable(name) => scratch_push(vm, out, name.as_str())?,
             Self::List(items, tail) => {
                 for (p, _) in items {
-                    p.variables(out);
+                    p.variables(vm, out)?;
                 }
                 if let Some(p) = tail {
-                    p.variables(out);
+                    p.variables(vm, out)?;
                 }
             }
             Self::Vector(items) => {
                 for (p, _) in items {
-                    p.variables(out);
+                    p.variables(vm, out)?;
                 }
             }
             _ => {}
         }
+        Ok(())
     }
-    fn roots(&self, out: &mut Vec<Value>) {
+    fn roots(
+        &self,
+        out: &mut impl crate::gc_work::TraceSink<Value>,
+        scan: &mut crate::gc_work::RootScan<'_>,
+    ) -> Result<()> {
+        scan.visit()?;
         match self {
-            Self::Literal(s) => s.roots(out),
+            Self::Literal(s) => s.datum.trace_roots(out, scan)?,
             Self::List(items, tail) => {
                 for (p, _) in items {
-                    p.roots(out);
+                    p.roots(out, scan)?;
                 }
                 if let Some(p) = tail {
-                    p.roots(out);
+                    p.roots(out, scan)?;
                 }
             }
             Self::Vector(items) => {
                 for (p, _) in items {
-                    p.roots(out);
+                    p.roots(out, scan)?;
                 }
             }
             _ => {}
         }
+        Ok(())
     }
 }
 impl Plan {
-    pub fn stamp(&mut self, epoch: usize) {
+    pub fn stamp(
+        &mut self,
+        epoch: usize,
+        budget: Option<&crate::resources::ResourceBudget>,
+    ) -> Result<()> {
+        let mut failure = None;
         let mut stamp = |s: &mut Wrapped| {
-            if s.context.epoch == 0 {
-                s.context.epoch = epoch + 1;
+            if s.context.epoch == 0 && failure.is_none() {
+                if Arc::strong_count(&s.context) > 1 {
+                    if let Some(budget) = budget {
+                        if let Err(error) = budget.allocate(s.context.bytes() as u64) {
+                            failure = Some(error);
+                            return;
+                        }
+                    }
+                }
+                Arc::make_mut(&mut s.context).epoch = epoch + 1;
             }
         };
         match self {
@@ -192,49 +546,151 @@ impl Plan {
             Self::Template(t) => t.visit(&mut stamp),
             Self::Derived(_) => {}
         }
+        failure.map_or(Ok(()), Err)
     }
     pub fn bytes(&self) -> usize {
-        // 编译计划的结构也纳入受管堆估算，不能按一个句柄计费。
-        format!("{self:?}").len() + core::mem::size_of::<Self>()
+        fn pattern(p: &Pattern) -> usize {
+            core::mem::size_of::<Pattern>()
+                + match p {
+                    Pattern::Any => 0,
+                    Pattern::Variable(s) => s.len(),
+                    Pattern::Literal(s) => s.bytes(),
+                    Pattern::Constant(d) => d.payload_bytes(),
+                    Pattern::List(items, tail) => {
+                        items.iter().map(|(p, _)| pattern(p)).sum::<usize>()
+                            + tail.as_deref().map_or(0, pattern)
+                    }
+                    Pattern::Vector(items) => items.iter().map(|(p, _)| pattern(p)).sum(),
+                }
+        }
+        fn template(t: &Template) -> usize {
+            core::mem::size_of::<Template>()
+                + match t {
+                    Template::Constant(s) => s.bytes(),
+                    Template::Variable { .. } => 0,
+                    Template::List(items, tail, _) => {
+                        items.iter().map(|(t, _)| template(t)).sum::<usize>()
+                            + tail.as_deref().map_or(0, template)
+                    }
+                    Template::Vector(items, _) => items.iter().map(|(t, _)| template(t)).sum(),
+                }
+        }
+        core::mem::size_of::<Self>()
+            + match self {
+                Self::Pattern {
+                    pattern: p,
+                    variables,
+                } => {
+                    pattern(p)
+                        + variables
+                            .iter()
+                            .map(|s| s.len() + core::mem::size_of::<String>())
+                            .sum::<usize>()
+                }
+                Self::Template(t) => template(t),
+                Self::Derived(t) => format!("{t:?}").len(),
+            }
     }
-    pub fn roots(&self, out: &mut Vec<Value>) {
+    pub fn roots(
+        &self,
+        out: &mut impl crate::gc_work::TraceSink<Value>,
+        scan: &mut crate::gc_work::RootScan<'_>,
+    ) -> Result<()> {
+        scan.visit()?;
         match self {
-            Self::Pattern { pattern, .. } => pattern.roots(out),
-            Self::Template(t) => t.roots(out),
-            Self::Derived(t) => t.roots(out),
+            Self::Pattern { pattern, .. } => pattern.roots(out, scan),
+            Self::Template(t) => t.roots(out, scan),
+            Self::Derived(t) => t.roots(out, scan),
         }
     }
 }
-#[derive(Clone)]
 enum Capture {
     One(Value),
     Many(Vec<Capture>),
 }
-type Captures = BTreeMap<String, Capture>;
+type Captures<'a> = BTreeMap<&'a str, Capture>;
+
+fn scratch_push<T>(vm: &Vm, items: &mut Vec<T>, value: T) -> Result<()> {
+    reserve_next_slot(vm, items)?;
+    items.push(value);
+    Ok(())
+}
+
+pub(super) fn reserve_next_slot<T>(vm: &Vm, items: &mut Vec<T>) -> Result<()> {
+    if items.len() == items.capacity() {
+        let extra = items.len().max(1);
+        let bytes = extra.saturating_mul(core::mem::size_of::<T>());
+        crate::runtime_costs::reserve(vm, extra as u64, bytes as u64)?;
+        items
+            .try_reserve_exact(extra)
+            .map_err(|_| Error::allocation_failed("Syntax pattern workspace exhausted"))?;
+    }
+    Ok(())
+}
+
+pub(super) fn workspace<T>(vm: &Vm, count: usize) -> Result<Vec<T>> {
+    let bytes = count.saturating_mul(core::mem::size_of::<T>());
+    crate::runtime_costs::reserve(vm, count as u64, bytes as u64)?;
+    let mut values = Vec::new();
+    values
+        .try_reserve_exact(count)
+        .map_err(|_| Error::allocation_failed("Syntax vector workspace exhausted"))?;
+    Ok(values)
+}
+
+fn reserve_capture_entry(vm: &Vm, name: &str) -> Result<()> {
+    // Pattern keys borrow the compiled pattern. Charge the table slot and lookup work.
+    let bytes = core::mem::size_of::<(&str, Capture)>() + 32;
+    crate::runtime_costs::reserve(vm, 1 + (name.len() as u64).div_ceil(32), bytes as u64)
+}
 #[derive(Clone)]
 enum Cursor {
     Value(Value),
-    Wrapped(Rc<Wrapped>, usize),
+    Wrapped(Arc<Wrapped>, usize),
     Items(Rc<Vec<Value>>, usize),
 }
+
+fn visit_pair(vm: &Vm, seen: &mut BTreeSet<usize>, cursor: &Cursor) -> Result<()> {
+    if let Cursor::Value(Value::Object(id)) = cursor {
+        if seen.contains(id) {
+            return Err(assertion("Cyclic syntax-case input"));
+        }
+        crate::runtime_costs::reserve(vm, 1, (core::mem::size_of::<usize>() + 32) as u64)?;
+        seen.insert(*id);
+    }
+    Ok(())
+}
+
 impl Cursor {
+    fn validate_list(&self, vm: &mut Vm, depth: usize) -> Result<()> {
+        let mut cursor = self.clone();
+        let mut seen = BTreeSet::new();
+        loop {
+            visit_pair(vm, &mut seen, &cursor)?;
+            let Some((_, rest)) = cursor.uncons(vm, depth)? else {
+                return Ok(());
+            };
+            cursor = rest;
+        }
+    }
     fn materialize(&self, vm: &mut Vm) -> Result<Value> {
         match self {
             Self::Value(v) => Ok(v.clone()),
             Self::Wrapped(parent, index) => {
-                let Datum::List(items, tail) = &parent.datum else {
+                let Datum::List(items, tail, _) = &parent.datum else {
                     return Err(Error::new(ErrorKind::State, "Invalid wrapped list cursor"));
                 };
                 if *index < items.len() {
-                    vm.heap.alloc(Object::Syntax(Box::new(Wrapped {
-                        datum: Datum::List(items[*index..].to_vec(), tail.clone()),
+                    vm.reserve_syntax_children(&items[*index..], tail.as_deref())?;
+                    vm.heap.alloc(Object::Syntax(Arc::new(Wrapped {
+                        datum: Datum::List(items[*index..].to_vec(), tail.clone(), None),
                         context: parent.context.clone(),
                     })))
                 } else if let Some(tail) = tail {
                     child(vm, tail, parent)
                 } else {
-                    vm.heap.alloc(Object::Syntax(Box::new(Wrapped {
-                        datum: Datum::List(Vec::new(), None),
+                    vm.heap.alloc(Object::Syntax(Arc::new(Wrapped {
+                        datum: Datum::List(Vec::new(), None, None),
                         context: parent.context.clone(),
                     })))
                 }
@@ -245,17 +701,19 @@ impl Cursor {
     fn uncons(&self, vm: &mut Vm, depth: usize) -> Result<Option<(Value, Self)>> {
         tick(vm, depth)?;
         match self {
-            Self::Value(v) => match vm.heap.get(v).cloned() {
-                Ok(Object::Pair(car, cdr, _)) => Ok(Some((car, Self::Value(cdr)))),
-                Ok(Object::Syntax(s)) => match &s.datum {
-                    Datum::List(..) => Self::Wrapped(Rc::new(*s), 0).uncons(vm, depth + 1),
+            Self::Value(v) => match vm.heap.get_optional(v) {
+                Some(Object::Pair(car, cdr, _)) => {
+                    Ok(Some((car.clone(), Self::Value(cdr.clone()))))
+                }
+                Some(Object::Syntax(s)) => match &s.datum {
+                    Datum::List(..) => Self::Wrapped(s.clone(), 0).uncons(vm, depth + 1),
                     Datum::Embedded(v) => Self::Value(v.clone()).uncons(vm, depth + 1),
                     _ => Ok(None),
                 },
                 _ => Ok(None),
             },
             Self::Wrapped(parent, index) => {
-                let Datum::List(items, tail) = &parent.datum else {
+                let Datum::List(items, tail, _) = &parent.datum else {
                     return Err(Error::new(ErrorKind::State, "Invalid list syntax cursor"));
                 };
                 if let Some(d) = items.get(*index) {
@@ -279,7 +737,7 @@ impl Cursor {
         match self {
             Self::Items(items, index) => Ok(*index == items.len()),
             Self::Wrapped(parent, index) => {
-                let Datum::List(items, tail) = &parent.datum else {
+                let Datum::List(items, tail, _) = &parent.datum else {
                     return Ok(false);
                 };
                 if *index != items.len() {
@@ -291,9 +749,9 @@ impl Cursor {
                 }
             }
             Self::Value(v) if *v == Value::Nil => Ok(true),
-            Self::Value(v) => match vm.heap.get(v).cloned() {
-                Ok(Object::Syntax(s)) => match &s.datum {
-                    Datum::List(..) => Self::Wrapped(Rc::new(*s), 0).empty(vm, depth + 1),
+            Self::Value(v) => match vm.heap.get_optional(v) {
+                Some(Object::Syntax(s)) => match &s.datum {
+                    Datum::List(..) => Self::Wrapped(s.clone(), 0).empty(vm, depth + 1),
                     Datum::Embedded(v) => Self::Value(v.clone()).empty(vm, depth + 1),
                     _ => Ok(false),
                 },
@@ -302,32 +760,28 @@ impl Cursor {
         }
     }
 }
-fn free(left: &Wrapped, right: &Wrapped) -> bool {
-    let (Datum::Identifier(x), Datum::Identifier(y)) = (&left.datum, &right.datum) else {
-        return false;
-    };
-    let local = |s: &Wrapped, id: &Identifier| matches!(&id.binding,IdentifierBinding::Runtime(slot) if s.context.local_slots.contains(slot));
-    x.binding == y.binding
-        && (!local(left, x) && !local(right, y) || left.context.epoch == right.context.epoch)
-}
-fn matches(
+fn matches<'a>(
     vm: &mut Vm,
-    p: &Pattern,
+    p: &'a Pattern,
     v: &Value,
-    captures: &mut Captures,
+    captures: &mut Captures<'a>,
     depth: usize,
 ) -> Result<bool> {
     tick(vm, depth)?;
     match p {
         Pattern::Any => Ok(true),
         Pattern::Variable(name) => {
-            captures.insert(name.clone(), Capture::One(v.clone()));
+            reserve_capture_entry(vm, name)?;
+            captures.insert(name.as_str(), Capture::One(v.clone()));
             Ok(true)
         }
-        Pattern::Literal(literal) => Ok(identifier(vm, v).is_ok_and(|s| free(literal, &s))),
+        Pattern::Literal(literal) => match identifier(vm, v) {
+            Ok(s) => free_identifiers_equal(vm, literal, &s),
+            Err(_) => Ok(false),
+        },
         Pattern::Constant(expected) => {
             let value = strip(vm, v, 0, &mut BTreeSet::new())?;
-            match vm.export(&value, 0, &mut BTreeSet::new()) {
+            match vm.export(&value) {
                 Ok(actual) => Ok(actual == *expected),
                 Err(e) if matches!(e.kind, ErrorKind::Resource | ErrorKind::Cancelled) => Err(e),
                 Err(_) => Ok(false),
@@ -335,23 +789,32 @@ fn matches(
         }
         Pattern::List(pattern, tail) => {
             let cursor = Cursor::Value(v.clone());
+            cursor.validate_list(vm, depth + 1)?;
             if cursor.uncons(vm, depth + 1)?.is_none() && !cursor.empty(vm, depth + 1)? {
                 return Ok(false);
             }
             sequence(vm, pattern, tail.as_deref(), cursor, captures, depth + 1)
         }
         Pattern::Vector(pattern) => {
-            let items = match vm.heap.get(v).cloned() {
-                Ok(Object::Vector(items, _)) => items,
-                Ok(Object::Syntax(s)) => {
-                    if let Datum::Vector(items) = &s.datum {
-                        items
-                            .iter()
-                            .map(|d| child(vm, d, &s))
-                            .collect::<Result<_>>()?
-                    } else {
+            let items = match vm.heap.get_optional(v) {
+                Some(Object::Vector(items, _)) => {
+                    let mut copy = workspace(vm, items.len())?;
+                    copy.extend_from_slice(items);
+                    copy
+                }
+                Some(Object::Syntax(s)) => {
+                    let Datum::Vector(items, _) = &s.datum else {
                         return Ok(false);
+                    };
+                    let mut values = workspace(vm, items.len())?;
+                    let s = s.clone();
+                    let Datum::Vector(items, _) = &s.datum else {
+                        unreachable!()
+                    };
+                    for d in items {
+                        values.push(child(vm, d, &s)?);
                     }
+                    values
                 }
                 _ => return Ok(false),
             };
@@ -366,12 +829,12 @@ fn matches(
         }
     }
 }
-fn sequence(
+fn sequence<'a>(
     vm: &mut Vm,
-    mut patterns: &[(Pattern, bool)],
-    tail: Option<&Pattern>,
+    mut patterns: &'a [(Pattern, bool)],
+    tail: Option<&'a Pattern>,
     mut cursor: Cursor,
-    captures: &mut Captures,
+    captures: &mut Captures<'a>,
     depth: usize,
 ) -> Result<bool> {
     tick(vm, depth)?;
@@ -388,59 +851,60 @@ fn sequence(
             continue;
         }
         let mut values = Vec::new();
-        let mut positions = vec![cursor.clone()];
+        let initial = cursor.clone();
         let mut seen = BTreeSet::new();
         loop {
-            if let Cursor::Value(Value::Object(id)) = &cursor {
-                if !seen.insert(*id) {
-                    return Err(assertion("Cyclic syntax-case input"));
-                }
-            }
+            visit_pair(vm, &mut seen, &cursor)?;
             let Some((head, rest)) = cursor.uncons(vm, depth + 1)? else {
                 break;
             };
-            values.push(head);
-            positions.push(rest.clone());
+            scratch_push(vm, &mut values, (head, rest.clone()))?;
             cursor = rest;
         }
         let mut names = Vec::new();
-        p.variables(&mut names);
-        for count in (0..=values.len()).rev() {
-            let mut many: BTreeMap<String, Vec<Capture>> =
-                names.iter().map(|n| (n.clone(), Vec::new())).collect();
-            let mut matched = true;
-            for value in &values[..count] {
-                let mut one = Captures::new();
-                if !matches(vm, p, value, &mut one, depth + 1)? {
-                    matched = false;
-                    break;
-                }
-                for name in &names {
-                    many.get_mut(name).expect("pattern variable").push(
-                        one.remove(name).ok_or_else(|| {
-                            Error::new(ErrorKind::State, "Missing syntax capture")
-                        })?,
-                    );
-                }
+        p.variables(vm, &mut names)?;
+        let Some(count) = values.len().checked_sub(patterns.len() - 1) else {
+            return Ok(false);
+        };
+        let mut many = BTreeMap::new();
+        for &name in &names {
+            reserve_capture_entry(vm, name)?;
+            many.insert(name, Vec::new());
+        }
+        for (value, _) in &values[..count] {
+            let mut one = Captures::new();
+            if !matches(vm, p, value, &mut one, depth + 1)? {
+                return Ok(false);
             }
-            if !matched {
-                continue;
+            for &name in &names {
+                scratch_push(
+                    vm,
+                    many.get_mut(name).expect("pattern variable"),
+                    one.remove(name)
+                        .ok_or_else(|| Error::new(ErrorKind::State, "Missing syntax capture"))?,
+                )?;
             }
-            let mut candidate = captures.clone();
-            for (name, items) in many {
-                candidate.insert(name, Capture::Many(items));
+        }
+        // Each variable is bound once per pattern. The suffix can match independently.
+        let mut suffix = Captures::new();
+        let rest = values[..count].last().map_or(&initial, |(_, rest)| rest);
+        if sequence(
+            vm,
+            &patterns[1..],
+            tail,
+            rest.clone(),
+            &mut suffix,
+            depth + 1,
+        )? {
+            for name in many.keys().chain(suffix.keys()) {
+                reserve_capture_entry(vm, name)?;
             }
-            if sequence(
-                vm,
-                &patterns[1..],
-                tail,
-                positions[count].clone(),
-                &mut candidate,
-                depth + 1,
-            )? {
-                *captures = candidate;
-                return Ok(true);
-            }
+            captures.extend(
+                many.into_iter()
+                    .map(|(name, items)| (name, Capture::Many(items))),
+            );
+            captures.extend(suffix);
+            return Ok(true);
         }
         return Ok(false);
     }
@@ -456,43 +920,82 @@ fn capture(vm: &mut Vm, c: &Capture, depth: usize) -> Result<Value> {
     match c {
         Capture::One(v) => Ok(v.clone()),
         Capture::Many(items) => {
-            let items = items
-                .iter()
-                .map(|c| capture(vm, c, depth + 1))
-                .collect::<Result<Vec<_>>>()?;
-            vm.list(&items, Value::Nil, true)
+            let mut values = workspace(vm, items.len())?;
+            for item in items {
+                values.push(capture(vm, item, depth + 1)?);
+            }
+            vm.list(&values, Value::Nil, true)
         }
     }
 }
-fn navigate(
-    vm: &Vm,
-    args: &[Value],
-    index: usize,
-    dimension: usize,
-    path: &[usize],
-) -> Result<Value> {
-    let mut value = args
-        .get(index)
-        .cloned()
-        .ok_or_else(|| Error::new(ErrorKind::State, "Missing template capture"))?;
-    for &offset in path.iter().take(dimension) {
-        value = vm.elements(&value)?.get(offset).cloned().ok_or_else(|| {
-            Error::new(ErrorKind::Syntax, "Template repetition index out of bounds")
-        })?;
+struct RenderCaptures<'a> {
+    args: &'a [Value],
+    path: Vec<usize>,
+    lists: BTreeMap<usize, Vec<Value>>,
+}
+
+impl<'a> RenderCaptures<'a> {
+    fn new(args: &'a [Value]) -> Self {
+        Self {
+            args,
+            path: Vec::new(),
+            lists: BTreeMap::new(),
+        }
     }
-    Ok(value)
+
+    fn elements(&mut self, vm: &Vm, value: &Value) -> Result<&[Value]> {
+        use alloc::collections::btree_map::Entry;
+        if *value == Value::Nil {
+            return Ok(&[]);
+        }
+        vm.charge_work(1)?;
+        let id = crate::vm::object_id(value)?;
+        // Rendering cannot invoke Scheme callbacks. A list stays unchanged for this call.
+        let elements = match self.lists.entry(id) {
+            Entry::Occupied(entry) => entry.into_mut(),
+            Entry::Vacant(entry) => {
+                let checked = vm.elements(value)?;
+                crate::runtime_costs::reserve(
+                    vm,
+                    1,
+                    (core::mem::size_of::<(usize, Vec<Value>)>() + 32) as u64,
+                )?;
+                entry.insert(checked)
+            }
+        };
+        Ok(elements)
+    }
+
+    fn navigate(&mut self, vm: &Vm, index: usize, first_axis: usize) -> Result<Value> {
+        let mut value = self
+            .args
+            .get(index)
+            .cloned()
+            .ok_or_else(|| Error::new(ErrorKind::State, "Missing template capture"))?;
+        for level in first_axis..self.path.len() {
+            let offset = self.path[level];
+            value = self
+                .elements(vm, &value)?
+                .get(offset)
+                .cloned()
+                .ok_or_else(|| {
+                    Error::new(ErrorKind::Syntax, "Template repetition index out of bounds")
+                })?;
+        }
+        Ok(value)
+    }
 }
 fn repeat_count(
     vm: &Vm,
     t: &Template,
-    args: &[Value],
-    path: &[usize],
+    captures: &mut RenderCaptures<'_>,
     count: &mut Option<usize>,
 ) -> Result<()> {
+    vm.charge_work(1)?;
     match t {
-        Template::Variable { index, dimension } if *dimension > path.len() => {
-            let value = navigate(vm, args, *index, *dimension, path)?;
-            let size = vm.elements(&value)?.len();
+        Template::Variable { index, axes } if axes.contains(&captures.path.len()) => {
+            let value = captures.navigate(vm, *index, axes.start)?;
+            let size = captures.elements(vm, &value)?.len();
             if count.is_some_and(|n| n != size) {
                 return Err(Error::new(
                     ErrorKind::Syntax,
@@ -501,17 +1004,17 @@ fn repeat_count(
             }
             *count = Some(size);
         }
-        Template::List(items, tail) => {
+        Template::List(items, tail, _) => {
             for (t, _) in items {
-                repeat_count(vm, t, args, path, count)?;
+                repeat_count(vm, t, captures, count)?;
             }
             if let Some(t) = tail {
-                repeat_count(vm, t, args, path, count)?;
+                repeat_count(vm, t, captures, count)?;
             }
         }
-        Template::Vector(items) => {
+        Template::Vector(items, _) => {
             for (t, _) in items {
-                repeat_count(vm, t, args, path, count)?;
+                repeat_count(vm, t, captures, count)?;
             }
         }
         _ => {}
@@ -522,18 +1025,18 @@ fn repeat(
     vm: &mut Vm,
     t: &Template,
     n: usize,
-    args: &[Value],
-    path: &mut Vec<usize>,
+    captures: &mut RenderCaptures<'_>,
     out: &mut Vec<Value>,
     depth: usize,
 ) -> Result<()> {
     tick(vm, depth)?;
     if n == 0 {
-        out.push(render(vm, t, args, path, depth + 1)?);
+        reserve_next_slot(vm, out)?;
+        out.push(render(vm, t, captures, depth + 1)?);
         return Ok(());
     }
     let mut count = None;
-    repeat_count(vm, t, args, path, &mut count)?;
+    repeat_count(vm, t, captures, &mut count)?;
     let count = count.ok_or_else(|| {
         Error::new(
             ErrorKind::Syntax,
@@ -541,9 +1044,10 @@ fn repeat(
         )
     })?;
     for index in 0..count {
-        path.push(index);
-        repeat(vm, t, n - 1, args, path, out, depth + 1)?;
-        path.pop();
+        scratch_push(vm, &mut captures.path, index)?;
+        let step = repeat(vm, t, n - 1, captures, out, depth + 1);
+        captures.path.pop();
+        step?;
         if out.len() > vm.limits.syntax_nodes {
             return Err(Error::new(
                 ErrorKind::Resource,
@@ -556,32 +1060,35 @@ fn repeat(
 fn render(
     vm: &mut Vm,
     t: &Template,
-    args: &[Value],
-    path: &mut Vec<usize>,
+    captures: &mut RenderCaptures<'_>,
     depth: usize,
 ) -> Result<Value> {
     tick(vm, depth)?;
     match t {
-        Template::Variable { index, dimension } => navigate(vm, args, *index, *dimension, path),
-        Template::Constant(s) => vm.heap.alloc(Object::Syntax(s.clone())),
-        Template::List(items, tail) => {
+        Template::Variable { index, axes } => captures.navigate(vm, *index, axes.start),
+        Template::Constant(s) => vm.heap.alloc(Object::Syntax(Arc::new((**s).clone()))),
+        Template::List(items, tail, source) => {
             let mut out = Vec::new();
             for (t, n) in items {
-                repeat(vm, t, *n, args, path, &mut out, depth + 1)?;
+                repeat(vm, t, *n, captures, &mut out, depth + 1)?;
             }
             let tail = tail
                 .as_deref()
-                .map(|t| render(vm, t, args, path, depth + 1))
+                .map(|t| render(vm, t, captures, depth + 1))
                 .transpose()?
                 .unwrap_or(Value::Nil);
-            vm.list(&out, tail, true)
+            let value = vm.list(&out, tail, true)?;
+            vm.heap.set_source(&value, source.as_ref())?;
+            Ok(value)
         }
-        Template::Vector(items) => {
+        Template::Vector(items, source) => {
             let mut out = Vec::new();
             for (t, n) in items {
-                repeat(vm, t, *n, args, path, &mut out, depth + 1)?;
+                repeat(vm, t, *n, captures, &mut out, depth + 1)?;
             }
-            vm.heap.alloc(Object::Vector(out, true))
+            let value = vm.heap.alloc(Object::Vector(out, true))?;
+            vm.heap.set_source(&value, source.as_ref())?;
+            Ok(value)
         }
     }
 }
@@ -596,29 +1103,26 @@ pub(super) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
         Object::SyntaxPlan(plan) => plan.clone(),
         _ => return Err(assertion("Expected syntax plan")),
     };
-    let value = match (name, *plan) {
+    let value = match (name, plan.as_ref()) {
         ("%syntax-match", Plan::Pattern { pattern, variables }) => {
             let mut captures = Captures::new();
-            if !matches(vm, &pattern, &a[1], &mut captures, 0)? {
+            if !matches(vm, pattern, &a[1], &mut captures, 0)? {
                 Value::Boolean(false)
             } else {
-                let out = variables
-                    .iter()
-                    .map(|name| {
-                        capture(
-                            vm,
-                            captures.get(name).ok_or_else(|| {
-                                Error::new(ErrorKind::State, "Missing pattern capture")
-                            })?,
-                            0,
-                        )
-                    })
-                    .collect::<Result<Vec<_>>>()?;
+                let mut out = workspace(vm, variables.len())?;
+                for name in variables {
+                    let value = captures
+                        .get(name.as_str())
+                        .ok_or_else(|| Error::new(ErrorKind::State, "Missing pattern capture"))?;
+                    out.push(capture(vm, value, 0)?);
+                }
                 vm.list(&out, Value::Nil, true)?
             }
         }
-        ("%syntax-render", Plan::Template(t)) => render(vm, &t, &a[1..], &mut Vec::new(), 0)?,
+        ("%syntax-render", Plan::Template(t)) => {
+            render(vm, t, &mut RenderCaptures::new(&a[1..]), 0)?
+        }
         _ => return Err(assertion("Invalid syntax plan operation")),
     };
-    Ok(Action::Return(vec![value]))
+    Action::return_values([value])
 }

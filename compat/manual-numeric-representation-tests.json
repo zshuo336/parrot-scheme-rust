@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"NumericRepresentationTest#precisionIsExplicitAndIsTheLeastWidthThatPreservesTheValue","assertions":[1,2,3,4,5,6,7,8,9],"rust_test":"java_numeric_representation::explicit_precision_is_the_least_width_preserving_each_component"},
+    {"method":"NumericRepresentationTest#allRadicesRoundTripFiniteInexactRealsAndComplexNumbers","assertions":[2,3,4],"rust_test":"java_numeric_representation::nondecimal_inexact_output_keeps_single_prefix_and_signed_zero"},
+    {"method":"NumericRepresentationTest#inexactIntegerAndFractionSyntaxRetainsNegativeZero","assertions":[1],"rust_test":"java_numeric_representation::every_inexact_integer_and_fraction_prefix_retains_negative_zero"},
+    {"method":"NumericRepresentationTest#exactPolarSyntaxNeverSilentlyProducesAnInexactResult","assertions":[1,2],"rust_test":"java_numeric_representation::exact_polar_syntax_rejects_inexact_results_and_preserves_exact_zero"},
+    {"method":"NumericRepresentationTest#zeroDenominatorsRemainInvalidEvenWithAnInexactPrefix","assertions":[1,2],"rust_test":"java_numeric_representation::every_zero_denominator_remains_invalid_with_inexact_prefixes"},
+    {
+      "method": "NumericRepresentationTest#seededBinary64ValuesRoundTripAcrossRadicesAndExplicitWidths",
+      "assertions": [1, 2, 3],
+      "rust_test": "unit::shortest_decimal_tests::seeded_binary64_round_trips_across_radices_and_explicit_widths"
+    }
+  ]
+}

@@ -1,0 +1,322 @@
+--- a/core/src/main/java/parrot/lang/scheme/AsyncStreamPorts.java
++++ b/core/src/main/java/parrot/lang/scheme/AsyncStreamPorts.java
+@@ -127,9 +127,11 @@
+     Step takeStep(Source.Span span,Ports.Port requested) {
+         return peekStep(0,span,requested).then(value-> {
+             open(span); if(((Value.Int)value).value.signum()>=0) { ahead.removeFirst(); changed(); }
++            else consumePeekedEof();
+             return done(value);
+         });
+     }
++    @Override void consumePeekedEof() { eof=false; changed(); }
+     Step putStep(int unit,Source.Span span) { return putStep(unit,span,this); }
+     Step putStep(int unit,Source.Span span,Ports.Port requested) {
+         return operation(false,unit,requested,span,count->count==1 ? done(Value.UNSPECIFIED) : defer(()->putStep(unit,span,requested)));
+--- a/core/src/main/java/parrot/lang/scheme/CallbackDatumReader.java
++++ b/core/src/main/java/parrot/lang/scheme/CallbackDatumReader.java
+@@ -10,7 +10,13 @@
+     private final Source.Span operation;
+     private int bytes,line=1,column=1,previous=-1;
+     CallbackDatumReader(Ports.Port port,Source.Span operation) { this.port=port; this.operation=operation; }
+-    Step next() { return skip(0).then(ignored->peek(0).then(cp->unit(cp)<0 ? done(Value.EOF) : read(0))); }
++    Step next() {
++        return skip(0).then(ignored->peek(0).then(cp-> {
++            if(unit(cp)>=0)return read(0);
++            port.consumePeekedEof();
++            return done(Value.EOF);
++        }));
++    }
+     private static int unit(Value value) { return ((Value.Int)value).intValueExact(); }
+     private Source.Span span() { return new Source.Span("<input-port>",bytes,bytes,line,column); }
+     private Source.Error failure(String message) {
+--- a/core/src/main/java/parrot/lang/scheme/CallbackTranscoded.java
++++ b/core/src/main/java/parrot/lang/scheme/CallbackTranscoded.java
+@@ -22,11 +22,13 @@
+         sharedPosition=input&&output&&binary.positioned()&&binary.setPositioned();
+         decoder=input ? new TextCodecs.Decoder(span-> {
+             if(!bytes.isEmpty())return bytes.removeFirst();
+-            if(eof)return -1; throw new NeedByte();
++            if(eof) { eof=false; return -1; }
++            throw new NeedByte();
+         },transcoder,sharedPosition) : null;
+         encoder=output ? new TextCodecs.Encoder(transcoder) : null;
+     }
+     boolean callbacks() { return true; }
++    @Override void consumePeekedEof() { decoder.consumePeekedEof(); changed(); }
+     private void changed() { revision=revision.add(BigInteger.ONE); }
+     Step peekStep(int ahead,Source.Span span) {
+         open(span); reading=true;
+--- a/core/src/main/java/parrot/lang/scheme/CustomPorts.java
++++ b/core/src/main/java/parrot/lang/scheme/CustomPorts.java
+@@ -12,10 +12,11 @@
+         final List<Integer> ahead=new ArrayList<>();
+         final ArrayDeque<Value> textPositions=new ArrayDeque<>();
+         int head;
++        boolean eof;
+         BigInteger revision=BigInteger.ZERO;
+         int remaining() { return ahead.size()-head; }
+         List<Integer> snapshot() { return List.copyOf(ahead.subList(head,ahead.size())); }
+-        void clear() { ahead.clear(); head=0; textPositions.clear(); }
++        void clear() { ahead.clear(); head=0; eof=false; textPositions.clear(); }
+         void consume() {
+             if(!textPositions.isEmpty())textPositions.removeFirst();
+             head++;
+@@ -26,7 +27,10 @@
+         final CustomPorts owner;
+         final Value cookie;
+         final List<Integer> ahead;
+-        Position(CustomPorts owner,Value cookie,List<Integer> ahead) { this.owner=owner; this.cookie=cookie; this.ahead=ahead; }
++        final boolean eof;
++        Position(CustomPorts owner,Value cookie,List<Integer> ahead,boolean eof) {
++            this.owner=owner; this.cookie=cookie; this.ahead=ahead; this.eof=eof;
++        }
+     }
+     private final String id;
+     private final Value.Procedure read,write,getPosition,setPosition,close;
+@@ -69,6 +73,7 @@
+         open(span);
+         if(offset>=Ports.LIMIT)throw new Source.Error("restriction","Custom port lookahead exceeds limit",span);
+         if(state.remaining()>offset)return NativeSteps.done(new Value.Int(state.ahead.get(state.head+offset)));
++        if(state.eof)return NativeSteps.done(new Value.Int(-1));
+         if(textual&&output&&getPosition!=null&&setPosition!=null)
+             return request(getPosition,List.of(),values->readAhead(offset,NativeSteps.single(values),span),span);
+         return readAhead(offset,null,span);
+@@ -77,7 +82,10 @@
+         Value buffer=textual ? new Value.Str("\u0000",true) : new Value.Bytes(new byte[1],true);
+         return request(read,List.of(buffer,new Value.Int(0),new Value.Int(1)),values-> {
+             open(span);
+-            if(count(values,1,span)==0)return NativeSteps.done(new Value.Int(-1));
++            if(count(values,1,span)==0) {
++                state.eof=true;
++                return NativeSteps.done(new Value.Int(-1));
++            }
+             if(position!=null)state.textPositions.addLast(position);
+             state.ahead.add(textual ? ((Value.Str)buffer).ref(0) : ((Value.Bytes)buffer).ref(0));
+             return NativeSteps.defer(()->peekStep(offset,span));
+@@ -86,9 +94,11 @@
+     NativeSteps.Step takeStep(Source.Span span) {
+         return peekStep(0,span).then(value-> {
+             open(span); if(((Value.Int)value).value.signum()>=0) { state.consume(); changed(); }
++            else consumePeekedEof();
+             return NativeSteps.done(value);
+         });
+     }
++    @Override void consumePeekedEof() { state.eof=false; changed(); }
+     NativeSteps.Step putStep(int unit,Source.Span span) {
+         open(span);
+         if(needsRewind())return rewindForWrite(span).then(ignored->putStep(unit,span));
+@@ -115,6 +125,7 @@
+             for(int i=0;i<n;i++) { set(result,i,state.ahead.get(state.head)); state.consume(); }
+             changed(); return NativeSteps.done(result);
+         }
++        if(state.eof) { consumePeekedEof(); return NativeSteps.done(Value.EOF); }
+         Value buffer=buffer(requested);
+         return request(read,List.of(buffer,new Value.Int(0),new Value.Int(requested)),values-> {
+             open(span); int n=count(values,requested,span);
+@@ -143,10 +154,10 @@
+     NativeSteps.Step positionStep(Source.Span span) {
+         open(span);
+         if(!state.textPositions.isEmpty())
+-            return NativeSteps.done(new Position(this,state.textPositions.getFirst(),List.of()));
++            return NativeSteps.done(new Position(this,state.textPositions.getFirst(),List.of(),false));
+         return request(getPosition,List.of(),values-> {
+             open(span); Value cookie=NativeSteps.single(values);
+-            if(textual)return NativeSteps.done(new Position(this,cookie,state.snapshot()));
++            if(textual)return NativeSteps.done(new Position(this,cookie,state.snapshot(),state.eof));
+             BigInteger position=Primitives.integer(cookie,span).subtract(BigInteger.valueOf(state.remaining()));
+             if(position.signum()<0)throw Ports.assertion("Custom port returned an invalid position: "+id,span);
+             return NativeSteps.done(new Value.Int(position));
+@@ -160,8 +171,10 @@
+             cookie=position.cookie; ahead=position.ahead;
+         } else if(!textual&&Primitives.integer(value,span).signum()<0)throw Ports.assertion("Position must be nonnegative",span);
+         List<Integer> restored=ahead;
++        boolean restoredEof=textual && value instanceof Position && ((Position)value).eof;
+         return request(setPosition,List.of(cookie),ignored-> {
+-            open(span); state.clear(); state.ahead.addAll(restored); return NativeSteps.done(Value.UNSPECIFIED);
++            open(span); state.clear(); state.ahead.addAll(restored); state.eof=restoredEof;
++            return NativeSteps.done(Value.UNSPECIFIED);
+         },span);
+     }
+     NativeSteps.Step closeStep(Source.Span span) {
+--- a/core/src/main/java/parrot/lang/scheme/PortOperations.java
++++ b/core/src/main/java/parrot/lang/scheme/PortOperations.java
+@@ -43,6 +43,7 @@
+                     if(units.size()<LIMIT)return done(result);
+                     return p.peekStep(0,s).then(v-> {
+                         if(unit(v)>=0)throw new Source.Error("restriction","Port read exceeds limit",s);
++                        p.consumePeekedEof();
+                         return done(result);
+                     });
+                 });
+--- a/core/src/main/java/parrot/lang/scheme/Ports.java
++++ b/core/src/main/java/parrot/lang/scheme/Ports.java
+@@ -48,6 +48,8 @@
+         final void open(Source.Span span) { if(closed)throw assertion("Port is closed",span); }
+         abstract int peek(int ahead,Source.Span span);
+         abstract int take(Source.Span span);
++        /** Called after lookahead found EOF at the current position and a reader consumes it. */
++        void consumePeekedEof() {}
+         abstract void put(int unit,Source.Span span);
+         void text(String value,Source.Span span) {
+             for (int i = 0; i < value.length();) {
+@@ -131,6 +133,7 @@
+         }
+         int peek(int ahead,Source.Span span) { open(span); reading=true; return decoder.peek(ahead,this,span); }
+         int take(Source.Span span) { open(span); reading=true; return decoder.take(this,span); }
++        @Override void consumePeekedEof() { decoder.consumePeekedEof(); }
+         void put(int cp,Source.Span span) {
+             open(span);
+             long unread=0, position=0;
+@@ -262,7 +265,12 @@
+             public int peek(int ahead) { return p.peek(ahead,span); }
+             public int take() { return p.take(span); }
+         });
+-        try { return reader.readNext().map(d->d.toValue(true)).orElse(Value.EOF); }
++        try {
++            java.util.Optional<Datum> datum=reader.readNext();
++            if(datum.isPresent())return datum.get().toValue(true);
++            p.consumePeekedEof();
++            return Value.EOF;
++        }
+         catch(Source.Error failure) {
+             if(!failure.code.equals("reader"))throw failure;
+             Value condition=new Value.Condition(List.of(Conditions.simple("&lexical",List.of()),
+--- a/core/src/main/java/parrot/lang/scheme/StreamPorts.java
++++ b/core/src/main/java/parrot/lang/scheme/StreamPorts.java
+@@ -11,18 +11,28 @@
+     private final InputStream source;
+     private final OutputStream sink;
+     private final Deque<Integer> ahead=new ArrayDeque<>();
++    private boolean eof;
+     StreamPorts(InputStream source,OutputStream sink) {
+         super(source!=null,sink!=null,false,null); this.source=source; this.sink=sink;
+     }
+     int peek(int offset,Source.Span span) {
+         open(span);
+         while(ahead.size()<=offset) {
+-            int unit=read(span); if(unit<0)return -1; ahead.addLast(unit);
++            if(eof)return -1;
++            int unit=read(span);
++            if(unit<0) { eof=true; return -1; }
++            ahead.addLast(unit);
+         }
+         int i=0; for(int unit:ahead)if(i++==offset)return unit;
+         throw new IllegalStateException("Missing stream lookahead");
+     }
+-    int take(Source.Span span) { open(span); return ahead.isEmpty() ? read(span) : ahead.removeFirst(); }
++    int take(Source.Span span) {
++        open(span);
++        if(!ahead.isEmpty())return ahead.removeFirst();
++        if(eof) { consumePeekedEof(); return -1; }
++        return read(span);
++    }
++    @Override void consumePeekedEof() { eof=false; }
+     private int read(Source.Span span) {
+         try { return source.read(); }
+         catch(IOException|RuntimeException cause) { throw failure("&i/o-read",span,cause); }
+@@ -44,7 +54,7 @@
+     }
+     Ports.Port transfer(Source.Span span) {
+         open(span); StreamPorts transferred=new StreamPorts(source,sink);
+-        transferred.ahead.addAll(ahead); ahead.clear(); closed=true; return transferred;
++        transferred.ahead.addAll(ahead); transferred.eof=eof; ahead.clear(); closed=true; return transferred;
+     }
+     private Source.Error failure(String kind,Source.Span span,Throwable cause) {
+         Source.Error failure=TextCodecs.ioError(kind,this,Value.FALSE,"Host stream operation failed",span);
+--- a/core/src/main/java/parrot/lang/scheme/TextCodecs.java
++++ b/core/src/main/java/parrot/lang/scheme/TextCodecs.java
+@@ -96,6 +96,11 @@
+         }
+         long unreadBytes() { return consumedBytes+buffered-deliveredBytes; }
+         boolean littleEndian() { return little; }
++        void consumePeekedEof() {
++            end=false;
++            done=false;
++            if(characterEnds!=null)deliveredBytes=consumedBytes;
++        }
+         void afterWrite(boolean littleEndian) {
+             buffered=0; decoded.clear(); normalized.clear(); characterEnds.clear();
+             consumedBytes=0; deliveredBytes=0; pendingFailure=null;
+@@ -209,7 +214,7 @@
+             if(cp>=0) {
+                 normalized.removeFirst();
+                 if(characterEnds!=null)deliveredBytes=characterEnds.removeFirst();
+-            } else if(characterEnds!=null)deliveredBytes=consumedBytes;
++            } else consumePeekedEof();
+             return cp;
+         }
+     }
+--- a/core/src/test/java/parrot/lang/scheme/AsyncHostIOTest.java
++++ b/core/src/test/java/parrot/lang/scheme/AsyncHostIOTest.java
+@@ -118,6 +118,20 @@
+         assertEquals(8,input.reads.get()); assertEquals(8,output.writes.get());
+         assertEquals("中",output.output.toString(StandardCharsets.UTF_8));
+     }
++    @Test void asyncReadResumesAfterAConsumedEof() throws Exception {
++        Channel channel=new Channel("");
++        channel.blockRead=true;
++        try(Engine engine=engine(channel,channel,channel);
++            Engine.Fiber fiber=engine.start("segments",IMPORT+"(let* ((p (current-input-port)) (x (lookahead-char p)) "
++                +"(y (get-char p)) (z (get-char p))) (list (eof-object? x) (eof-object? y) (char->integer z)))")) {
++            waiting(fiber);
++            reply(channel).complete(-1,null);
++            waiting(fiber);
++            reply(channel).complete(1,null);
++            assertEquals("(#t #t 65)",finish(fiber).value.toString());
++            assertEquals(2,channel.reads.get());
++        }
++    }
+     @Test void endlesslyEmptyReadsAndWritesCannotBypassTheVmInstructionBudget() {
+         for(boolean read:List.of(true,false)) {
+             Channel channel=new Channel(""); channel.zeroReads=Integer.MAX_VALUE; channel.zeroWrites=Integer.MAX_VALUE;
+--- a/core/src/test/java/parrot/lang/scheme/CustomPortTest.java
++++ b/core/src/test/java/parrot/lang/scheme/CustomPortTest.java
+@@ -7,6 +7,27 @@
+ class CustomPortTest {
+     private static final String IMPORT="(import (rnrs) (rnrs eval)) ";
+     private String eval(String text) { return new Engine().evaluate("custom-ports.ss",IMPORT+text).value.toString(); }
++    private static final String SEGMENT_SOURCE="(define (make-segments . events) "
++        +"(make-custom-binary-input-port \"segments\" "
++        +"(lambda (bv start count) (if (null? events) 0 (let ((v (car events))) "
++        +"(set! events (cdr events)) (if v (begin (bytevector-u8-set! bv start v) 1) 0)))) #f #f #f)) ";
++    private static final String SEGMENTS=SEGMENT_SOURCE
++        +"(define p (transcoded-port (make-segments 65 #f 66 #f 67) (native-transcoder))) ";
++    @Test void transcodedTemporaryEofSeparatesBulkReads() {
++        assertEquals("(\"A\" \"B\" \"C\" #t)",eval(SEGMENTS+"(let* ((a (get-string-all p)) (b (get-string-all p)) "
++            +"(c (get-string-all p)) (end (get-string-all p))) (list a b c (eof-object? end)))"));
++    }
++    @Test void lookaheadLeavesTemporaryEofForTheNextGet() {
++        assertEquals("(65 #t #t #t 66)",eval(SEGMENTS+"(let* ((a (get-char p)) (x (lookahead-char p)) "
++            +"(y (port-eof? p)) (z (get-char p)) (b (get-char p))) "
++            +"(list (char->integer a) (eof-object? x) y (eof-object? z) (char->integer b)))"));
++    }
++    @Test void datumReaderCanConsumeEofBetweenTokens() {
++        assertEquals("((1) #t (2) #t (3))",eval(SEGMENT_SOURCE
++            +"(define p (transcoded-port (make-segments 40 49 41 #f 40 50 41 #f 40 51 41) (native-transcoder))) "
++            +"(let* ((a (get-datum p)) (x (read p)) (b (read p)) "
++            +"(y (get-datum p)) (c (read p))) (list a (eof-object? x) b (eof-object? y) c))"));
++    }
+     private static String input(boolean textual,String data) {
+         String kind=textual ? "string" : "bytevector";
+         return "(define source (open-"+kind+"-input-port "+data+")) "
+--- a/core/src/test/java/parrot/lang/scheme/HostIOTest.java
++++ b/core/src/test/java/parrot/lang/scheme/HostIOTest.java
+@@ -28,6 +28,18 @@
+     @Test void defaultTextInputNormalizesNewlinesAndSupportsDatumsAndScalars() {
+         assertEquals("(\"😀\" (a 1) #t)",engine("😀\r\n(a 1)",new ByteArrayOutputStream(),new ByteArrayOutputStream())
+             .evaluate("host",IMPORTS+"(list (get-line (current-input-port)) (read) (eof-object? (read-char)))").value.toString());
++    }
++    @Test void datumReadConsumesOneEofFromASynchronousHostStream() {
++        InputStream input=new InputStream() {
++            final int[] events={-1,'(',')',-1,'Z'};
++            int index;
++            @Override public int read() { return index<events.length ? events[index++] : -1; }
++        };
++        try(Engine engine=new Engine(new HostIO(input,new ByteArrayOutputStream(),new ByteArrayOutputStream()),Map.of())) {
++            assertEquals("(#t #t () #t 90)",engine.evaluate("segments",IMPORTS
++                +"(let* ((peek (port-eof? (current-input-port))) (x (read)) (y (read)) (z (read-char)) (v (read-char))) "
++                +"(list peek (eof-object? x) y (eof-object? z) (char->integer v)))").value.toString());
++        }
+     }
+     @Test void lookaheadKeepsItsByteWhileOtherHandlesAdvanceTheSource() {
+         assertEquals("(65 66 65 #t)",engine("AB",new ByteArrayOutputStream(),new ByteArrayOutputStream())

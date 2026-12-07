@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"CoreSyntaxControlContractTest#allStandardTailContextsPropagateZeroOneAndManyValues","assertions":[1],"rust_test":"java_core_control::all_tail_contexts_preserve_zero_one_and_many_values"},
+    {"method":"CoreSyntaxControlContractTest#everyRequiredTailCallContextUsesABoundedNumberOfFrames","assertions":[1,2],"rust_test":"java_core_control::every_tail_context_keeps_bounded_frames_for_3000_calls"},
+    {"method":"CoreSyntaxControlContractTest#nonfinalSequenceExpressionsDiscardAnyNumberOfValues","assertions":[1],"rust_test":"java_core_control::nonfinal_sequence_contexts_discard_every_value_count"},
+    {"method":"CoreSyntaxControlContractTest#controlProceduresCheckPublicArityAndActualCallbackRestrictions","assertions":[2,3],"rust_test":"java_core_control::control_arity_and_actual_callback_domains_match_original_matrix"},
+    {"method":"CoreSyntaxControlContractTest#syntaxObjectProceduresCheckAllAritiesAndIdentifierDomains","assertions":[1,2],"rust_test":"java_core_control::syntax_object_arity_and_identifier_domains_match_original_matrix"},
+    {"method":"CoreSyntaxControlContractTest#standardAuxiliarySyntaxCannotBeUsedIndependently","assertions":[1],"rust_test":"java_core_control::auxiliary_syntax_is_rejected_as_bare_identifier_and_application"}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"BitwiseContractTest#arbitraryPrecisionLogicAgreesWithIndependentBooleanTruthTables","assertions":[1,2,3,4],"rust_test":"unit::bitwise_contract_tests::arbitrary_precision_logic_matches_boolean_truth_tables"},
+    {"method":"BitwiseContractTest#populationAndLengthMatchTextualTwosComplementModel","assertions":[1,2,3],"rust_test":"unit::bitwise_contract_tests::population_length_and_first_bit_match_text_model"},
+    {"method":"BitwiseContractTest#fieldsCopiesRotationsAndReversalsMatchIndependentBitArrays","assertions":[1,2,3,4,5,6],"rust_test":"unit::bitwise_contract_tests::fields_copies_rotations_and_reversals_match_bit_arrays"},
+    {"method":"BitwiseContractTest#hugeNonnegativeIndexesQueryTheInfiniteSignExtension","assertions":[1],"rust_test":"unit::bitwise_contract_tests::huge_indexes_and_all_signed_shift_counts"},
+    {"method":"BitwiseContractTest#allShiftDirectionsSupportHugeCountsForConstantResults","assertions":[2],"rust_test":"unit::bitwise_contract_tests::huge_indexes_and_all_signed_shift_counts"},
+    {"method":"BitwiseContractTest#allSeventeenProceduresEnforceArityAndExactIntegerDomains","assertions":[1,2,3,4],"rust_test":"unit::bitwise_contract_tests::all_seventeen_call_shapes_validate_each_operand"},
+    {"method":"BitwiseContractTest#malformedRangesBitsAndCountsRemainAssertionViolations","assertions":[1],"rust_test":"unit::bitwise_contract_tests::malformed_ranges_and_zero_width_still_validate_all_operands"},
+    {"method":"BitwiseContractTest#zeroWidthCallsStillValidateEveryOperand","assertions":[1],"rust_test":"unit::bitwise_contract_tests::malformed_ranges_and_zero_width_still_validate_all_operands"}
+  ]
+}

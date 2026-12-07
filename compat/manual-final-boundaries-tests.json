@@ -23,7 +23,7 @@
     {"method":"NativeLibraryTest#interruptedCallbacksPreserveTheThreadSignalAndReturnCancellation","assertions":[1,2,3,4],"rust_test":"java_native::interrupted_native_callbacks_cancel_evaluation_and_preserve_thread_signal"},
     {"method":"FiberTest#interruptingABlockingEmbeddingCallCancelsAndClosesThePendingOperation","assertions":[1,2,3,4,5,6,7],"rust_test":"java_fiber::java_engine::interrupting_blocking_embedding_cancels_and_closes_the_operation"},
     {"method":"FiberTest#ownerWaitWakesOnCancellationAndInterruptionDoesNotImplicitlyCancelOtherFibers","assertions":[1,2,3,4],"rust_test":"java_fiber::java_engine::owner_wait_consumes_interrupt_without_retiring_pending_operations"},
-    {"method":"FiberTest#cancellationCannotBeCaughtAndPreventsAnyFollowingHostSubmission","assertions":[5],"rust_test":"java_fiber::java_engine::owner_wait_wakes_on_cancellation"},
+    {"method":"FiberTest#cancellationCannotBeCaughtAndPreventsAnyFollowingHostSubmission","assertions":[5],"rust_test":"java_fiber::cancellation_discards_publication_and_prevents_submission"},
     {"method":"FiberTest#invocationContextsCannotRegisterOperationsAfterReturning","assertions":[1],"rust_test":"java_fiber::completed_invocations_return_typed_values"},
     {"method":"FiberTest#invocationContextsCannotRegisterOperationsAfterReturning","assertions":[2],"rust_test":"contract::native_context_escape"},
     {"method":"FiberTest#monotonicDeadlinesHandleLongWraparoundAndRejectNegativeOrExcessiveDurations","assertions":[6,7,8],"rust_test":"java_fiber::clock_wraparound_and_excessive_duration","rust_tests":["java_fiber::clock_wraparound_and_excessive_duration","contract::negative_duration"]},

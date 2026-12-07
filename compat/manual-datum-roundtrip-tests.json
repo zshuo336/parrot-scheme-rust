@@ -1,0 +1,9 @@
+{
+ "schema_version":1,
+ "groups":[
+  {"method":"DatumRoundTripTest#generatedAcyclicDataRoundTripThroughTheSourceReaderWithoutChangingTypesOrComponents","assertions":[1,2,3],"rust_test":"unit::datum_roundtrip_tests::generated_acyclic_data_round_trip_through_source_without_type_or_bit_changes"},
+  {"method":"DatumRoundTripTest#ordinaryAndSingleCharacterCallbackPortsReadTheSameWholeStreamAndPreserveMutableData","assertions":[1,2],"rust_test":"unit::datum_roundtrip_tests::ordinary_and_one_scalar_ports_read_the_whole_generated_stream_and_keep_mutability"},
+  {"method":"DatumRoundTripTest#printedSymbolsWithEveryAsciiCharacterAndSampledUnicodeScalarsRemainSymbols","assertions":[1,2],"rust_test":"unit::datum_roundtrip_tests::every_ascii_character_and_seeded_unicode_symbols_keep_their_names_and_types"},
+  {"method":"DatumRoundTripTest#writeAndPutDatumEscapeLineSeparatorsWhileDisplayPreservesTheOriginalString","assertions":[1,2,3],"rust_test":"unit::datum_roundtrip_tests::write_and_put_datum_escape_physical_line_separators_but_display_keeps_text"}
+ ]
+}

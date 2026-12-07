@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "id": "directory-suffix/regular-file",
+      "file_workspace": true,
+      "program": "(import (rnrs)) (define (filename-of thunk) (guard (c ((i/o-filename-error? c) (i/o-error-filename c))) (thunk) #f)) (call-with-output-file \"data\" (lambda (p) (display \"keep\" p))) (let ((result (list (file-exists? \"data//\") (filename-of (lambda () (open-input-file \"data//\"))) (filename-of (lambda () (open-file-output-port \"data//\" (file-options no-fail)))) (filename-of (lambda () (open-file-input/output-port \"data//\" (file-options no-create)))) (filename-of (lambda () (delete-file \"data//\")))))) (let ((contents (call-with-input-file \"data\" get-string-all))) (delete-file \"data\") (cons contents result)))",
+      "expect": {"output": "", "values": ["(\"keep\" #f \"data//\" \"data//\" \"data//\" \"data//\")"], "error": null, "exit_status": null}
+    },
+    {
+      "id": "directory-suffix/missing-path",
+      "file_workspace": true,
+      "program": "(import (rnrs)) (let ((name (guard (c ((i/o-file-does-not-exist-error? c) (i/o-error-filename c))) (open-output-file \"new/\") #f))) (list name (file-exists? \"new\") (file-exists? \"new/\")))",
+      "expect": {"output": "", "values": ["(\"new/\" #f #f)"], "error": null, "exit_status": null}
+    },
+    {
+      "id": "directory-suffix/empty-path",
+      "file_workspace": true,
+      "program": "(import (rnrs)) (list (file-exists? \"\") (guard (c ((i/o-file-does-not-exist-error? c) (i/o-error-filename c))) (open-output-file \"\") #f))",
+      "expect": {"output": "", "values": ["(#f \"\")"], "error": null, "exit_status": null}
+    }
+  ]
+}

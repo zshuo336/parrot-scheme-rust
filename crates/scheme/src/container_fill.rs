@@ -1,0 +1,182 @@
+use crate::{
+    Error, Result, Vm,
+    heap::{Object, Value},
+    native_work::PendingWork,
+    primitives::Action,
+};
+use alloc::vec::Vec;
+
+const CHUNK: usize = 256;
+
+pub(crate) struct Fill<T> {
+    values: Vec<T>,
+    len: usize,
+    fill: T,
+}
+
+impl<T: Clone> Fill<T> {
+    fn new(vm: &Vm, len: usize, fill: T) -> Result<Self> {
+        vm.charge_work(len as u64)?;
+        let mut values = Vec::new();
+        values
+            .try_reserve_exact(len)
+            .map_err(|_| Error::allocation_failed("Container buffer allocation failed"))?;
+        Ok(Self { values, len, fill })
+    }
+
+    fn advance(&mut self) -> Option<Vec<T>> {
+        let end = self.values.len().saturating_add(CHUNK).min(self.len);
+        self.values.resize(end, self.fill.clone());
+        (end == self.len).then(|| core::mem::take(&mut self.values))
+    }
+}
+
+pub(crate) enum ContainerFill {
+    Vector(Fill<Value>),
+    String(Fill<char>),
+    Bytevector(Fill<u8>),
+}
+
+impl ContainerFill {
+    pub(crate) fn vector(vm: &mut Vm, len: usize, fill: Value) -> Result<Action> {
+        vm.check_vector_allocation(len)?;
+        Self::Vector(Fill::new(vm, len, fill)?).start(vm, len)
+    }
+
+    pub(crate) fn string(vm: &mut Vm, len: usize, fill: char) -> Result<Action> {
+        vm.check_allocation(len, core::mem::size_of::<char>())?;
+        Self::String(Fill::new(vm, len, fill)?).start(vm, len)
+    }
+
+    pub(crate) fn bytevector(vm: &mut Vm, len: usize, fill: u8) -> Result<Action> {
+        vm.check_allocation(len, 1)?;
+        Self::Bytevector(Fill::new(vm, len, fill)?).start(vm, len)
+    }
+
+    fn start(mut self, vm: &mut Vm, len: usize) -> Result<Action> {
+        if len > CHUNK && vm.is_running() {
+            return Ok(Action::Work(PendingWork::Container(self)));
+        }
+        loop {
+            if let Some(value) = self.advance(vm)? {
+                return Action::return_values([value]);
+            }
+        }
+    }
+
+    pub(crate) fn name(&self) -> &'static str {
+        match self {
+            Self::Vector(_) => "make-vector",
+            Self::String(_) => "make-string",
+            Self::Bytevector(_) => "make-bytevector",
+        }
+    }
+
+    pub(crate) fn roots(&self, roots: &mut impl crate::gc_work::TraceSink<Value>) {
+        // All initialized vector slots refer to the same fill value.
+        if let Self::Vector(work) = self {
+            roots.push(work.fill.clone());
+        }
+    }
+
+    pub(crate) fn advance(&mut self, vm: &mut Vm) -> Result<Option<Value>> {
+        vm.charge_work(0)?;
+        let object = match self {
+            Self::Vector(work) => work.advance().map(|v| Object::Vector(v, true)),
+            Self::String(work) => work.advance().map(|v| Object::String(v, true)),
+            Self::Bytevector(work) => work.advance().map(|v| Object::Bytevector(v, true)),
+        };
+        object.map(|value| vm.heap.alloc(value)).transpose()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{ErrorKind, RunState, Vm};
+
+    fn reach_fill(vm: &mut Vm, source: &str, name: &str) {
+        vm.start(source).unwrap();
+        for _ in 0..120 {
+            if vm
+                .native_work
+                .as_ref()
+                .is_some_and(|work| work.name() == name)
+            {
+                return;
+            }
+            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        }
+        panic!("{name} did not yield while filling");
+    }
+
+    #[test]
+    fn each_slice_fills_at_most_256_slots_and_preserves_mutable_aliases() {
+        for (name, source, expected) in [
+            (
+                "make-vector",
+                "(let ((v (make-vector 513 (list 41)))) (set-car! (vector-ref v 512) 42) (car (vector-ref v 0)))",
+                "42",
+            ),
+            (
+                "make-string",
+                r"(let ((s (make-string 513 #\x1F642))) (string-set! s 0 #\x) (list (string-length s) (char->integer (string-ref s 512))))",
+                "(513 128578)",
+            ),
+            (
+                "make-bytevector",
+                "(let ((b (make-bytevector 513 -1))) (bytevector-u8-set! b 0 1) (list (bytevector-u8-ref b 0) (bytevector-u8-ref b 512)))",
+                "(1 255)",
+            ),
+        ] {
+            let mut vm = Vm::default();
+            reach_fill(&mut vm, source, name);
+            for i in 1..=3 {
+                vm.try_collect_garbage().unwrap();
+                assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+                assert_eq!(vm.native_work.is_some(), i < 3);
+            }
+            loop {
+                if let RunState::Complete(result) = vm.run_slice(100).unwrap() {
+                    assert_eq!(result.values, [expected]);
+                    break;
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn cancellation_drops_partial_buffers_and_allows_same_vm_retry() {
+        for (name, fill) in [
+            ("make-vector", "(list 42)"),
+            ("make-string", "#\\a"),
+            ("make-bytevector", "42"),
+        ] {
+            let mut vm = Vm::default();
+            vm.eval("(define dst 'keep)").unwrap();
+            let source = alloc::format!("(set! dst ({name} 257 {fill}))");
+            reach_fill(&mut vm, &source, name);
+            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            vm.cancel();
+            assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+            assert!(vm.native_work.is_none());
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(vm.eval("dst").unwrap().values, ["keep"]);
+            vm.eval(&source).unwrap();
+        }
+    }
+
+    #[test]
+    fn single_chunk_stays_inline_including_empty_and_boundary_cases() {
+        for size in [0, 1, 255, 256] {
+            let mut vm = Vm::default();
+            vm.start(&alloc::format!("(list (vector-length (make-vector {size})) (string-length (make-string {size})) (bytevector-length (make-bytevector {size})))")).unwrap();
+            loop {
+                assert!(vm.native_work.is_none());
+                if let RunState::Complete(result) = vm.run_slice(1).unwrap() {
+                    assert_eq!(result.values, [alloc::format!("({size} {size} {size})")]);
+                    break;
+                }
+            }
+        }
+    }
+}

@@ -1,7 +1,7 @@
 use super::*;
 use parrot_scheme_rust::{Engine, EngineConfig, Fiber, FiberState};
 
-fn configuration(f: &Fixture) -> EngineConfig {
+pub(super) fn configuration(f: &Fixture) -> EngineConfig {
     let (tokens, cancels, closes) = (f.tokens.clone(), f.cancels.clone(), f.closes.clone());
     let function = NativeFunction::asynchronous(0, 0, move |c, _| {
         let (cancels, closes) = (cancels.clone(), closes.clone());
@@ -33,7 +33,7 @@ fn configuration(f: &Fixture) -> EngineConfig {
         ..Default::default()
     }
 }
-fn fiber_waiting(fiber: &Fiber) {
+pub(super) fn fiber_waiting(fiber: &Fiber) {
     for _ in 0..10_000 {
         if fiber.run_slice(128).unwrap() == FiberState::Waiting {
             return;
@@ -42,7 +42,7 @@ fn fiber_waiting(fiber: &Fiber) {
     }
     panic!("Fiber did not suspend");
 }
-fn fiber_finish(fiber: &Fiber) -> Result<Evaluation> {
+pub(super) fn fiber_finish(fiber: &Fiber) -> Result<Evaluation> {
     for _ in 0..10_000 {
         if fiber.is_terminal() {
             return fiber.result();
@@ -132,7 +132,7 @@ fn probe_callback_handoff() {
     assert_eq!(fiber.statistics().instructions, before);
     let token = tokens.lock().unwrap()[0].clone();
     let callback_token = token.clone();
-    let callback = std::thread::spawn(move || callback_token.succeed(vec![integer(41)]).unwrap());
+    let callback = spawn_callback(move || callback_token.succeed(vec![integer(41)]).unwrap());
     assert!(engine.await_work(Duration::from_secs(5)).unwrap());
     assert!(callback.join().unwrap());
     assert!(closer.lock().unwrap().is_none());
@@ -324,7 +324,7 @@ fn any_fiber_completion_wakes_owner() {
             assert!(token.succeed(vec![integer(42)]).unwrap());
             None
         } else {
-            Some(std::thread::spawn(move || {
+            Some(spawn_callback(move || {
                 token.succeed(vec![integer(42)]).unwrap()
             }))
         };
@@ -406,7 +406,7 @@ fn owner_wait_wakes_on_cancellation() {
     let fiber = engine.start(&format!("{IMPORT}(wait-value)")).unwrap();
     fiber_waiting(&fiber);
     let cancellation = fiber.cancellation();
-    let worker = std::thread::spawn(move || cancellation.cancel());
+    let worker = spawn_callback(move || cancellation.cancel());
     assert!(engine.await_work(Duration::from_secs(2)).unwrap());
     worker.join().unwrap();
     assert_eq!(fiber_finish(&fiber).unwrap_err().kind, ErrorKind::Cancelled);
@@ -440,11 +440,11 @@ fn interrupting_blocking_embedding_cancels_and_closes_the_operation() {
     let f = Fixture::new();
     let (entered_tx, entered_rx) = std::sync::mpsc::sync_channel(1);
     let (tokens, cancels, closes) = (f.tokens.clone(), f.cancels.clone(), f.closes.clone());
-    let owner = std::thread::spawn(move || {
+    let owner = spawn_callback(move || {
         let function = NativeFunction::asynchronous(0, 0, move |c, _| {
             let (cancels, closes) = (cancels.clone(), closes.clone());
             let token = c.pending(
-                Duration::from_secs(5),
+                Duration::from_secs(30),
                 move || {
                     cancels.fetch_add(1, Ordering::SeqCst);
                     Ok(())

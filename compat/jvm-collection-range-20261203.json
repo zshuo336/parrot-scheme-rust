@@ -1,0 +1,28 @@
+{
+  "parent": "compat/jvm-binary32-rounding-20261203.json",
+  "patch": "patches/jvm/collection-range-20261203.patch",
+  "patch_sha256": "c439b9162e8c023bf32fb96d7c6974fe286abc7a303aa58001823aeeb23bb15a",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/BytevectorLibrary.java": [
+      "b199317d292818024c24d57066894de16f9c67c0d999b8541d22edd4dd77730d",
+      "bcb9c5ebd7196fff9407960035bcb989fcc3e4c08b80584c6ec972bfa95ea80b"
+    ],
+    "core/src/main/java/parrot/lang/scheme/Primitives.java": [
+      "f55e321b69d521fd6a1b5b257a26b23e96fc28dc7463dde5bf2afd80338c9f37",
+      "341f49ac57452fdc95084c2525d796e53eab5ae3ce18b1adc99eb4d836737eb5"
+    ],
+    "core/src/test/java/parrot/lang/scheme/BytevectorContractTest.java": [
+      "f526b8e9ea29681cd920b6e30bb67d01a73c3721caebd08adeeaa1d270d73001",
+      "d5df35ca5addc5e73c8bb5db9177141158376d32defc23ec1bb479a71d21e82a"
+    ],
+    "testkit/r6rs/bytevector-contract.json": [
+      "58cbd5b1262361e9e7013f7a0b61415ba8fffabbc105278f8f50979cb58942ca",
+      "189873ee7920dc1e34092566efdb9118822fc81c1e4d85ccaf962d04664319f8"
+    ]
+  },
+  "additional_junit_methods": 2,
+  "rust_methods": {
+    "BytevectorContractTest#encodedBytevectorsAllowAccessThroughTheirActualLastByte": "encoded_bytevectors_allow_access_through_their_actual_last_byte",
+    "BytevectorContractTest#genericFieldWidthsCheckThePolicyBeforeNarrowingTheInteger": "generic_field_widths_check_the_policy_before_narrowing_the_integer"
+  }
+}

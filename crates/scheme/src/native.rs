@@ -1,5 +1,30 @@
 use crate::{Cancellation, Datum, Error, ErrorKind, Limits, Number, Result, Root, Vm};
 use alloc::{collections::BTreeMap, format, string::String, sync::Arc, vec::Vec};
+use core::sync::atomic::{AtomicBool, Ordering};
+
+/// A host-selected execution domain shared by VMs on one scheduler or OS thread.
+/// Native callbacks exclude Scheme entry into every VM sharing this identity.
+/// Independent schedulers should use separate domains.
+#[derive(Clone, Default)]
+pub struct NativeExecutionDomain {
+    active: Arc<AtomicBool>,
+}
+
+impl NativeExecutionDomain {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub(crate) fn check_entry(&self) -> Result<()> {
+        if self.active.load(Ordering::Acquire) {
+            return Err(Error::new(
+                ErrorKind::State,
+                "Native callbacks cannot recursively evaluate Scheme",
+            ));
+        }
+        Ok(())
+    }
+}
 
 type Body = dyn for<'a> Fn(&mut NativeContext<'a>, &[Root]) -> Result<Vec<Root>> + Send + Sync;
 #[cfg(feature = "std")]
@@ -10,9 +35,12 @@ type AsyncBody =
 pub struct NativeFunction {
     pub(crate) minimum: usize,
     pub(crate) maximum: usize,
+    pub(crate) declaration: Option<Arc<crate::host_contract::HostFunctionSpec>>,
     body: Arc<Body>,
     #[cfg(feature = "std")]
     async_body: Option<Arc<AsyncBody>>,
+    #[cfg(feature = "std")]
+    pub(crate) registry: Option<Arc<crate::host_registry::Registry>>,
 }
 impl NativeFunction {
     pub fn new<F>(minimum: usize, maximum: usize, body: F) -> Result<Self>
@@ -28,9 +56,12 @@ impl NativeFunction {
         Ok(Self {
             minimum,
             maximum,
+            declaration: None,
             body: Arc::new(body),
             #[cfg(feature = "std")]
             async_body: None,
+            #[cfg(feature = "std")]
+            registry: None,
         })
     }
     #[cfg(feature = "std")]
@@ -53,12 +84,33 @@ impl NativeFunction {
 }
 
 #[derive(Clone)]
-pub struct NativeLibrary {
-    pub(crate) name: String,
-    pub(crate) version: Vec<i64>,
-    pub(crate) functions: BTreeMap<String, NativeFunction>,
+pub struct NativeLibrary(triomphe::Arc<LibraryData>);
+struct LibraryData {
+    name: String,
+    version: Vec<i64>,
+    exports: Vec<(String, NativeFunction)>,
 }
 impl NativeLibrary {
+    pub fn name(&self) -> &str {
+        &self.0.name
+    }
+
+    pub fn version(&self) -> &[i64] {
+        &self.0.version
+    }
+
+    /// 枚举导出名称及注册时验证过的契约。普通原生函数的契约为 None。
+    pub fn declarations(
+        &self,
+    ) -> impl ExactSizeIterator<Item = (&str, Option<&crate::host_contract::Declaration>)> {
+        self.0.exports.iter().map(|(name, function)| {
+            (
+                name.as_str(),
+                function.declaration.as_ref().map(|spec| spec.declaration()),
+            )
+        })
+    }
+
     pub fn new(
         name: &str,
         version: Vec<i64>,
@@ -91,9 +143,9 @@ impl NativeLibrary {
             ));
         }
         for name in functions.keys() {
-            if name.len() > 256
+            if name.encode_utf16().count() > 256
                 || name.starts_with('%')
-                || crate::read(name, &Limits::default())? != [Datum::symbol(name)]
+                || !matches!(crate::read(name, &Limits::default())?.as_slice(), [Datum::Symbol(parsed)] if parsed == name)
             {
                 return Err(Error::new(
                     ErrorKind::Range,
@@ -101,11 +153,23 @@ impl NativeLibrary {
                 ));
             }
         }
-        Ok(Self {
-            name: name.into(),
+        let mut owned_name = String::new();
+        owned_name
+            .try_reserve_exact(name.len())
+            .map_err(|_| Error::allocation_failed("Native library name allocation failed"))?;
+        owned_name.push_str(name);
+        let mut exports = Vec::new();
+        exports
+            .try_reserve_exact(functions.len())
+            .map_err(|_| Error::allocation_failed("Native export table allocation failed"))?;
+        exports.extend(functions);
+        triomphe::Arc::try_new(LibraryData {
+            name: owned_name,
             version,
-            functions,
+            exports,
         })
+        .map(Self)
+        .map_err(|_| Error::allocation_failed("Native library storage allocation failed"))
     }
 }
 
@@ -116,8 +180,33 @@ pub struct NativeContext<'a> {
     pending: Option<crate::PendingToken>,
     #[cfg(feature = "std")]
     asynchronous: bool,
+    #[cfg(feature = "std")]
+    declaration: Option<&'a Arc<crate::host_contract::HostFunctionSpec>>,
+    #[cfg(feature = "std")]
+    pub(crate) operation: Option<u64>,
+    #[cfg(feature = "std")]
+    pub(crate) host_grant: Option<crate::host_registry::Grant>,
 }
 impl NativeContext<'_> {
+    #[cfg(feature = "std")]
+    pub fn execution_identity(&self) -> crate::ExecutionIdentity {
+        self.vm.execution_identity()
+    }
+    pub fn resources(&self) -> crate::ResourceUsage {
+        self.vm.resources()
+    }
+    /// 宿主内部循环应分段调用；取消优先于工作量耗尽，不增加VM指令计数。
+    pub fn charge_work(&self, units: u64) -> Result<()> {
+        self.vm.charge_work(units)
+    }
+    /// 在创建宿主工作区之前预留累计分配额度；回调结束和GC不会退还。
+    pub fn reserve_allocation(&self, bytes: u64) -> Result<()> {
+        self.vm.charge_work(0)?;
+        if let Some(budget) = &self.vm.heap.budget {
+            budget.allocate(bytes)?;
+        }
+        Ok(())
+    }
     pub fn import(&mut self, datum: &Datum) -> Result<Root> {
         self.vm.import_value(datum, true)
     }
@@ -140,22 +229,39 @@ impl NativeContext<'_> {
         cancel: impl FnOnce() -> Result<()> + Send + 'static,
         close: impl FnOnce() -> Result<()> + Send + 'static,
     ) -> Result<crate::PendingToken> {
+        if self
+            .declaration
+            .is_some_and(|spec| timeout.is_zero() || timeout > spec.declaration().maximum_wait)
+        {
+            return Err(Error::new(
+                ErrorKind::HostContract,
+                "Host wait exceeds the function contract",
+            ));
+        }
         if !self.asynchronous || self.pending.is_some() {
             return Err(Error::new(
                 ErrorKind::Host,
                 "Only one pending registration per asynchronous invocation",
             ));
         }
-        self.vm.operation_serial = self
-            .vm
-            .operation_serial
-            .checked_add(1)
-            .ok_or_else(|| Error::new(ErrorKind::Resource, "Operation identity exhausted"))?;
+        self.vm.cancellation.check()?;
+        let operation = match self.operation {
+            Some(operation) => operation,
+            None => {
+                self.vm.operation_serial =
+                    self.vm.operation_serial.checked_add(1).ok_or_else(|| {
+                        Error::new(ErrorKind::Resource, "Operation identity exhausted")
+                    })?;
+                self.operation = Some(self.vm.operation_serial);
+                self.vm.operation_serial
+            }
+        };
         let token = crate::PendingToken::new(
             timeout,
             self.vm.clock.clone(),
-            self.vm.operation_serial,
+            operation,
             self.vm.operation_identity.clone(),
+            self.declaration.cloned(),
             cancel,
             close,
         )?;
@@ -166,8 +272,8 @@ impl NativeContext<'_> {
 
 #[derive(Clone)]
 pub(crate) struct Registration {
-    pub name: String,
-    pub function: NativeFunction,
+    library: NativeLibrary,
+    export: usize,
 }
 
 #[cfg(feature = "std")]
@@ -182,20 +288,51 @@ pub(crate) fn check_entry() -> Result<()> {
     }
     Ok(())
 }
-pub(crate) struct Boundary;
+pub(crate) struct Boundary {
+    domain: Option<NativeExecutionDomain>,
+}
 impl Boundary {
+    #[cfg(feature = "std")]
     pub(crate) fn enter() -> Result<Self> {
+        Self::enter_in(None)
+    }
+
+    pub(crate) fn enter_in(domain: Option<&NativeExecutionDomain>) -> Result<Self> {
         check_entry()?;
+        if let Some(domain) = domain {
+            domain
+                .active
+                .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+                .map_err(|_| {
+                    Error::new(
+                        ErrorKind::State,
+                        "Native callbacks cannot recursively evaluate Scheme",
+                    )
+                })?;
+        }
         #[cfg(feature = "std")]
         IN_NATIVE.with(|active| active.set(true));
-        Ok(Self)
+        Ok(Self {
+            domain: domain.cloned(),
+        })
     }
 }
 impl Drop for Boundary {
     fn drop(&mut self) {
+        if let Some(domain) = &self.domain {
+            domain.active.store(false, Ordering::Release);
+        }
         #[cfg(feature = "std")]
         IN_NATIVE.with(|active| active.set(false));
     }
+}
+
+pub(crate) fn reserve_results(vm: &Vm, count: usize) -> Result<()> {
+    vm.cancellation.check()?;
+    if let Some(budget) = &vm.heap.budget {
+        budget.allocate(16u64.saturating_add((count as u64).saturating_mul(8)))?;
+    }
+    Ok(())
 }
 
 pub(crate) fn invoke(
@@ -208,33 +345,66 @@ pub(crate) fn invoke(
         .get(index)
         .cloned()
         .ok_or_else(|| Error::new(ErrorKind::State, "Invalid native function"))?;
-    if !(registration.function.minimum..=registration.function.maximum).contains(&arguments.len()) {
-        return Err(Error::new(ErrorKind::Arity, "Host argument count mismatch"));
+    let (name, function) = &registration.library.0.exports[registration.export];
+    let boundary = Boundary::enter_in(vm.native_domain.as_ref())?;
+    #[cfg(feature = "std")]
+    let host_grant = function
+        .registry
+        .as_ref()
+        .map(|registry| registry.select(vm))
+        .transpose()?;
+    if !(function.minimum..=function.maximum).contains(&arguments.len()) {
+        let kind = if function.declaration.is_some() {
+            ErrorKind::HostContract
+        } else {
+            ErrorKind::Arity
+        };
+        return Err(Error::new(kind, "Host argument count mismatch"));
     }
     vm.cancellation.check()?;
-    let arguments = arguments
-        .into_iter()
-        .map(|value| vm.roots.keep(value))
-        .collect::<Vec<_>>();
-    let boundary = Boundary::enter()?;
+    let arguments = vm.roots.keep_many(arguments)?;
+    #[cfg(feature = "std")]
+    let operation = if function.async_body.is_some() || function.registry.is_some() {
+        vm.operation_serial = vm
+            .operation_serial
+            .checked_add(1)
+            .ok_or_else(|| Error::new(ErrorKind::Resource, "Operation identity exhausted"))?;
+        Some(vm.operation_serial)
+    } else {
+        None
+    };
+    if let Some(spec) = &function.declaration {
+        if !spec.accepts_arguments(vm, &arguments)? {
+            return Err(Error::new(
+                ErrorKind::HostContract,
+                "Host argument contract mismatch",
+            ));
+        }
+    }
     let mut context = NativeContext {
         vm,
         #[cfg(feature = "std")]
         pending: None,
         #[cfg(feature = "std")]
-        asynchronous: registration.function.async_body.is_some(),
+        asynchronous: function.async_body.is_some(),
+        #[cfg(feature = "std")]
+        declaration: function.declaration.as_ref(),
+        #[cfg(feature = "std")]
+        operation,
+        #[cfg(feature = "std")]
+        host_grant,
     };
     #[cfg(feature = "std")]
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        if let Some(body) = &registration.function.async_body {
+        if let Some(body) = &function.async_body {
             body(&mut context, &arguments)
         } else {
-            (registration.function.body)(&mut context, &arguments).map(crate::HostOutcome::Done)
+            (function.body)(&mut context, &arguments).map(crate::HostOutcome::Done)
         }
     }))
     .unwrap_or_else(|payload| Err(crate::pending::fatal_panic(payload)));
     #[cfg(not(feature = "std"))]
-    let result = (registration.function.body)(&mut context, &arguments);
+    let result = (function.body)(&mut context, &arguments);
     #[cfg(feature = "std")]
     let registered = context.pending.take();
     drop(boundary);
@@ -279,13 +449,23 @@ pub(crate) fn invoke(
             return Ok(None);
         }
         (result, Some(registered)) => {
+            let kind = if function.declaration.is_some() {
+                ErrorKind::HostContract
+            } else {
+                ErrorKind::Host
+            };
             let error = result
                 .err()
-                .unwrap_or_else(|| Error::new(ErrorKind::Host, "Abandoned pending registration"));
+                .unwrap_or_else(|| Error::new(kind, "Abandoned pending registration"));
             return Err(vm.abandon_operation(registered, crate::PendingState::Abandoned, error));
         }
         (Ok(crate::HostOutcome::Pending(_)), None) => {
-            Err(Error::new(ErrorKind::Host, "Foreign pending token"))
+            let kind = if function.declaration.is_some() {
+                ErrorKind::HostContract
+            } else {
+                ErrorKind::Host
+            };
+            Err(Error::new(kind, "Foreign pending token"))
         }
         (Ok(crate::HostOutcome::Done(values)), None) => Ok(values),
         (Err(error), None) => Err(error),
@@ -297,25 +477,38 @@ pub(crate) fn invoke(
         }
         if matches!(error.kind, ErrorKind::Host | ErrorKind::State) {
             error.kind = ErrorKind::Host;
-            error.message = format!("Native operation failed: {}", registration.name);
+            error.message = format!(
+                "Native operation failed: {}/{name}",
+                registration.library.name()
+            );
         }
         error
     })?;
+    if let Some(spec) = &function.declaration {
+        if !spec.accepts_results(vm, &output)? {
+            return Err(Error::new(
+                ErrorKind::HostContract,
+                "Host result contract mismatch",
+            ));
+        }
+    }
     if output.len() > 4096 {
         return Err(Error::new(
             ErrorKind::Host,
-            format!("Invalid native result count: {}", registration.name),
+            format!(
+                "Invalid native result count: {}/{name}",
+                registration.library.name()
+            ),
         ));
     }
-    output
-        .iter()
-        .map(|value| {
-            vm.roots
-                .get(value)
-                .map_err(|_| Error::new(ErrorKind::Host, "Foreign native result"))
-        })
-        .collect::<Result<Vec<_>>>()
-        .map(Some)
+    reserve_results(vm, output.len())?;
+    vm.roots.get_many(&output).map(Some).map_err(|error| {
+        if error.kind == ErrorKind::State {
+            Error::new(ErrorKind::Host, "Foreign native result")
+        } else {
+            error
+        }
+    })
 }
 
 impl Vm {
@@ -327,7 +520,7 @@ impl Vm {
             ));
         }
         if self.native_libraries.len() >= 256
-            || self.native_functions.len() + library.functions.len() > 4096
+            || self.native_functions.len() + library.0.exports.len() > 4096
         {
             return Err(Error::new(
                 ErrorKind::Range,
@@ -337,17 +530,106 @@ impl Vm {
         if self
             .native_libraries
             .iter()
-            .any(|item| item.name == library.name)
+            .any(|item| item.name() == library.name())
         {
             return Err(Error::new(ErrorKind::Range, "Duplicate native library"));
         }
-        for (name, function) in &library.functions {
+        self.native_libraries
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Native library table allocation failed"))?;
+        self.native_functions
+            .try_reserve(library.0.exports.len())
+            .map_err(|_| Error::allocation_failed("Native dispatch table allocation failed"))?;
+        for export in 0..library.0.exports.len() {
             self.native_functions.push(Registration {
-                name: format!("{}/{name}", library.name),
-                function: function.clone(),
+                library: library.clone(),
+                export,
             });
         }
         self.native_libraries.push(library);
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn native_export_name_limit_counts_utf16_units() {
+        for (name, accepted) in [
+            ("x".repeat(256), true),
+            ("x".repeat(257), false),
+            ("\u{4e2d}".repeat(256), true),
+            ("\u{4e2d}".repeat(257), false),
+            ("\u{1d400}".repeat(128), true),
+            ("\u{1d400}".repeat(129), false),
+        ] {
+            let function =
+                NativeFunction::new(0, 0, |context, _| Ok(alloc::vec![context.integer(42)?]))
+                    .unwrap();
+            let library = NativeLibrary::new(
+                "host names",
+                alloc::vec![1],
+                BTreeMap::from([(name.clone(), function)]),
+            );
+            assert_eq!(library.is_ok(), accepted, "{}", name.chars().count());
+            if let Ok(library) = library {
+                let mut vm = Vm::default();
+                vm.add_native_library(library).unwrap();
+                let source = format!("(import (host names)) ({name})");
+                assert_eq!(vm.eval(&source).unwrap().values, ["42"]);
+            }
+        }
+    }
+
+    #[cfg(feature = "std")]
+    #[test]
+    fn cancelled_pending_registration_does_not_allocate_identity_or_run_cleanup() {
+        use core::sync::atomic::{AtomicUsize, Ordering};
+        let mut vm = Vm::default();
+        let before = vm.operation_serial;
+        let calls = Arc::new(AtomicUsize::new(0));
+        let mut context = NativeContext {
+            vm: &mut vm,
+            pending: None,
+            asynchronous: true,
+            declaration: None,
+            operation: None,
+            host_grant: None,
+        };
+        context.vm.cancellation.cancel();
+        let cancel = calls.clone();
+        let close = calls.clone();
+        let error = context
+            .pending(
+                core::time::Duration::from_secs(1),
+                move || {
+                    cancel.fetch_add(1, Ordering::SeqCst);
+                    Ok(())
+                },
+                move || {
+                    close.fetch_add(1, Ordering::SeqCst);
+                    Ok(())
+                },
+            )
+            .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Cancelled);
+        assert!(context.pending.is_none());
+        assert_eq!(context.vm.operation_serial, before);
+        assert_eq!(calls.load(Ordering::SeqCst), 0);
+        context.vm.cancellation = Cancellation::default();
+        let token = context
+            .pending(core::time::Duration::from_secs(1), || Ok(()), || Ok(()))
+            .unwrap();
+        assert_eq!(context.vm.operation_serial, before + 1);
+        assert!(context.pending.as_ref().unwrap().same(&token));
+        assert!(
+            token
+                .retire(Some(crate::PendingState::Abandoned))
+                .1
+                .iter()
+                .all(Option::is_none)
+        );
     }
 }

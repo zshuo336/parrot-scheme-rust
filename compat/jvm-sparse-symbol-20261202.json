@@ -1,0 +1,13 @@
+{
+  "patch": "patches/jvm/sparse-symbol-20261202.patch",
+  "patch_sha256": "79e1c25cdd013e80f6c66bc88c6509d4eebf7dab1e631f4c9d9a53ef26be06f4",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/Printer.java": ["f0cc7b04d9253f0d418cfa71bb26da34d967faa7164c3474957f78c9cac473e9", "f7c49d31e45fe11d9714c5a6491a870908a3d9f5b40cb969e967ccb249b2167a"],
+    "core/src/test/java/parrot/lang/scheme/DatumRoundTripTest.java": ["eb7e1f130f2b55dd08acd54b4310d97c88dde5f189eb92b719dd9dd3634ff153", "1b6c1535b252c66d4437de840e0677dcf284a31e10fb8caf83bf539529d2273e"]
+  },
+  "additional_junit_methods": 2,
+  "rust_methods": {
+    "DatumRoundTripTest#symbolsWithSparseEscapesRoundTripAtTheReaderTokenLimit": "symbols_with_sparse_escapes_round_trip_at_the_reader_token_limit",
+    "DatumRoundTripTest#portWritersAndReadersPreserveLongSymbolsWithMixedCharacters": "port_writers_and_readers_preserve_long_symbols_with_mixed_characters"
+  }
+}

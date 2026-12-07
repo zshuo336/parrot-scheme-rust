@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "approved_as_reference": true,
+  "authorization": "2026-11-24用户明确选择独立修正补丁，Rust与JVM统一确定性行为；保留旧基线和失败证据。",
+  "parent_revision": "3d52ab363387b18415b5e49b2401c0f810ca2ea2",
+  "patch": "patches/jvm/assert-deterministic-math-20261124.patch",
+  "patch_sha256": "3e337eb7b368be890cb5fce0a272c7115e767b73f4242f2c1cb62999f388f8e0",
+  "changed_files": [
+    "core/src/main/java/parrot/lang/scheme/Compiler.java",
+    "core/src/main/java/parrot/lang/scheme/ComplexNumbers.java",
+    "core/src/main/java/parrot/lang/scheme/NumericLibrary.java",
+    "core/src/test/java/parrot/lang/scheme/CoreSyntaxControlContractTest.java"
+  ],
+  "source_digests": {
+    "core/src/main/java/parrot/lang/scheme/Compiler.java": "0a9948d0491b27c7347805d11b94c505074716e554db53c890e8806c3c7d359a",
+    "core/src/main/java/parrot/lang/scheme/ComplexNumbers.java": "5618a00f32384b494f02cc9b16c83286309726dac73ee31639e12fba314e733e",
+    "core/src/main/java/parrot/lang/scheme/NumericLibrary.java": "ffe9b829ada4e51c92d2ef9a8fc8ddb750642b8ae15869e1e28b49e3943c29e8",
+    "core/src/test/java/parrot/lang/scheme/CoreSyntaxControlContractTest.java": "f67abfa3cdc9efecbfcebe03e449a7b23441e9c9e12e5281e0902003a61cdc6b"
+  },
+  "review_report": "docs/progress/evidence/math-policy-integration-20261124-r01/raw.json",
+  "review_report_sha256": "bd215e949359571462a0563b2f78db27dcfc02940a35cc3b4da6ae4881e2b5b7",
+  "additional_junit_methods": 2,
+  "scope": "直接应用原冻结树，整合assert工作区版与普通exp/sin/cos确定性及复数exp有限分量范围修复；不可叠加其他assert或数学补丁。审批不等于正式源码完成复验。"
+}

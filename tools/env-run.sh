@@ -8,7 +8,21 @@ if [[ "$SCHEME_ROOT" != "$HOME/parrot/lang/scheme" ]]; then
 fi
 export RUSTUP_HOME="$SCHEME_ROOT/.env/rustup"
 export CARGO_HOME="$SCHEME_ROOT/.env/cargo"
+SCHEME_WORKSPACE="$SCHEME_ROOT"
 export CARGO_TARGET_DIR="$SCHEME_ROOT/.env/target"
+if [[ ${1:-} == --candidate ]]; then
+  if [[ ! ${2:-} =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]]; then
+    printf '%s\n' '请提供 .env 下的候选目录名。' >&2
+    exit 2
+  fi
+  SCHEME_WORKSPACE="$SCHEME_ROOT/.env/$2"
+  if [[ -L $SCHEME_WORKSPACE || ! -f "$SCHEME_WORKSPACE/Cargo.toml" || ! -d "$SCHEME_WORKSPACE/crates" ]]; then
+    printf '%s\n' '指定候选缺少独立 Cargo 工作区。' >&2
+    exit 2
+  fi
+  export CARGO_TARGET_DIR="$SCHEME_WORKSPACE/target"
+  shift 2
+fi
 export JAVA_HOME="$SCHEME_ROOT/.env/jdk"
 export TMPDIR="$SCHEME_ROOT/.env/tmp"
 export PATH="$CARGO_HOME/bin:$JAVA_HOME/bin:$PATH"
@@ -19,5 +33,5 @@ for SCHEME_EXECUTABLE in "$CARGO_HOME/bin/rustup" "$JAVA_HOME/bin/java" "$JAVA_H
   fi
 done
 mkdir -p "$TMPDIR"
-cd "$SCHEME_ROOT"
+cd "$SCHEME_WORKSPACE"
 exec "$@"

@@ -1,0 +1,24 @@
+{
+  "parent": "compat/jvm-inverse-circular-20261203.json",
+  "patch": "patches/jvm/ordered-traversal-20261203.patch",
+  "patch_sha256": "2d01006eb47754cc8e7dfeb4ec42dd7906827305486908930af35f02e8d5a9d4",
+  "files": {
+    "core/src/main/resources/parrot/lang/scheme/bootstrap.scm": [
+      "6cb0bd3c061887b86d5b7b87819b0e290ae97c569270a3db7543713f5f947829",
+      "52c29a3e33cb01dbf78645ef44386d4f6a7c671a369cde1a6dfbc09205e41de4"
+    ],
+    "core/src/test/java/parrot/lang/scheme/ListUtilityContractTest.java": [
+      "01bff5ad1a2fb196043b4901f8f2f0da70c6e95f10f01f155733f5390d6d31f8",
+      "0f1c1794a1394d8b7824169f07d5814a00d93629cc127f1a8b00eb115926ab3d"
+    ],
+    "testkit/r6rs/list-utility-contract.json": [
+      "acb54437d594ff52174f3ca5e8e5d4f39366b8e0fc3415fabce5c066ab25ab7e",
+      "608b8a38af6bef660f24fbbdd08530c748ba350fbeeffe112a9df3482368e3f1"
+    ]
+  },
+  "additional_junit_methods": 2,
+  "rust_methods": {
+    "ListUtilityContractTest#orderedCallbacksReadEachPositionWhenTheyReachIt": "ordered_callbacks_read_each_position_when_reached",
+    "ListUtilityContractTest#reenteringOrderedTraversalReadsSubsequentPositionsAgain": "ordered_traversal_reentry_reads_following_positions_again"
+  }
+}

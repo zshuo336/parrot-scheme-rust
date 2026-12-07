@@ -1,0 +1,19 @@
+--- a/crates/scheme/src/number.rs
++++ b/crates/scheme/src/number.rs
+@@ -636,7 +636,15 @@
+     pub(crate) fn try_copy(&self) -> Result<Self> {
+         match self {
+             Self::Complex(parts) => Self::boxed_parts(parts.0.try_copy()?, parts.1.try_copy()?),
+-            n => Ok(n.clone()),
++            Self::Inexact(n) => Ok(Self::Inexact(*n)),
++            Self::Exact(n) => {
++                let copy = |integer: &BigInt| -> Result<BigInt> {
++                    let magnitude = integer.magnitude().try_clone_magnitude()
++                        .map_err(|_| Error::allocation_failed("Exact number storage allocation failed"))?;
++                    Ok(BigInt::from_biguint(integer.sign(), magnitude))
++                };
++                Ok(Self::Exact(BigRational::new_raw(copy(n.numer())?, copy(n.denom())?)))
++            }
+         }
+     }
+     pub(crate) fn converted(&self, exact: bool) -> Result<Self> {

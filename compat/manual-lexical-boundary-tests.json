@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"R6rsLexicalBoundaryTest#abbreviationPrefixesDoNotTerminateIdentifiersNumbersBooleansCharactersOrDots","assertions":[1,2,3],"rust_test":"java_reader_grammar::abbreviation_prefixes_never_terminate_atomic_tokens_or_dots"},
+    {"method":"R6rsLexicalBoundaryTest#abbreviationCharactersRemainLegalCharacterDataAndEscapedIdentifierCharacters","assertions":[1],"rust_test":"java_reader_grammar::abbreviation_characters_are_legal_character_data_and_escaped_symbols"},
+    {"method":"R6rsLexicalBoundaryTest#actualDelimitersAndCompoundBoundariesStillSeparateData","assertions":[1,2],"rust_test":"java_reader_grammar::actual_delimiters_and_compound_boundaries_separate_datums"}
+  ]
+}

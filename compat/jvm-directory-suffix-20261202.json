@@ -1,0 +1,20 @@
+{
+  "parent": "compat/jvm-file-redirection-20261202.json",
+  "patch": "patches/jvm/directory-suffix-20261202.patch",
+  "patch_sha256": "95b123b079143a0c4a6e4bb5ff6950228f5d1342169fc202049a462881603e9b",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/FilePorts.java": [
+      "c367fdeb05968ebddcdd7128d224ef31126c0a82e867eaec97511be3b443717a",
+      "a07c5fb89335ee6a61adfde2196d03efa270cedfc6b58236162661bb87962ad3"
+    ],
+    "core/src/test/java/parrot/lang/scheme/FileProgramContractTest.java": [
+      "70e12a1bc0ae326a48ff892b0a69b5823c0ae0d8da4f77fd06740fc4c1d29c5d",
+      "1cd49f217f2e13486567c859dae1b6f6a019ffd2bccc9fe9a1b250dfcff7334f"
+    ]
+  },
+  "additional_junit_methods": 2,
+  "rust_methods": {
+    "FileProgramContractTest#aDirectorySuffixCannotOpenTruncateCreateOrDeleteARegularFile": "java_files::directory_suffix_regular_file_and_empty_path",
+    "FileProgramContractTest#aDirectorySuffixFollowsLinksForLookupAndPreservesThemDuringDeletion": "java_files::directory_suffix_lookup_and_directory_only_removal"
+  }
+}

@@ -1,9 +1,9 @@
 use crate::{Error, ErrorKind, NativeContext, Result, Root, Vm, heap::Object};
-use alloc::{format, string::String, sync::Arc};
+use alloc::{string::String, sync::Arc};
 use core::{any::Any, fmt, marker::PhantomData};
 
 pub struct HostType<T: Send + Sync + 'static> {
-    identity: Arc<String>,
+    pub(crate) identity: Arc<String>,
     payload: PhantomData<fn() -> T>,
 }
 impl<T: Send + Sync + 'static> Clone for HostType<T> {
@@ -63,6 +63,9 @@ struct Reference {
 #[derive(Clone)]
 pub struct HostReference(Arc<Reference>);
 impl HostReference {
+    pub(crate) fn has_type(&self, token: &Arc<String>) -> bool {
+        Arc::ptr_eq(token, &self.0.identity)
+    }
     pub fn type_name(&self) -> &str {
         &self.0.identity
     }
@@ -83,8 +86,10 @@ impl fmt::Debug for HostReference {
 }
 impl Vm {
     pub fn import_reference(&mut self, reference: HostReference) -> Result<Root> {
+        // Reserve the external root before publishing or charging its object.
+        self.roots.reserve(1)?;
         let value = self.heap.alloc(Object::HostReference(reference))?;
-        Ok(self.roots.keep(value))
+        self.roots.keep(value)
     }
     pub fn export_reference(&self, value: &Root) -> Result<HostReference> {
         match self.heap.get(&self.roots.get(value)?)? {
@@ -100,7 +105,4 @@ impl NativeContext<'_> {
     pub fn export_reference(&self, value: &Root) -> Result<HostReference> {
         self.vm.export_reference(value)
     }
-}
-pub(crate) fn marker(reference: &HostReference) -> String {
-    format!("#<host:{}>", reference.type_name())
 }

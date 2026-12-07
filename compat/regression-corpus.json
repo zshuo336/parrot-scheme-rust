@@ -1,0 +1,4431 @@
+{
+  "cases": [
+    {
+      "id": "transformer-output-raw-depth127-accepted",
+      "program": "(import (rnrs)) (define-syntax m (lambda (s) (list #'quote (do ((i 0 (+ i 1)) (v 0 (vector v))) ((= i 127) v))))) (let loop ((v (m)) (n 0)) (if (vector? v) (loop (vector-ref v 0) (+ n 1)) n))",
+      "java": {
+        "output": "",
+        "values": [
+          "127"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "transformer-output-raw-depth128-restriction",
+      "program": "(import (rnrs)) (define-syntax m (lambda (s) (list #'quote (do ((i 0 (+ i 1)) (v 0 (vector v))) ((= i 128) v))))) (let loop ((v (m)) (n 0)) (if (vector? v) (loop (vector-ref v 0) (+ n 1)) n))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "restriction",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "runtime-environment-single-form-synthetic-imports",
+      "program": "(eval '(+ 19 23) (environment '(rnrs base)))",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "complex-exp-special-infinities",
+      "program": "(import (rnrs)) (define (code x) (if (nan? x) 'nan (let ((b (make-bytevector 8))) (bytevector-ieee-double-set! b 0 x (endianness big)) (bytevector-u64-ref b 0 (endianness big))))) (map (lambda (p) (let ((z (exp (make-rectangular (car p) (cadr p))))) (list (code (real-part z)) (code (imag-part z))))) '((-inf.0 -inf.0) (-inf.0 +inf.0) (-inf.0 +nan.0) (+inf.0 -inf.0) (+inf.0 +inf.0) (+inf.0 +nan.0)))",
+      "java": {
+        "output": "",
+        "values": [
+          "((0 9223372036854775808) (0 0) (0 0) (9218868437227405312 nan) (9218868437227405312 nan) (9218868437227405312 nan))"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "complex-exp-special-zero-signs",
+      "program": "(import (rnrs)) (define (code x) (if (nan? x) 'nan (let ((b (make-bytevector 8))) (bytevector-ieee-double-set! b 0 x (endianness big)) (bytevector-u64-ref b 0 (endianness big))))) (map (lambda (p) (let ((z (exp (make-rectangular (car p) (cadr p))))) (list (code (real-part z)) (code (imag-part z))))) '((+inf.0 0.0) (+inf.0 -0.0) (+nan.0 0.0) (+nan.0 -0.0) (710.0 0.0) (710.0 -0.0)))",
+      "java": {
+        "output": "",
+        "values": [
+          "((9218868437227405312 0) (9218868437227405312 9223372036854775808) (nan 0) (nan 9223372036854775808) (9218868437227405312 0) (9218868437227405312 9223372036854775808))"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "complex-exp-negative-nan-zero-sign",
+      "program": "(import (rnrs)) (define (code x) (if (nan? x) 'nan (let ((b (make-bytevector 8))) (bytevector-ieee-double-set! b 0 x (endianness big)) (bytevector-u64-ref b 0 (endianness big))))) (let* ((n (bytevector-ieee-double-ref '#vu8(255 248 0 0 0 0 0 0) 0 (endianness big))) (a (exp (make-rectangular -inf.0 n))) (b (exp (make-rectangular n -0.0)))) (map code (list (real-part a) (imag-part a) (real-part b) (imag-part b))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(0 9223372036854775808 nan 9223372036854775808)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "general-exp-one-real-and-complex-binary64",
+      "program": "(import (rnrs)) (define (code x) (let ((b (make-bytevector 8))) (bytevector-ieee-double-set! b 0 x (endianness big)) (bytevector-u64-ref b 0 (endianness big)))) (list (code (exp 1.0)) (code (real-part (exp (make-rectangular 1.0 0.0)))) (code (real-part (exp (make-rectangular 1.0 -0.0)))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(4613303445314885482 4613303445314885482 4613303445314885482)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "complex-exp-finite-components-before-overflow",
+      "program": "(import (rnrs)) (define (code x) (let ((b (make-bytevector 8))) (bytevector-ieee-double-set! b 0 x (endianness big)) (bytevector-u64-ref b 0 (endianness big)))) (map (lambda (y) (let ((z (exp (make-rectangular 710.0 y)))) (list (code (real-part z)) (code (imag-part z))))) '(0.7853981633974483 -0.7853981633974483))",
+      "java": {
+        "output": "",
+        "values": [
+          "((9217776063826925489 9217776063826925488) (9217776063826925489 18441148100681701296))"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "upstream-assert-contract/true-values",
+      "program": "#!r6rs\n(import (rnrs))\n(write (list (assert 42) (assert 0) (assert #t) (assert '()) (assert 'ok) (assert \"value\") (+ 1 (assert 42)) ((lambda () (assert 42))))) (newline)\n",
+      "java": {
+        "output": "(42 0 #t () ok \"value\" 43 42)\n",
+        "values": [],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "upstream-assert-contract/object-identity-and-once",
+      "program": "#!r6rs\n(import (rnrs))\n(let ((object (vector 42)) (count 0))\n (let ((result (assert (begin (set! count (+ count 1)) object))))\n  (write (list (eq? object result) count)) (newline)))\n",
+      "java": {
+        "output": "(#t 1)\n",
+        "values": [],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "upstream-assert-contract/false-once-and-condition",
+      "program": "#!r6rs\n(import (rnrs))\n(let ((count 0))\n (write (guard (c ((assertion-violation? c) (list (message-condition? c) count)))\n  (assert (begin (set! count (+ count 1)) #f)))) (newline))\n",
+      "java": {
+        "output": "(#t 1)\n",
+        "values": [],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "upstream-assert-contract/hygiene-macro-and-eval",
+      "program": "#!r6rs\n(import (rnrs) (rnrs eval))\n(define-syntax checked (syntax-rules () ((_ x) (assert x))))\n(write (list\n (let ((if #f) (or #f) (temporary #f) (assertion-violation #f)) (assert 42))\n (let ((if #f) (or #f) (assertion-violation #f))\n  (guard (c ((assertion-violation? c) (message-condition? c))) (assert #f)))\n (checked 42) (eval '(assert 42) (environment '(rnrs))))) (newline)\n",
+      "java": {
+        "output": "(42 #t 42 42)\n",
+        "values": [],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "syntax-object-strip-depth-catchable",
+      "program": "(import (rnrs)) (let loop ((n 129) (v 'x)) (if (= n 0) (guard (c ((implementation-restriction-violation? c) 'restriction)) (syntax->datum v) 'accepted) (loop (- n 1) (list v))))",
+      "java": {
+        "output": "",
+        "values": [
+          "restriction"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "syntax-object-wrap-depth-catchable",
+      "program": "(import (rnrs)) (let loop ((n 129) (v 'x)) (if (= n 0) (guard (c ((implementation-restriction-violation? c) 'restriction)) (datum->syntax #'anchor v) 'accepted) (loop (- n 1) (vector v))))",
+      "java": {
+        "output": "",
+        "values": [
+          "restriction"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "hashtable-missing-delete-during-update",
+      "program": "(import (rnrs)) (let ((t (make-eqv-hashtable))) (hashtable-set! t 1 41) (hashtable-update! t 1 (lambda (v) (hashtable-delete! t 99) (+ v 1)) #f) (list (hashtable-size t) (hashtable-ref t 1 #f)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1 42)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "hashtable-custom-bucket-enumeration",
+      "program": "(import (rnrs)) (let ((t (make-hashtable (lambda (x) (mod x 2)) =))) (for-each (lambda (x) (hashtable-set! t x (* 10 x))) '(1 2 3)) (call-with-values (lambda () (hashtable-entries t)) list))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#(1 3 2) #(10 30 20))"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "hashtable-size-immediate-assertion",
+      "program": "(import (rnrs)) (hashtable-size #f)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "hashtable-immutable-clear-before-capacity",
+      "program": "(import (rnrs)) (let ((t (hashtable-copy (make-eq-hashtable)))) (guard (c (else (let* ((m (condition-message c)) (n (string-length m))) (string=? \"Cannot modify immutable hashtable\" (substring m (max 0 (- n 33)) n))))) (hashtable-clear! t -1)))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "rules-unused-double-repetition-direct",
+      "program": "(import (rnrs)) (define-syntax m (syntax-rules () ((_ a ... b ...) 'accepted))) 'not-rejected",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "syntax",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "rules-unused-double-repetition-derived",
+      "program": "(import (rnrs)) (define-syntax m (let () (syntax-rules () ((_ a ... b ...) 'accepted)))) 'not-rejected",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "syntax",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "memory-port-negative-position-assertion",
+      "program": "(import (rnrs)) (set-port-position! (open-string-input-port \"x\") -1)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "port-read-count-inclusive-limit",
+      "program": "(import (rnrs)) (get-string-n (open-string-input-port \"x\") 1048576)",
+      "java": {
+        "output": "",
+        "values": [
+          "\"x\""
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "memory-port-output-limit-partial-prefix",
+      "program": "(import (rnrs)) (let-values (((p get) (open-string-output-port))) (let ((b (make-string 524288 #\\a))) (put-string p b) (put-string p b 0 524287) (guard (c ((implementation-restriction-violation? c) (let ((s (get))) (list (string-length s) (char->integer (string-ref s 1048575)))))) (put-string p \"xy\") 'accepted)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1048576 120)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "syntax-case-cyclic-dotted-capture",
+      "program": "(import (rnrs) (rnrs mutable-pairs)) (let ((x (list 1))) (set-cdr! x x) (guard (c ((assertion-violation? c) 'assertion)) (syntax-case x () ((a . rest) (eq? (syntax rest) x)))))",
+      "java": {
+        "output": "",
+        "values": [
+          "assertion"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "syntax-case-shared-dotted-tail-identity",
+      "program": "(import (rnrs)) (let ((tail (list 2 3))) (let ((x (cons 1 tail))) (syntax-case x () ((a . rest) (eq? (syntax rest) tail)))))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "syntax-case-unused-double-repetition",
+      "program": "(import (rnrs)) (lambda (x) (syntax-case x () ((a ... b ...) 'accepted))) 'not-rejected",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "syntax",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "syntax-case-independent-nested-repetitions",
+      "program": "(import (rnrs)) (syntax-case '((1 2) (3 4)) () (((a ...) (b ...)) (syntax->datum (syntax ((a ...) (b ...))))))",
+      "java": {
+        "output": "",
+        "values": [
+          "((1 2) (3 4))"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "transcoder-encoded-output-limit",
+      "program": "(import (rnrs)) (guard (c ((implementation-restriction-violation? c) 'restriction)) (bytevector-length (string->bytevector (make-string 349526 #\\x4e2d) (make-transcoder (utf-8-codec) (eol-style none)))))",
+      "java": {
+        "output": "",
+        "values": [
+          "restriction"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "condition-invalid-parent-before-rtd-creation",
+      "program": "(import (rnrs)) (guard (c (else (let* ((m (condition-message c)) (n (string-length m))) (list (assertion-violation? c) (string=? \"Expected condition record type descriptor\" (substring m (max 0 (- n 41)) n)))))) (let () (define-record-type parent (sealed #t) (fields)) (define-condition-type &child parent make-child child?) #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "printer-dynamic-list-depth-256",
+      "program": "(import (rnrs)) (let-values (((p get) (open-string-output-port))) (put-datum p (let loop ((n 256) (x 0)) (if (= n 0) x (loop (- n 1) (list x))))) (string-length (get)))",
+      "java": {
+        "output": "",
+        "values": [
+          "513"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "printer-bmp-utf16-not-byte-limit",
+      "program": "(import (rnrs)) (let-values (((p get) (open-string-output-port))) (write (make-string 349526 #\\x4e2d) p) (string-length (get)))",
+      "java": {
+        "output": "",
+        "values": [
+          "349528"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "printer-empty-symbol-port-atomicity",
+      "program": "(import (rnrs)) (let-values (((p get) (open-string-output-port))) (put-string p \"prefix\") (guard (e ((assertion-violation? e) (get))) (put-datum p (string->symbol \"\")) #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "\"prefix\""
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "map-invalid-procedure-payload",
+      "program": "(import (rnrs)) (let ((bad (vector 42))) (guard (c ((assertion-violation? c) (list (condition-who c) (condition-message c) (eq? bad (car (condition-irritants c)))))) (map bad '(1))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(map \"Expected procedure\" #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "for-each-length-before-procedure",
+      "program": "(import (rnrs)) (guard (c ((assertion-violation? c) (list (who-condition? c) (condition-message c) (condition-irritants c)))) (for-each #f '(1) '()))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#f \"Lists must have equal lengths\" ())"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "vector-map-missing-input",
+      "program": "(import (rnrs)) (guard (c ((assertion-violation? c) (list (who-condition? c) (condition-message c) (condition-irritants c)))) (vector-map values))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#f \"Expected at least one list\" ())"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "template-direct-vector-head-invalid",
+      "program": "(import (rnrs)) (define-syntax m (syntax-rules () ((_ x) #(... x)))) 42",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "syntax",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "template-derived-vector-head-invalid",
+      "program": "(import (rnrs)) (define-syntax m (let () (syntax-rules () ((_ x) #(... x))))) 42",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "syntax",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "template-case-vector-head-invalid",
+      "program": "(import (rnrs)) (define-syntax m (lambda (stx) (syntax-case stx () ((_ x) (syntax #(... x)))))) 42",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "syntax",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "template-direct-escaped-vector-valid",
+      "program": "(import (rnrs)) (define-syntax m (syntax-rules () ((_ x) '(... #(x ...))))) (m 41)",
+      "java": {
+        "output": "",
+        "values": [
+          "#(41 ...)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "template-derived-vector-repeat-valid",
+      "program": "(import (rnrs)) (define-syntax m (let () (syntax-rules () ((_ (x ...)) '#(x ...))))) (m (1 2))",
+      "java": {
+        "output": "",
+        "values": [
+          "#(1 2)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "template-case-list-escape-valid",
+      "program": "(import (rnrs)) (define-syntax m (lambda (stx) (syntax-case stx () ((_ x) (syntax '(... (x ... ...))))))) (m 41)",
+      "java": {
+        "output": "",
+        "values": [
+          "(41 ... ...)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "cos-strict-large-binary64-first",
+      "program": "(import (rnrs)) (let* ((x (bytevector-ieee-double-ref (u8-list->bytevector '(126 155 247 124 101 25 169 213)) 0 (endianness big))) (b (make-bytevector 8))) (bytevector-ieee-double-set! b 0 (cos x) (endianness big)) (bytevector->u8-list b))",
+      "java": {
+        "output": "",
+        "values": [
+          "(191 234 22 223 26 134 26 150)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "flcos-strict-large-binary64-first",
+      "program": "(import (rnrs)) (let* ((x (bytevector-ieee-double-ref (u8-list->bytevector '(254 155 247 124 101 25 169 213)) 0 (endianness big))) (b (make-bytevector 8))) (bytevector-ieee-double-set! b 0 (flcos x) (endianness big)) (bytevector->u8-list b))",
+      "java": {
+        "output": "",
+        "values": [
+          "(191 234 22 223 26 134 26 150)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "cos-strict-large-binary64-second",
+      "program": "(import (rnrs)) (let* ((x (bytevector-ieee-double-ref (u8-list->bytevector '(71 3 130 248 39 175 252 0)) 0 (endianness big))) (b (make-bytevector 8))) (bytevector-ieee-double-set! b 0 (cos x) (endianness big)) (bytevector->u8-list b))",
+      "java": {
+        "output": "",
+        "values": [
+          "(191 232 89 222 129 17 48 128)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "flcos-strict-large-binary64-second",
+      "program": "(import (rnrs)) (let* ((x (bytevector-ieee-double-ref (u8-list->bytevector '(199 3 130 248 39 175 252 0)) 0 (endianness big))) (b (make-bytevector 8))) (bytevector-ieee-double-set! b 0 (flcos x) (endianness big)) (bytevector->u8-list b))",
+      "java": {
+        "output": "",
+        "values": [
+          "(191 232 89 222 129 17 48 128)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-anonymous-independent-eval",
+      "program": "(import (rnrs) (rnrs eval)) (let* ((env (environment '(rnrs))) (source '(let () (define-record-type t (nongenerative) (fields x)) (record-type-descriptor t)))) (eq? (eval source env) (eval source env)))",
+      "java": {
+        "output": "",
+        "values": [
+          "#f"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-anonymous-eval-independent-fields",
+      "program": "(import (rnrs) (rnrs eval)) (let* ((env (environment '(rnrs))) (a (eval '(let () (define-record-type t (nongenerative) (fields x)) (record-type-descriptor t)) env)) (b (eval '(let () (define-record-type t (nongenerative) (fields y)) (record-type-descriptor t)) env))) (list (eq? a b) (record-type-field-names a) (record-type-field-names b)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#f #(x) #(y))"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-explicit-independent-eval",
+      "program": "(import (rnrs) (rnrs eval)) (let* ((env (environment '(rnrs))) (source '(let () (define-record-type t (nongenerative stable-eval) (fields x)) (record-type-descriptor t)))) (eq? (eval source env) (eval source env)))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-anonymous-repeated-execution",
+      "program": "(import (rnrs)) (let () (define (shared) (define-record-type t (nongenerative) (fields x)) (record-type-descriptor t)) (eq? (shared) (shared)))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-anonymous-macro-distinct-expansions",
+      "program": "(import (rnrs)) (let () (define-syntax r (syntax-rules () ((_ name) (define-record-type name (nongenerative) (fields x))))) (r a) (r b) (eq? (record-type-descriptor a) (record-type-descriptor b)))",
+      "java": {
+        "output": "",
+        "values": [
+          "#f"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-constructor-domain-false",
+      "program": "(import (rnrs)) (record-constructor #f)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-constructor-domain-true",
+      "program": "(import (rnrs)) (record-constructor #t)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-constructor-domain-number",
+      "program": "(import (rnrs)) (record-constructor 0)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-constructor-domain-character",
+      "program": "(import (rnrs)) (record-constructor #\\a)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-constructor-domain-symbol",
+      "program": "(import (rnrs)) (record-constructor 'x)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-constructor-domain-nil",
+      "program": "(import (rnrs)) (record-constructor '())",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-constructor-domain-vector",
+      "program": "(import (rnrs)) (record-constructor '#())",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-constructor-domain-string",
+      "program": "(import (rnrs)) (record-constructor \"x\")",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-constructor-domain-type",
+      "program": "(import (rnrs)) (record-constructor (make-record-type-descriptor 't #f #f #f #f '#()))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-constructor-protocol-result-payload",
+      "program": "(import (rnrs)) (guard (c (else (list (assertion-violation? c) (condition-who c) (condition-message c) (condition-irritants c)))) (let ((t (make-record-type-descriptor 't #f #f #f #f '#()))) (record-constructor (make-record-constructor-descriptor t #f (lambda (n) #f)))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t record-constructor \"Protocol did not return a procedure\" (#f))"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-constructor-protocol-result-uncaught",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#()))) (record-constructor (make-record-constructor-descriptor t #f (lambda (n) #f))))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "uncaught",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-constructor-protocol-result-identity",
+      "program": "(import (rnrs)) (let ((payload (vector 42))) (guard (c (else (eq? payload (car (condition-irritants c))))) (let ((t (make-record-type-descriptor 't #f #f #f #f '#()))) (record-constructor (make-record-constructor-descriptor t #f (lambda (n) payload))))))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-constructor-valid-empty-record",
+      "program": "(import (rnrs)) (let* ((t (make-record-type-descriptor 't #f #f #f #f '#())) (new (record-constructor (make-record-constructor-descriptor t #f #f)))) (eq? (record-rtd (new)) t))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "noncontinuable-return-payload-zero",
+      "program": "(import (rnrs)) (call/cc (lambda (escape) (with-exception-handler (lambda (c) (escape (list (non-continuable-violation? c) (message-condition? c) (if (message-condition? c) (condition-message c) #f) (irritants-condition? c) (if (irritants-condition? c) (condition-irritants c) #f)))) (lambda () (with-exception-handler (lambda (c) (values)) (lambda () (raise 'original)))))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #t \"Non-continuable exception handler returned\" #t ())"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "noncontinuable-return-payload-one",
+      "program": "(import (rnrs)) (call/cc (lambda (escape) (with-exception-handler (lambda (c) (escape (list (non-continuable-violation? c) (message-condition? c) (if (message-condition? c) (condition-message c) #f) (irritants-condition? c) (if (irritants-condition? c) (condition-irritants c) #f)))) (lambda () (with-exception-handler (lambda (c) 42) (lambda () (raise 'original)))))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #t \"Non-continuable exception handler returned\" #t (42))"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "noncontinuable-return-payload-many",
+      "program": "(import (rnrs)) (call/cc (lambda (escape) (with-exception-handler (lambda (c) (escape (list (non-continuable-violation? c) (message-condition? c) (if (message-condition? c) (condition-message c) #f) (irritants-condition? c) (if (irritants-condition? c) (condition-irritants c) #f)))) (lambda () (with-exception-handler (lambda (c) (values 1 2 3)) (lambda () (raise 'original)))))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #t \"Non-continuable exception handler returned\" #t (1 2 3))"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-rtd-immediate",
+      "program": "(import (rnrs)) (record-rtd #f)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-field-vector-immediate",
+      "program": "(import (rnrs)) (make-record-type-descriptor 't #f #f #f #f #f)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-parent-constructor-immediate",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#()))) (make-record-constructor-descriptor t #t #f))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-accessor-immediate",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) ((record-accessor t 0) #f))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-mutator-immediate",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) ((record-mutator t 0) #f 42))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-accessor-index-1",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) (record-accessor t 1))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-accessor-index-2",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) (record-accessor t 2))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-accessor-index-1048575",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) (record-accessor t 1048575))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-accessor-index-1048576",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) (record-accessor t 1048576))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-accessor-index--1",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) (record-accessor t -1))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "range",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-accessor-index-0.0",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) (record-accessor t 0.0))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "type",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-mutator-index-1",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) (record-mutator t 1))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-mutator-index-2",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) (record-mutator t 2))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-mutator-index-1048575",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) (record-mutator t 1048575))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-mutator-index-1048576",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) (record-mutator t 1048576))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-mutator-index--1",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) (record-mutator t -1))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "range",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-mutator-index-0.0",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) (record-mutator t 0.0))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "type",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-field-mutable?-index-1",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) (record-field-mutable? t 1))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-field-mutable?-index-2",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) (record-field-mutable? t 2))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-field-mutable?-index-1048575",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) (record-field-mutable? t 1048575))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-field-mutable?-index-1048576",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) (record-field-mutable? t 1048576))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-field-mutable?-index--1",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) (record-field-mutable? t -1))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "range",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "record-boundary-record-field-mutable?-index-0.0",
+      "program": "(import (rnrs)) (let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) (record-field-mutable? t 0.0))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "type",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "condition-accessor-error-payload",
+      "program": "(import (rnrs)) (guard (c (else (list (assertion-violation? c) (who-condition? c) (if (who-condition? c) (condition-who c) #f) (condition-message c) (condition-irritants c)))) (condition-accessor (record-type-descriptor &message) #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #t condition-accessor \"Expected procedure\" (#f))"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "condition-accessor-invalid-procedure-uncaught",
+      "program": "(import (rnrs)) (condition-accessor (record-type-descriptor &message) #f)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "uncaught",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "condition-predicate-invalid-descriptor-assertion",
+      "program": "(import (rnrs)) (condition-predicate #f)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "condition-accessor-invalid-descriptor-first",
+      "program": "(import (rnrs)) (condition-accessor #f #f)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "simple-conditions-invalid-object-assertion",
+      "program": "(import (rnrs)) (simple-conditions #f)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "condition-invalid-component-assertion",
+      "program": "(import (rnrs)) (condition #f)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "condition-field-invalid-object-assertion",
+      "program": "(import (rnrs)) (condition-message #f)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "condition-generated-accessor-invalid-object",
+      "program": "(import (rnrs)) ((condition-accessor (record-type-descriptor &message) values) #f)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "condition-empty-compound-distinct-from-simple",
+      "program": "(import (rnrs)) (let ((p (condition-predicate (record-type-descriptor &condition)))) (list (condition? (condition)) (p (condition)) (p #f) (p (make-warning))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #f #f #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "condition-accessor-zero-values",
+      "program": "(import (rnrs)) (call-with-values (lambda () ((condition-accessor (record-type-descriptor &message) (lambda (r) (values))) (make-message-condition \"x\"))) list)",
+      "java": {
+        "output": "",
+        "values": [
+          "()"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "condition-accessor-multiple-values",
+      "program": "(import (rnrs)) (call-with-values (lambda () ((condition-accessor (record-type-descriptor &message) (lambda (r) (values (condition-message r) 42))) (make-message-condition \"x\"))) list)",
+      "java": {
+        "output": "",
+        "values": [
+          "(\"x\" 42)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "condition-predicate-factory-arity-code",
+      "program": "(import (rnrs)) (condition-predicate)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "arity",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "condition-accessor-factory-arity-code",
+      "program": "(import (rnrs)) (condition-accessor)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "arity",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "condition-generated-predicate-arity-code",
+      "program": "(import (rnrs)) ((condition-predicate (record-type-descriptor &message)))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "arity",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "condition-generated-accessor-arity-code",
+      "program": "(import (rnrs)) ((condition-accessor (record-type-descriptor &message) values))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "arity",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "make-hashtable-false-hash-unhandled-type",
+      "program": "(import (rnrs)) (make-hashtable #f eq?)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "type",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "make-hashtable-false-hash-capacity-unhandled-type",
+      "program": "(import (rnrs)) (make-hashtable #f eq? 0)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "type",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "make-hashtable-false-hash-rejected",
+      "program": "(import (rnrs)) (guard (c ((assertion-violation? c) #t) (else #f)) (make-hashtable #f eq?) #f)",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "make-hashtable-false-hash-capacity-rejected",
+      "program": "(import (rnrs)) (guard (c ((assertion-violation? c) #t) (else #f)) (make-hashtable #f eq? 0) #f)",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "and-rejects-many-nonfinal-values",
+      "program": "(import (rnrs)) (guard (c ((assertion-violation? c) #t) (else #f)) (and (values 1 2) #t) #f)",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "define-rest-only-application",
+      "program": "(import (rnrs)) (let () (define (collect . args) args) (list (collect) (collect 1 2 3)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(() (1 2 3))"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "assert-r6rs-integer",
+      "program": "(import (rnrs)) (assert 42)",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "assert-r6rs-boolean",
+      "program": "(import (rnrs)) (assert #t)",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "assert-r6rs-empty-list",
+      "program": "(import (rnrs)) (assert '())",
+      "java": {
+        "output": "",
+        "values": [
+          "()"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "assert-r6rs-string",
+      "program": "(import (rnrs)) (assert \"value\")",
+      "java": {
+        "output": "",
+        "values": [
+          "\"value\""
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "assert-r6rs-identity",
+      "program": "(import (rnrs)) (let ((x (list 1))) (eq? (assert x) x))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "assert-r6rs-once",
+      "program": "(import (rnrs)) (let ((n 0)) (let ((v (assert (begin (set! n (+ n 1)) 42)))) (list v n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(42 1)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "assert-r6rs-condition",
+      "program": "(import (rnrs)) (guard (c ((condition? c) (list (assertion-violation? c) (message-condition? c) (who-condition? c) (condition-irritants c)))) (assert (= 1 2)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #t #f ((= 1 2)))"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "assert-r6rs-zero-values",
+      "program": "(import (rnrs)) (guard (c ((assertion-violation? c) #t) (else #f)) (assert (values)) #f)",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "assert-r6rs-many-values",
+      "program": "(import (rnrs)) (guard (c ((assertion-violation? c) #t) (else #f)) (assert (values 1 2)) #f)",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "assert-r6rs-shadowing",
+      "program": "(import (rnrs)) (let ((if #f) (assertion-violation #f)) (assert 42))",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-character-reject-plus-hex",
+      "program": "#\\x+41",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "reader",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-character-reject-plus-zero",
+      "program": "#\\x+0",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "reader",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-character-delimiter-needs-separation",
+      "program": "#\\;suffix",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "reader",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-continuation-one-ending",
+      "program": "(map char->integer (string->list \"a\\\n\nb\"))",
+      "java": {
+        "output": "",
+        "values": [
+          "(97 10 98)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-continuation-crnel-one-ending",
+      "program": "(map char->integer (string->list \"a\\\r\nb\"))",
+      "java": {
+        "output": "",
+        "values": [
+          "(97 10 98)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-continuation-intraline",
+      "program": "(map char->integer (string->list \"a\\\t  \n\t  b\"))",
+      "java": {
+        "output": "",
+        "values": [
+          "(97 98)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-continuation-rejects-vtab",
+      "program": "\"a\\\u000b\nb\"",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "reader",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-continuation-rejects-formfeed",
+      "program": "\"a\\\f\nb\"",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "reader",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-continuation-rejects-paragraph",
+      "program": "\"a\\ \nb\"",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "reader",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-continuation-preserves-vtab",
+      "program": "(map char->integer (string->list \"a\\\n\u000bb\"))",
+      "java": {
+        "output": "",
+        "values": [
+          "(97 11 98)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-continuation-preserves-formfeed",
+      "program": "(map char->integer (string->list \"a\\\n\fb\"))",
+      "java": {
+        "output": "",
+        "values": [
+          "(97 12 98)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-continuation-preserves-paragraph",
+      "program": "(map char->integer (string->list \"a\\\n b\"))",
+      "java": {
+        "output": "",
+        "values": [
+          "(97 8233 98)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-adjacent-booleans",
+      "program": "(list #t#f)",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #f)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-adjacent-exactness",
+      "program": "(list #e1#i2)",
+      "java": {
+        "output": "",
+        "values": [
+          "(1 2.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-adjacent-radix",
+      "program": "(list #e#x10#i2)",
+      "java": {
+        "output": "",
+        "values": [
+          "(16 2.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-adjacent-datum-comment",
+      "program": "(list #t#;ignored#f)",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #f)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "stable-string-hashes",
+      "program": "(map string-hash '(\"\" \"abc\" \"中文\" \"😀\" \"a😀z\" \"zzzzzzzzzzzzzzzzzzzz\"))",
+      "java": {
+        "output": "",
+        "values": [
+          "(0 96354 646394 1772899 57849718 1718487168)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "stable-fold-hashes",
+      "program": "(map string-ci-hash '(\"Straße\" \"STRASSE\" \"Σςσ\" \"İ\" \"😀AbC\"))",
+      "java": {
+        "output": "",
+        "values": [
+          "(2412975029 2412975029 956259 4030 1276922911)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "stable-symbol-hashes",
+      "program": "(map symbol-hash '(abc 中文 \\x1f600; zzzzzzzzzzzzzzzzzzzz))",
+      "java": {
+        "output": "",
+        "values": [
+          "(96354 646394 1772899 1718487168)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "stable-number-hashes",
+      "program": "(map equal-hash '(0 1 -1 18446744073709551616 -18446744073709551616 123456789012345678901234567890 -2/3 1.0 -0.0 +inf.0 -inf.0 +nan.0 1+2i 1.0-2.0i))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1 32 4294967266 29792 4294937506 3546818728 4294967237 1072693248 2147483648 2146435072 4293918720 2146959360 1055 2114977792)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "stable-structure-hashes",
+      "program": "(map equal-hash '(\"abc\" 中文 #\\x1f600 (1 . 2) #() #(1 2) #(\"abc\" #(1/3 -2.0) (3 . 4)) #vu8() #vu8(1 255)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(96354 646394 128512 1062 0 2977 1166522693 0 2208)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "stable-cycle-hashes",
+      "program": "(let ((a (cons 7 0)) (b (vector 1 2))) (set-cdr! a a) (vector-set! b 1 b) (list (equal-hash a) (equal-hash b)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(209754 92288)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "hash-large-callback-result",
+      "program": "(let ((h (make-hashtable (lambda (x) 1234567890123456789012345678901234567890) =))) (hashtable-set! h 7 42) (hashtable-ref h 7 #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "integer-overflow",
+      "program": "(+ 9223372036854775807 1)",
+      "java": {
+        "output": "",
+        "values": [
+          "9223372036854775808"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "rational",
+      "program": "(+ 1/3 1/6)",
+      "java": {
+        "output": "",
+        "values": [
+          "1/2"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "exact-decimal",
+      "program": "#e1.25",
+      "java": {
+        "output": "",
+        "values": [
+          "5/4"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "radix",
+      "program": "#xfeed",
+      "java": {
+        "output": "",
+        "values": [
+          "65261"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "empty-list-truth",
+      "program": "(if '() 1 missing)",
+      "java": {
+        "output": "",
+        "values": [
+          "1"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "short-circuit",
+      "program": "(list (and #f missing) (or #f 7 missing) (and) (or))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#f 7 #t #f)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "lexical-shadow",
+      "program": "(let ((if +)) (if 1 2))",
+      "java": {
+        "output": "",
+        "values": [
+          "3"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "closure-cell",
+      "program": "(define (counter n) (lambda () (set! n (+ n 1)) n)) (define next (counter 40)) (next) (next)",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "left-right",
+      "program": "(define x 0) (list (begin (set! x (+ x 1)) x) (begin (set! x (+ x 1)) x))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1 2)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "let-parallel",
+      "program": "(let ((x 7)) (let ((x 2) (y x)) (+ x y)))",
+      "java": {
+        "output": "",
+        "values": [
+          "9"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "let-star-shadow",
+      "program": "(let* ((x 2) (x (+ x 3))) x)",
+      "java": {
+        "output": "",
+        "values": [
+          "5"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "letrec-uninitialized",
+      "program": "(letrec ((x 1) (y x)) y)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "uninitialized",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "letrec-star-uninitialized",
+      "program": "(letrec* ((x y) (y 3)) x)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "uninitialized",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "set-before-init",
+      "program": "(letrec* ((x (begin (set! y 2) 1)) (y 3)) x)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "uninitialized",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "named-let-scope",
+      "program": "(let ((loop 8)) (let loop ((n loop)) (if (= n 0) 42 (loop (- n 1)))))",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "internal-definitions",
+      "program": "((lambda () (define (f) x) (define x 42) (f)))",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "rest-args",
+      "program": "((lambda (x . y) y) 1 2 3)",
+      "java": {
+        "output": "",
+        "values": [
+          "(2 3)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "apply",
+      "program": "(apply + 1 2 '(3 4))",
+      "java": {
+        "output": "",
+        "values": [
+          "10"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "values",
+      "program": "(values 1 2)",
+      "java": {
+        "output": "",
+        "values": [
+          "1",
+          "2"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "zero-values",
+      "program": "(values)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "call-with-values",
+      "program": "(call-with-values (lambda () (values 1 2)) +)",
+      "java": {
+        "output": "",
+        "values": [
+          "3"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "callcc-escape",
+      "program": "(+ 1 (call/cc (lambda (k) (+ 2 (k 41)))))",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "callcc-multishot",
+      "program": "(define k #f) (define n 0) (define x (call/cc (lambda (c) (set! k c) 1))) (set! n (+ n 1)) (if (< n 3) (k (+ x 1)) x)",
+      "java": {
+        "output": "",
+        "values": [
+          "3"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "pair-alias",
+      "program": "(let* ((p (cons 1 2)) (q p)) (set-car! q 42) (car p))",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "cycle-predicate",
+      "program": "(let ((p (cons 1 '()))) (set-cdr! p p) (list? p))",
+      "java": {
+        "output": "",
+        "values": [
+          "#f"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "cycle-equal",
+      "program": "(let ((p (cons 1 '())) (q (cons 1 '()))) (set-cdr! p p) (set-cdr! q q) (equal? p q))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "literal-pair",
+      "program": "(set-car! '(1 2) 3)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "literal-string",
+      "program": "(string-set! \"abc\" 0 #\\x)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "literal-vector",
+      "program": "(vector-set! '#(1) 0 3)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "literal-bytevector",
+      "program": "(bytevector-u8-set! #vu8(1) 0 3)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "string-scalars",
+      "program": "(list (string-length \"你😀\") (char->integer (string-ref \"你😀\" 1)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(2 128512)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "string-mutable",
+      "program": "(let ((s (string-copy \"ab\"))) (string-set! s 1 #\\x) s)",
+      "java": {
+        "output": "",
+        "values": [
+          "\"ax\""
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "string-escaped-symbol",
+      "program": "'a\\x20;b",
+      "java": {
+        "output": "",
+        "values": [
+          "a\\x20;b"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "bytevector",
+      "program": "(let ((b (make-bytevector 3 -1))) (bytevector-u8-set! b 1 42) (bytevector->u8-list b))",
+      "java": {
+        "output": "",
+        "values": [
+          "(255 42 255)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "vector",
+      "program": "(vector->list (list->vector '(1 2 3)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1 2 3)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "tail-sum",
+      "program": "(define (sum n a) (if (= n 0) a (sum (- n 1) (+ a n)))) (sum 100000 0)",
+      "java": {
+        "output": "",
+        "values": [
+          "5000050000"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "tail-apply",
+      "program": "(define (loop n) (if (= n 0) 42 (apply loop (list (- n 1))))) (loop 10000)",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "display-exit",
+      "program": "(display \"Hello World\\n\") (display (+ 40 2)) (newline) (exit)",
+      "java": {
+        "output": "Hello World\n42\n",
+        "values": [],
+        "error": null,
+        "exit_status": 0
+      }
+    },
+    {
+      "id": "division-error",
+      "program": "(/ 1 0)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "numeric",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "unbound",
+      "program": "missing",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "unbound",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "type-error",
+      "program": "(car 1)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "type",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "arity-error",
+      "program": "((lambda (x) x))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "arity",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-comments",
+      "program": "#| a #| b |# |# #; (ignored x) [ + 1 2]",
+      "java": {
+        "output": "",
+        "values": [
+          "3"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-bad-bracket",
+      "program": "(a]",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "reader",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "character",
+      "program": "#\\x1f600",
+      "java": {
+        "output": "",
+        "values": [
+          "#\\x1f600"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "signed-zero",
+      "program": "(list -0.0 0.0 (eqv? -0.0 0.0))",
+      "java": {
+        "output": "",
+        "values": [
+          "(-0.0 0.0 #f)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "body-begin-shadow",
+      "program": "((lambda (begin) (begin 20 22)) +)",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "let-generated-lambda-shadow",
+      "program": "(let ((lambda +)) (let ((x 42)) x))",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "define-generated-lambda-shadow",
+      "program": "(let ((lambda +)) (define (f) 42) (f))",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "internal-def-shadow-param",
+      "program": "((lambda (x) (define x 42) x) 3)",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "mixed-precision-equal",
+      "program": "(= 9007199254740993 9007199254740992.0)",
+      "java": {
+        "output": "",
+        "values": [
+          "#f"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "mixed-precision-order",
+      "program": "(< 9007199254740992.0 9007199254740993)",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "cond-recipient",
+      "program": "(cond ((+ 1 2) => (lambda (x) (+ x 39))) (else 0))",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "cond-test-only",
+      "program": "(cond (#f 0) ((+ 40 2)))",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "cond-else",
+      "program": "(cond (#f 0) (else 42))",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "case-key-once",
+      "program": "(define n 0) (list (case (begin (set! n (+ n 1)) n) ((0) 'zero) ((1 2) 'one) (else 'other)) n)",
+      "java": {
+        "output": "",
+        "values": [
+          "(one 1)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "case-lambda",
+      "program": "(define f (case-lambda (() 0) ((x) x) ((x . xs) (+ x (length xs))))) (list (f) (f 42) (f 40 1 2) (procedure? f))",
+      "java": {
+        "output": "",
+        "values": [
+          "(0 42 42 #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "let-values-parallel",
+      "program": "(let ((x 7)) (let-values (((x y) (values 1 2)) ((z) (values x))) (+ x y z)))",
+      "java": {
+        "output": "",
+        "values": [
+          "10"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "let-star-values",
+      "program": "(let*-values (((x y) (values 1 2)) ((z) (values (+ x y)))) (+ x y z))",
+      "java": {
+        "output": "",
+        "values": [
+          "6"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "let-values-rest",
+      "program": "(let-values (((x . y) (values 1 2 3))) (cons x y))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1 2 3)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "let-values-arity",
+      "program": "(let-values (((x y) (values 1))) x)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "arity",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "let-values-zero",
+      "program": "(let-values ((() (values))) 42)",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "negative-zero-add",
+      "program": "(list (+ -0.0 -0.0) (- 0.0) (- -0.0))",
+      "java": {
+        "output": "",
+        "values": [
+          "(-0.0 -0.0 0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "float-printer-common",
+      "program": "(list 1e7 1e-4 1e20 0.001 1.25 -0.0)",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0E7 1.0E-4 1.0E20 0.001 1.25 -0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "cyclic-pair-write-rejected",
+      "program": "(let ((x (list 1))) (set-cdr! x x) (guard (e ((assertion-violation? e) 'assertion) (else 'other)) (call-with-string-output-port (lambda (p) (write x p)))))",
+      "java": {
+        "output": "",
+        "values": [
+          "assertion"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "cyclic-pair-display-rejected",
+      "program": "(let ((x (list 1))) (set-cdr! x x) (guard (e ((assertion-violation? e) 'assertion) (else 'other)) (call-with-string-output-port (lambda (p) (display x p)))))",
+      "java": {
+        "output": "",
+        "values": [
+          "assertion"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "cyclic-pair-put-datum-rejected",
+      "program": "(let ((x (list 1))) (set-cdr! x x) (guard (e ((assertion-violation? e) 'assertion) (else 'other)) (call-with-string-output-port (lambda (p) (put-datum p x)))))",
+      "java": {
+        "output": "",
+        "values": [
+          "assertion"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "cyclic-vector-write-rejected",
+      "program": "(let ((x (vector 1))) (vector-set! x 0 x) (guard (e ((assertion-violation? e) 'assertion) (else 'other)) (call-with-string-output-port (lambda (p) (write x p)))))",
+      "java": {
+        "output": "",
+        "values": [
+          "assertion"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "cyclic-vector-display-rejected",
+      "program": "(let ((x (vector 1))) (vector-set! x 0 x) (guard (e ((assertion-violation? e) 'assertion) (else 'other)) (call-with-string-output-port (lambda (p) (display x p)))))",
+      "java": {
+        "output": "",
+        "values": [
+          "assertion"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "cyclic-vector-put-datum-rejected",
+      "program": "(let ((x (vector 1))) (vector-set! x 0 x) (guard (e ((assertion-violation? e) 'assertion) (else 'other)) (call-with-string-output-port (lambda (p) (put-datum p x)))))",
+      "java": {
+        "output": "",
+        "values": [
+          "assertion"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "shared-pair-printer-is-not-cycle",
+      "program": "(let ((x (list 1))) (map (lambda (f) (call-with-string-output-port (lambda (p) (f (list x x) p)))) (list write display (lambda (x p) (put-datum p x)))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(\"((1) (1))\" \"((1) (1))\" \"((1) (1))\")"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "shared-vector-printer-is-not-cycle",
+      "program": "(let ((x (vector 1))) (map (lambda (f) (call-with-string-output-port (lambda (p) (f (vector x x) p)))) (list write display (lambda (x p) (put-datum p x)))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(\"#(#(1) #(1))\" \"#(#(1) #(1))\" \"#(#(1) #(1))\")"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "numeric-distinct-eq-identities",
+      "program": "(list (eq? (+ 1 1) (+ 1 1)) (eqv? (+ 1 1) (+ 1 1)) (eq? (+ 1.0 1.0) (+ 1.0 1.0)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#f #t #f)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "numeric-retained-eq-identity",
+      "program": "(let ((x (+ 1 1))) (list (eq? x x) (eqv? x x)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "list-tail-over-intrinsic-index",
+      "program": "(guard (c ((assertion-violation? c) 'assertion) (else 'wrong)) (let ((x (list 7))) (set-cdr! x x) (eq? (list-tail x 1048576) x)))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "list-ref-over-intrinsic-index",
+      "program": "(guard (c ((assertion-violation? c) 'assertion) (else 'wrong)) (let ((x (list 7))) (set-cdr! x x) (list-ref x 1048576)))",
+      "java": {
+        "output": "",
+        "values": [
+          "7"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "list-tail-huge-intrinsic-index",
+      "program": "(guard (c ((assertion-violation? c) 'assertion) (else 'wrong)) (let ((x (list 7))) (set-cdr! x x) (eq? (list-tail x 2147483648) x)))",
+      "java": {
+        "output": "",
+        "values": [
+          "assertion"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "list-ref-huge-intrinsic-index",
+      "program": "(guard (c ((assertion-violation? c) 'assertion) (else 'wrong)) (let ((x (list 7))) (set-cdr! x x) (list-ref x 2147483648)))",
+      "java": {
+        "output": "",
+        "values": [
+          "assertion"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "integer-valued-tiny-exact-positive",
+      "program": "(integer-valued? (/ 1 (expt 10 400)))",
+      "java": {
+        "output": "",
+        "values": [
+          "#f"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "integer-valued-tiny-exact-negative",
+      "program": "(integer-valued? (/ -1 (expt 10 400)))",
+      "java": {
+        "output": "",
+        "values": [
+          "#f"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "integer-valued-exact-near-one-above",
+      "program": "(integer-valued? (/ (+ (expt 10 100) 1) (expt 10 100)))",
+      "java": {
+        "output": "",
+        "values": [
+          "#f"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "integer-valued-exact-near-one-below",
+      "program": "(integer-valued? (/ (- (expt 10 100) 1) (expt 10 100)))",
+      "java": {
+        "output": "",
+        "values": [
+          "#f"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "temporary-user-unbound-identity",
+      "program": "(import (rnrs)) (let ((t (car (generate-temporaries '(x))))) (list (bound-identifier=? t #'temporary-1) (free-identifier=? t #'temporary-1)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#f #f)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "temporary-user-bound-identity",
+      "program": "(import (rnrs)) (let ((temporary-1 42)) (let ((t (car (generate-temporaries '(x))))) (list (bound-identifier=? t #'temporary-1) (free-identifier=? t #'temporary-1))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#f #f)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "temporary-context-roundtrip",
+      "program": "(import (rnrs)) (let* ((t (car (generate-temporaries '(x)))) (u (datum->syntax t (syntax->datum t)))) (list (bound-identifier=? t u) (free-identifier=? t u)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "temporary-other-name-context",
+      "program": "(import (rnrs)) (let* ((t (car (generate-temporaries '(x)))) (u (datum->syntax t 'user))) (list (bound-identifier=? u #'user) (free-identifier=? u #'user)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#f #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "implicit-temporary-user-unbound-identity",
+      "program": "(let ((t (car (generate-temporaries '(x))))) (list (bound-identifier=? t #'temporary-1) (free-identifier=? t #'temporary-1)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#f #f)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "implicit-temporary-user-bound-identity",
+      "program": "(let ((temporary-1 42)) (let ((t (car (generate-temporaries '(x))))) (list (bound-identifier=? t #'temporary-1) (free-identifier=? t #'temporary-1))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#f #f)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "implicit-temporary-context-roundtrip",
+      "program": "(let* ((t (car (generate-temporaries '(x)))) (u (datum->syntax t (syntax->datum t)))) (list (bound-identifier=? t u) (free-identifier=? t u)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "implicit-temporary-other-name-context",
+      "program": "(let* ((t (car (generate-temporaries '(x)))) (u (datum->syntax t 'user))) (list (bound-identifier=? u #'user) (free-identifier=? u #'user)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#f #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "implicit-syntax-public-procedures",
+      "program": "(map procedure? (list identifier? bound-identifier=? free-identifier=? syntax->datum datum->syntax generate-temporaries make-variable-transformer syntax-violation))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #t #t #t #t #t #t #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "implicit-syntax-violation-condition",
+      "program": "(guard (c ((syntax-violation? c) (list (condition-who c) (condition-message c) (syntax-violation-form c)))) (syntax-violation 'macro \"bad syntax\" '(macro x)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(macro \"bad syntax\" (macro x))"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "bytevector-field-limit-catchable",
+      "program": "(import (rnrs)) (guard (c ((implementation-restriction-violation? c) 'restriction) (else 'wrong)) (bytevector-uint-ref #vu8() 0 (endianness big) 8193) 'accepted)",
+      "java": {
+        "output": "",
+        "values": [
+          "restriction"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "bytevector-output-limit-catchable",
+      "program": "(import (rnrs)) (guard (c ((implementation-restriction-violation? c) 'restriction) (else 'wrong)) (sint-list->bytevector (vector->list (make-vector 129 0)) (endianness big) 8192) 'accepted)",
+      "java": {
+        "output": "",
+        "values": [
+          "restriction"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "assert-failure-once-shadowed",
+      "program": "(import (rnrs)) (let ((if #f) (or #f) (assertion-violation #f) (count 0)) (guard (c ((assertion-violation? c) count)) (assert (begin (set! count (+ count 1)) #f))))",
+      "java": {
+        "output": "",
+        "values": [
+          "1"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "assert-expansion-and-eval",
+      "program": "(import (rnrs) (rnrs eval)) (define-syntax checked (syntax-rules () ((_ x) (assert x)))) (list (+ 1 (checked 42)) (eval '(assert 42) (environment '(rnrs))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(43 42)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "eval-rejects-unspecified-datum",
+      "program": "(import (rnrs) (rnrs eval)) (let ((u (if #f #f)) (env (environment '(rnrs)))) (map (lambda (x) (guard (c ((assertion-violation? c) 'assertion) (else 'other)) (eval x env) 'accepted)) (list u (list 'quote u) (vector u) (list 'if #t 42 u) (list 'begin '(display 99) u))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(assertion assertion assertion assertion assertion)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "import-phase-nested-direct-rejected",
+      "program": "(import (for (for (rnrs) run) run)) (display 99)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "library",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "import-phase-nested-prefix-rejected",
+      "program": "(import (prefix (for (rnrs) run) p:)) (display 99)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "library",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "import-phase-nested-only-rejected",
+      "program": "(import (only (for (rnrs) run) +)) (display 99)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "library",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "import-phase-nested-except-rejected",
+      "program": "(import (except (for (rnrs) run) +)) (display 99)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "library",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "import-phase-nested-rename-rejected",
+      "program": "(import (rename (for (rnrs) run) (+ plus))) (display 99)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "library",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "import-phase-nested-empty-rejected",
+      "program": "(import (only (for (rnrs)))) (display 99)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "library",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "unary-arithmetic-retained-identities",
+      "program": "(import (rnrs)) (let ((x 42) (y 42.0) (z -0.0)) (map (lambda (f) (list (eq? x (f x)) (eq? y (f y)) (eq? z (f z)))) (list + * abs)))",
+      "java": {
+        "output": "",
+        "values": [
+          "((#t #t #t) (#t #t #t) (#t #t #t))"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "abs-retains-negative-zero",
+      "program": "(import (rnrs)) (eqv? (abs -0.0) -0.0)",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "strict-program-definition-reentry-rejected",
+      "program": "(import (rnrs)) (define resume #f) (define passes 0) (define answer (call/cc (lambda (k) (set! resume k) 1))) (set! passes (+ passes 1)) (if (= passes 1) (resume 2) answer)",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "implicit-program-definition-reentry-compatible",
+      "program": "(define resume #f) (define passes 0) (define answer (call/cc (lambda (k) (set! resume k) 1))) (set! passes (+ passes 1)) (if (= passes 1) (resume 2) answer)",
+      "java": {
+        "output": "",
+        "values": [
+          "2"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-dot/literal-1",
+      "program": "(import (rnrs)) '#(a . (b))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "reader",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-dot/recovery-1",
+      "program": "(import (rnrs) (rnrs io simple)) (let ((p (let ((src (open-string-input-port \"#(a . (b))\"))) (make-custom-textual-input-port \"grammar\" (lambda (b s n) (let ((k (get-string-n! src b s n))) (if (eof-object? k) 0 k))) #f #f #f)))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? (i/o-error-port c) p) (eqv? (get-char p) #\\.)))) (read p) #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-dot/literal-2",
+      "program": "(import (rnrs)) '#(a . ())",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "reader",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-dot/recovery-2",
+      "program": "(import (rnrs) (rnrs io simple)) (let ((p (let ((src (open-string-input-port \"#(a . ())\"))) (make-custom-textual-input-port \"grammar\" (lambda (b s n) (let ((k (get-string-n! src b s n))) (if (eof-object? k) 0 k))) #f #f #f)))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? (i/o-error-port c) p) (eqv? (get-char p) #\\.)))) (read p) #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-dot/literal-3",
+      "program": "(import (rnrs)) '#(a . [b])",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "reader",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-dot/recovery-3",
+      "program": "(import (rnrs) (rnrs io simple)) (let ((p (let ((src (open-string-input-port \"#(a . [b])\"))) (make-custom-textual-input-port \"grammar\" (lambda (b s n) (let ((k (get-string-n! src b s n))) (if (eof-object? k) 0 k))) #f #f #f)))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? (i/o-error-port c) p) (eqv? (get-char p) #\\.)))) (read p) #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-dot/literal-4",
+      "program": "(import (rnrs)) '#vu8(1 . (2))",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "reader",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-dot/recovery-4",
+      "program": "(import (rnrs) (rnrs io simple)) (let ((p (let ((src (open-string-input-port \"#vu8(1 . (2))\"))) (make-custom-textual-input-port \"grammar\" (lambda (b s n) (let ((k (get-string-n! src b s n))) (if (eof-object? k) 0 k))) #f #f #f)))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? (i/o-error-port c) p) (eqv? (get-char p) #\\.)))) (read p) #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-dot/literal-5",
+      "program": "(import (rnrs)) '#vu8(1 . ())",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "reader",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-dot/recovery-5",
+      "program": "(import (rnrs) (rnrs io simple)) (let ((p (let ((src (open-string-input-port \"#vu8(1 . ())\"))) (make-custom-textual-input-port \"grammar\" (lambda (b s n) (let ((k (get-string-n! src b s n))) (if (eof-object? k) 0 k))) #f #f #f)))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? (i/o-error-port c) p) (eqv? (get-char p) #\\.)))) (read p) #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-dot/literal-6",
+      "program": "(import (rnrs)) '#vu8(1 . [2])",
+      "java": {
+        "output": "",
+        "values": [],
+        "error": "reader",
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-dot/recovery-6",
+      "program": "(import (rnrs) (rnrs io simple)) (let ((p (let ((src (open-string-input-port \"#vu8(1 . [2])\"))) (make-custom-textual-input-port \"grammar\" (lambda (b s n) (let ((k (get-string-n! src b s n))) (if (eof-object? k) 0 k))) #f #f #f)))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? (i/o-error-port c) p) (eqv? (get-char p) #\\.)))) (read p) #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-dot/valid-nested",
+      "program": "(import (rnrs)) '#((a . b) (x . [y]) .5 ...) ",
+      "java": {
+        "output": "",
+        "values": [
+          "#((a . b) (x y) 0.5 ...)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "reader-dot/valid-octets",
+      "program": "(import (rnrs)) '#vu8(#x1 #e2.0)",
+      "java": {
+        "output": "",
+        "values": [
+          "#vu8(1 2)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "inline-scalar/string-1",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\"\\\\x４\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "inline-scalar/string-2",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\"\\\\xG\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "inline-scalar/string-3",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\"\\\\x110000\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "inline-scalar/string-4",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\"\\\\x;\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "inline-scalar/string-5",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\"\\\\xD800;\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "inline-scalar/identifier-1",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\\x４\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "inline-scalar/identifier-2",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\\xG\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "inline-scalar/identifier-3",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\\x110000\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "inline-scalar/identifier-4",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\\x;\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "inline-scalar/identifier-5",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (let* ((s (open-string-input-port \"\\\\xD800;\")) (p (make-custom-textual-input-port \"one-char\" (lambda (buf start count) (let ((ch (get-char s))) (when (eof-object? ch) (error 'port \"unexpected read\")) (string-set! buf start ch) 1)) #f #f #f))) (guard (c ((lexical-violation? c) (and (i/o-read-error? c) (eq? p (i/o-error-port c))))) (read p) #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "custom-port-read-all/text-one",
+      "program": "(import (rnrs) (rnrs mutable-strings))\n(define stage 0)\n(define p\n  (make-custom-textual-input-port \"segment\"\n    (lambda (b s n)\n      (case stage\n        ((0) (string-set! b s #\\A) (set! stage 1) 1)\n        ((1) (set! stage 2) 0)\n        (else (raise 'past-eof))))\n    #f #f #f))\n(let ((v (get-string-all p))) (if (eof-object? v) 'eof v))\n",
+      "java": {
+        "output": "",
+        "values": [
+          "\"A\""
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "custom-port-read-all/text-empty",
+      "program": "(import (rnrs) (rnrs mutable-strings))\n(define stage 1)\n(define p\n  (make-custom-textual-input-port \"segment\"\n    (lambda (b s n)\n      (case stage\n        ((0) (string-set! b s #\\A) (set! stage 1) 1)\n        ((1) (set! stage 2) 0)\n        (else (raise 'past-eof))))\n    #f #f #f))\n(let ((v (get-string-all p))) (if (eof-object? v) 'eof v))\n",
+      "java": {
+        "output": "",
+        "values": [
+          "eof"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "custom-port-read-all/binary-one",
+      "program": "(import (rnrs) (rnrs mutable-strings))\n(define stage 0)\n(define p\n  (make-custom-binary-input-port \"segment\"\n    (lambda (b s n)\n      (case stage\n        ((0) (bytevector-u8-set! b s 65) (set! stage 1) 1)\n        ((1) (set! stage 2) 0)\n        (else (raise 'past-eof))))\n    #f #f #f))\n(let ((v (get-bytevector-all p))) (if (eof-object? v) 'eof v))\n",
+      "java": {
+        "output": "",
+        "values": [
+          "#vu8(65)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "custom-port-read-all/binary-empty",
+      "program": "(import (rnrs) (rnrs mutable-strings))\n(define stage 1)\n(define p\n  (make-custom-binary-input-port \"segment\"\n    (lambda (b s n)\n      (case stage\n        ((0) (bytevector-u8-set! b s 65) (set! stage 1) 1)\n        ((1) (set! stage 2) 0)\n        (else (raise 'past-eof))))\n    #f #f #f))\n(let ((v (get-bytevector-all p))) (if (eof-object? v) 'eof v))\n",
+      "java": {
+        "output": "",
+        "values": [
+          "eof"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "custom-port-read-all/capacity",
+      "program": "(define (source length)\n  (make-custom-binary-input-port \"limit\"\n    (lambda (b s n)\n      (let ((k (min length n))) (set! length (- length k)) k))\n    #f #f #f))\n(define size 1048576)\n(define p (source (+ size 1)))\n(define full-length (bytevector-length (get-bytevector-all (source size))))\n(define overflow\n  (guard (c ((implementation-restriction-violation? c) 'limit)) (get-bytevector-all p)))\n(let* ((extra (get-u8 p)) (end (get-u8 p)))\n  (list full-length overflow extra (eof-object? end)))\n",
+      "java": {
+        "output": "",
+        "values": [
+          "(1048576 limit 0 #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "sparse-symbol/mixed-spellings",
+      "program": "(import (rnrs)) (values (string->symbol \"a b\") (string->symbol \"1ab\") (string->symbol \"-> a\") (string->symbol \"+\") (string->symbol \"...\") (string->symbol \"-a\"))",
+      "java": {
+        "output": "",
+        "values": [
+          "a\\x20;b",
+          "\\x31;ab",
+          "->\\x20;a",
+          "+",
+          "...",
+          "\\x2d;a"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "sparse-symbol/token-limit",
+      "program": "(import (rnrs)) (define s (string->symbol (string-append \"->\" (make-string 65527 #\\a) \" 😀\"))) (define spelling (call-with-string-output-port (lambda (p) (write s p)))) (and (eq? s (read (open-string-input-port spelling))) (= (string-length spelling) 65535))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "sparse-symbol/string-port",
+      "program": "(import (rnrs) (rnrs io simple)) (define sym (string->symbol (string-append \"1\" (make-string 14000 #\\a) \" b\"))) (let* ((text (call-with-string-output-port (lambda (p) (put-datum p sym)))) (raw (open-string-input-port (string-append text \" 42\"))) (p raw)) (and (eq? sym (get-datum p)) (= 42 (read p)) (eof-object? (read p))))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "sparse-symbol/custom-port",
+      "program": "(import (rnrs) (rnrs io simple)) (define sym (string->symbol (string-append \"1\" (make-string 14000 #\\a) \" b\"))) (let* ((text (call-with-string-output-port (lambda (p) (write sym p)))) (raw (open-string-input-port (string-append text \" 42\"))) (p (make-custom-textual-input-port \"chunk\" (lambda (buf i n) (let ((k (get-string-n! raw buf i (min n 64)))) (if (eof-object? k) 0 k))) #f #f #f))) (and (eq? sym (read p)) (= 42 (read p)) (eof-object? (read p))))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "exact-division/scalar-results",
+      "program": "(define n (bitwise-arithmetic-shift-left 1 33000)) (define s (/ 1 n)) (define t (/ 1 (+ n 1))) (list (mod n s) (mod0 (- n) (- s)) (div s t) (div0 (- s) t))",
+      "java": {
+        "output": "",
+        "values": [
+          "(0 0 1 -1)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "exact-division/euclidean-pair",
+      "program": "(define n (bitwise-arithmetic-shift-left 1 33000)) (define s (/ 1 n)) (define t (/ 1 (+ n 1))) (call-with-values (lambda () (div-and-mod s (+ n 1))) (lambda (q r) (and (= q 0) (= r s))))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "exact-division/balanced-pair",
+      "program": "(define n (bitwise-arithmetic-shift-left 1 33000)) (define s (/ 1 n)) (define t (/ 1 (+ n 1))) (call-with-values (lambda () (div0-and-mod0 s (+ n 1))) (lambda (q r) (and (= q 0) (= r s))))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "exact-division/large-div",
+      "program": "(define n (bitwise-arithmetic-shift-left 1 33000)) (define s (/ 1 n)) (define t (/ 1 (+ n 1))) (guard (c ((implementation-restriction-violation? c) 'limited)) (call-with-values (lambda () (div n s)) list))",
+      "java": {
+        "output": "",
+        "values": [
+          "limited"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "exact-division/large-div0",
+      "program": "(define n (bitwise-arithmetic-shift-left 1 33000)) (define s (/ 1 n)) (define t (/ 1 (+ n 1))) (guard (c ((implementation-restriction-violation? c) 'limited)) (call-with-values (lambda () (div0 n s)) list))",
+      "java": {
+        "output": "",
+        "values": [
+          "limited"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "exact-division/large-mod",
+      "program": "(define n (bitwise-arithmetic-shift-left 1 33000)) (define s (/ 1 n)) (define t (/ 1 (+ n 1))) (guard (c ((implementation-restriction-violation? c) 'limited)) (call-with-values (lambda () (mod s t)) list))",
+      "java": {
+        "output": "",
+        "values": [
+          "limited"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "exact-division/large-mod0",
+      "program": "(define n (bitwise-arithmetic-shift-left 1 33000)) (define s (/ 1 n)) (define t (/ 1 (+ n 1))) (guard (c ((implementation-restriction-violation? c) 'limited)) (call-with-values (lambda () (mod0 s t)) list))",
+      "java": {
+        "output": "",
+        "values": [
+          "limited"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "exact-division/large-div-and-mod",
+      "program": "(define n (bitwise-arithmetic-shift-left 1 33000)) (define s (/ 1 n)) (define t (/ 1 (+ n 1))) (guard (c ((implementation-restriction-violation? c) 'limited)) (call-with-values (lambda () (div-and-mod n s)) list))",
+      "java": {
+        "output": "",
+        "values": [
+          "limited"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "exact-division/large-div0-and-mod0",
+      "program": "(define n (bitwise-arithmetic-shift-left 1 33000)) (define s (/ 1 n)) (define t (/ 1 (+ n 1))) (guard (c ((implementation-restriction-violation? c) 'limited)) (call-with-values (lambda () (div0-and-mod0 s t)) list))",
+      "java": {
+        "output": "",
+        "values": [
+          "limited"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/snapshot",
+      "program": "(let* ((s (string #\\a (integer->char #x1f642))) (p (open-string-input-port s))) (string-set! s 0 #\\z) (list (char->integer (get-char p)) (char->integer (get-char p)) (eof-object? (get-char p))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(97 128578 #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/scalar-position",
+      "program": "(let ((p (open-string-input-port \"😀A𐀀\"))) (get-char p) (set-port-position! p 2) (list (port-position p) (char->integer (get-char p))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(2 65536)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/scalar-order",
+      "program": "(list (string<? \"𐀀\" \"\") (string>? \"😀\" \"\") (string<? \"😀\" \"😀a\") (string>=? \"😀\" \"😀\"))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#f #t #t #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/utf32-big",
+      "program": "(bytevector->u8-list (string->utf32 \"A😀\" 'big))",
+      "java": {
+        "output": "",
+        "values": [
+          "(0 0 0 65 0 1 246 0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/utf32-little",
+      "program": "(bytevector->u8-list (string->utf32 \"A😀\" 'little))",
+      "java": {
+        "output": "",
+        "values": [
+          "(65 0 0 0 0 246 1 0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/utf32-empty",
+      "program": "(bytevector-length (string->utf32 \"\" 'big))",
+      "java": {
+        "output": "",
+        "values": [
+          "0"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/latin1-ignore",
+      "program": "(bytevector->u8-list (string->bytevector \"x😀y\" (make-transcoder (latin-1-codec) 'none 'ignore)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(120 121)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/latin1-crlf",
+      "program": "(bytevector->u8-list (string->bytevector \"a\\nb\" (make-transcoder (latin-1-codec) 'crlf 'raise)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(97 13 10 98)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/latin1-crnel",
+      "program": "(bytevector->u8-list (string->bytevector \"\\n\" (make-transcoder (latin-1-codec) 'crnel 'raise)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(13 133)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/latin1-raise",
+      "program": "(guard (c (else 'caught)) (string->bytevector \"😀\" (make-transcoder (latin-1-codec) 'none 'raise)))",
+      "java": {
+        "output": "",
+        "values": [
+          "caught"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/max-scalar",
+      "program": "(char->integer (integer->char #x10ffff))",
+      "java": {
+        "output": "",
+        "values": [
+          "1114111"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/int-range-0",
+      "program": "(guard (c (else 'caught)) (integer->char 2147483648))",
+      "java": {
+        "output": "",
+        "values": [
+          "caught"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/int-range-1",
+      "program": "(guard (c (else 'caught)) (integer->char -2147483649))",
+      "java": {
+        "output": "",
+        "values": [
+          "caught"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/fill-range",
+      "program": "(guard (c (else 'caught)) (make-bytevector 1 4294967296))",
+      "java": {
+        "output": "",
+        "values": [
+          "caught"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/no-mutation",
+      "program": "(let ((b (make-bytevector 1 7))) (guard (c (else (bytevector-u8-ref b 0))) (bytevector-u8-set! b 0 4294967296)))",
+      "java": {
+        "output": "",
+        "values": [
+          "7"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/empty-input",
+      "program": "(let ((p (open-string-input-port \"\"))) (list (eof-object? (lookahead-char p)) (eof-object? (get-char p))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "scalar-ports/printed-text",
+      "program": "(let-values (((p take) (open-string-output-port))) (put-string p \"😀\") (put-char p (integer->char #x10000)) (map char->integer (string->list (take))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(128512 65536)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p53-m1-pos",
+      "program": "(let ((n (+ (expt 2 53) -1))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 +inf.0 -inf.0 0.0 -0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p53-m1-neg",
+      "program": "(let ((n (- (+ (expt 2 53) -1)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 0.0 -0.0 +inf.0 -inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p53-a0-pos",
+      "program": "(let ((n (+ (expt 2 53) 0))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 +inf.0 +inf.0 0.0 0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p53-a0-neg",
+      "program": "(let ((n (- (+ (expt 2 53) 0)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 0.0 0.0 +inf.0 +inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p53-a1-pos",
+      "program": "(let ((n (+ (expt 2 53) 1))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 +inf.0 -inf.0 0.0 -0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p53-a1-neg",
+      "program": "(let ((n (- (+ (expt 2 53) 1)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 0.0 -0.0 +inf.0 -inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p53-a2-pos",
+      "program": "(let ((n (+ (expt 2 53) 2))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 +inf.0 +inf.0 0.0 0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p53-a2-neg",
+      "program": "(let ((n (- (+ (expt 2 53) 2)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 0.0 0.0 +inf.0 +inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1024-m1-pos",
+      "program": "(let ((n (+ (expt 2 1024) -1))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 +inf.0 -inf.0 0.0 -0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1024-m1-neg",
+      "program": "(let ((n (- (+ (expt 2 1024) -1)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 0.0 -0.0 +inf.0 -inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1024-a0-pos",
+      "program": "(let ((n (+ (expt 2 1024) 0))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 +inf.0 +inf.0 0.0 0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1024-a0-neg",
+      "program": "(let ((n (- (+ (expt 2 1024) 0)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 0.0 0.0 +inf.0 +inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1024-a1-pos",
+      "program": "(let ((n (+ (expt 2 1024) 1))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 +inf.0 -inf.0 0.0 -0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1024-a1-neg",
+      "program": "(let ((n (- (+ (expt 2 1024) 1)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 0.0 -0.0 +inf.0 -inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1024-a2-pos",
+      "program": "(let ((n (+ (expt 2 1024) 2))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 +inf.0 +inf.0 0.0 0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1024-a2-neg",
+      "program": "(let ((n (- (+ (expt 2 1024) 2)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 0.0 0.0 +inf.0 +inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1100-m1-pos",
+      "program": "(let ((n (+ (expt 2 1100) -1))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 +inf.0 -inf.0 0.0 -0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1100-m1-neg",
+      "program": "(let ((n (- (+ (expt 2 1100) -1)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 0.0 -0.0 +inf.0 -inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1100-a0-pos",
+      "program": "(let ((n (+ (expt 2 1100) 0))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 +inf.0 +inf.0 0.0 0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1100-a0-neg",
+      "program": "(let ((n (- (+ (expt 2 1100) 0)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 0.0 0.0 +inf.0 +inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1100-a1-pos",
+      "program": "(let ((n (+ (expt 2 1100) 1))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 +inf.0 -inf.0 0.0 -0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1100-a1-neg",
+      "program": "(let ((n (- (+ (expt 2 1100) 1)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 0.0 -0.0 +inf.0 -inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1100-a2-pos",
+      "program": "(let ((n (+ (expt 2 1100) 2))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 +inf.0 +inf.0 0.0 0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/p1100-a2-neg",
+      "program": "(let ((n (- (+ (expt 2 1100) 2)))) (list (expt 1.0 n) (expt -1.0 n) (expt 2.0 n) (expt -2.0 n) (expt 0.5 n) (expt -0.5 n)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 1.0 0.0 0.0 +inf.0 +inf.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "power-parity/small",
+      "program": "(list (expt -2.0 0) (expt -2.0 3) (expt -2.0 -3) (expt -0.5 2) (expt -0.5 -2))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 -8.0 -0.125 0.25 4.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "duplex-ports/textual-position-overwrite",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (define data (string-copy \"abc\")) (define cursor 0) (define p (make-custom-textual-input/output-port \"text\" (lambda (b s n) (if (= cursor 3) 0 (begin (string-set! b s (string-ref data cursor)) (set! cursor (+ cursor 1)) 1))) (lambda (b s n) (string-set! data cursor (string-ref b s)) (set! cursor (+ cursor 1)) 1) (lambda () (vector cursor)) (lambda (v) (set! cursor (vector-ref v 0))) #f)) (lookahead-char p) (let ((mark (port-position p))) (put-string p \"XY\") (set-port-position! p mark) (list data (get-string-n p 3)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(\"XYc\" \"XYc\")"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "rationalize-wide/wide-cross-zero",
+      "program": "(import (rnrs)) (define big (bitwise-arithmetic-shift-left 1 65535)) (rationalize big big)",
+      "java": {
+        "output": "",
+        "values": [
+          "0"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "rationalize-wide/wide-positive",
+      "program": "(import (rnrs)) (define big (bitwise-arithmetic-shift-left 1 65535)) (rationalize 1/3 (/ 1 big))",
+      "java": {
+        "output": "",
+        "values": [
+          "1/3"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "rationalize-wide/wide-negative",
+      "program": "(import (rnrs)) (define big (bitwise-arithmetic-shift-left 1 65535)) (rationalize -1/3 (/ -1 big))",
+      "java": {
+        "output": "",
+        "values": [
+          "-1/3"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "rationalize-wide/wide-inexact",
+      "program": "(import (rnrs)) (define big (bitwise-arithmetic-shift-left 1 65535)) (rationalize 0.25 (/ 1 (- big 1)))",
+      "java": {
+        "output": "",
+        "values": [
+          "0.25"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "rationalize-wide/zero-tolerance",
+      "program": "(import (rnrs)) (define big (bitwise-arithmetic-shift-left 1 65535)) (= (rationalize big 0) big)",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "rationalize-wide/negative-zero-tolerance",
+      "program": "(import (rnrs)) (define big (bitwise-arithmetic-shift-left 1 65535)) (= (rationalize (- big) 0) (- big))",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "rationalize-wide/negative-radius",
+      "program": "(import (rnrs)) (define big (bitwise-arithmetic-shift-left 1 65535)) (rationalize big (- big))",
+      "java": {
+        "output": "",
+        "values": [
+          "0"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "rationalize-wide/closed-lower",
+      "program": "(import (rnrs)) (define big (bitwise-arithmetic-shift-left 1 65535)) (rationalize 3/2 1/2)",
+      "java": {
+        "output": "",
+        "values": [
+          "1"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "rationalize-wide/closed-upper",
+      "program": "(import (rnrs)) (define big (bitwise-arithmetic-shift-left 1 65535)) (rationalize 3/4 1/4)",
+      "java": {
+        "output": "",
+        "values": [
+          "1"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "rationalize-wide/negative-upper",
+      "program": "(import (rnrs)) (define big (bitwise-arithmetic-shift-left 1 65535)) (rationalize -3/2 1/2)",
+      "java": {
+        "output": "",
+        "values": [
+          "-1"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "rationalize-wide/continued-fraction",
+      "program": "(import (rnrs)) (define big (bitwise-arithmetic-shift-left 1 65535)) (rationalize 121393/196418 1/1000000000000)",
+      "java": {
+        "output": "",
+        "values": [
+          "121393/196418"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "temporary-eof/bulk",
+      "program": "(import (rnrs)) (define (segments . events) (make-custom-binary-input-port \"input\" (lambda (b s n) (if (null? events) 0 (let ((v (car events))) (set! events (cdr events)) (if v (begin (bytevector-u8-set! b s v) 1) 0)))) #f #f #f)) (define p (transcoded-port (segments 65 #f 66 #f 67) (native-transcoder))) (let* ((a (get-string-all p)) (b (get-string-all p)) (c (get-string-all p)) (end (get-string-all p))) (list a b c (eof-object? end)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(\"A\" \"B\" \"C\" #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "temporary-eof/peek",
+      "program": "(import (rnrs)) (define (segments . events) (make-custom-binary-input-port \"input\" (lambda (b s n) (if (null? events) 0 (let ((v (car events))) (set! events (cdr events)) (if v (begin (bytevector-u8-set! b s v) 1) 0)))) #f #f #f)) (define p (transcoded-port (segments 65 #f 66) (native-transcoder))) (let* ((a (get-char p)) (x (lookahead-char p)) (y (port-eof? p)) (z (get-char p)) (b (get-char p))) (list (char->integer a) (eof-object? x) y (eof-object? z) (char->integer b)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(65 #t #t #t 66)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "temporary-eof/datum",
+      "program": "(import (rnrs)) (define (segments . events) (make-custom-binary-input-port \"input\" (lambda (b s n) (if (null? events) 0 (let ((v (car events))) (set! events (cdr events)) (if v (begin (bytevector-u8-set! b s v) 1) 0)))) #f #f #f)) (define p (transcoded-port (segments 40 49 41 #f 40 50 41 #f 40 51 41) (native-transcoder))) (let* ((a (get-datum p)) (x (read p)) (b (read p)) (y (get-datum p)) (c (read p))) (list a (eof-object? x) b (eof-object? y) c))",
+      "java": {
+        "output": "",
+        "values": [
+          "((1) #t (2) #t (3))"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "temporary-eof/binary-consecutive",
+      "program": "(import (rnrs)) (define (segments . events) (make-custom-binary-input-port \"input\" (lambda (b s n) (if (null? events) 0 (let ((v (car events))) (set! events (cdr events)) (if v (begin (bytevector-u8-set! b s v) 1) 0)))) #f #f #f)) (define p (segments #f #f 65)) (let* ((a (port-eof? p)) (b (lookahead-u8 p)) (c (get-u8 p)) (d (get-bytevector-some p)) (e (get-u8 p))) (list a (eof-object? b) (eof-object? c) (eof-object? d) e))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #t #t #t 65)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "temporary-eof/text-position",
+      "program": "(import (rnrs) (rnrs mutable-strings)) (define events (vector #f #\\A #f)) (define index 0) (define p (make-custom-textual-input-port \"text\" (lambda (buf s n) (let ((v (vector-ref events index))) (set! index (+ index 1)) (if v (begin (string-set! buf s v) 1) 0))) (lambda () index) (lambda (i) (set! index i)) #f)) (let* ((peek (lookahead-char p)) (mark (port-position p)) (x (get-char p)) (y (get-char p))) (set-port-position! p mark) (let* ((z (get-char p)) (v (get-char p))) (list (eof-object? peek) (eof-object? x) (char->integer y) (eof-object? z) (char->integer v))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #t 65 #t 65)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "temporary-eof/cr-boundary",
+      "program": "(import (rnrs)) (define (segments . events) (make-custom-binary-input-port \"input\" (lambda (b s n) (if (null? events) 0 (let ((v (car events))) (set! events (cdr events)) (if v (begin (bytevector-u8-set! b s v) 1) 0)))) #f #f #f)) (define p (transcoded-port (segments 13 #f 10 66) (make-transcoder (utf-8-codec) 'lf 'raise))) (let* ((a (get-line p)) (end (get-line p)) (b (get-line p)) (c (get-line p))) (list a (eof-object? end) b c))",
+      "java": {
+        "output": "",
+        "values": [
+          "(\"\" #t \"\" \"B\")"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "native-eol/default-and-explicit",
+      "program": "(import (rnrs)) (define (bytes tx) (bytevector->u8-list (string->bytevector \"\\n\" tx))) (list (eq? (native-eol-style) (transcoder-eol-style (native-transcoder))) (equal? (bytes (make-transcoder (utf-8-codec))) (bytes (native-transcoder))) (bytes (make-transcoder (utf-8-codec) (eol-style lf))) (bytes (make-transcoder (utf-8-codec) (eol-style crlf))))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #t (10) (13 10))"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "file-redirection/closed-outer-output-values",
+      "program": "(import (rnrs)) (define result (with-output-to-file \"outer\" (lambda () (let* ((outer (current-output-port)) (v (call-with-values (lambda () (with-output-to-file \"inner\" (lambda () (close-port outer) (values 17 42)))) list))) (list v (eq? outer (current-output-port)) (guard (c ((assertion-violation? c) #t)) (display \"closed\") #f)))))) (delete-file \"inner\") (delete-file \"outer\") result",
+      "java": {
+        "output": "",
+        "values": [
+          "((17 42) #t #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "file-redirection/closed-outer-input-exception",
+      "program": "(import (rnrs)) (call-with-output-file \"input\" (lambda (p) (display \"A\" p))) (let ((result (with-input-from-file \"input\" (lambda () (let* ((outer (current-input-port)) (marker (list 'original)) (seen (guard (c (else c)) (with-input-from-file \"input\" (lambda () (close-port outer) (raise marker)))))) (list (eq? seen marker) (eq? outer (current-input-port)) (guard (c ((assertion-violation? c) #t)) (read-char) #f))))))) (delete-file \"input\") result)",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #t #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "directory-suffix/regular-file",
+      "program": "(import (rnrs)) (define (filename-of thunk) (guard (c ((i/o-filename-error? c) (i/o-error-filename c))) (thunk) #f)) (call-with-output-file \"data\" (lambda (p) (display \"keep\" p))) (let ((result (list (file-exists? \"data//\") (filename-of (lambda () (open-input-file \"data//\"))) (filename-of (lambda () (open-file-output-port \"data//\" (file-options no-fail)))) (filename-of (lambda () (open-file-input/output-port \"data//\" (file-options no-create)))) (filename-of (lambda () (delete-file \"data//\")))))) (let ((contents (call-with-input-file \"data\" get-string-all))) (delete-file \"data\") (cons contents result)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(\"keep\" #f \"data//\" \"data//\" \"data//\" \"data//\")"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "directory-suffix/missing-path",
+      "program": "(import (rnrs)) (let ((name (guard (c ((i/o-file-does-not-exist-error? c) (i/o-error-filename c))) (open-output-file \"new/\") #f))) (list name (file-exists? \"new\") (file-exists? \"new/\")))",
+      "java": {
+        "output": "",
+        "values": [
+          "(\"new/\" #f #f)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "directory-suffix/empty-path",
+      "program": "(import (rnrs)) (list (file-exists? \"\") (guard (c ((i/o-file-does-not-exist-error? c) (i/o-error-filename c))) (open-output-file \"\") #f))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#f \"\")"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "nondirectory-prefix/descendants",
+      "program": "(import (rnrs)) (call-with-output-file \"regular\" (lambda (p) (display \"kept\" p))) (list (file-exists? \"regular/child\") (file-exists? \"regular/child/grandchild\") (file-exists? \"regular\") (call-with-input-file \"regular\" get-string-all))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#f #f #t \"kept\")"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "nondirectory-prefix/dot-components",
+      "program": "(import (rnrs)) (call-with-output-file \"regular\" (lambda (p) (display \"kept\" p))) (list (file-exists? \"regular/.\") (file-exists? \"regular/../\") (file-exists? \"regular/../regular\"))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#f #f #f)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "nondirectory-prefix/open-condition",
+      "program": "(import (rnrs)) (call-with-output-file \"regular\" (lambda (p) (display \"kept\" p))) (guard (c ((i/o-file-does-not-exist-error? c) 'missing) ((i/o-filename-error? c) (i/o-error-filename c))) (open-input-file \"regular/child/\") #f)",
+      "java": {
+        "output": "",
+        "values": [
+          "missing"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "polar-projection/extreme-signs",
+      "program": "(import (rnrs)) (define h (expt 2 1100)) (define t (/ 1 h)) (define (im r a) (imag-part (make-polar r a))) (list (im h t) (im h (- t)) (im (- h) t) (im (- h) (- t)) (im h 0.0) (im h -0.0) (im (- h) 0.0) (im (- h) -0.0))",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0 -1.0 -1.0 1.0 0.0 -0.0 -0.0 0.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "polar-projection/reader-and-scaled-products",
+      "program": "(import (rnrs)) (define h (expt 2 1100)) (define t (/ 1 h)) (define (im r a) (imag-part (make-polar r a))) (define literal (string-append (number->string h) \"@1/\" (number->string h))) (list (= (im h (inexact (/ 1 (expt 2 1050)))) (expt 2 50)) (= (im (inexact (expt 2 100)) t) (expt 2 -1000)) (= (im (expt 2 1024) 0.25) (* (expt 2 1023) (* 2.0 (sin 0.25)))) (= (imag-part (string->number literal)) 1.0) (= (imag-part (read (open-string-input-port literal))) 1.0))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #t #t #t #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "polar-projection/subnormal-rounding",
+      "program": "(import (rnrs)) (define s (expt 2 -1074)) (define h (/ 1 s)) (define (im r a) (imag-part (make-polar r a))) (list (= (im h (/ s 2)) 1/2) (= (im (- h) (* 3/2 s)) -3/2) (= (im (* 1/2 (expt 2 1023)) (expt 2 -1022)) 1) (exact? (make-polar h 0)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #t #t #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "blocked-file-operations/open-and-delete",
+      "program": "(import (rnrs)) (define (check op path) (guard (c ((i/o-filename-error? c) (and (i/o-file-does-not-exist-error? c) (equal? path (i/o-error-filename c))))) (op path) #f)) (call-with-output-file \"file\" (lambda (p) (display \"keep\" p))) (let ((ops (list open-input-file (lambda (p) (open-file-output-port p (file-options no-create))) (lambda (p) (open-file-input/output-port p (file-options no-create))) delete-file))) (list (for-all (lambda (op) (for-all (lambda (p) (check op p)) '(\"file/child\" \"file/../file\" \"file/child/grandchild\"))) ops) (call-with-input-file \"file\" get-string-all)))",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t \"keep\")"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "language-update/list-shape",
+      "program": "(import (rnrs) (rnrs mutable-pairs))\n(define xs (list 'a 'b 'c))\n(define end (list-tail xs 2))\n(define (shape)\n  (list (list? xs)\n        (guard (e ((assertion-violation? e) 'bad)) (length xs))))\n(set-car! xs xs)\n(let* ((proper (shape))\n       (cycle (begin (set-cdr! end (cdr xs)) (shape)))\n       (dotted (begin (set-cdr! end 'dot) (shape))))\n  (set-cdr! end '())\n  (list proper cycle dotted (shape)))\n",
+      "java": {
+        "output": "",
+        "values": [
+          "((#t 3) (#f bad) (#f bad) (#t 3))"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "language-update/significant-bits",
+      "program": "(import (rnrs))\n(define width (expt 2 100))\n(define (round-trip n)\n  (let ((r (bitwise-rotate-bit-field n 0 width 2)))\n    (list r (bitwise-rotate-bit-field r 0 width (- width 2)))))\n(define high (expt 2 65535))\n(list (map round-trip '(3 -4 29 -30))\n      (= high (bitwise-reverse-bit-field 2 0 65537))\n      (= (bitwise-not high) (bitwise-reverse-bit-field -3 0 65537))\n      (bitwise-reverse-bit-field high 0 65537)\n      (guard (e ((implementation-restriction-violation? e) 'restriction))\n        (bitwise-reverse-bit-field 3 0 65537)))\n",
+      "java": {
+        "output": "",
+        "values": [
+          "(((12 3) (-13 -4) (116 29) (-117 -30)) #t #t 2 restriction)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "language-update/hashtable-hints",
+      "program": "(import (rnrs))\n(define hint (expt 2 100))\n(define (observe h)\n  (hashtable-set! h 'a 42)\n  (let ((saved (hashtable-copy h)))\n    (hashtable-clear! h hint)\n    (hashtable-set! h 'b 7)\n    (list (guard (e ((assertion-violation? e) 'rejected))\n            (hashtable-clear! h -1) 'accepted)\n          (hashtable-ref saved 'a #f) (hashtable-ref h 'a #f)\n          (hashtable-ref h 'b #f))))\n(map observe (list (make-eq-hashtable hint) (make-eqv-hashtable hint)\n                   (make-hashtable symbol-hash eq? hint)))\n",
+      "java": {
+        "output": "",
+        "values": [
+          "((rejected 42 #f 7) (rejected 42 #f 7) (rejected 42 #f 7))"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "language-update/for-library",
+      "program": "(library (for helpers)\n  (export value read-value)\n  (import (rnrs))\n  (define value 42)\n  (define-syntax read-value (syntax-rules () ((_) value))))\n(import (rnrs) (rnrs eval) (for (prefix (library (for helpers)) x:) run))\n(let ((e (environment '(library (for helpers)))))\n  (list x:value (x:read-value) (eval 'value e) (eval '(read-value) e)\n        (guard (c (else (assertion-violation? c)))\n          (environment '(only (for helpers) value)) #f)))\n",
+      "java": {
+        "output": "",
+        "values": [
+          "(42 42 42 42 #t)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "port-count/available",
+      "program": "(import (rnrs))\n(define n (expt 2 100))\n(define p (open-bytevector-input-port #vu8(1)))\n(define q (open-string-input-port \"a\\x1f600;\"))\n(and (equal? (get-bytevector-n p n) #vu8(1))\n     (eof-object? (get-bytevector-n p n))\n     (equal? (get-string-n q n) \"a\\x1f600;\")\n     (eof-object? (get-string-n q n)))\n",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "port-count/callback-eof",
+      "program": "(import (rnrs) (rnrs mutable-strings))\n(define calls 0)\n(define (read! s start count)\n  (set! calls (+ calls 1))\n  (case calls\n    ((1) (string-set! s start #\\Q) 1)\n    ((2) 0)\n    (else (raise 'extra-read))))\n(define p (make-custom-textual-input-port \"partial\" read! #f #f #f))\n(define (rejected thunk)\n  (guard (c ((assertion-violation? c) #t) (else #f)) (thunk) #f))\n(and (rejected (lambda () (get-string-n p -1)))\n     (rejected (lambda () (get-string-n p 1.0)))\n     (string=? (get-string-n p 0) \"\")\n     (= calls 0)\n     (string=? (get-string-n p 1048577) \"Q\")\n     (= calls 2))\n",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "port-count/overflow",
+      "program": "(import (rnrs))\n(define remaining 1048577)\n(define (read! b start count)\n  (let ((n (min remaining count)))\n    (set! remaining (- remaining n))\n    n))\n(define p (make-custom-binary-input-port \"bounded\" read! #f #f #f))\n(and (guard (c ((implementation-restriction-violation? c) #t))\n       (get-bytevector-n p 1048577) #f)\n     (zero? (get-u8 p))\n     (eof-object? (get-u8 p)))\n",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "port-count/exact",
+      "program": "(import (rnrs))\n(define remaining 1048576)\n(define (read! b start count)\n  (when (zero? remaining) (raise 'extra-read))\n  (let ((n (min remaining count)))\n    (set! remaining (- remaining n))\n    n))\n(define p (make-custom-binary-input-port \"bounded\" read! #f #f #f))\n(= (bytevector-length (get-bytevector-n p 1048576)) 1048576)\n",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "port-count/recovery",
+      "program": "(import (rnrs) (rnrs eval))\n(define remaining 1048576)\n(define (read! b start count)\n  (if (zero? remaining)\n      (begin (bytevector-u8-set! b start 65) 1)\n      (let ((n (min remaining count)))\n        (set! remaining (- remaining n))\n        n)))\n(define p (make-custom-binary-input-port \"bounded\" read! #f #f #f))\n(let-values (((q extract) (open-bytevector-output-port)))\n  (let ((result (guard (c ((implementation-restriction-violation? c) 'restriction)\n                          (else 'wrong))\n                  (get-bytevector-n p (expt 2 100)) 'unexpected)))\n    (put-u8 q 42)\n    (list result (get-u8 p) (bytevector-u8-ref (extract) 0))))\n",
+      "java": {
+        "output": "",
+        "values": [
+          "(restriction 65 42)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "cons-star/long-apply",
+      "program": "(import (rnrs) (rnrs mutable-pairs))\n(let ((tail (list 'end)))\n  (let build ((n 4096) (args (list tail)))\n    (if (zero? n)\n        (let ((result (apply cons* args)))\n          (and (= (length result) 4097)\n               (= (car result) 1)\n               (= (list-ref result 4095) 4096)\n               (eq? (list-tail result 4096) tail)\n               (begin (set-car! (cdr result) 'changed) (= (cadr args) 2))\n               (eq? (list-ref args 4096) tail)))\n        (build (- n 1) (cons n args)))))\n",
+      "java": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "equality/different-periods",
+      "program": "(define (ring n)\n  (let ((xs (vector->list (make-vector n 'entry))))\n    (set-cdr! (list-tail xs (- n 1)) xs)\n    xs))\n(let* ((x (ring 1009))\n       (y (ring 1013))\n       (same (equal? x y))\n       (end (list-tail y 1012)))\n  (set-car! end 'changed)\n  (let ((different (equal? x y)))\n    (set-car! end 'entry)\n    (let ((table (make-hashtable equal-hash equal?)))\n      (hashtable-set! table x 'found)\n      (list same different (equal? y x) (hashtable-ref table y #f)))))\n",
+      "java": {
+        "output": "",
+        "values": [
+          "(#t #f #t found)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "pending/java11-float-shortest",
+      "program": "(list 1e23 5e-324)",
+      "java": {
+        "output": "",
+        "values": [
+          "(1.0E23 5.0E-324|1)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "pending/scoped-import",
+      "program": "(import (only (rnrs) +)) (+ 20 22)",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "pending/versioned-import",
+      "program": "(import (rnrs (6))) (+ 20 22)",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "pending/normalized-string-lines",
+      "program": "(char->integer (string-ref \"a b\" 1))",
+      "java": {
+        "output": "",
+        "values": [
+          "10"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "pending/reader-unicode-category",
+      "program": "(let ((á 42)) á)",
+      "java": {
+        "output": "",
+        "values": [
+          "42"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "pending/symbol-empty",
+      "program": "(symbol->string (string->symbol \"\"))",
+      "java": {
+        "output": "",
+        "values": [
+          "\"\""
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "pending/inexact-numeric-prefix",
+      "program": "(list #e.25 #e-.25 #i#x1f)",
+      "java": {
+        "output": "",
+        "values": [
+          "(1/4 -1/4 31.0)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    }
+  ],
+  "isolated_cases": [
+    "blocked-file-operations/open-and-delete",
+    "directory-suffix/empty-path",
+    "directory-suffix/missing-path",
+    "directory-suffix/regular-file",
+    "file-redirection/closed-outer-input-exception",
+    "file-redirection/closed-outer-output-values",
+    "nondirectory-prefix/descendants",
+    "nondirectory-prefix/dot-components",
+    "nondirectory-prefix/open-condition"
+  ]
+}

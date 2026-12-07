@@ -1,0 +1,198 @@
+use crate::{Number, Result, Vm};
+
+pub(crate) fn reserve(vm: &Vm, work: u64, allocation: u64) -> Result<()> {
+    vm.charge_work(work)?;
+    if let Some(budget) = &vm.heap.budget {
+        budget.allocate(allocation)?;
+    }
+    Ok(())
+}
+fn bits(n: &Number) -> u64 {
+    match n {
+        Number::Exact(r) => r.numer().bits().max(r.denom().bits()),
+        Number::Complex(parts) => bits(&parts.0).max(bits(&parts.1)),
+        Number::Inexact(_) => 0,
+    }
+}
+pub(crate) fn integer_bits(
+    bits: u64,
+    budget: Option<&crate::resources::ResourceBudget>,
+    cancellation: Option<&crate::Cancellation>,
+) -> Result<()> {
+    if let Some(token) = cancellation {
+        token.check()?;
+    }
+    let words = 1 + bits / 32;
+    if let Some(budget) = budget {
+        budget.work(4u64.saturating_mul(words).saturating_mul(words))?;
+        budget.allocate(if words <= 2 {
+            32
+        } else {
+            256u64.saturating_add(128u64.saturating_mul(words))
+        })?;
+    }
+    Ok(())
+}
+pub(crate) fn integers<T>(
+    vm: &Vm,
+    operands: &[&Number],
+    operation: impl FnOnce() -> Result<T>,
+) -> Result<T> {
+    integer_workspace(vm, operands.iter().map(|n| bits(n)).max().unwrap_or(0))?;
+    operation()
+}
+pub(crate) fn rationals<T>(
+    vm: &Vm,
+    operands: &[&num_rational::BigRational],
+    operation: impl FnOnce() -> Result<T>,
+) -> Result<T> {
+    integer_workspace(
+        vm,
+        operands
+            .iter()
+            .map(|n| n.numer().bits().max(n.denom().bits()))
+            .max()
+            .unwrap_or(0),
+    )?;
+    operation()
+}
+pub(crate) fn bigints<T>(
+    vm: &Vm,
+    operands: &[&num_bigint::BigInt],
+    operation: impl FnOnce() -> Result<T>,
+) -> Result<T> {
+    integer_workspace(vm, operands.iter().map(|n| n.bits()).max().unwrap_or(0))?;
+    operation()
+}
+pub(crate) fn compare(
+    vm: &Vm,
+    left: &Number,
+    right: &Number,
+) -> Result<Option<core::cmp::Ordering>> {
+    let mixed = matches!((left, right), (Number::Exact(_), Number::Inexact(n)) | (Number::Inexact(n), Number::Exact(_)) if n.is_finite());
+    // A finite binary64 value may need a 1075-bit denominator when compared exactly.
+    integer_workspace(
+        vm,
+        bits(left)
+            .max(bits(right))
+            .max(if mixed { 1075 } else { 0 }),
+    )?;
+    Ok(left.compare(right))
+}
+pub(crate) fn numeric_equal(vm: &Vm, left: &Number, right: &Number) -> Result<bool> {
+    if let (Number::Complex(a), Number::Complex(b)) = (left, right) {
+        return Ok(numeric_equal(vm, &a.0, &b.0)? && numeric_equal(vm, &a.1, &b.1)?);
+    }
+    if let Number::Complex(parts) = left {
+        return Ok(numeric_equal(vm, &parts.0, right)?
+            && numeric_equal(vm, &parts.1, &Number::integer(0))?);
+    }
+    if let Number::Complex(_) = right {
+        return numeric_equal(vm, right, left);
+    }
+    Ok(compare(vm, left, right)? == Some(core::cmp::Ordering::Equal))
+}
+pub(crate) fn copy_number(vm: &Vm, number: &Number) -> Result<Number> {
+    let bytes = number.bytes() as u64;
+    reserve(
+        vm,
+        1 + bytes.div_ceil(4),
+        32u64.saturating_add(bytes.saturating_mul(2)),
+    )?;
+    number.try_copy()
+}
+pub(crate) fn equivalent(vm: &Vm, left: &Number, right: &Number) -> Result<bool> {
+    vm.charge_work(1)?;
+    Ok(match (left, right) {
+        (Number::Exact(a), Number::Exact(b)) => {
+            let words = a
+                .numer()
+                .bits()
+                .saturating_add(a.denom().bits())
+                .saturating_add(b.numer().bits())
+                .saturating_add(b.denom().bits())
+                .div_ceil(32);
+            vm.charge_work(words)?;
+            a == b
+        }
+        (Number::Complex(a), Number::Complex(b)) => {
+            equivalent(vm, &a.0, &b.0)? && equivalent(vm, &a.1, &b.1)?
+        }
+        _ => left.equivalent(right),
+    })
+}
+fn integer_workspace(vm: &Vm, bits: u64) -> Result<()> {
+    let words = 1 + bits / 32;
+    let work = 4u64.saturating_mul(words).saturating_mul(words);
+    let allocation = if words <= 2 {
+        32
+    } else {
+        256u64.saturating_add(128u64.saturating_mul(words))
+    };
+    reserve(vm, work, allocation)
+}
+pub(crate) fn unicode<T>(
+    vm: &Vm,
+    scalars: usize,
+    normalization: bool,
+    operation: impl FnOnce() -> Result<T>,
+) -> Result<T> {
+    let count = scalars as u64;
+    reserve(
+        vm,
+        1u64.saturating_add(count.saturating_mul(if normalization { 64 } else { 8 })),
+        256u64.saturating_add(count.saturating_mul(if normalization { 256 } else { 64 })),
+    )?;
+    operation()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{ErrorKind, ResourceLimits, resources::ResourceBudget};
+    fn machine(allocation: u64, work: u64) -> Vm {
+        let mut vm = Vm::default();
+        vm.attach_budget(Some(
+            ResourceBudget::new(ResourceLimits {
+                allocation_bytes: allocation,
+                source_bytes: 0,
+                snapshot_bytes: 0,
+                work_units: work,
+            })
+            .unwrap(),
+        ));
+        vm
+    }
+    #[test]
+    fn integer_workspace_is_reserved_before_entering_arithmetic() {
+        let n = Number::Exact(num_rational::BigRational::from_integer(
+            (num_bigint::BigInt::from(1u8) << 10000) - 1,
+        ));
+        for (allocation, work, domain) in [(2000, 1_000_000, "Allocation"), (32 << 20, 100, "Work")]
+        {
+            let vm = machine(allocation, work);
+            let mut calls = 0;
+            let error = integers(&vm, &[&n, &n], || {
+                calls += 1;
+                n.calculate(&n, '*', u64::MAX)
+            })
+            .unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Resource);
+            assert!(error.message.contains(domain), "{error:?}");
+            assert_eq!(calls, 0);
+        }
+    }
+    #[test]
+    fn unicode_workspace_is_reserved_before_entering_the_operation() {
+        let vm = machine(2000, 1_000_000);
+        let mut calls = 0;
+        let error = unicode(&vm, 100, false, || {
+            calls += 1;
+            Ok(())
+        })
+        .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(error.message.contains("Allocation"));
+        assert_eq!(calls, 0);
+    }
+}

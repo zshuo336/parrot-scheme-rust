@@ -4,7 +4,7 @@
   "groups": [
     {"method":"FiberTest#boundedSlicesPreserveTailRecursionAndIndependentMutableGlobals","assertions":[1,2,3,4,5,6],"rust_test":"java_fiber::bounded_slices_and_independent_globals"},
     {"method":"FiberTest#waitingPollsDoNotChargeInstructionsOrRepeatTheHostOperation","assertions":[1,2,3,4,5,6,7,8,9],"rust_test":"java_fiber::waiting_polls_do_not_charge_or_repeat"},
-    {"method":"FiberTest#callbackThreadsOnlyPublishAndTheDispatcherAloneRunsSchemeAndClosesResources","assertions":[1,2,3,4,5,6,7,8],"rust_test":"java_fiber::callback_threads_only_publish"},
+    {"method":"FiberTest#callbackThreadsOnlyPublishAndTheDispatcherAloneRunsSchemeAndClosesResources","assertions":[1,2,3,4,5,6,7,8],"rust_test":"java_fiber::callback_threads_only_publish","rust_tests":["java_fiber::callback_threads_only_publish","java_fiber::java_engine::probe_callback_handoff"]},
     {"method":"FiberTest#immediateCompletionBeforePendingHandoffIsNotLost","assertions":[1,2,3,4,5],"rust_test":"java_fiber::immediate_completion_is_not_lost"},
     {"method":"FiberTest#doneFailedAndThrownHostExceptionsUseTheExistingValueAndConditionPaths","assertions":[1,2,3,4,5,6,7,8,9],"rust_test":"java_fiber::done_and_host_errors"},
     {"method":"FiberTest#resumedFailuresKeepSchemeHandlersAndDynamicWindOrdering","assertions":[1,2,3,4],"rust_test":"java_fiber::resumed_failure_keeps_handlers_and_wind_order"},
@@ -20,7 +20,7 @@
     {"method":"FiberTest#cancellationAfterPublicationDiscardsTheResultAndStillClosesOnce","assertions":[1,2,3,4,5,6,7],"rust_test":"java_fiber::cancellation_discards_publication_and_prevents_submission"},
     {"method":"FiberTest#duplicateCallbacksRaceForOneTerminalStateAndOneResourceClose","assertions":[1,2,3,4,5,6,7,8],"rust_test":"java_fiber::duplicate_callbacks_race_once"},
     {"method":"FiberTest#returningAnotherFibersTokenFailsWithoutTouchingItsOperation","assertions":[1,2,3,4,5,6,7,8],"rust_test":"java_fiber::foreign_pending_does_not_touch_other_operation"},
-    {"method":"FiberTest#abandonedPendingRegistrationsAreCancelledOnDoneNullFailureAndDoubleRegistration","assertions":[1,2,3,4],"rust_test":"java_fiber::abandoned_registrations_are_retired"},
+    {"method":"FiberTest#abandonedPendingRegistrationsAreCancelledOnDoneNullFailureAndDoubleRegistration","assertions":[1,2,3,4],"rust_test":"java_fiber::abandoned_registrations_are_retired","rust_tests":["java_fiber::abandoned_registrations_are_retired","contract::null_async_outcome"]},
     {"method":"FiberTest#invocationContextsCannotRegisterOperationsAfterReturning","assertions":[3],"rust_test":"contract::native_context_escape"},
     {"method":"FiberTest#invocationContextsCannotRegisterOperationsAfterReturning","assertions":[4,5,6],"rust_test":"contract::native_context_thread"},
     {"method":"FiberTest#engineOwnershipFiberLimitAndTerminalReleaseAreEnforced","assertions":[1,7,8,9,10],"rust_test":"java_fiber::java_engine::engine_fiber_capacity_and_terminal_release"},

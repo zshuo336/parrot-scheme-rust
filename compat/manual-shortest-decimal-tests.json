@@ -1,0 +1,13 @@
+{
+ "schema_version":1,
+ "groups":[
+  {"method":"ShortestDecimalTest#decimalConversionUsesTheFewestSignificantDigitsEvenAtSubnormalBoundaries","assertions":[1,2,3,4,5,6],"rust_test":"unit::shortest_decimal_tests::default_decimal_representations_cover_finite_and_nonfinite_boundaries"},
+  {"method":"ShortestDecimalTest#defaultSubnormalWidthsDescribeTheActualBinary64GridIncludingTrailingZeroBits","assertions":[1,2,3,4,5],"rust_test":"unit::shortest_decimal_tests::default_subnormal_widths_describe_the_actual_grid"},
+  {"method":"ShortestDecimalTest#subnormalShortestDecimalsFollowAnIndependentExactRoundingOracle","assertions":[1,2,3],"rust_test":"unit::shortest_decimal_tests::seeded_subnormal_samples_match_independent_double_rounding"},
+  {"method":"ShortestDecimalTest#everySchemePrintingEntryPreservesDefaultSubnormalWidthsAndSignedComponents","assertions":[1],"rust_test":"unit::shortest_decimal_tests::every_scheme_printer_preserves_subnormal_widths_and_signed_components"},
+  {"method":"ShortestDecimalTest#zerosAndNonFiniteNumbersKeepTheirSchemeRepresentations","assertions":[1,2,3,4,5],"rust_test":"unit::shortest_decimal_tests::default_decimal_representations_cover_finite_and_nonfinite_boundaries"},
+  {"method":"ShortestDecimalTest#explicitWidthsMinimizeDecimalDigitsUnderTheSpecifiedBinaryRounding","assertions":[1,2,3,4,5],"rust_test":"unit::shortest_decimal_tests::explicit_widths_use_the_fewest_decimal_digits"},
+  {"method":"ShortestDecimalTest#binary64ExponentAndNeighbourSamplesHaveNoShorterDecimalInsideTheirRoundingIntervals","assertions":[1,2,3,4],"rust_test":"unit::shortest_decimal_tests::every_binary_exponent_neighbour_and_seeded_binary64_has_no_shorter_decimal"},
+  {"method":"ShortestDecimalTest#explicitWidthDecimalsStayInsideTheirBinaryPrecisionIntervalsAndHaveNoShorterCandidate","assertions":[1,2,3],"rust_test":"unit::shortest_decimal_tests::every_explicit_width_exponent_matches_the_independent_rounding_interval"}
+ ]
+}

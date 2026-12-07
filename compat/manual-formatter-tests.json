@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"LanguageToolsTest#formatAndCheckFormatNeverModifyTheInputFile","assertions":[1,2,3,4,5],"rust_test":"cli::formatter::formatting_and_check_format_never_modify_the_input_file"},
+    {"method":"SchemeFormatterTest#indentsNestedFormsAndIsIdempotent","assertions":[1,2],"rust_test":"cli::formatter::indentation_and_idempotence_preserve_nested_form_tokens"},
+    {"method":"SchemeFormatterTest#preservesStringsCommentsCharactersAndPhysicalNewlines","assertions":[1,2,3,4,5],"rust_test":"cli::formatter::strings_comments_characters_and_physical_newlines_are_preserved"},
+    {"method":"SchemeFormatterTest#rejectsMalformedInputBeforeReturningAnyEdit","assertions":[1],"rust_test":"cli::formatter::malformed_input_returns_no_edit"},
+    {"method":"SchemeFormatterTest#unicodeLineEndingsAndEscapedContinuationsPreserveRuntimeStringValues","assertions":[1,2,3],"rust_test":"cli::formatter::unicode_line_endings_and_escaped_continuations_preserve_values"}
+  ]
+}

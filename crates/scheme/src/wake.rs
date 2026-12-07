@@ -1,0 +1,103 @@
+use alloc::sync::{Arc, Weak};
+use core::time::Duration;
+use std::sync::{Condvar, Mutex};
+
+/// Capture the generation before inspecting work so publication cannot be lost
+/// between the readiness check and the condition-variable wait.
+#[derive(Debug, Default)]
+pub(crate) struct Signal {
+    generation: Mutex<u64>,
+    changed: Condvar,
+    #[cfg(test)]
+    waits: core::sync::atomic::AtomicUsize,
+}
+impl Signal {
+    pub(crate) fn generation(&self) -> u64 {
+        *self.generation.lock().unwrap_or_else(|p| p.into_inner())
+    }
+    pub(crate) fn notify(&self) {
+        let mut generation = self.generation.lock().unwrap_or_else(|p| p.into_inner());
+        *generation = generation.wrapping_add(1);
+        self.changed.notify_all();
+    }
+    pub(crate) fn wait(&self, observed: u64, maximum: Option<Duration>) {
+        let generation = self.generation.lock().unwrap_or_else(|p| p.into_inner());
+        if *generation != observed {
+            return;
+        }
+        #[cfg(test)]
+        self.waits
+            .fetch_add(1, core::sync::atomic::Ordering::SeqCst);
+        match maximum {
+            Some(duration) => drop(
+                self.changed
+                    .wait_timeout_while(generation, duration, |current| *current == observed)
+                    .unwrap_or_else(|p| p.into_inner()),
+            ),
+            None => drop(
+                self.changed
+                    .wait_while(generation, |current| *current == observed)
+                    .unwrap_or_else(|p| p.into_inner()),
+            ),
+        }
+    }
+    #[cfg(test)]
+    pub(crate) fn waits(&self) -> usize {
+        self.waits.load(core::sync::atomic::Ordering::SeqCst)
+    }
+}
+
+/// Cancellation and interruption may be shared by several independent owners.
+/// Weak subscriptions do not retain engines, threads or completed evaluations.
+#[derive(Debug, Default)]
+pub(crate) struct Listeners(Mutex<alloc::vec::Vec<Weak<Signal>>>);
+impl Listeners {
+    pub(crate) fn subscribe(&self, signal: &Arc<Signal>) {
+        let weak = Arc::downgrade(signal);
+        let mut listeners = self.0.lock().unwrap_or_else(|p| p.into_inner());
+        listeners.retain(|listener| listener.strong_count() != 0);
+        if !listeners.iter().any(|listener| listener.ptr_eq(&weak)) {
+            listeners.push(weak);
+        }
+    }
+    pub(crate) fn notify(&self) {
+        let mut listeners = self.0.lock().unwrap_or_else(|p| p.into_inner());
+        listeners.retain(|listener| {
+            if let Some(signal) = listener.upgrade() {
+                signal.notify();
+                true
+            } else {
+                false
+            }
+        });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn event_wake_between_inspection_and_wait_is_not_lost() {
+        let signal = Signal::default();
+        let before = signal.generation();
+        signal.notify();
+        signal.wait(before, None);
+        assert_eq!(signal.waits(), 0);
+    }
+    #[test]
+    fn event_wake_subscriptions_are_deduplicated_and_do_not_retain_owners() {
+        let listeners = Listeners::default();
+        let signal = Arc::new(Signal::default());
+        for _ in 0..1000 {
+            listeners.subscribe(&signal);
+        }
+        assert_eq!(listeners.0.lock().unwrap().len(), 1);
+        listeners.notify();
+        assert_eq!(signal.generation(), 1);
+        let weak = Arc::downgrade(&signal);
+        drop(signal);
+        listeners.notify();
+        assert!(weak.upgrade().is_none());
+        assert!(listeners.0.lock().unwrap().is_empty());
+    }
+}

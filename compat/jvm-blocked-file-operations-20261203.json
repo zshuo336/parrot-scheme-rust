@@ -1,0 +1,19 @@
+{
+  "parent": "compat/jvm-polar-projection-20261203.json",
+  "patch": "patches/jvm/blocked-file-operations-20261203.patch",
+  "patch_sha256": "ca6d56f207961fed549dcc45a18339b9b18974f463b8ba0e2cac747721e530d3",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/FilePorts.java": [
+      "1e90d85530eedb26c6ec06a15becb2193efdf10c5b04b2fff8342ca3e8b1c62e",
+      "8a46908ba1946282c082d822a94e1b424ae1ef94feb0cf651d52f65d8d5c3b5b"
+    ],
+    "core/src/test/java/parrot/lang/scheme/FileProgramContractTest.java": [
+      "ca1a6f9a68182a7e1a6b374c5404aae7675c35c12a8527d849250cafd9a3dcea",
+      "69b6d79faeb55b570829abd4fe4a90f5d82fca0a8853ac390069ad64556fa50d"
+    ]
+  },
+  "additional_junit_methods": 1,
+  "rust_methods": {
+    "FileProgramContractTest#blockedFileOperationsReportAbsenceAndKeepTheCallersFilename": "java_files::blocked_file_operations_report_absence_and_keep_the_callers_filename"
+  }
+}

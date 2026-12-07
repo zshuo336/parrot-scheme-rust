@@ -1,0 +1,123 @@
+{
+  "previous_report": "docs/evidence/wide-exact-sdk-20261203-r01-differential.json",
+  "previous_sha256": "8270d11d9726121ed15c865b7519d5eed3d4bfaa74d40fea6e31f34eed5dea17",
+  "additions": {
+    "java/base-object-contract/string-append-scalar-limit": {
+      "program_sha256": "1ec009a8665588e213eb2f6f14467eb78851ae335ed75952641c6cf796de4ac8",
+      "expect": {
+        "output": "0\n1048576\n524289\n(1048576 128512 97)\n(1048576 128512 128512 122)\n",
+        "values": [],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    "java/base-object-contract/string-append-port-scalar-range": {
+      "program_sha256": "00556b1f4feb12c9a868736626d884ac61b29073a8dfa4a3c09ed65bbde48dad",
+      "expect": {
+        "output": "(128512 120 128512)\n\"end\"\n#t\n",
+        "values": [],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    "java/bytevector-contract/bytevector-existing-range": {
+      "program_sha256": "23a385f2ba27ce9349ea7153f3f0ee990bfcd8e7196457e10eda63a9ec580af7",
+      "expect": {
+        "output": "(1050000 226)\n130\n(-257 255)\n305419896\n-1.5\n(1 1 2 3)\nend\ncopied\nassertion\nassertion\nassertion\nassertion\nassertion\n(1048576 \"\")\n",
+        "values": [],
+        "error": null,
+        "exit_status": null
+      }
+    }
+  },
+  "revisions": {
+    "record-boundary-record-accessor-index-1048576": {
+      "program_sha256": "b1b4d04338fdcc0d38f760fe16478f0d250256e4f619be25cc30e8f00ba3a399",
+      "before": {
+        "output": "",
+        "values": [],
+        "error": "range",
+        "exit_status": null
+      },
+      "expect": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      },
+      "reason": "现有集合索引按实际字段数校验"
+    },
+    "record-boundary-record-mutator-index-1048576": {
+      "program_sha256": "12fe8089c7f21aa84fe4edf8768206a6d966ac1c9185be57bb211ea62b9f4040",
+      "before": {
+        "output": "",
+        "values": [],
+        "error": "range",
+        "exit_status": null
+      },
+      "expect": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      },
+      "reason": "现有集合索引按实际字段数校验"
+    },
+    "record-boundary-record-field-mutable?-index-1048576": {
+      "program_sha256": "fc9705077bc1d384bf0d2b0d8fb89e7b41844c7d96446271e187d97f9f275056",
+      "before": {
+        "output": "",
+        "values": [],
+        "error": "range",
+        "exit_status": null
+      },
+      "expect": {
+        "output": "",
+        "values": [],
+        "error": "assertion",
+        "exit_status": null
+      },
+      "reason": "现有集合索引按实际字段数校验"
+    },
+    "list-tail-over-intrinsic-index": {
+      "program_sha256": "ef8a6c0879a240a308d27d6f7a43ea0b93e9a51f30f7a36faf1b43e0bfb1bed4",
+      "before": {
+        "output": "",
+        "values": [
+          "assertion"
+        ],
+        "error": null,
+        "exit_status": null
+      },
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      },
+      "reason": "循环列表按有限遍历长度求值"
+    },
+    "list-ref-over-intrinsic-index": {
+      "program_sha256": "3e958ad38037e37fdd68cef8f873a69b44142601a4548ee2730a28d6b2f96869",
+      "before": {
+        "output": "",
+        "values": [
+          "assertion"
+        ],
+        "error": null,
+        "exit_status": null
+      },
+      "expect": {
+        "output": "",
+        "values": [
+          "7"
+        ],
+        "error": null,
+        "exit_status": null
+      },
+      "reason": "循环列表按有限遍历长度求值"
+    }
+  }
+}

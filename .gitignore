@@ -3,3 +3,37 @@
 __pycache__/
 *.pyc
 .env/
+
+# docs/evidence 是可被新运行替换的工作报告。已入库的稳定输入和
+# 2026-11-18 历史件保留；其余 json、截图和临时目录不提交。
+docs/evidence/**
+!docs/evidence/**/
+!docs/evidence/differential-foundation.json
+!docs/evidence/differential-full.json
+!docs/evidence/embedding-probes.json
+!docs/evidence/java-source-build.json
+!docs/evidence/java-test-migration.json
+!docs/evidence/java-tests-rust.json
+!docs/evidence/jvm-update-inventory.json
+!docs/evidence/jvm-reader-dot-20261127-r01.json
+!docs/evidence/jvm-workspace-assert-20261124-r01.json
+!docs/evidence/msrv-verification.json
+!docs/evidence/remote-environment.json
+!docs/evidence/rust-contracts.json
+!docs/evidence/rust-verification.json
+!docs/evidence/history/2026-11-18/*.json
+
+# 进度页只提交活状态和 current.json 已绑定的 report.json。
+# raw.json、保存点、截图和按批次导出的离线页留在本机。
+docs/progress/checkpoints/
+docs/progress/visuals/
+docs/progress/evidence/*/raw.json
+docs/progress/evidence/latency-review-20261121-r01/
+docs/progress/HANDOFF-*.md
+docs/progress/PROJECT_TODO_*.html
+!docs/progress/PROJECT_TODO_OFFLINE.html
+
+/dist/
+/docs/licenses/
+/docs/evidence/
+.DS_Store

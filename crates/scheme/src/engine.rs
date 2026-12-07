@@ -9,10 +9,10 @@ use alloc::{
     vec::Vec,
 };
 use core::{cell::RefCell, time::Duration};
-#[cfg(test)]
+#[cfg(all(test, feature = "std"))]
 mod tests;
 
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct EngineConfig {
     pub limits: Limits,
     pub library_sources: Vec<String>,
@@ -22,9 +22,38 @@ pub struct EngineConfig {
     pub filesystem: Option<Arc<dyn FileSystem>>,
     pub clock: Option<Arc<dyn Clock>>,
 }
+impl Default for EngineConfig {
+    fn default() -> Self {
+        Self {
+            limits: Limits::default(),
+            library_sources: Vec::new(),
+            named_library_sources: Vec::new(),
+            native_libraries: Vec::new(),
+            host_io: None,
+            #[cfg(feature = "std")]
+            filesystem: Some(Arc::new(crate::files::OsFileSystem)),
+            #[cfg(not(feature = "std"))]
+            filesystem: None,
+            clock: None,
+        }
+    }
+}
 impl EngineConfig {
-    pub(crate) fn vm(&self) -> Result<Vm> {
-        let mut vm = Vm::new(self.limits.clone())?;
+    /// 使用宿主指定的文件目录，覆盖当前配置中的文件系统后端。
+    #[cfg(feature = "std")]
+    pub fn with_working_directory(
+        mut self,
+        directory: impl AsRef<std::path::Path>,
+    ) -> std::io::Result<Self> {
+        self.filesystem = Some(crate::OsFileSystem::in_directory(directory)?);
+        Ok(self)
+    }
+    pub(crate) fn vm(&self, libraries: crate::LibrarySet) -> Result<Vm> {
+        let separator = self
+            .host_io
+            .as_ref()
+            .map_or(crate::HOST_LINE_SEPARATOR, |host| host.line_separator());
+        let mut vm = Vm::with_host_line_separator(self.limits.clone(), libraries, None, separator)?;
         vm.set_host_io(self.host_io.clone())?;
         vm.set_filesystem(self.filesystem.clone())?;
         if let Some(clock) = &self.clock {
@@ -58,21 +87,36 @@ impl FiberState {
 }
 struct Execution {
     closed: bool,
+    command_admission: Option<Arc<core::sync::atomic::AtomicBool>>,
     vm: Vm,
     state: FiberState,
     outcome: Option<Result<Evaluation>>,
 }
 impl Execution {
-    fn fail(&mut self, error: Error) -> Error {
-        self.state = if error.kind == ErrorKind::Cancelled {
+    fn set_command_admission(&self, allowed: bool) {
+        if let Some(flag) = &self.command_admission {
+            flag.store(allowed, core::sync::atomic::Ordering::Release);
+        }
+    }
+    fn fail(&mut self, failure: Error) -> Error {
+        self.set_command_admission(false);
+        self.state = if failure.kind == ErrorKind::Cancelled {
             FiberState::Cancelled
         } else {
             FiberState::Failed
         };
-        self.outcome = Some(Err(error.clone()));
-        error
+        self.outcome = Some(Err(failure.diagnostic_copy()));
+        failure
+    }
+    fn result(&self, unavailable: &'static str) -> Result<Evaluation> {
+        match &self.outcome {
+            Some(Ok(result)) => Ok(result.clone()),
+            Some(Err(failure)) => Err(failure.diagnostic_copy()),
+            None => Err(Error::try_message(ErrorKind::State, unavailable)),
+        }
     }
     fn close(&mut self) -> Result<()> {
+        self.set_command_admission(false);
         self.closed = true;
         if self.state.is_terminal() {
             return self.vm.close_interaction();
@@ -80,7 +124,7 @@ impl Execution {
         self.vm.cancel();
         let termination = match self.vm.run_slice(1) {
             Err(error) => {
-                let clean = error.kind == ErrorKind::Cancelled && error.suppressed.is_empty();
+                let clean = error.is_clean_cancellation();
                 let error = self.fail(error);
                 if clean { Ok(()) } else { Err(error) }
             }
@@ -90,7 +134,7 @@ impl Execution {
             ))),
         };
         let cleanup = self.vm.close_interaction();
-        termination.and(cleanup)
+        crate::error::merge_cleanup(termination, cleanup)
     }
 }
 /// Fiber 只能由所属调度线程操作；跨线程取消使用 Cancellation。
@@ -102,10 +146,28 @@ impl Execution {
 /// std::thread::spawn(move || fiber.run_slice(1));
 /// ```
 pub struct Fiber {
+    pub(crate) enrollment: core::cell::OnceCell<Arc<()>>,
     execution: Rc<RefCell<Execution>>,
     cancellation: Cancellation,
 }
 impl Fiber {
+    pub(crate) fn command_admission(&self) -> Arc<core::sync::atomic::AtomicBool> {
+        self.execution
+            .borrow_mut()
+            .command_admission
+            .get_or_insert_with(|| Arc::new(core::sync::atomic::AtomicBool::new(true)))
+            .clone()
+    }
+    pub fn execution_identity(&self) -> Result<crate::ExecutionIdentity> {
+        let execution = self
+            .execution
+            .try_borrow()
+            .map_err(|_| Error::new(ErrorKind::State, "Cannot inspect Fiber during dispatch"))?;
+        Ok(execution.vm.execution_identity())
+    }
+    pub fn resources(&self) -> crate::ResourceUsage {
+        self.execution.borrow().vm.resources()
+    }
     pub fn state(&self) -> FiberState {
         self.execution.borrow().state
     }
@@ -129,13 +191,16 @@ impl Fiber {
     }
     pub fn result(&self) -> Result<Evaluation> {
         crate::native::check_entry()?;
-        self.execution
-            .borrow()
-            .outcome
-            .clone()
-            .unwrap_or_else(|| Err(Error::new(ErrorKind::State, "Fiber is not terminal")))
+        self.execution.borrow().result("Fiber is not terminal")
     }
     pub fn run_slice(&self, budget: u64) -> Result<FiberState> {
+        self.dispatch_slice(budget, false)
+    }
+    pub(crate) fn dispatch_slice(
+        &self,
+        budget: u64,
+        stop_at_host_boundary: bool,
+    ) -> Result<FiberState> {
         crate::native::check_entry()?;
         if budget == 0 {
             return Err(Error::new(ErrorKind::Range, "Slice must be positive"));
@@ -148,7 +213,8 @@ impl Fiber {
             return Ok(execution.state);
         }
         execution.state = FiberState::Running;
-        match execution.vm.run_slice(budget) {
+        execution.set_command_admission(true);
+        match execution.vm.dispatch_slice(budget, stop_at_host_boundary) {
             Ok(RunState::Yielded) => execution.state = FiberState::Ready,
             Ok(RunState::Waiting { .. }) => execution.state = FiberState::Waiting,
             Ok(RunState::Complete(result)) => {
@@ -157,6 +223,7 @@ impl Fiber {
             }
             Err(error) => return Err(execution.fail(error)),
         }
+        execution.set_command_admission(execution.state == FiberState::Ready);
         Ok(execution.state)
     }
     pub fn close(&self) -> Result<()> {
@@ -183,16 +250,33 @@ impl Drop for Fiber {
 /// ```
 #[derive(Default)]
 pub struct Engine {
-    identity: Arc<()>,
+    libraries: crate::LibrarySet,
+    pub(crate) identity: Arc<()>,
+    wake: Arc<crate::wake::Signal>,
     config: EngineConfig,
     fibers: Vec<Weak<RefCell<Execution>>>,
     interactions: Vec<Weak<RefCell<Execution>>>,
     closed: bool,
 }
 impl Engine {
+    pub fn owns_execution(&self, identity: &crate::ExecutionIdentity) -> bool {
+        Arc::ptr_eq(&self.identity, &identity.engine)
+    }
     pub fn new(config: EngineConfig) -> Self {
+        Self::with_libraries(config, crate::LibrarySet::default())
+    }
+    pub fn with_libraries(config: EngineConfig, libraries: crate::LibrarySet) -> Self {
+        Self::with_work_signal(config, Arc::default(), libraries)
+    }
+    pub(crate) fn with_work_signal(
+        config: EngineConfig,
+        wake: Arc<crate::wake::Signal>,
+        libraries: crate::LibrarySet,
+    ) -> Self {
         Self {
+            libraries,
             config,
+            wake,
             identity: Arc::new(()),
             fibers: Vec::new(),
             interactions: Vec::new(),
@@ -242,7 +326,7 @@ impl Engine {
         }
         let mut config = self.config.clone();
         config.limits.instructions = budget;
-        let mut vm = config.vm()?;
+        let mut vm = config.vm(self.libraries.clone())?;
         let name = arguments
             .first()
             .cloned()
@@ -250,15 +334,19 @@ impl Engine {
         vm.set_command_line(arguments)?;
         vm.set_cancellation(cancellation.clone())?;
         vm.operation_identity.engine = self.identity.clone();
+        vm.operation_identity.wake = self.wake.clone();
+        cancellation.subscribe(&self.wake);
         vm.start_named(&name, source)?;
         let execution = Rc::new(RefCell::new(Execution {
             closed: false,
+            command_admission: None,
             vm,
             state: FiberState::Ready,
             outcome: None,
         }));
         self.fibers.push(Rc::downgrade(&execution));
         Ok(Fiber {
+            enrollment: core::cell::OnceCell::new(),
             execution,
             cancellation,
         })
@@ -271,7 +359,7 @@ impl Engine {
             }
             if fiber.run_slice(4096)? == FiberState::Waiting {
                 if let Some(token) = fiber.pending_operation() {
-                    token.wait();
+                    token.wait(&fiber.cancellation);
                 }
             }
         }
@@ -285,22 +373,37 @@ impl Engine {
             }
             if fiber.run_slice(4096)? == FiberState::Waiting {
                 if let Some(token) = fiber.pending_operation() {
-                    token.wait();
+                    token.wait(&fiber.cancellation);
                 }
             }
         }
         fiber.result()
     }
     pub fn interaction(&mut self) -> Result<Interaction> {
+        self.create_interaction(None)
+    }
+    pub fn interaction_with_cancellation(
+        &mut self,
+        cancellation: Cancellation,
+    ) -> Result<Interaction> {
+        self.create_interaction(Some(cancellation))
+    }
+    fn create_interaction(&mut self, cancellation: Option<Cancellation>) -> Result<Interaction> {
         crate::native::check_entry()?;
         if self.closed {
             return Err(Error::new(ErrorKind::State, "Engine is closed"));
         }
-        let mut vm = self.config.vm()?;
+        let mut vm = self.config.vm(self.libraries.clone())?;
         vm.enable_interaction()?;
+        if let Some(cancellation) = cancellation {
+            vm.set_cancellation(cancellation)?;
+        }
         vm.operation_identity.engine = self.identity.clone();
+        vm.operation_identity.wake = self.wake.clone();
+        vm.cancellation.subscribe(&self.wake);
         let execution = Rc::new(RefCell::new(Execution {
             closed: false,
+            command_admission: None,
             vm,
             state: FiberState::Succeeded,
             outcome: None,
@@ -322,8 +425,11 @@ impl Engine {
             ));
         }
         let started = std::time::Instant::now();
+        let interrupt = crate::ThreadInterrupt::current();
+        interrupt.subscribe(&self.wake);
         loop {
-            if crate::ThreadInterrupt::current().take() {
+            let observed = self.wake.generation();
+            if interrupt.take() {
                 return Err(Error::new(ErrorKind::Interrupted, "Owner wait interrupted"));
             }
             let mut active = false;
@@ -334,6 +440,9 @@ impl Engine {
                     continue;
                 }
                 active = true;
+                if fiber.vm.cancellation.needs_poll() {
+                    nearest = nearest.min(Duration::from_millis(10));
+                }
                 if fiber.state == FiberState::Ready || fiber.vm.cancellation.is_cancelled() {
                     return Ok(true);
                 }
@@ -347,7 +456,7 @@ impl Engine {
             if !active || started.elapsed() >= maximum {
                 return Ok(false);
             }
-            std::thread::sleep(nearest.min(Duration::from_millis(1)));
+            self.wake.wait(observed, Some(nearest));
         }
     }
     pub fn close(&mut self) -> Result<()> {
@@ -363,19 +472,10 @@ impl Engine {
             .chain(self.interactions.drain(..))
             .filter_map(|fiber| fiber.upgrade())
         {
-            if let Err(mut error) = fiber.borrow_mut().close() {
+            if let Err(error) = fiber.borrow_mut().close() {
                 failure = Some(match failure {
                     None => error,
-                    Some(mut first)
-                        if first.kind == ErrorKind::Fatal || error.kind != ErrorKind::Fatal =>
-                    {
-                        first.suppressed.push(error);
-                        first
-                    }
-                    Some(first) => {
-                        error.suppressed.push(first);
-                        error
-                    }
+                    Some(first) => first.with_cleanup(error),
                 });
             }
         }
@@ -400,20 +500,11 @@ impl Interaction {
     }
     pub fn start(&self, name: &str, source: &str) -> Result<()> {
         let mut state = self.access()?;
-        if state.vm.is_running() {
-            return Err(Error::new(
-                ErrorKind::State,
-                "Interaction is already running",
-            ));
-        }
+        state.vm.check_submission()?;
+        state.vm.start_named(name, source)?;
         state.outcome = None;
-        match state.vm.start_named(name, source) {
-            Ok(()) => {
-                state.state = FiberState::Ready;
-                Ok(())
-            }
-            Err(error) => Err(state.fail(error)),
-        }
+        state.state = FiberState::Ready;
+        Ok(())
     }
     pub fn state(&self) -> Result<FiberState> {
         Ok(self.access()?.state)
@@ -421,6 +512,7 @@ impl Interaction {
     pub fn is_terminal(&self) -> Result<bool> {
         Ok(self.state()?.is_terminal())
     }
+    /// 默认交互会话的取消标志在预览及各次提交间保持身份；外部标志不会自动清除。
     pub fn cancellation(&self) -> Result<Cancellation> {
         Ok(self.access()?.vm.cancellation.clone())
     }
@@ -434,8 +526,14 @@ impl Interaction {
     pub fn read_line(&self) -> Result<Option<String>> {
         self.access()?.vm.interaction_read_line()
     }
+    pub fn inspect_input(&self, name: &str, source: &str) -> Result<crate::InputStatus> {
+        self.access()?.vm.inspect_input(name, source)
+    }
     pub fn syntax_bindings(&self) -> Result<Vec<String>> {
         Ok(self.access()?.vm.syntax_bindings())
+    }
+    pub fn resources(&self) -> Result<crate::ResourceUsage> {
+        Ok(self.access()?.vm.resources())
     }
     pub fn with_debugger<T>(&self, operation: impl FnOnce(&mut crate::Debugger) -> T) -> Result<T> {
         Ok(operation(&mut self.access()?.vm.debugger))
@@ -454,12 +552,23 @@ impl Interaction {
     }
     pub fn snapshot(&self) -> Result<crate::DebugSnapshot> {
         let state = self.access()?;
-        Ok(state
+        let mut snapshot = state
             .vm
             .debugger
             .failure_snapshot()
             .cloned()
-            .unwrap_or_else(|| state.vm.debug_snapshot(None)))
+            .unwrap_or_else(|| {
+                state.vm.debug_snapshot(
+                    state
+                        .outcome
+                        .as_ref()
+                        .and_then(|result| result.as_ref().err()),
+                )
+            });
+        if state.vm.debugger.failure_snapshot().is_none() {
+            snapshot.state = alloc::format!("{:?}", state.state).to_uppercase();
+        }
+        Ok(snapshot)
     }
     pub fn inspect(&self, name: &str, frame: usize) -> Result<String> {
         self.access()?.vm.inspect(name, frame)
@@ -468,10 +577,7 @@ impl Interaction {
         self.access()?.vm.disassemble(name)
     }
     pub fn result(&self) -> Result<Evaluation> {
-        self.access()?
-            .outcome
-            .clone()
-            .unwrap_or_else(|| Err(Error::new(ErrorKind::State, "Interaction is not terminal")))
+        self.access()?.result("Interaction is not terminal")
     }
     pub fn pump(&self, budget: u64) -> Result<FiberState> {
         if budget == 0 {
@@ -505,7 +611,7 @@ impl Interaction {
             if self.pump(4096)? == FiberState::Waiting {
                 let token = self.access()?.vm.pending_operation();
                 if let Some(token) = token {
-                    token.wait();
+                    token.wait(&self.cancellation()?);
                 }
             }
         }

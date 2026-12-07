@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "decision_date": "2026-11-24",
+  "user_instruction": "选择一个相对严格的商用受管制的开源协议",
+  "license": "AGPL-3.0-only",
+  "packages": ["parrot", "parrot-api", "parrot-api-derive", "parrot-config"],
+  "baseline_revision": "cd964df86707ce10d36d68bcbe21fa21da1a96e9",
+  "license_source_url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.26.0/text/AGPL-3.0-only.txt",
+  "license_sha256": "d8a6cc31abc16b6748c7a21f21611f5a1ec33f67d22ca23d7da1c19b95496bee",
+  "license_cache": ".env/license-sources/agpl-3.0/LICENSE-AGPL-3.0",
+  "scope": "四个包的独立许可候选，不修改原Parrot项目或冻结快照，不重新授权第三方依赖，也不撤回历史版本的既有许可。AGPL允许商用；闭源商业授权须权利人另行授予。语言核心保持MIT OR Apache-2.0，链接AGPL框架的组合发行须满足AGPL及各依赖义务。"
+}

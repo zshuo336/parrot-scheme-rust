@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"AsyncHostIOTest#unicodeDatumsAndTextOutputUseTheIncrementalCodecAndSeparateErrorChannel","assertions":[1,2,3,4],"rust_test":"java_async_io::unicode_datums_and_separate_output_channels"},
+    {"method":"AsyncHostIOTest#zeroProgressRetriesYieldAndDoNotLoseOrDuplicateBytes","assertions":[1,2,3,4],"rust_test":"java_async_io::zero_progress_retries_preserve_every_byte"},
+    {"method":"AsyncHostIOTest#endlesslyEmptyReadsAndWritesCannotBypassTheVmInstructionBudget","assertions":[1,2,3,4,5],"rust_test":"java_async_io::endlessly_empty_channels_exhaust_instructions"},
+    {"method":"AsyncHostIOTest#pendingReadDoesNotBlockAnotherFiberAndCallbacksOnlyPublishOnTheirThread","assertions":[1,2,3,4,5,6,7,8,9,10,11,12,13],"rust_test":"java_async_io::pending_read_isolated_fibers_and_callback_owner"},
+    {"method":"AsyncHostIOTest#cancelPendingReadAndWriteRetiresAllUniqueChannelsAndRejectsLateCompletion","assertions":[1,2,3,4,5,6,7,8,9],"rust_test":"java_async_io::cancellation_closes_aliases_once_and_rejects_late_completion","rust_tests":["java_async_io::cancellation_closes_aliases_once_and_rejects_late_completion","contract::consumed_io_completion"]},
+    {"method":"AsyncHostIOTest#readAndWriteDeadlinesAreCatchableIoConditionsWithTheRequestedPortIdentity","assertions":[1,2,3],"rust_test":"java_async_io::deadlines_are_catchable_and_keep_requested_port"},
+    {"method":"AsyncHostIOTest#callbackFailuresCarryTextualOrBinaryPortAndOriginalException","assertions":[1,2,3,4],"rust_test":"java_async_io::callback_failures_keep_textual_binary_ports_and_original_cause"},
+    {"method":"AsyncHostIOTest#logicalCloseAndTranscodePreserveOtherHandlesAndTransferLookahead","assertions":[1,2,3],"rust_test":"java_async_io::logical_close_transcode_and_lookahead_transfer"},
+    {"method":"AsyncHostIOTest#invalidActiveChannelReuseDoesNotCloseTheFirstSessionsChannelsAndReclaimsNewOnes","assertions":[1,2,3,4,5,6,7,8,9],"rust_test":"java_async_io::active_channel_reuse_preserves_first_session_and_reclaims_new_channels"},
+    {"method":"AsyncHostIOTest#closedChannelDuringAcquisitionAndCleanupFailuresAreReportedWithoutSkippingOtherChannels","assertions":[1,2,3,4,5,6,7],"rust_test":"java_async_io::closed_acquisition_and_cleanup_failures_attempt_every_channel"},
+    {"method":"AsyncHostIOTest#invalidTimeoutsAndNullConfigurationAreRejectedBeforeAcquisition","assertions":[1],"rust_test":"java_async_io::invalid_timeout_rejected_before_acquisition","rust_tests":["java_async_io::invalid_timeout_rejected_before_acquisition","contract::negative_duration"]},
+    {"method":"AsyncHostIOTest#invalidTimeoutsAndNullConfigurationAreRejectedBeforeAcquisition","assertions":[2],"rust_test":"contract::null_channel_factory"},
+    {"method":"AsyncHostIOTest#invalidTimeoutsAndNullConfigurationAreRejectedBeforeAcquisition","assertions":[3],"rust_test":"contract::null_channel_timeout"},
+    {"method":"AsyncHostIOTest#runtimeChannelAcquisitionFailureClosesAlreadyCompiledTransformerResources","assertions":[1,2,3,4],"rust_test":"java_async_io::runtime_acquisition_failure_closes_compiled_transformer_channels"},
+    {"method":"AsyncHostIOTest#rejectedExpansionIoAbortsOwnedChannelsWithoutLeavingPendingWork","assertions":[1,2,3,4,5],"rust_test":"java_async_io::expansion_suspension_is_rejected_and_channels_are_retired"},
+    {"method":"AsyncHostIOTest#fatalChannelCleanupStillAttemptsEveryChannelAndPreservesTheFatalFailure","assertions":[1,2,3],"rust_test":"java_async_io::fatal_cleanup_still_closes_every_channel"},
+    {"method":"AsyncHostIOTest#realTimeDeadlineWakesDedicatedOwnerAndExecutorCloseRetiresSuspendedChannels","assertions":[1,2,3,4,5,6,7,8,9,10,11],"rust_test":"java_async_io::dedicated_executor_deadline_and_shutdown_retire_on_owner"},
+    {"method":"AsyncHostIOTest#dedicatedExecutorWakesForCompletionAndCancellationWithoutExtraSubmissions","assertions":[1,2,3,4,5,6,7,8,9,10,11,12,13],"rust_test":"java_async_io::dedicated_executor_wakes_for_completion_and_cancellation"},
+    {"method":"AsyncHostIOTest#localhostAsynchronousSocketSupportsActualUtf8InputOutputAndOwnedClosure","assertions":[1,2,3,4],"rust_test":"java_async_io::localhost_socket_transfers_real_utf8_and_owned_eof"}
+  ]
+}

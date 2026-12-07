@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"ExpansionBindingRestrictionTest#definitionCannotRebindItsOwnUndeferredKeyword","assertions":[1,2],"rust_test":"java_expansion_bindings::definitions_cannot_rebind_their_own_undeferred_keywords"},
+    {"method":"ExpansionBindingRestrictionTest#laterDefinitionCannotRebindAUsedDefinitionMacro","assertions":[1],"rust_test":"java_expansion_bindings::used_definition_macros_keep_their_binding"},
+    {"method":"ExpansionBindingRestrictionTest#transformerFreeReferencesProtectTheDefinitionRegion","assertions":[1,2],"rust_test":"java_expansion_bindings::transformer_free_references_protect_the_definition_region"},
+    {"method":"ExpansionBindingRestrictionTest#splicedDefinitionSyntaxAlsoKeepsBindingDependencies","assertions":[1,2],"rust_test":"java_expansion_bindings::spliced_definition_syntax_keeps_binding_dependencies"},
+    {"method":"ExpansionBindingRestrictionTest#bindingComparisonsDuringDefinitionExpansionAreUndeferred","assertions":[1,2],"rust_test":"java_expansion_bindings::comparisons_during_definition_expansion_are_undeferred"},
+    {"method":"ExpansionBindingRestrictionTest#recordAndEnumerationBindingsCannotReplaceUsedKeywords","assertions":[1,2,3],"rust_test":"java_expansion_bindings::record_and_enumeration_bindings_cannot_replace_used_keywords"},
+    {"method":"ExpansionBindingRestrictionTest#rejectedCompilationDoesNotPolluteLaterEvaluations","assertions":[1,2],"rust_test":"java_expansion_bindings::rejected_compilation_does_not_pollute_later_evaluations"}
+  ]
+}

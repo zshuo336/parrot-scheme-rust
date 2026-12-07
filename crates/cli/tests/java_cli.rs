@@ -10,11 +10,62 @@ use std::{
     },
 };
 static SERIAL: AtomicUsize = AtomicUsize::new(0);
+#[path = "support/java_formatter.rs"]
+mod formatter;
+#[path = "support/java_json_io.rs"]
+mod json_io;
+#[path = "support/java_language_document.rs"]
+mod language_document;
+#[path = "support/java_language_server.rs"]
+mod language_server;
+#[path = "support/java_language_tools.rs"]
+mod language_tools;
 #[path = "support/java_packaged.rs"]
 mod packaged;
 #[path = "support/java_repl.rs"]
 mod repl;
+#[path = "support/java_source_diagnostics.rs"]
+mod source_diagnostics;
 struct Packaged(Directory);
+#[test]
+fn default_transcoder_uses_the_host_line_separator() {
+    let fixture = Packaged::new();
+    fixture.source(
+        "host-eol.ss",
+        r#"(import (rnrs))
+        (define (encode tx) (bytevector->u8-list (string->bytevector "\n" tx)))
+        (write (list (native-eol-style) (encode (native-transcoder))
+                     (encode (make-transcoder (utf-8-codec)))
+                     (encode (make-transcoder (utf-8-codec) (eol-style lf)))))
+        (newline)"#,
+    );
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_parrot-scheme-rust"))
+        .current_dir(&fixture.0.0)
+        .env("PARROT_SCHEME_LINE_SEPARATOR", "\r\n")
+        .arg("host-eol.ss")
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(output.stderr, b"");
+    assert_eq!(output.stdout, b"(crlf (13 10) (13 10) (10))\r\n");
+}
+#[test]
+fn packaged_work_budget_cannot_be_caught_by_scheme_guard() {
+    let fixture = Packaged::new();
+    fixture.source(
+        "work.ss",
+        "(import (rnrs)) (guard (c (else 'caught)) (let loop () (loop)))",
+    );
+    fixture.execute(
+        1,
+        "",
+        "",
+        "",
+        &["--work-budget", "20000", "$file:work.ss"],
+        &["Work budget exhausted"],
+        &[],
+    );
+}
 impl Packaged {
     fn new() -> Self {
         Self(Directory::new())
@@ -254,3 +305,7 @@ fn broken_output_never_reports_success() {
         assert_eq!(streams.run(&[&path]), 1);
     }
 }
+#[path = "support/java_cli_boundary.rs"]
+mod cli_boundary;
+#[path = "support/java_main_diagnostics.rs"]
+mod main_diagnostics;

@@ -32,6 +32,19 @@ impl LiveProcess {
     fn errors(&self) -> String {
         fs::read_to_string(self.directory.0.join("stderr.txt")).unwrap()
     }
+    #[cfg(unix)]
+    fn wait_for(&mut self, text: &str, error: bool) {
+        let started = Instant::now();
+        loop {
+            let observed = if error { self.errors() } else { self.output() };
+            if observed.contains(text) {
+                return;
+            }
+            assert!(self.child.try_wait().unwrap().is_none(), "{observed}");
+            assert!(started.elapsed() < Duration::from_secs(10), "{observed}");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
     fn wait(&mut self, seconds: u64) -> i32 {
         self.child.stdin.take();
         let started = Instant::now();
@@ -65,6 +78,13 @@ fn execute(source: &str) -> (i32, String, String) {
     (status, streams.output(), streams.errors())
 }
 #[test]
+fn malformed_hex_escape_does_not_swallow_the_following_command() {
+    let (status, out, err) = execute("\"\\xG\n(+ 40 2)\n:quit\n");
+    assert_eq!(status, 1);
+    assert!(err.contains("Invalid Unicode escape"), "{err}");
+    assert_eq!(out, "42\n");
+}
+#[test]
 fn multiline_unicode_multiple_values_and_read_share_input() {
     let (status, out, err) =
         execute("(define (sum x)\n (+ x 2))\n(sum 40)\n(values 1 2)\n(read)\n你好\n(sum 3)\n");
@@ -77,6 +97,92 @@ fn colon_in_multiline_string_and_abort() {
     let (status, out, err) = execute("\"abc\n:literal\"\n(\n:abort\n(+ 1 2)\n");
     assert_eq!(status, 0, "{err}");
     assert_eq!(out, "\"abc\\n:literal\"\n3\n");
+    assert_eq!(err, "");
+}
+
+#[test]
+fn repl_commands_consume_exactly_one_colon() {
+    let (status, out, err) = execute("::quit\n42\n");
+    assert_eq!(status, 1);
+    assert_eq!(out, "42\n");
+    assert!(err.contains("未知命令"), "{err}");
+}
+
+#[test]
+fn repl_commands_use_java_whitespace_boundaries() {
+    for whitespace in [
+        ' ', '\t', '\u{1c}', '\u{1d}', '\u{1e}', '\u{1f}', '\u{1680}', '\u{2000}', '\u{2006}',
+        '\u{2008}', '\u{205f}', '\u{3000}',
+    ] {
+        let input = format!("{whitespace}:budget{whitespace}2000{whitespace}\n:budget\n");
+        let (status, out, err) = execute(&input);
+        assert_eq!(status, 0, "U+{:04X}: {err}", u32::from(whitespace));
+        assert_eq!(out, "instruction-budget=2000\ninstruction-budget=2000\n");
+        assert_eq!(err, "");
+    }
+    for excluded in ['\u{a0}', '\u{2007}', '\u{202f}'] {
+        let (status, out, err) = execute(&format!("{excluded}:quit\n42\n"));
+        assert_eq!(status, 1, "U+{:04X}", u32::from(excluded));
+        assert_eq!(out, "42\n");
+        assert!(!err.is_empty());
+    }
+}
+
+#[test]
+fn repl_trace_prints_automatically_and_clear_does_not_replay_history() {
+    let (status, out, err) =
+        execute(":trace instructions\n(+ 20 22)\n:trace off\n:trace clear\n:trace show\n");
+    assert_eq!(status, 0, "{err}");
+    assert!(out.starts_with("trace "), "{out}");
+    assert!(out.ends_with("42\n"), "{out}");
+    assert_eq!(err, "");
+    let (status, out, err) =
+        execute(":trace instructions\n42\n:reset\n:trace instructions\n43\n:trace off\n");
+    assert_eq!(status, 0, "{err}");
+    assert!(
+        out.split("会话已重置\n")
+            .nth(1)
+            .unwrap()
+            .starts_with("trace "),
+        "{out}"
+    );
+    assert!(out.ends_with("43\n"), "{out}");
+}
+
+#[test]
+fn repl_trace_covers_successive_submissions_and_history_rollover() {
+    let (status, out, err) = execute(
+        ":trace instructions\n(let loop ((n 200)) (if (= n 0) 41 (loop (- n 1))))\n42\n:trace clear\n43\n:trace off\n",
+    );
+    assert_eq!(status, 0, "{err}");
+    let (_, second) = out.split_once("41\n").unwrap();
+    assert!(second.starts_with("trace "), "{second}");
+    let (_, third) = second.split_once("42\n").unwrap();
+    assert!(third.starts_with("trace "), "{third}");
+    assert!(third.ends_with("43\n"), "{third}");
+    let counts: Vec<u64> = out
+        .lines()
+        .filter_map(|line| line.strip_prefix("trace "))
+        .map(|line| line.split_whitespace().next().unwrap().parse().unwrap())
+        .collect();
+    assert!(counts.len() > 1024);
+    assert!(counts.windows(2).all(|pair| pair[0] < pair[1]));
+    assert_eq!(err, "");
+}
+
+#[test]
+fn repl_empty_failure_and_stack_have_explicit_results() {
+    let (status, out, err) = execute(":error\n:bt\n42\n");
+    assert_eq!(status, 0, "{err}");
+    assert_eq!(out, "没有未捕获错误\n调用栈为空\n42\n");
+    assert_eq!(err, "");
+}
+
+#[test]
+fn repl_breakpoint_listing_uses_public_locations() {
+    let (status, out, err) = execute(":break f\n:break sample.ss:12\n:breakpoints\n:quit\n");
+    assert_eq!(status, 0, "{err}");
+    assert_eq!(out, "断点 1\n断点 2\n1 f\n2 sample.ss:12\n");
     assert_eq!(err, "");
 }
 #[test]
@@ -139,6 +245,40 @@ fn packaged_repl_debugger_runs_actual_closure() {
     assert!(out.contains("paused=true"));
     assert!(out.ends_with("42\n"));
     assert_eq!(process.errors(), "");
+}
+#[cfg(unix)]
+#[test]
+fn sigint_before_first_submission_and_after_reset_preserves_repl_and_cancels_expansion() {
+    for reset in [false, true] {
+        for expansion in [false, true] {
+            let mut process = LiveProcess::new(true);
+            process.wait_for("scheme> ", false);
+            if reset {
+                process.write("41\n:reset\n");
+                process.wait_for("会话已重置\n", false);
+            }
+            if expansion {
+                process.write(":budget 1000000000\n(import (rnrs)) (define-syntax stall (lambda (stx) (display \"EXPANDING\") (newline) (flush-output-port (current-output-port)) (let loop () (loop)))) (stall)\n");
+                process.wait_for("EXPANDING\n", false);
+            }
+            let status = Command::new("/bin/kill")
+                .args(["-INT", &process.child.id().to_string()])
+                .status()
+                .unwrap();
+            assert!(status.success());
+            if expansion {
+                process.wait_for("[cancelled]", true);
+            } else {
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            process.write("(+ 20 22)\n:quit\n");
+            assert_eq!(process.wait(10), 0, "{}", process.errors());
+            assert!(process.output().contains("42\n"), "{}", process.output());
+            if !expansion {
+                assert_eq!(process.errors(), "");
+            }
+        }
+    }
 }
 #[cfg(unix)]
 #[test]

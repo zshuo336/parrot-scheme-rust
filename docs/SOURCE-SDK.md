@@ -1,0 +1,245 @@
+# Parrot Scheme Rust 离线源码 SDK
+
+源码包内的中文 R6RS 手册位于 `docs/R6RS-LANGUAGE-REFERENCE.md`。声明索引、标准库用例、多库版本选择和端口示例均可离线查阅。先在包根目录运行 `cargo build --offline --locked --release --workspace`，再执行手册中的多库示例。使用自定义 `CARGO_TARGET_DIR` 时，按实际输出目录替换命令中的 `./target`。
+
+## 每个 VM 的堆上限
+
+当前 `Limits::default()` 允许最多 1,100,000 个 Scheme 堆对象、512 MiB 的堆计量字节。先前默认值分别为 1,000,000 和 256 MiB。增加上限是为了让默认 VM 能在同一次求值中保存百万元素向量、由它生成的正规表及异常处理器，达到 JVM 的语言边界。VM 按需分配。两个数值都不能用来估算进程 RSS 或板上实际可用内存。
+
+板级宿主可在 `Vm::new(Limits { .. })` 中显式配置 `heap_objects` 和 `heap_bytes`。宿主配额耗尽时，求值返回 `ErrorKind::Resource`。宿主配额充足时，将超过 1,048,576 个元素的正规表物化为向量会触发 Scheme 可用 `guard` 捕获的 `&implementation-restriction`。该表仍可用于 `length` 和 `list?`。[上游原样程序的双端结果](evidence/jvm-intrinsic-limits-7edc610-r01-after.json)
+
+## 从解包目录复建
+
+在具有 Python 3、锁定 Rust 工具链及本机链接器的机器上，从解包目录运行以下命令。第二个参数指向从同版 Linux 安装包解出的可执行文件；省略 `--published-cli` 可单独运行源码复建。
+
+```sh
+python3 rebuild.py ../scheme-build --published-cli ../release/bin/parrot-scheme-rust
+```
+
+脚本在新的输出目录中建立空 Cargo 缓存及目标目录，逐文件核验 SDK，离线编译并执行完整 std 与核心加宿主元数据的 no_std 回归。制包时从锁定的 Cargo 元数据记录依赖来源目录。复建时将解包目录、vendor 和编译输出映射到发布构建使用的逻辑路径。解包和输出路径均可包含空格。尾递归示例依次输出 `Hello World` 和 `5000050000`。输出目录中的 `rebuild.json` 记录各命令、退出码、日志摘要和重建 CLI 的 SHA-256。提供 `--published-cli` 时，脚本还记录发布摘要和 `byte_identical`。摘要不同会返回失败。字节对照使用与发布方一致的目标、工具链、链接器和编译选项。
+
+## 从 0.1 升级到 0.2
+
+0.2.0 更改了 Rust 宿主诊断接口。`Error::cause` 的类型为 `Option<ErrorCause>`。Scheme 源程序可以直接复用。宿主读取原因时仍可使用 `as_ref()`、`downcast_ref::<T>()` 和标准错误的 `source()`。比较两个错误句柄的身份时，将 `Arc::ptr_eq(a, b)` 改为 `ErrorCause::ptr_eq(a, b)`。
+
+宿主已经持有共享错误时，用 `error.cause = Some(ErrorCause::from_shared(cause))`。需要处理分配失败的宿主可用 `error.cause = ErrorCause::try_from_shared(cause)`。持有装箱错误时，用 `error.set_boxed_cause(cause)`。内存紧张时，具体原因可能为 `None`，调用者应先读取 `error.kind`。正常关闭、重复关闭和错误后的会话复用沿用现有接口。
+
+归档包含语言核心、命令行、宿主元数据扩展、Scheme 示例、锁定的 Cargo 依赖源码和许可材料。解包后在 `parrot-scheme-sdk` 目录运行以下命令。构建机需要预装 Rust 工具链、相应目标和系统链接器。锁定的依赖从包内 `vendor` 目录读取。
+
+```sh
+cargo build --locked --offline --release --workspace
+cargo run --locked --offline -p parrot-scheme-rust-cli --bin parrot-scheme-rust -- -e '(+ 40 2)'
+cargo test --locked --offline -p parrot-scheme-host-metadata --no-default-features
+```
+
+设备程序通过路径依赖引入 `crates/scheme`。关闭默认特性得到 `no_std + alloc` 配置，设备固件负责提供分配器。只需读取注册声明时，使用 `NativeLibrary::declarations()`。需要与 JVM 工具交换 JSON 文档时，引入 `crates/host-metadata`，调用 `HostMetadata::document(&library)?.as_json()`。
+
+在包外创建宿主程序时，两个依赖均可通过解包后的本地路径引用。Cargo 从当前工作目录查找配置，因此在宿主目录运行时要显式指定包内配置。
+
+```sh
+cargo --config /绝对路径/parrot-scheme-sdk/.cargo/config.toml build --offline
+```
+
+源码仓库中的外部宿主使用同一套公开数值类型。在宿主工作区运行 `cargo --config /绝对路径/parrot-scheme-rust/.cargo/scheme-dependencies.toml build`，让宿主、Scheme 和 `num-rational` 统一解析到项目随附的 `num-bigint 0.4.8`。仓库自带的语言、Parrot 和 MCU 工作区已在各自清单中声明这项依赖。分配失败时，多字长整数复制会返回 Scheme 资源错误。锁定的上游摘要和修订来源位于 `third_party/num-bigint-origin.json`。
+
+工具链版本在 `rust-toolchain.toml`，依赖版本在 `Cargo.lock`，SPDX 清单在 `licenses/sbom.spdx.json`。SDK 只携带语言工作区的依赖。Parrot 框架适配和真实板卡验收分别记录在项目进度页。
+
+## 设置每个 VM 的原生行尾
+
+在支持宿主行尾的源码版本中，Windows 默认使用 CRLF，Linux 和裸机默认使用 LF。宿主可通过 `Vm::with_host_line_separator(limits, libraries, domain, separator)` 在创建 VM 时显式指定行尾。Engine 及其交互会话从配置的 `HostIo::line_separator()` 获取该值。运行时、过程式宏、原生文本端口和省略行尾参数的 `make-transcoder` 使用同一个设置。显式指定的 `(eol-style ...)` 始终优先。
+
+行尾可取 LF、CR、CRLF、NEL、CR+NEL 或 Unicode 行分隔符 U+2028，空值和未知字符串回退到 LF。CLI 通过环境变量 `PARROT_SCHEME_LINE_SEPARATOR` 接受实际字符。在 Bash 或 Zsh 中可以用 `PARROT_SCHEME_LINE_SEPARATOR=$'\r\n' parrot-scheme-rust script.ss` 模拟 CRLF。Java 参考运行时的对应参数是 `-Dline.separator`。Linux 上的协议程序如需固定输出行尾，可直接构造使用显式行尾的转码器。
+
+## 设置每个 Engine 的文件工作目录
+
+启用默认 `std` 功能后，宿主可在创建 Engine 时指定相对文件名的起点。下面的程序接收一个目录参数并查询该目录中的 `input` 文件。两个 Engine 可以为同一段 Scheme 程序指定不同目录。
+
+```rust
+use parrot_scheme_rust::{Engine, EngineConfig};
+
+fn main() {
+    let directory = std::env::args_os().nth(1).expect("需要目录参数");
+    let config = EngineConfig::default()
+        .with_working_directory(directory)
+        .expect("无法解析工作目录");
+    let mut engine = Engine::new(config);
+    let result = engine.evaluate("(import (rnrs)) (file-exists? \"input\")").unwrap();
+    println!("{}", result.values[0]);
+}
+```
+
+目录配置同时作用于普通求值、`eval` 和宏展开。绝对文件名仍直接访问宿主路径，`..` 和符号链接遵循操作系统的查找规则。工作目录设置不会切换进程当前目录。直接嵌入 `Vm` 时，可将 `OsFileSystem::in_directory(path)?` 返回的后端传给 `vm.set_filesystem(Some(backend))`。
+
+## 运行共享 Scheme 示例
+
+### 在宿主线程上分片读取脚本
+
+`Vm::prepare_named` 接受源码并同步建立位置索引。返回的 `Submission` 独占借用这个 VM。每次 `read_slice` 在所有顶层表达式间共享本次解析步数。返回 `Pending` 时，宿主可以处理其他工作，再在原线程继续。读完后调用 `start` 同步展开、编译，再用 `Vm::run_slice` 执行。下面的例子用一个解析步演示让出。
+
+```rust
+use core::num::NonZeroUsize;
+use parrot_scheme_rust::{RunState, Vm};
+
+fn main() {
+    let mut vm = Vm::default();
+    let mut submission = vm.prepare_named("batch.ss", "(+ 40 2)").unwrap();
+    let mut yields = 0;
+    while submission.read_slice(NonZeroUsize::MIN).unwrap().is_pending() {
+        yields += 1;
+    }
+    assert!(yields > 0);
+    submission.start().unwrap();
+    loop {
+        if let RunState::Complete(result) = vm.run_slice(8).unwrap() {
+            assert_eq!(result.values, ["42"]);
+            break;
+        }
+    }
+}
+```
+
+在启动前丢弃提交，会释放已读表达式。要响应外部取消，可在准备前用 `Vm::set_cancellation` 注入令牌；该令牌在读取和启动时生效。读取和复制容器位置值共享本片步数，每复制一个子节点消耗一步。恢复会沿用已复制的元素和累计资源额度。词法扫描、单个标量值复制、编译与释放仍可能产生同步耗时，实际时延取决于输入和设备。
+
+当前开发树提供 `Submission::discard_slice`。宿主决定放弃提交，或 `read_slice` 已返回错误时，可在同一线程分次释放解析工作区。第一次调用即终止这次提交。返回 `Pending` 时保留句柄，到下一次调度再调用。返回 `Ready(())` 后丢弃句柄，即可重用 VM。未启动的顶层表达式不会产生副作用。
+
+```rust
+use std::num::NonZeroUsize;
+use std::task::Poll;
+use parrot_scheme_rust::Submission;
+
+fn retire_on_tick(submission: &mut Submission<'_>) -> Poll<()> {
+    submission.discard_slice(NonZeroUsize::new(64).unwrap())
+}
+```
+
+步数计量按释放的语法节点和解析帧计算。找下一个叶子的成本还取决于树深度，回收一块内存的时间取决于目标分配器。直接 `drop(submission)` 会在调用线程同步释放剩余数据。Linux 的单片测量、目标板时延和完整回收耗时应分别记录。
+
+### 运行包内示例
+
+在 SDK 根目录构建 release CLI 后，运行 `python3 examples/check.py` 即可验证 12 个场景，包括尾调用、宏展开期读文件和多库账本。使用独立输出目录构建时，通过环境变量 `PARROT_SCHEME_CLI` 指定可执行文件路径。
+
+在解包目录执行以下命令。相同的 Scheme 文件也可以直接作为 JVM CLI 的参数运行。
+
+```sh
+target/release/parrot-scheme-rust examples/language-foundation.ss
+target/release/parrot-scheme-rust --library examples/libraries/counter.sls examples/library-records.ss
+target/release/parrot-scheme-rust examples/tail-sum.scm
+target/release/parrot-scheme-rust examples/tail-sum-display.ss
+target/release/parrot-scheme-rust examples/closure-and-values.ss
+target/release/parrot-scheme-rust examples/small/hygienic-macro.ss
+target/release/parrot-scheme-rust examples/medium/word-count.ss
+target/release/parrot-scheme-rust --library examples/large/runge-kutta/runge-kutta.sls examples/large/runge-kutta/main.ss
+target/release/parrot-scheme-rust --repl --no-prompt
+```
+
+库示例的两行输出为 `(1 2 2)` 和 `(limit 2)`，展示库状态、记录、卫生宏和条件处理。两个尾递归程序都算出 `5000050000`。闭包与多值示例返回 `(41 42)`。
+
+`examples/medium/include/main.ss` 从工作目录读取两个辅助文件。在 `examples/medium/include` 中运行 `../../../target/release/parrot-scheme-rust main.ss`，结果为 `50`。账本程序位于 `examples/large/ledger`，在该目录运行 `../../../target/release/parrot-scheme-rust --library demo/entry.sls --library demo/ledger.sls main.ss` 会读取随包的 `entries.dat`；在命令末尾附上文件路径可改为读取自己的数据。
+
+在上述 REPL 输入 `:load examples/repl-debug.ss`，再输入
+`(list (add-ten 32) (add-one 41) effects)`，结果为 `(42 42 1)`。输入 `:quit` 退出。
+
+## 在指定 Fiber 上调用宿主函数
+
+下面是一个依赖 `parrot-scheme-rust` 并启用默认 `std` 功能的完整 Rust 程序。宿主注册一个纯函数，给一个 Fiber 授予一次调用额度。运行结果为 42，调用后余额为零。
+
+```rust
+use parrot_scheme_rust::host_contract::{Declaration, Effect, HostFunctionSpec, Kind, Schema, ThreadPolicy};
+use parrot_scheme_rust::host_registry::{HostAuthority, HostIdentity, HostRegistry};
+use parrot_scheme_rust::{Clock, Engine, EngineConfig, FiberState, NativeLibrary, Result};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+struct Monotonic(Instant);
+impl Clock for Monotonic {
+    fn now(&self) -> u64 { self.0.elapsed().as_nanos() as u64 }
+}
+
+fn main() -> Result<()> {
+    let owner = std::thread::current().id();
+    let registry = HostRegistry::new(move || std::thread::current().id() == owner);
+    let spec = HostFunctionSpec::new(Declaration {
+        capability: "math.answer".into(),
+        effect: Effect::Pure,
+        thread: ThreadPolicy::Owner,
+        minimum_arguments: 0,
+        arguments: vec![],
+        results: vec![Schema::new(Kind::ExactInteger, 64)?],
+        cost_units: 1,
+        maximum_wait: Duration::ZERO,
+    })?;
+    let answer = registry.synchronous(spec, |call, cx, _| {
+        assert_eq!(call.trace.as_ref(), "example");
+        Ok(vec![cx.integer(42)?])
+    })?;
+    let library = NativeLibrary::new("demo math", vec![1], BTreeMap::from([("answer".into(), answer)]))?;
+    let mut engine = Engine::new(EngineConfig { native_libraries: vec![library], ..Default::default() });
+    let task = HostIdentity::new(&engine, "job".into(), "first".into(), 1)?;
+    let grant = HostAuthority::new(task, "example".into(), BTreeSet::from(["math.answer".into()]),
+        1, Duration::from_secs(60), Arc::new(Monotonic(Instant::now())))?;
+    let fiber = engine.start_named("demo.ss", "(import (rnrs) (demo math)) (answer)")?;
+    let binding = registry.bind(&fiber, grant.clone())?;
+    while fiber.run_slice(128)? == FiberState::Ready {}
+    let result = fiber.result()?;
+    assert_eq!(result.values, ["42"]);
+    assert_eq!(grant.remaining_units(), 0);
+    println!("{}", result.values[0]);
+    binding.close();
+    Ok(())
+}
+```
+
+`Binding` 的作用域覆盖 Fiber 执行。提前关闭后，该 Fiber 的后续注册表调用会得到 `host-permission`。
+共用授权的其他绑定仍可以调用。使用 `grant.revoke()` 可以阻止同一授权上的后续同步调用。
+设备读取等有副作用的函数使用 `OwnerNonMain`，注册方提供主线程检测函数。
+
+## 宿主执行器与异步完成
+
+包内的 `crates/scheme/tests/registry_executor.rs` 包含可直接运行的执行器示例。
+其中 `cancelling_one_bound_execution_preserves_its_sibling` 提交两个 Scheme
+任务。两个任务分别进入等待状态后，示例取消第一个，再由另一个工作线程可持有的
+`HostSuspension` 发布第二个结果。第二个任务返回字符串 `"sibling"`，两个资源
+和两个执行作用域均各自回收一次。
+
+`crates/scheme/tests/command_authority.rs` 展示了同一个 Fiber 执行多个命令的
+注册方式。宿主调用 `enroll_scoped` 安装选择器，在所有者线程用 `scope.bind`
+创建命令绑定。需要继续选择的绑定用 `Arc<Binding>` 保存。示例中第一个命令
+拥有一次调用额度，第二个命令拥有两次。切换两次后，Scheme 返回
+`("first" "second" exhausted)`，第二个命令仍有一次额度可用。
+
+从解包后的 SDK 根目录运行这两个测试程序。
+
+```sh
+cargo test --offline --locked -p parrot-scheme-rust --test registry_executor --test command_authority
+```
+
+## 暂停与恢复执行
+
+启用 `std` 的宿主可以在调度线程以外，通过 `Execution::request_pause` 或
+`HostExecution::request_pause` 暂停一项提交。下面的函数至多等待 100 毫秒。
+收到确认时，调用方可以在恢复前观察自己的宿主状态。超时时也调用
+`resume()` 撤回请求，防止任务稍后停在安全点。
+
+```rust
+use parrot_scheme_rust::{Execution, Result};
+use std::time::Duration;
+
+fn inspect_at_pause(task: &Execution, observe: impl FnOnce()) -> Result<bool> {
+    let pause = task.request_pause()?;
+    let confirmed = pause.await_paused(Duration::from_millis(100))?;
+    if confirmed {
+        observe();
+    }
+    pause.resume();
+    Ok(confirmed)
+}
+```
+
+排队中的提交可以立即确认，其后的可运行提交仍可被调度。活动任务在当前分片或同步宿主调用结束后检查请求。
+已挂起的异步操作先完成、超时或取消，并在所有者线程上清理。执行器随后确认暂停，或发布终止结果。
+已获确认的活动任务保留执行槽、语言状态和已注册的宿主作用域。配置一个运行槽时，它会占住该槽直到恢复或终止。
+
+重复请求返回同一个 `Arc<ExecutionPause>`。一次成功的 `resume()` 使该回执失效。后续暂停有自己的回执。
+取消、关闭和执行完成也会使回执失效并唤醒等待者。等待失效的回执返回 `Ok(false)`。
+在执行器所有者线程上等待会返回状态错误。通过普通 `wait()` 可取得执行结果或终止原因。

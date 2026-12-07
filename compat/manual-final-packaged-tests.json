@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "scope": "所有探针使用Cargo实际产物独立启动，在仓库外工作目录执行；不计入空测试或仅编译。primitive循环中断由内部确定性单测另行证明，不以公开边界取消冒充循环内中断。",
+  "groups": [
+    {"method":"PackagedCliIT#vmContractsRunAgainstTheFinalJar","assertions":[1],"rust_test":"probe::vm_contract"},
+    {"method":"PackagedCliIT#compilationInspectionAndCallerOwnedInteractionCancellationSurvivePackaging","assertions":[1],"rust_test":"probe::compilation_tools"},
+    {"method":"PackagedCliIT#intrinsicRestrictionsAndHostPoliciesSurvivePackaging","assertions":[1],"rust_test":"probe::intrinsic_limits"},
+    {"method":"PackagedCliIT#deepControlAndConfiguredResourceBoundariesSurvivePackaging","assertions":[1],"rust_test":"probe::control_depth"},
+    {"method":"PackagedCliIT#retainedInputPublicContractsIncludeImportedDeclarationRejections","assertions":[1],"rust_test":"probe::retained_input"},
+    {"method":"PackagedCliIT#supportedDomainsAndImplementationRestrictionsSurvivePackaging","assertions":[1],"rust_test":"probe::implementation_restrictions"},
+    {"method":"PackagedCliIT#nativeReentryCannotSubmitToOrDisposeAnotherInteraction","assertions":[1],"rust_test":"probe::interaction_boundary"},
+    {"method":"PackagedCliIT#publicDiagnosticsAndInputInspectionRunInASmallIndependentJvm","assertions":[1],"rust_test":"probe::diagnostics"},
+    {"method":"PackagedCliIT#finalJarExposesWorkLimitsToScriptsAndPublicEmbeddedProbes","assertions":[1,2,3],"rust_test":"cli::packaged_work_budget_cannot_be_caught_by_scheme_guard"},
+    {"method":"PackagedCliIT#finalJarExposesWorkLimitsToScriptsAndPublicEmbeddedProbes","assertions":[4],"rust_test":"probe::work_budget"},
+    {"method":"PackagedCliIT#publicPrimitiveCancellationProbeRunsAgainstTheFinalJarInAnIndependentProcess","assertions":[1],"rust_test":"probe::primitive_cancellation","rust_tests":["probe::primitive_cancellation","unit::owner_contract_tests::primitive_cancellation_propagates_through_runtime_macro_and_eval_and_retires_cleanly","unit::primitive_cancellation_tests::printer_cancels_list_vector_bytes_string_and_escaped_symbol_loops"]},
+    {"method":"PackagedCliIT#publicResourceBudgetProbeRunsAgainstTheFinalJarInASmallIndependentJvm","assertions":[1],"rust_test":"probe::resource_budget"},
+    {"method":"PackagedCliIT#publicCompilationResourceProbeRunsAgainstTheFinalJarInASmallIndependentJvm","assertions":[1],"rust_test":"probe::compilation_resource"}
+  ]
+}

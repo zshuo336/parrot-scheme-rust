@@ -1,0 +1,23 @@
+{
+  "parent": "compat/jvm-collection-range-20261203.json",
+  "patch": "patches/jvm/string-append-scalar-20261203.patch",
+  "patch_sha256": "61f3cd8f4dcd38db4f87d30b2427b3c902ffa04e214f14c1dd43e9908605f1f7",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/Primitives.java": [
+      "341f49ac57452fdc95084c2525d796e53eab5ae3ce18b1adc99eb4d836737eb5",
+      "91445b190797eff152589f557685f65e05814bc27713e42509a0a40a4a6f1a14"
+    ],
+    "core/src/test/java/parrot/lang/scheme/BaseObjectContractTest.java": [
+      "64113198195e87708624fae5b5709e2cda643c25071cf9ee072af2b0ae89d5f1",
+      "844cefe25ec73531f02c9c7d202f5e824d1f76c73e023f7627c40c5eb2d59dc5"
+    ],
+    "testkit/r6rs/base-object-contract.json": [
+      "321a6d8fc0374bf2f3e32292194843e5969b116af334799cd80b80d64f7dbcef",
+      "48a137c345643d5e3a7d9892bce34adf7ffeeab5f707de3d5948993c69cd0210"
+    ]
+  },
+  "additional_junit_methods": 1,
+  "rust_methods": {
+    "BaseObjectContractTest#stringAppendLimitCountsScalarsIndependentlyOfUtf16Width": "string_append_limit_counts_scalars_independently_of_utf16_width"
+  }
+}

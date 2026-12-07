@@ -1,0 +1,105 @@
+use super::{Action, Bundle, Error, ErrorKind, Result, Value, Vm, arity};
+use crate::native_work::PendingWork;
+use alloc::sync::Arc;
+
+enum Phase {
+    Validate(usize),
+    Compare { pair: usize, offset: usize },
+}
+
+pub(crate) struct ScalarEquality {
+    pub(crate) name: &'static str,
+    pub(crate) args: Bundle,
+    phase: Phase,
+}
+
+pub(super) fn symbol_step(
+    vm: &Vm,
+    left: &Arc<str>,
+    right: &Arc<str>,
+    offset: &mut usize,
+) -> Result<Option<bool>> {
+    if *offset == 0 {
+        vm.charge_work(1)?;
+        if Arc::ptr_eq(left, right) {
+            return Ok(Some(true));
+        }
+        if left.len() != right.len() {
+            return Ok(Some(false));
+        }
+        if left.is_empty() {
+            return Ok(Some(true));
+        }
+    }
+    vm.charge_work(1)?;
+    let end = *offset + (left.len() - *offset).min(32);
+    let equal = left.as_bytes()[*offset..end] == right.as_bytes()[*offset..end];
+    *offset = end;
+    Ok((!equal || end == left.len()).then_some(equal))
+}
+
+pub(super) fn start(vm: &Vm, name: &'static str, args: Bundle) -> Result<Action> {
+    arity(&args, 2, usize::MAX)?;
+    let mut work = ScalarEquality {
+        name,
+        args,
+        phase: Phase::Validate(0),
+    };
+    loop {
+        if let Some(value) = work.advance(vm)? {
+            return Action::return_values([value]);
+        }
+        if vm.is_running() {
+            return Ok(Action::Work(PendingWork::ScalarEquality(work)));
+        }
+    }
+}
+
+impl ScalarEquality {
+    pub(crate) fn advance(&mut self, vm: &Vm) -> Result<Option<Value>> {
+        for _ in 0..64 {
+            match &mut self.phase {
+                Phase::Validate(index) => {
+                    vm.charge_work(1)?;
+                    if !matches!(
+                        (self.name, &self.args[*index]),
+                        ("boolean=?", Value::Boolean(_)) | ("symbol=?", Value::Symbol(_))
+                    ) {
+                        return Err(Error::new(
+                            ErrorKind::Type,
+                            "Expected uniform boolean/symbol arguments",
+                        ));
+                    }
+                    *index += 1;
+                    if *index == self.args.len() {
+                        self.phase = Phase::Compare { pair: 0, offset: 0 };
+                    }
+                }
+                Phase::Compare { pair, offset } => {
+                    let result = match (&self.args[*pair], &self.args[*pair + 1]) {
+                        (Value::Boolean(left), Value::Boolean(right)) => {
+                            vm.charge_work(1)?;
+                            Some(left == right)
+                        }
+                        (Value::Symbol(left), Value::Symbol(right)) => {
+                            symbol_step(vm, left, right, offset)?
+                        }
+                        _ => unreachable!("validated scalar operands"),
+                    };
+                    match result {
+                        Some(false) => return Ok(Some(Value::Boolean(false))),
+                        Some(true) => {
+                            *pair += 1;
+                            *offset = 0;
+                            if *pair == self.args.len() - 1 {
+                                return Ok(Some(Value::Boolean(true)));
+                            }
+                        }
+                        None => (),
+                    }
+                }
+            }
+        }
+        Ok(None)
+    }
+}

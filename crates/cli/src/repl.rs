@@ -2,10 +2,15 @@ use super::*;
 use parrot_scheme_rust::{
     DebugMode, DebugSnapshot, DebugTrace, Engine, EngineConfig, FiberState, Interaction,
 };
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::VecDeque;
+fn command_whitespace(c: char) -> bool {
+    matches!(c, '\u{9}'..='\u{d}' | '\u{1c}'..='\u{20}' | '\u{1680}'
+        | '\u{2000}'..='\u{2006}' | '\u{2008}'..='\u{200a}'
+        | '\u{2028}' | '\u{2029}' | '\u{205f}' | '\u{3000}')
+}
 fn stream_error(cause: Box<dyn std::error::Error + Send + Sync>) -> Error {
     let mut error = Error::new(ErrorKind::Io, "Standard stream operation failed");
-    error.cause = Some(Arc::from(cause));
+    error.set_boxed_cause(cause);
     error
 }
 
@@ -19,29 +24,22 @@ struct Repl {
     selected_frame: usize,
     budget: u64,
     failures: usize,
+    last_trace: Option<u64>,
     exit_status: Option<i32>,
     quit: bool,
     history: VecDeque<String>,
-    sources: BTreeMap<String, String>,
     #[cfg(unix)]
     interrupt: Option<signal_hook::SigId>,
 }
-pub(super) fn run(libraries: &[PathBuf], host: Arc<dyn HostIo>, prompts: bool) -> Result<i32> {
-    let mut sources = Vec::new();
-    let mut seen = BTreeSet::new();
-    for library in libraries {
-        let path = library.canonicalize().map_err(Error::host)?;
-        if !seen.insert(path.clone()) {
-            return Err(Error::new(ErrorKind::Library, "Duplicate library file"));
-        }
-        sources.push(read_source(&path)?);
-    }
+pub(super) fn run(
+    sources: BTreeMap<String, String>,
+    host: Arc<dyn HostIo>,
+    prompts: bool,
+    limits: Limits,
+) -> Result<i32> {
     let mut engine = Engine::new(EngineConfig {
-        limits: Limits {
-            instructions: 10_000_000,
-            ..Default::default()
-        },
-        library_sources: sources,
+        limits: limits.clone(),
+        named_library_sources: sources.into_iter().collect(),
         host_io: Some(host.clone()),
         ..Default::default()
     });
@@ -54,18 +52,32 @@ pub(super) fn run(libraries: &[PathBuf], host: Arc<dyn HostIo>, prompts: bool) -
         buffered: String::new(),
         ordinal: 0,
         selected_frame: 0,
-        budget: 10_000_000,
+        budget: limits.instructions,
         failures: 0,
+        last_trace: None,
         exit_status: None,
         quit: false,
         history: VecDeque::new(),
-        sources: BTreeMap::new(),
         #[cfg(unix)]
         interrupt: None,
     };
+    #[cfg(unix)]
+    repl.bind_interrupt()?;
     repl.run()
 }
 impl Repl {
+    #[cfg(unix)]
+    fn bind_interrupt(&mut self) -> Result<()> {
+        let next = signal_hook::flag::register(
+            signal_hook::consts::SIGINT,
+            self.session.cancellation()?.shared_flag(),
+        )
+        .map_err(Error::host)?;
+        if let Some(old) = self.interrupt.replace(next) {
+            signal_hook::low_level::unregister(old);
+        }
+        Ok(())
+    }
     fn output(&self, text: &str) -> Result<()> {
         self.host
             .write(HostStream::Output, text.as_bytes())
@@ -77,7 +89,7 @@ impl Repl {
         self.host
             .write(
                 HostStream::Error,
-                format!("{error} [{}]\n", error.kind.code()).as_bytes(),
+                diagnostics::render(&error, true).as_bytes(),
             )
             .map_err(stream_error)?;
         self.host.flush(HostStream::Error).map_err(stream_error)
@@ -102,10 +114,11 @@ impl Repl {
                 }
                 break;
             };
-            let result = if line.trim() == ":abort"
-                || self.buffered.is_empty() && line.trim_start().starts_with(':')
+            let text = line.trim_start_matches(command_whitespace);
+            let result = if line.trim_matches(command_whitespace) == ":abort"
+                || self.buffered.is_empty() && text.starts_with(':')
             {
-                self.command(line.trim_start().trim_start_matches(':'))
+                self.command(&text[1..])
             } else {
                 self.expression(&line)
             };
@@ -135,20 +148,21 @@ impl Repl {
             self.buffered.clear();
             return Err(Error::new(ErrorKind::Resource, "表达式超过1MiB上限"));
         }
-        match parrot_scheme_rust::read(&self.buffered, &Limits::default()) {
-            Err(error) if error.incomplete => return Ok(()),
+        let name = format!("<repl-{}>", self.ordinal);
+        match self.session.inspect_input(&name, &self.buffered) {
+            Ok(parrot_scheme_rust::InputStatus::Incomplete) => return Ok(()),
             Err(error) => {
                 self.buffered.clear();
                 return Err(error);
             }
-            Ok(forms) if forms.is_empty() => {
+            Ok(parrot_scheme_rust::InputStatus::Empty) => {
                 self.buffered.clear();
                 return Ok(());
             }
             Ok(_) => {}
         }
         let source = std::mem::take(&mut self.buffered);
-        self.evaluate(format!("<repl-{}>", self.ordinal), source, false)
+        self.evaluate(name, source, false)
     }
     fn evaluate(&mut self, name: String, source: String, debug: bool) -> Result<()> {
         if !self.session.is_terminal()? {
@@ -157,26 +171,12 @@ impl Repl {
         if self.history.len() == 256 {
             self.history.pop_front();
         }
-        if self.sources.len() == 256 {
-            if let Some(old) = self.sources.keys().next().cloned() {
-                self.sources.remove(&old);
-            }
-        }
-        self.history.push_back(format!("{name} {}", source.trim()));
-        self.sources.insert(name.clone(), source.clone());
+        self.history.push_back(format!(
+            "{name} {}",
+            source.trim_matches(command_whitespace)
+        ));
         self.selected_frame = 0;
         self.session.start(&name, &source)?;
-        #[cfg(unix)]
-        {
-            let next = signal_hook::flag::register(
-                signal_hook::consts::SIGINT,
-                self.session.cancellation()?.shared_flag(),
-            )
-            .map_err(Error::host)?;
-            if let Some(old) = self.interrupt.replace(next) {
-                signal_hook::low_level::unregister(old);
-            }
-        }
         if debug {
             self.session.with_debugger(|d| d.pause())?;
         }
@@ -188,6 +188,7 @@ impl Repl {
                 std::thread::sleep(std::time::Duration::from_millis(1));
             }
         }
+        self.trace_output()?;
         if self.session.paused()? {
             self.output(&format!(
                 "暂停: {} {}\n",
@@ -200,7 +201,8 @@ impl Repl {
                 self.exit_status = Some(status);
                 self.quit = true;
             }
-            for value in result.values {
+            for value in result.printed_values() {
+                let value = value?;
                 self.output(&format!("{value}\n"))?;
             }
         }
@@ -221,11 +223,29 @@ impl Repl {
                 frame.index, frame.procedure, frame.source, frame.pc
             ))?;
         }
+        if snapshot.frames.is_empty() {
+            self.output("调用栈为空\n")?;
+        }
+        Ok(())
+    }
+    fn trace_output(&mut self) -> Result<()> {
+        for event in self
+            .session
+            .with_debugger(|debugger| debugger.history().clone())?
+        {
+            if self
+                .last_trace
+                .is_none_or(|previous| event.instructions > previous)
+            {
+                self.output(&format!("trace {event}\n"))?;
+                self.last_trace = Some(event.instructions);
+            }
+        }
         Ok(())
     }
     fn command(&mut self, text: &str) -> Result<()> {
-        let (command, argument) = text.split_once(char::is_whitespace).unwrap_or((text, ""));
-        let argument = argument.trim();
+        let (command, argument) = text.split_once(command_whitespace).unwrap_or((text, ""));
+        let argument = argument.trim_matches(command_whitespace);
         let invalid = |message: &str| Error::new(ErrorKind::Range, message);
         match command {
             "q"|"quit" => self.quit=true,
@@ -233,7 +253,9 @@ impl Repl {
             "abort" => self.buffered.clear(),
             "reset" => {
                 self.session.close()?; self.session=self.engine.interaction()?; self.session.budget(self.budget)?;
-                self.selected_frame=0; self.buffered.clear(); self.sources.clear(); self.output("会话已重置\n")?;
+                #[cfg(unix)]
+                self.bind_interrupt()?;
+                self.selected_frame=0; self.buffered.clear(); self.last_trace=None; self.output("会话已重置\n")?;
             },
             "load" => { let path=Path::new(argument).canonicalize().map_err(Error::host)?; self.evaluate(path.to_string_lossy().into(),read_source(&path)?,false)?; },
             "debug" => { if argument.is_empty() { return Err(invalid("缺少 Scheme 表达式")); } self.ordinal+=1; self.evaluate(format!("<repl-{}>",self.ordinal),argument.into(),true)?; },
@@ -256,7 +278,10 @@ impl Repl {
                 self.output(&format!("断点 {id}\n"))?;
             },
             "breakpoints" => {
-                for breakpoint in self.session.with_debugger(|d|d.breakpoints().to_vec())? { self.output(&format!("{breakpoint:?}\n"))?; }
+                for breakpoint in self.session.with_debugger(|d|d.breakpoints().to_vec())? {
+                    let location=breakpoint.procedure.unwrap_or_else(||format!("{}:{}",breakpoint.source.unwrap_or_default(),breakpoint.line));
+                    self.output(&format!("{} {location}\n",breakpoint.id))?;
+                }
             },
             "delete" => {
                 if argument=="all" { self.session.with_debugger(|d|d.clear_breakpoints())?; }
@@ -283,15 +308,24 @@ impl Repl {
             "args" => { let snapshot=self.session.snapshot()?; self.output(&format!("scheduled={}\n",snapshot.scheduled_procedure))?; for (i,v) in snapshot.arguments.iter().enumerate() { self.output(&format!("{i} = {v}\n"))?; } },
             "globals" => { for (n,v) in self.session.snapshot()?.globals { if n.contains(argument) { self.output(&format!("{n} = {v}\n"))?; } } },
             "macros" => { for n in self.session.syntax_bindings()? { if n.contains(argument) { self.output(&format!("{n}\n"))?; } } },
-            "state"|"stats" => { let s=self.session.snapshot()?; self.output(&format!("state={:?} paused={}\ninstructions={} budget-remaining={} max-frames={}\nframes={} handlers={} dynamic-winds={} pending={}\n{}\nscheduled={} arguments={:?}\n",self.session.state()?,self.session.paused()?,s.instructions,s.budget_remaining,s.max_frames,s.frames.len(),s.handlers,s.winds,s.pending,s.event,s.scheduled_procedure,s.arguments))?; },
+            "state"|"stats" => { let s=self.session.snapshot()?; self.output(&format!("engine={} fiber={} state={} paused={}\ninstructions={} budget-remaining={} max-frames={}\nframes={} handlers={} dynamic-winds={} units={} host-operations={} pending={} cleanup-failures={}\n{}\nscheduled={} arguments=[{}] snapshot-truncated={}\n",s.engine,s.fiber,format!("{:?}",self.session.state()?).to_uppercase(),self.session.paused()?,s.instructions,s.budget_remaining,s.max_frames,s.frames.len(),s.handlers,s.winds,s.units,s.operations,s.pending,s.cleanup_failures,s.event,s.scheduled_procedure,s.arguments.join(", "),s.truncated))?; },
             "bytecode" => { for row in self.session.disassemble(argument)? { self.output(&format!("{row}\n"))?; } },
-            "source" => { let event=self.session.event()?; let source=self.sources.get(&event.source.name).ok_or_else(||invalid("源码不在最近输入中"))?; for (i,line) in source.lines().enumerate() { if (i+1).abs_diff(event.source.line)<=3 { self.output(&format!("{}{} {line}\n",if i+1==event.source.line { "> " } else { "  " },i+1))?; } } },
-            "error" => { let snapshot=self.session.snapshot()?; self.output(&format!("{}\n",snapshot.failure))?; self.backtrace(&snapshot)?; },
+            "source" => {
+                let span=self.selected_source()?;
+                let source=span.source.as_ref().ok_or_else(||invalid("此位置没有完整源码修订"))?;
+                for line in span.line.saturating_sub(3).max(1)..=span.line.saturating_add(3) {if let Some(text)=source.line(line)? {self.output(&format!("{}{} {text}\n",if line==span.line {"> "} else {"  "},line))?;}}
+            },
+            "expansion" => self.output(&diagnostics::expansions(&self.selected_source()?))?,
+            "error" => {
+                if let Some(snapshot)=self.session.with_debugger(|d|d.failure_snapshot().cloned())? {
+                    self.output(&format!("{}\n",snapshot.failure))?; self.backtrace(&snapshot)?;
+                } else { self.output("没有未捕获错误\n")?; }
+            },
             "trace" => match argument {
                 "on"|"calls" => self.session.with_debugger(|d|d.trace(DebugTrace::Calls))?,
                 "instructions" => self.session.with_debugger(|d|d.trace(DebugTrace::Instructions))?,
                 "off" => self.session.with_debugger(|d|d.trace(DebugTrace::Off))?,
-                "clear" => self.session.with_debugger(|d|d.clear_history())?,
+                "clear" => {self.session.with_debugger(|d|d.clear_history())?; self.last_trace=None;},
                 "show" => { for event in self.session.with_debugger(|d|d.history().clone())? { self.output(&format!("{event}\n"))?; } },
                 _ => return Err(invalid(":trace calls|instructions|off|show|clear")),
             },
@@ -303,6 +337,18 @@ impl Repl {
             _ => return Err(invalid("未知命令，使用 :help")),
         }
         Ok(())
+    }
+    fn selected_source(&self) -> Result<parrot_scheme_rust::SourceSpan> {
+        let snapshot = self.session.snapshot()?;
+        if self.selected_frame == 0 || snapshot.frames.is_empty() {
+            Ok(snapshot.event.source)
+        } else {
+            snapshot
+                .frames
+                .get(self.selected_frame)
+                .map(|frame| frame.source.clone())
+                .ok_or_else(|| Error::new(ErrorKind::Range, "没有对应调用帧，使用 :bt"))
+        }
     }
 }
 impl Drop for Repl {

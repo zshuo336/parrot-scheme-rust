@@ -4,26 +4,32 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import tempfile
+from current_jvm import extract_current
 from migrate_java_tests import rust_string
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
-    baseline = json.loads((ROOT / 'compat/java-baseline.json').read_text())
-    frozen = ROOT / '.runtime/compat' / hashlib.sha256((ROOT / 'compat/java-baseline.json').read_bytes()).hexdigest() / 'sources'
+    if ROOT != (Path.home() / 'parrot/lang/scheme'):
+        raise SystemExit('CLI 迁移只允许在指定远端运行')
     relative = 'cli/src/test/java/parrot/lang/scheme/cli/PackagedCliIT.java'
-    source = frozen / relative
-    if hashlib.sha256(source.read_bytes()).hexdigest() != baseline['source_files'][relative]:
-        raise ValueError('冻结 CLI 测试源码摘要不匹配')
-    runtime = ROOT / '.env/cli-test-catalog'
-    runtime.mkdir(parents=True, exist_ok=True)
     jdk = ROOT / '.env/jdk/bin'
-    subprocess.run([str(jdk / 'javac'), '-encoding', 'UTF-8', '-d', str(runtime), str(ROOT / 'tools/JavaCliCatalog.java')], check=True)
-    catalog = json.loads(subprocess.check_output([str(jdk / 'java'), '-cp', str(runtime), 'JavaCliCatalog', str(source)], text=True))
-    catalog['source_sha256'] = baseline['source_files'][relative]
+    with tempfile.TemporaryDirectory(dir=ROOT / '.env') as runtime:
+        frozen, manifest = extract_current(runtime)
+        source = frozen / relative
+        if hashlib.sha256(source.read_bytes()).hexdigest() != manifest['files'][relative]:
+            raise ValueError('冻结 CLI 测试源码摘要不匹配')
+        subprocess.run([jdk / 'javac', '-encoding', 'UTF-8', '-d', runtime,
+                        ROOT / 'tools/JavaCliCatalog.java', ROOT / 'tools/JavaTestCatalog.java'], check=True)
+        java = [jdk / 'java', '-cp', runtime]
+        catalog = json.loads(subprocess.check_output([*java, 'JavaCliCatalog', source]))
+        assertions = json.loads(subprocess.check_output([*java, 'JavaTestCatalog', frozen]))
+    catalog['source_sha256'] = manifest['files'][relative]
+    catalog['archive_sha256'] = manifest['archive_sha256']
     lines = ['// 从冻结 Java AST 生成；未知语句保留未迁移，禁止手工删除失败用例。', 'use super::Packaged;']
-    methods = {m['id']: m for m in json.loads((ROOT / 'compat/java-tests.json').read_text())['methods']}
+    methods = {m['id']: m for m in assertions['methods']}
     groups = []
     for index, method in enumerate(catalog['methods']):
         name = f'java_packaged_{index:02}'

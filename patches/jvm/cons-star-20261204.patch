@@ -1,0 +1,36 @@
+--- a/core/src/main/resources/parrot/lang/scheme/bootstrap.scm
++++ b/core/src/main/resources/parrot/lang/scheme/bootstrap.scm
+@@ -171,7 +171,13 @@
+   (let ((found (memp (lambda (entry) (proc (car entry))) xs)))
+     (and found (car found))))
+ (define (cons* first . rest)
+-  (if (null? rest) first (cons first (apply cons* rest))))
++  (if (null? rest) first
++      ;; rest 是本次调用新分配的参数链；最后一个实参本身直接作为结果的尾部。
++      (let ((head (cons first rest)))
++        (let loop ((prev head) (cell rest))
++          (if (null? (cdr cell))
++              (begin (set-cdr! prev (car cell)) head)
++              (loop cell (cdr cell)))))))
+ (define (vector-map proc . vectors)
+   (list->vector (apply map proc (map vector->list vectors))))
+ (define (%indexed-for-each who proc size ref first rest)
+--- a/core/src/test/java/parrot/lang/scheme/ListUtilityContractTest.java
++++ b/core/src/test/java/parrot/lang/scheme/ListUtilityContractTest.java
+@@ -103,4 +103,16 @@
+             +"(and (eq? (cons* tail) tail) (eq? (cddr a) tail) (not (eq? a b)) "
+             +"(begin (set-car! a 'changed) (equal? b '(1 2 3 4))) (equal? (cons* 1 2 3) '(1 2 . 3))))");
+     }
++
++    @Test void consStarHandlesLongApplyWithoutChangingTheArgumentList() {
++        yes("(let ((tail (list 'end))) "
++            + "(let build ((n 4096) (args (list tail))) "
++            + "(if (zero? n) "
++            + "    (let ((result (apply cons* args))) "
++            + "      (and (= (length result) 4097) (= (car result) 1) "
++            + "           (= (list-ref result 4095) 4096) (eq? (list-tail result 4096) tail) "
++            + "           (begin (set-car! (cdr result) 'changed) (= (cadr args) 2)) "
++            + "           (eq? (list-ref args 4096) tail))) "
++            + "    (build (- n 1) (cons n args)))))");
++    }
+ }

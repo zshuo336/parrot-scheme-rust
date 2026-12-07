@@ -1,0 +1,13 @@
+{
+ "schema_version":1,
+ "groups":[
+  {"method":"MainTest#batchErrorsReportBoundedSchemeCallsAndExactRevisionsWithoutLocals","assertions":[1,2,3,4,5,6],"rust_test":"cli::main_diagnostics::batch_errors_report_bounded_calls_and_exact_revisions_without_locals"},
+  {"method":"MainTest#lexicalAndCompileErrorsAlsoIdentifySourceRevision","assertions":[1,2,3],"rust_test":"cli::main_diagnostics::lexical_and_compile_errors_identify_source_revision"},
+  {"method":"MainTest#deepErrorsKeepBoundedDiagnosticsAndReplCanRecover","assertions":[1,2,3,4],"rust_test":"cli::main_diagnostics::deep_error_diagnostics_are_bounded_and_repl_recovers"},
+  {"method":"MainTest#replCompletenessChecksCannotBypassWorkBudgetAndResetRestoresUse","assertions":[1,2,3],"rust_test":"cli::main_diagnostics::repl_completeness_cannot_bypass_work_budget_and_reset_recovers"},
+  {"method":"MainTest#instructionBudgetsApplyToProgramsAndInteractiveInputs","assertions":[1,2,3,4,5,6],"rust_test":"cli::main_diagnostics::instruction_budgets_apply_to_scripts_and_repl_preserving_arguments"},
+  {"method":"MainTest#invalidInstructionBudgetsAreUsageErrors","assertions":[1,2],"rust_test":"cli::main_diagnostics::invalid_instruction_budgets_are_usage_errors"},
+  {"method":"MainTest#workBudgetsApplyToScriptsAndReplWithoutConsumingProgramArguments","assertions":[1,2,3,4,5,6],"rust_test":"cli::main_diagnostics::work_budgets_apply_to_scripts_and_repl_preserving_arguments"},
+  {"method":"MainTest#invalidWorkBudgetsAreUsageErrors","assertions":[1,2],"rust_test":"cli::main_diagnostics::invalid_work_budgets_are_usage_errors"}
+ ]
+}

@@ -1,0 +1,110 @@
+--- a/core/src/main/java/parrot/lang/scheme/NumericLibrary.java
++++ b/core/src/main/java/parrot/lang/scheme/NumericLibrary.java
+@@ -123,10 +123,11 @@
+         }));
+         for (String mode : List.of("exp", "log", "sin", "cos", "tan", "asin", "acos", "atan", "sqrt"))
+             bindings.put(mode, new Primitives.Native(1, mode.equals("atan") || mode.equals("log") ? 2 : 1, (a,s) -> {
+-                double x = Primitives.real(real(a.get(0), s));
++                Value input = real(a.get(0), s);
++                double x = Primitives.real(input);
++                if (mode.equals("asin") || mode.equals("acos")) return inverseCircular(input, x, mode.equals("acos"));
+                 int sign = Primitives.exact(a.get(0)) ? Primitives.numerator(a.get(0)).signum() : Double.compare(x, 0);
+-                if ((mode.equals("sqrt") || mode.equals("log")) && sign < 0 && (Primitives.exact(a.get(0)) || x != 0)
+-                        || (mode.equals("asin") || mode.equals("acos")) && Math.abs(x) > 1)
++                if ((mode.equals("sqrt") || mode.equals("log")) && sign < 0 && (Primitives.exact(a.get(0)) || x != 0))
+                     throw new Source.Error("unsupported", "Complex transcendental result is not implemented yet", s);
+                 if (a.size() == 2) {
+                     Value second = real(a.get(1), s);
+@@ -139,16 +140,56 @@
+                     BigInteger rn = n.sqrt(), rd = d.sqrt();
+                     if (rn.multiply(rn).equals(n) && rd.multiply(rd).equals(d)) return Value.rational(rn, rd);
+                     // Keep the input near unity until after sqrt; its result may fit even when the input does not.
+-                    int shift = (n.bitLength() - d.bitLength()) & ~1;
+-                    Value scaled = scaleExact(a.get(0), -shift);
+-                    return new Value.Real(Math.scalb(StrictMath.sqrt(Primitives.real(scaled)), shift / 2));
++                    return new Value.Real(scaledSqrt(input));
+                 }
+                 return new Value.Real(mode.equals("exp") ? StrictMath.exp(x) : mode.equals("log") ? logPositive(a.get(0))
+                     : mode.equals("sin") ? StrictMath.sin(x) : mode.equals("cos") ? StrictMath.cos(x) : mode.equals("tan") ? Math.tan(x)
+-                    : mode.equals("asin") ? Math.asin(x) : mode.equals("acos") ? Math.acos(x) : mode.equals("atan") ? Math.atan(x) : Math.sqrt(x));
++                    : mode.equals("atan") ? Math.atan(x) : Math.sqrt(x));
+             }));
+         bitwise(bindings);
+     }
++    private static double scaledSqrt(Value positive) {
++        int shift = (Primitives.numerator(positive).bitLength() - Primitives.denominator(positive).bitLength()) & ~1;
++        double scaled = Primitives.real(scaleExact(positive, -shift));
++        return Math.scalb(StrictMath.sqrt(scaled), shift / 2);
++    }
++
++    private static Value inverseCircular(Value input, double x, boolean cosine) {
++        double abs = Math.abs(x);
++        double height;
++        if (Primitives.exact(input) && abs >= 0.5 && abs <= 2.0) {
++            BigInteger n = Primitives.numerator(input).abs(), d = Primitives.denominator(input);
++            RuntimeCosts.integers(n, d);
++            BigInteger offset = n.subtract(d);
++            if (offset.signum() == 0) return new Value.Real(cosine ? StrictMath.acos(x) : StrictMath.asin(x));
++            Value delta = Value.rational(offset.abs(), d);
++            double distance = Primitives.real(delta);
++            // Retain the distance from the branch point even if x rounds to +/-1.
++            double root = scaledSqrt(scaleExact(delta, 1));
++            if (offset.signum() < 0) {
++                double theta = StrictMath.atan2(root * StrictMath.sqrt(1.0 - distance / 2), abs);
++                return new Value.Real(cosine ? (x > 0 ? theta : Math.PI - theta) : Math.copySign(Math.PI / 2 - theta, x));
++            }
++            height = StrictMath.log1p(distance + root * StrictMath.sqrt(1.0 + distance / 2));
++        } else if (abs > 1.0) {
++            double inv = 1 / abs;
++            double log = Primitives.exact(input)
++                ? logPositive(Value.rational(Primitives.numerator(input).abs(), Primitives.denominator(input)))
++                : StrictMath.log(abs);
++            if (abs < 2.0) {
++                double delta = abs - 1;
++                height = StrictMath.log1p(delta + StrictMath.sqrt(delta * (abs + 1)));
++            } else {
++                height = log + StrictMath.log1p(StrictMath.sqrt((1 - inv) * (1 + inv)));
++            }
++        } else {
++            return new Value.Real(cosine ? StrictMath.acos(x) : StrictMath.asin(x));
++        }
++        // R6RS 11.7.3.2 uses the principal sqrt of 1-x^2 for a real argument.
++        double real = cosine ? (x > 0 ? 0.0 : Math.PI) : Math.copySign(Math.PI / 2, x);
++        return Value.rectangular(new Value.Real(real), new Value.Real(Math.copySign(height, cosine ? x : -x)));
++    }
++
+     static double logPositive(Value value) {
+         if (!Primitives.exact(value) || Primitives.numerator(value).signum() == 0) return StrictMath.log(Primitives.real(value));
+         BigInteger n = Primitives.numerator(value), d = Primitives.denominator(value);
+--- a/core/src/test/java/parrot/lang/scheme/ExactComplexRangeTest.java
++++ b/core/src/test/java/parrot/lang/scheme/ExactComplexRangeTest.java
+@@ -23,6 +23,29 @@
+             closeTo(real * scale, ComplexNumbers.realPart(result));
+             closeTo(imaginary * scale, ComplexNumbers.imaginaryPart(result));
+         }
++    }
++    @Test void exactOffsetsFromInverseCircularBranchPointsSurviveRounding() {
++        for (int power : new int[]{-80, -1200, -2149}) {
++            String delta = "(expt 2 " + power + ")";
++            double expected = (power & 1) == 0 ? Math.scalb(Math.sqrt(2), power / 2)
++                                              : Math.scalb(1.0, (power + 1) / 2);
++            // Equality at the subnormal limit must distinguish the minimum value from zero.
++            for (String expression : new String[]{"(acos (- 1 " + delta + "))",
++                    "(imag-part (acos (+ 1 " + delta + ")))", "(- (imag-part (asin (+ 1 " + delta + "))))",
++                    "(imag-part (asin (- -1 " + delta + ")))", "(- (imag-part (acos (- -1 " + delta + "))))"}) {
++                double actual = Primitives.real(evaluate(expression));
++                assertEquals(expected, actual, expected == Double.MIN_VALUE ? 0.0 : Math.ulp(expected) * 2, expression);
++            }
++        }
++    }
++    @Test void realInverseCircularCutsAndExplicitImaginaryZeroKeepTheirOwnSides() {
++        assertEquals("#t", evaluate("(and (for-all (lambda (x) (and (< (imag-part (asin x)) 0) "
++            + "(> (imag-part (acos x)) 0) (> (imag-part (asin (- x))) 0) (< (imag-part (acos (- x))) 0))) "
++            + "'(2 2.0 1.5 +inf.0)) (> (imag-part (asin 2.0+0.0i)) 0) (< (imag-part (asin 2.0-0.0i)) 0) "
++            + "(< (imag-part (acos 2.0+0.0i)) 0) (> (imag-part (acos 2.0-0.0i)) 0) "
++            + "(eqv? (asin -0.0) -0.0) (nan? (acos +nan.0)))").toString());
++        closeTo(400 * Math.log(10) + Math.log(2), evaluate("(imag-part (acos (expt 10 400)))"));
++        closeTo(Math.log(2 + Math.sqrt(3)), evaluate("(imag-part (acos 2))"));
+     }
+     @Test void rootsAcrossBinaryBoundariesPreserveQuadrantsAndOutputRange() {
+         for (int power : new int[]{-2200, -2148, -2046, -1024, -2, 0, 2, 1024, 2044, 2046, 2200}) {

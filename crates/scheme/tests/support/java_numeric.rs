@@ -2,6 +2,78 @@ use num_bigint::{BigInt, BigUint};
 use num_rational::BigRational;
 use num_traits::{One, Zero};
 use parrot_scheme_rust::{Datum, Limits, Number, Vm};
+
+#[test]
+fn rationalize_keeps_wide_interval_endpoints_private() {
+    let setup = "(define big (bitwise-arithmetic-shift-left 1 65535))";
+    for (call, expected) in [
+        ("(rationalize big big)", "0"),
+        ("(rationalize 1/3 (/ 1 big))", "1/3"),
+        ("(rationalize -1/3 (/ -1 big))", "-1/3"),
+        ("(rationalize 0.25 (/ 1 (- big 1)))", "0.25"),
+    ] {
+        assert_eq!(value(&format!("{setup} {call}")), expected, "{call}");
+    }
+}
+
+#[test]
+fn inexact_real_powers_use_the_parity_of_the_exact_integer_exponent() {
+    assert_eq!(
+        value(
+            "(define odd (+ (expt 2 53) 1))
+               (list (expt -1.0 (- odd 2)) (expt -1.0 (- odd 1)) (expt -1.0 odd)
+                     (expt -1.0 (- odd)) (expt -1.0 (+ odd 1)) (expt -2.0 odd)
+                     (expt -0.5 odd) (expt -0.5 (- odd)) (expt -0.5 (+ odd 1)))"
+        ),
+        "(-1.0 1.0 -1.0 -1.0 1.0 -inf.0 -0.0 -inf.0 0.0)"
+    );
+}
+
+#[test]
+fn unit_magnitude_powers_survive_exponents_outside_binary64() {
+    assert_eq!(
+        value(
+            "(define huge (expt 2 1100))
+               (list (expt 1.0 huge) (expt -1.0 huge) (expt -1.0 (+ huge 1))
+                     (expt -1.0 (- -1 huge)) (expt 1.0 (- huge)) (expt -2.0 (- -1 huge)))"
+        ),
+        "(1.0 1.0 -1.0 -1.0 1.0 -0.0)"
+    );
+}
+
+#[test]
+fn exact_division_limits_only_requested_results() {
+    let inputs = "(define n (bitwise-arithmetic-shift-left 1 33000)) (define s (/ 1 n)) (define t (/ 1 (+ n 1))) ";
+    let check =
+        |body: &str, expected: &str| assert_eq!(value(&format!("{inputs}{body}")), expected);
+    check(
+        "(list (mod n s) (mod0 (- n) (- s)) (div s t) (div0 (- s) t))",
+        "(0 0 1 -1)",
+    );
+    for mode in ["div-and-mod", "div0-and-mod0"] {
+        check(
+            &format!(
+                "(call-with-values (lambda () ({mode} s (+ n 1))) (lambda (q r) (and (= q 0) (= r s))))"
+            ),
+            "#t",
+        );
+    }
+    for call in [
+        "(div n s)",
+        "(div0 n s)",
+        "(mod s t)",
+        "(mod0 s t)",
+        "(div-and-mod n s)",
+        "(div0-and-mod0 s t)",
+    ] {
+        check(
+            &format!(
+                "(guard (c ((implementation-restriction-violation? c) 'limited)) (call-with-values (lambda () {call}) list))"
+            ),
+            "limited",
+        );
+    }
+}
 fn evaluate(source: &str) -> Number {
     let mut vm = Vm::default();
     let result = vm
@@ -196,6 +268,100 @@ fn minmax_and_flonum_arity_and_full_checks() {
         rejects(source);
     }
 }
+#[test]
+fn small_logarithmic_rotations_keep_both_components() {
+    let root = core::f64::consts::SQRT_2;
+    let log = core::f64::consts::LN_2;
+    let projection = root * log * 1e-20;
+    for (source, real, imaginary) in [
+        (
+            "(expt -2 (make-rectangular 1/2 (expt 10 -20)))",
+            -projection,
+            root,
+        ),
+        (
+            "(expt -2 (make-rectangular 1/2 (- (expt 10 -20))))",
+            projection,
+            root,
+        ),
+        (
+            "(expt -2.0-0.0i (make-rectangular 1/2 (expt 10 -20)))",
+            projection,
+            -root,
+        ),
+        (
+            "(expt 0-2i (make-rectangular 1 (expt 10 -20)))",
+            2.0 * log * 1e-20,
+            -2.0,
+        ),
+    ] {
+        let Number::Complex(parts) = evaluate(source) else {
+            panic!("expected two components for {source}")
+        };
+        for (expected, actual) in [(real, parts.0.as_f64()), (imaginary, parts.1.as_f64())] {
+            assert!(
+                (actual / expected - 1.0).abs() <= 4e-13,
+                "{source}: {actual} vs {expected}"
+            );
+        }
+    }
+}
+
+#[test]
+fn exact_complex_atan_preserves_distances_to_both_poles() {
+    use core::f64::consts::{FRAC_PI_4, FRAC_PI_8, LN_2};
+    for side in [-1, 1] {
+        for y in [-1, 1] {
+            let source = format!("(atan (make-rectangular (/ {side} (expt 2 1200)) {y}))");
+            let Number::Complex(parts) = evaluate(&source) else {
+                panic!("expected complex atan for {source}")
+            };
+            close(f64::from(side) * FRAC_PI_4, parts.0.as_f64());
+            close(f64::from(y) * 600.5 * LN_2, parts.1.as_f64());
+        }
+        let source = format!(
+            "(let ((u (/ 1 (expt 2 1200)))) (atan (make-rectangular u (+ 1 (* {side} u)))))"
+        );
+        let Number::Complex(parts) = evaluate(&source) else {
+            panic!("expected complex atan for {source}")
+        };
+        close(
+            if side < 0 { FRAC_PI_8 } else { 3.0 * FRAC_PI_8 },
+            parts.0.as_f64(),
+        );
+        close(600.25 * LN_2, parts.1.as_f64());
+    }
+}
+
+#[test]
+fn exact_complex_atan_uses_the_principal_branch_on_the_imaginary_axis() {
+    for sign in [-1, 1] {
+        let source = format!("(atan (make-rectangular 0 {}))", 2 * sign);
+        let Number::Complex(parts) = evaluate(&source) else {
+            panic!("expected complex atan for {source}")
+        };
+        close(
+            f64::from(sign) * core::f64::consts::FRAC_PI_2,
+            parts.0.as_f64(),
+        );
+        close(f64::from(sign) * 3.0_f64.ln() / 2.0, parts.1.as_f64());
+    }
+}
+
+#[test]
+fn underflowed_logarithmic_rotation_survives_an_overflowed_radius() {
+    let source = "(let ((n (expt 10 400))) (expt (- (* n n)) (make-rectangular 1/2 (/ 1 n))))";
+    let Number::Complex(parts) = evaluate(source) else {
+        panic!("expected two components")
+    };
+    let real = parts.0.as_f64();
+    assert!(
+        (real / (-800.0 * core::f64::consts::LN_10) - 1.0).abs() <= 4e-13,
+        "{real}"
+    );
+    assert_eq!(parts.1.as_f64(), f64::INFINITY);
+}
+
 #[test]
 fn exact_offsets_survive_large_phase_reduction() {
     for sign in [-1, 1] {

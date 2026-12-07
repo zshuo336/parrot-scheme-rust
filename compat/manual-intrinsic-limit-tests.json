@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"IntrinsicLimitTest#exactMagnitudeExponentAndConversionLimitsAreCatchable","assertions":[1],"rust_test":"java_intrinsic_limits::exact_magnitude_exponent_conversion_limits_are_catchable"},
+    {"method":"IntrinsicLimitTest#stringAndUnicodeExpansionLimitsAreCatchable","assertions":[1],"rust_test":"java_intrinsic_limits::string_and_unicode_expansion_limits_are_catchable"},
+    {"method":"IntrinsicLimitTest#ordinaryAndCallbackReadersRaiseRestrictionsForLegalDeepData","assertions":[1],"rust_test":"java_intrinsic_limits::ordinary_and_callback_readers_raise_restrictions_for_legal_deep_data"},
+    {"method":"IntrinsicLimitTest#evalDatumAndCompilerLimitsUseTheCallingDynamicHandler","assertions":[1],"rust_test":"java_intrinsic_limits::eval_datum_and_compiler_limits_use_calling_handler"},
+    {"method":"IntrinsicLimitTest#structuralHashCompoundConditionAndRecordDepthLimitsAreCatchable","assertions":[1],"rust_test":"java_intrinsic_limits::structural_hash_condition_and_record_depth_limits_are_catchable"},
+    {"method":"IntrinsicLimitTest#rejectedFileCapacityCanBeHandledAndClosedDescriptorsCanBeReused","assertions":[1],"rust_test":"java_intrinsic_limits::rejected_file_capacity_allows_close_and_descriptor_reuse"},
+    {"method":"IntrinsicLimitTest#uncaughtRestrictionDiagnosticsDoNotPoisonTheInteraction","assertions":[1,2,3],"rust_test":"java_intrinsic_limits::uncaught_restriction_does_not_poison_interaction"},
+    {"method":"IntrinsicLimitTest#explicitAllocationWorkAndInstructionBudgetsRemainHostFailures","assertions":[1,2,3,4,5],"rust_test":"java_intrinsic_limits::explicit_allocation_work_and_instruction_limits_remain_host_failures"},
+    {"method":"IntrinsicLimitTest#cancellationRemainsAHostFailureEvenWithALanguageHandler","assertions":[1,2],"rust_test":"java_intrinsic_limits::cancellation_remains_host_failure_with_a_language_handler"}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"PortContractTest#everyPortProcedureChecksItsPublicArityBeforeIo","assertions":[1],"rust_test":"java_boundary_models::every_port_arity_and_custom_callback_slot_is_checked_before_io"},
+    {"method":"PortContractTest#everyCustomConstructorValidatesEveryCallbackSlotBeforeInvocation","assertions":[1],"rust_test":"java_boundary_models::every_port_arity_and_custom_callback_slot_is_checked_before_io"},
+    {"method":"PortContractTest#allMemoryOutputSlicesMatchIndependentScalarAndByteRanges","assertions":[1,2],"rust_test":"java_boundary_models::output_slices_and_partial_input_counts_match_independent_ranges"},
+    {"method":"PortContractTest#inputBuffersPartialCountsAndEofMatchIndependentBoundaryModel","assertions":[1],"rust_test":"java_boundary_models::output_slices_and_partial_input_counts_match_independent_ranges"},
+    {"method":"ControlDepthTest#nonTailCallsCanExceedTheFormerFixedControlLimit","assertions":[2],"rust_test":"java_boundary_models::deep_control_limits_and_call_trace_truncation_preserve_recovery"},
+    {"method":"ControlDepthTest#properTailCallsKeepConstantActiveCallerDepth","assertions":[2],"rust_test":"java_boundary_models::deep_control_limits_and_call_trace_truncation_preserve_recovery"},
+    {"method":"ControlDepthTest#unboundedControlGrowthStopsAtTheConfiguredAllocationBudget","assertions":[1,2,3,4,5],"rust_test":"java_boundary_models::deep_control_limits_and_call_trace_truncation_preserve_recovery"},
+    {"method":"ControlDepthTest#deepCaptureStillHonorsItsIndependentSnapshotBudget","assertions":[1,2,3,4],"rust_test":"java_boundary_models::deep_control_limits_and_call_trace_truncation_preserve_recovery"},
+    {"method":"ListPrefixTraversalTest#finalPredicateCallsRemainProperTailCallsAndPropagateValues","assertions":[2],"rust_test":"java_boundary_models::prefix_search_budget_and_body_scope_keep_tail_frames_and_values"},
+    {"method":"ListPrefixTraversalTest#unsuccessfulCircularSearchesStillObeyTheInstructionBudget","assertions":[1,2],"rust_test":"java_boundary_models::prefix_search_budget_and_body_scope_keep_tail_frames_and_values"},
+    {"method":"BodyBindingRegionTest#newBodyRegionPreservesTailCallsAndAllReturnedValues","assertions":[1,2],"rust_test":"java_boundary_models::prefix_search_budget_and_body_scope_keep_tail_frames_and_values"},
+    {"method":"TopLevelProgramTest#variableDefinitionsAndExpressionsMayBeInterleavedInSourceOrder","assertions":[1,2],"rust_test":"java_boundary_models::top_level_source_order_and_final_value_bundles_are_preserved"},
+    {"method":"TopLevelProgramTest#nonfinalExpressionsDiscardAnyValueCountAndFinalExpressionsPreserveIt","assertions":[1],"rust_test":"java_boundary_models::top_level_source_order_and_final_value_bundles_are_preserved"},
+    {"method":"ImplementationRestrictionTest#outOfBoundsIndicesRemainAssertionsEvenWhenTheirIntegersAreHuge","assertions":[1],"rust_test":"java_boundary_models::huge_indices_and_immutable_symbol_storage_keep_assertion_domains"},
+    {"method":"MutableObjectContractTest#symbolNamesAreImmutableAndExplicitCopiesRemainMutable","assertions":[1,2],"rust_test":"java_boundary_models::huge_indices_and_immutable_symbol_storage_keep_assertion_domains"},
+    {"method":"UnicodeContractTest#everyUnicodeProcedureChecksArityAndAllArgumentTypes","assertions":[2],"rust_test":"java_boundary_models::huge_indices_and_immutable_symbol_storage_keep_assertion_domains"},
+    {"method":"FileProgramContractTest#exitTerminatesOnlyItsOwnEvaluationAndUsesDocumentedStatusTranslation","assertions":[1,2,3],"rust_test":"java_boundary_models::exit_status_translation_is_local_to_each_evaluation"},
+    {"method":"FileProgramContractTest#fileExistenceAndDeletionPreserveTheActualFilenameCondition","assertions":[1,2],"rust_test":"java_boundary_models::actual_file_deletion_keeps_filename_condition_and_removes_the_file"},
+    {"method":"ConditionContractTest#standardConditionHierarchyMatchesIndependentParentChains","assertions":[1],"rust_test":"java_boundary_models::condition_hierarchy_matches_every_independent_parent_chain"},
+    {"method":"LibraryInvocationTest#versionMatchingCoversEveryGrammarShapeAndEmptyBooleanCombination","assertions":[1,2,3,4],"rust_test":"java_boundary_models::version_matching_preserves_every_boolean_grammar_shape"},
+    {"method":"LibraryInvocationTest#versionIntegersAreUnboundedAndEmptyVersionsShareOneIdentity","assertions":[5],"rust_test":"java_boundary_models::version_matching_preserves_every_boolean_grammar_shape"}
+  ]
+}

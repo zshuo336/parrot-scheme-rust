@@ -4,7 +4,7 @@ use crate::{
     primitives::Action,
     vm::Vm,
 };
-use alloc::{string::String, vec, vec::Vec};
+use alloc::{string::String, vec::Vec};
 
 pub(crate) const NAMES: &[&str] = &["command-line"];
 
@@ -40,5 +40,5 @@ pub(crate) fn call(vm: &mut Vm, arguments: Vec<Value>) -> Result<Action> {
         );
     }
     let value = vm.list(&values, Value::Nil, true)?;
-    Ok(Action::Return(vec![value]))
+    Action::return_values([value])
 }

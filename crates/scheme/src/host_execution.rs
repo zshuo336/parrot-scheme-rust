@@ -1,0 +1,230 @@
+//! 执行级宿主管理。撤销可以来自控制线程，回收固定在终态 Fiber 的所有者线程。
+use crate::{AwaitError, Evaluation, Execution, ExecutionScope, Fiber, Result, SchemeExecutor};
+use crate::{Error, ErrorKind};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::thread::{ThreadId, current};
+use std::time::Duration;
+
+type Revoke = Box<dyn FnOnce() -> Result<()> + Send>;
+
+#[derive(Debug)]
+struct EnrollmentCancelled(&'static str);
+
+impl std::fmt::Display for EnrollmentCancelled {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0)
+    }
+}
+
+impl std::error::Error for EnrollmentCancelled {}
+
+pub(crate) fn enrollment_cancelled(message: &'static str) -> Error {
+    let mut error = Error::new(ErrorKind::Cancelled, message);
+    error.cause = Some(crate::ErrorCause::from_shared(Arc::new(
+        EnrollmentCancelled(message),
+    )));
+    error
+}
+
+pub struct ManagedScope {
+    revoke: Revoke,
+    retire: ExecutionScope,
+}
+
+impl ManagedScope {
+    pub fn new(
+        revoke: impl FnOnce() -> Result<()> + Send + 'static,
+        retire: impl FnOnce(&Fiber) -> Result<()> + Send + 'static,
+    ) -> Self {
+        Self {
+            revoke: Box::new(revoke),
+            retire: Box::new(retire),
+        }
+    }
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|error| error.into_inner())
+}
+
+#[derive(Default)]
+struct Gate {
+    owner: Mutex<Option<ThreadId>>,
+    released: Condvar,
+    cancelled: AtomicBool,
+    revoke: Mutex<Option<Revoke>>,
+}
+
+struct Permit<'a>(&'a Gate);
+
+impl Drop for Permit<'_> {
+    fn drop(&mut self) {
+        *lock(&self.0.owner) = None;
+        self.0.released.notify_all();
+    }
+}
+
+impl Gate {
+    fn enter(&self) -> Result<Permit<'_>> {
+        let caller = current().id();
+        let mut owner = lock(&self.owner);
+        while let Some(active) = *owner {
+            if active == caller {
+                return Err(Error::new(
+                    ErrorKind::State,
+                    "Host scope cannot cancel its own execution",
+                ));
+            }
+            owner = self
+                .released
+                .wait(owner)
+                .unwrap_or_else(|error| error.into_inner());
+        }
+        *owner = Some(caller);
+        Ok(Permit(self))
+    }
+}
+
+#[derive(Clone)]
+pub struct HostExecution {
+    execution: Execution,
+    gate: Arc<Gate>,
+}
+
+impl HostExecution {
+    /// 编译成功后调用 open。它负责撤回本次尚未返回给执行器的部分资源。
+    /// 成功的计划必须交付实际作用域。
+    ///
+    /// ```compile_fail
+    /// use parrot_scheme_rust::{SchemeExecutor, host_execution::HostExecution};
+    /// fn missing_scope(executor: &SchemeExecutor) {
+    ///     HostExecution::submit_managed(executor, "42", 1000, vec!["empty.ss".into()],
+    ///         |_, _| Ok(None)).unwrap();
+    /// }
+    /// ```
+    pub fn submit_managed<F>(
+        executor: &SchemeExecutor,
+        source: &str,
+        budget: u64,
+        arguments: Vec<String>,
+        open: F,
+    ) -> Result<Self>
+    where
+        F: FnOnce(&Fiber, &dyn Fn() -> bool) -> Result<ManagedScope> + Send + 'static,
+    {
+        let gate = Arc::new(Gate::default());
+        let enrollment = gate.clone();
+        let execution = executor.submit_with(
+            source,
+            budget,
+            arguments,
+            Some(Box::new(move |fiber| {
+                let _opening = enrollment.enter()?;
+                let token = fiber.cancellation();
+                if enrollment.cancelled.load(Ordering::Acquire) || token.is_cancelled() {
+                    return Err(enrollment_cancelled(
+                        "Host execution cancelled before enrollment",
+                    ));
+                }
+                let scope = open(fiber, &|| token.is_cancelled())?;
+                *lock(&enrollment.revoke) = Some(scope.revoke);
+                let retirement = enrollment.clone();
+                Ok(Box::new(move |fiber| {
+                    let _closing = retirement.enter()?;
+                    lock(&retirement.revoke).take();
+                    (scope.retire)(fiber)
+                }))
+            })),
+        )?;
+        Ok(Self { execution, gate })
+    }
+
+    pub fn is_finished(&self) -> bool {
+        self.execution.is_finished()
+    }
+    pub fn request_pause(&self) -> Result<Arc<crate::ExecutionPause>> {
+        self.execution.request_pause()
+    }
+
+    pub fn is_cancellation_requested(&self) -> bool {
+        self.gate.cancelled.load(Ordering::Acquire) || self.execution.is_cancellation_requested()
+    }
+
+    pub fn wait(&self, timeout: Duration) -> core::result::Result<Evaluation, AwaitError> {
+        match self.execution.wait(timeout) {
+            // 注册阶段的取消直接传给等待者。回滚失败时保留完整的错误链。
+            Err(AwaitError::Failure(error))
+                if error.is_clean_cancellation()
+                    && error
+                        .cause
+                        .as_ref()
+                        .is_some_and(|e| e.is::<EnrollmentCancelled>()) =>
+            {
+                Err(AwaitError::Cancelled)
+            }
+            other => other,
+        }
+    }
+
+    pub fn cancel(&self) -> Result<bool> {
+        let _permit = self.gate.enter()?;
+        if self.execution.is_finished() || self.gate.cancelled.swap(true, Ordering::AcqRel) {
+            return Ok(false);
+        }
+        let revoke = lock(&self.gate.revoke).take();
+        let result = if let Some(revoke) = revoke {
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(revoke))
+                .unwrap_or_else(|panic| Err(crate::pending::fatal_panic(panic)))
+        } else {
+            Ok(())
+        };
+        self.execution.cancel();
+        result.map(|()| true)
+    }
+
+    pub fn close(&self) -> Result<()> {
+        self.cancel().map(|_| ())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::EngineConfig;
+
+    #[test]
+    fn only_plain_enrollment_cancellation_maps_to_cancelled() {
+        let executor = SchemeExecutor::new(EngineConfig::default(), 4, 1, 128).unwrap();
+        let wait = Duration::from_secs(5);
+        let submit = |error: Error| {
+            HostExecution::submit_managed(
+                &executor,
+                "42",
+                1000,
+                vec!["cancel.ss".into()],
+                move |_, _| Err(error),
+            )
+            .unwrap()
+            .wait(wait)
+        };
+        let message = "Host enrollment cancelled";
+        assert!(matches!(
+            submit(enrollment_cancelled(message)),
+            Err(AwaitError::Cancelled)
+        ));
+        let from_host = Error::new(ErrorKind::Cancelled, message);
+        assert!(
+            matches!(submit(from_host.clone()), Err(AwaitError::Failure(error)) if error == from_host)
+        );
+        let mut rollback = enrollment_cancelled(message);
+        rollback
+            .suppressed
+            .push(Error::new(ErrorKind::Io, "close failed"));
+        assert!(
+            matches!(submit(rollback.clone()), Err(AwaitError::Failure(error)) if error == rollback)
+        );
+        executor.close();
+        assert!(executor.await_termination(wait).unwrap());
+    }
+}

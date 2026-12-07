@@ -1,0 +1,23 @@
+diff --git a/src/biguint.rs b/src/biguint.rs
+--- a/src/biguint.rs
++++ b/src/biguint.rs
+@@ -553,4 +553,19 @@ pub(crate) fn biguint_from_vec(digits: Vec<BigDigit>) -> BigUint {
+ 
+ impl BigUint {
++    /// Copies the magnitude, reporting a heap allocation failure to the caller.
++    pub fn try_clone_magnitude(&self) -> Result<Self, alloc::collections::TryReserveError> {
++        let data = match &*self.data {
++            [] => BigDigits::ZERO,
++            [digit] => BigDigits::from_digit(*digit),
++            words => {
++                let mut copy = Vec::new();
++                copy.try_reserve_exact(words.len())?;
++                copy.extend_from_slice(words);
++                BigDigits::from_vec(copy)
++            }
++        };
++        Ok(Self { data })
++    }
++
+     /// A constant [`BigUint`] with value 0, useful for static initialization.
+     pub const ZERO: Self = BigUint {

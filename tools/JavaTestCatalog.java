@@ -49,6 +49,12 @@ public final class JavaTestCatalog {
                 case "Double.POSITIVE_INFINITY":return Double.POSITIVE_INFINITY;
                 case "Double.NEGATIVE_INFINITY":return Double.NEGATIVE_INFINITY;
                 case "Double.NaN":return Double.NaN;
+                case "Double.MIN_VALUE":return Double.MIN_VALUE;
+                case "Double.MIN_NORMAL":return Double.MIN_NORMAL;
+                case "Double.MAX_VALUE":return Double.MAX_VALUE;
+                case "Float.MIN_VALUE":return Float.MIN_VALUE;
+                case "Float.MIN_NORMAL":return Float.MIN_NORMAL;
+                case "Float.MAX_VALUE":return Float.MAX_VALUE;
                 case "BigInteger.ZERO": return BigInteger.ZERO;
                 case "BigInteger.ONE": return BigInteger.ONE;
                 case "BigInteger.TWO": return BigInteger.TWO;
@@ -114,6 +120,7 @@ public final class JavaTestCatalog {
             if(call.getMethodSelect() instanceof MemberSelectTree){
                 Object target=constant(((MemberSelectTree)call.getMethodSelect()).getExpression(),values);
                 if(target instanceof SchemeString&&name(call).equals("toString")&&args.isEmpty())return target.toString();
+                if(target instanceof String&&name(call).equals("equals")&&args.size()==1){Object other=constant(args.get(0),values);if(other instanceof String)return target.equals(other);}
                 if(target instanceof String&&name(call).equals("startsWith")&&args.size()==1){Object prefix=constant(args.get(0),values);if(prefix instanceof String)return ((String)target).startsWith((String)prefix);}
                 if(target instanceof String&&name(call).equals("repeat")&&args.size()==1){Object n=constant(args.get(0),values);if(n instanceof Number&&((Number)n).longValue()>=0&&((Number)n).longValue()<=1_000_000)return ((String)target).repeat(((Number)n).intValue());}
             }
@@ -262,6 +269,10 @@ public final class JavaTestCatalog {
         return matches.size()==1?matches.get(0):null;
     }
     private Map<String,Object> sample(MethodInvocationTree call,Map<String,Object> values,Map<String,MethodTree> helpers) {
+        return sample(call,values,helpers,0);
+    }
+    private Map<String,Object> sample(MethodInvocationTree call,Map<String,Object> values,Map<String,MethodTree> helpers,int depth) {
+        if(depth>16)return null;
         String called=name(call);List<? extends ExpressionTree> args=call.getArguments();Object expected=null;Program p=null;String mode=null;
         if(called.equals("assertEquals")&&args.size()>=2){
             expected=constant(args.get(0),values);p=thrown(args.get(1),values,helpers);
@@ -269,6 +280,11 @@ public final class JavaTestCatalog {
         }else if(called.equals("error")&&args.size()==2){expected=constant(args.get(0),values);p=errorHelper(call,values,helpers);if(p!=null)mode="error";}
         else if((called.equals("assertTrue")||called.equals("assertFalse"))&&!args.isEmpty()) {
             p=program(args.get(0),values,helpers,0);expected=called.equals("assertTrue");mode=p==null?null:p.observation;
+        }
+        else if(called.equals("assertSame")&&args.size()>=2&&List.of("Value.TRUE","Value.FALSE").contains(args.get(0).toString())) {
+            p=program(args.get(1),values,helpers,0);
+            expected=args.get(0).toString().equals("Value.TRUE");
+            mode=p==null?null:p.observation;
         }
         else if(called.equals("assertThrows")) {
             p=program(call,values,helpers,0); expected=""; mode="error_any";
@@ -286,6 +302,23 @@ public final class JavaTestCatalog {
         else if(called.equals("complex")&&args.size()==3&&helpers.containsKey(called)) {
             Object radius=constant(args.get(0),values),angle=constant(args.get(1),values);p=program(args.get(2),values,helpers,0);
             if(radius instanceof Number&&angle instanceof Number){double r=((Number)radius).doubleValue(),t=((Number)angle).doubleValue();expected=(r*StrictMath.cos(t))+","+(r*StrictMath.sin(t));mode="components:relative";}
+        }
+        if(p==null) {
+            MethodTree helper=helpers.get(called);
+            if(helper!=null&&helper.getBody()!=null&&helper.getParameters().size()==args.size()) {
+                List<? extends StatementTree> body=helper.getBody().getStatements();
+                if(body.size()==1&&body.get(0) instanceof ExpressionStatementTree) {
+                    Tree expression=((ExpressionStatementTree)body.get(0)).getExpression();
+                    if(expression instanceof MethodInvocationTree) {
+                        Map<String,Object> nested=new HashMap<>(values);
+                        for(int i=0;i<args.size();i++) {
+                            Object value=constant(args.get(i),values);if(value==null)return null;
+                            nested.put(helper.getParameters().get(i).getName().toString(),value);
+                        }
+                        return sample((MethodInvocationTree)expression,nested,helpers,depth+1);
+                    }
+                }
+            }
         }
         if(p==null||expected==null||!validUnicode(p.source)||!validUnicode(expected.toString()))return null;
         String expectedText=expected instanceof Boolean?((Boolean)expected?"#t":"#f"):expected.toString();
@@ -377,7 +410,14 @@ public final class JavaTestCatalog {
     }
     public static void main(String[] args)throws Exception{
         Path root=Path.of(args[0]).toAbsolutePath().normalize();List<Path> paths=new ArrayList<>();
-        for(String module:List.of("core","cli"))try(var stream=Files.walk(root.resolve(module+"/src/test"))){stream.filter(p->p.toString().endsWith(".java")).sorted().forEach(paths::add);}
+        List<String> modules = args.length == 1 ? List.of("core", "cli")
+                : Arrays.asList(args).subList(1, args.length);
+        for (String module : modules) {
+            if (!module.matches("[a-z][a-z0-9-]*")) throw new IllegalArgumentException("Invalid module name");
+            try (var stream = Files.walk(root.resolve(module + "/src/test"))) {
+                stream.filter(p -> p.toString().endsWith(".java")).sorted().forEach(paths::add);
+            }
+        }
         JavaCompiler compiler=ToolProvider.getSystemJavaCompiler();
         try(StandardJavaFileManager manager=compiler.getStandardFileManager(null,null,StandardCharsets.UTF_8)){
             JavacTask task=(JavacTask)compiler.getTask(null,manager,null,List.of("-proc:none"),null,manager.getJavaFileObjectsFromPaths(paths));

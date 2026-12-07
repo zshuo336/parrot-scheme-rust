@@ -1,0 +1,74 @@
+--- a/core/src/main/java/parrot/lang/scheme/BytevectorLibrary.java
++++ b/core/src/main/java/parrot/lang/scheme/BytevectorLibrary.java
+@@ -28,10 +28,11 @@
+         if (offset > bytes.length() || count > bytes.length() - offset) throw new Source.Error("range", "Bytevector range outside bounds", span);
+     }
+     private static int size(Value value, Source.Span span) {
+-        int size = Primitives.index(value, span);
+-        if (size == 0) throw new Source.Error("assertion", "Integer field size must be positive", span);
+-        if (size > 8192) throw new Source.Error("restriction", "Integer field size limit exceeded", span);
+-        return size;
++        BigInteger width = Primitives.integer(value, span);
++        if (width.signum() <= 0) throw new Source.Error("assertion", "Integer field size must be positive", span);
++        if (width.compareTo(BigInteger.valueOf(8192)) > 0)
++            throw new Source.Error("restriction", "Integer field size limit exceeded", span);
++        return width.intValue();
+     }
+     private static BigInteger read(Value.Bytes source, int offset, int count, boolean little, boolean signed, Source.Span span) {
+         range(source, offset, count, span); byte[] data = new byte[ResourceBudget.array(count,1)];
+--- a/core/src/main/java/parrot/lang/scheme/Primitives.java
++++ b/core/src/main/java/parrot/lang/scheme/Primitives.java
+@@ -53,7 +53,8 @@
+     }
+     static int index(Value value, Source.Span span) {
+         BigInteger i = integer(value, span);
+-        if (i.signum() < 0 || i.bitLength() > 20) throw new Source.Error("range", "Index or length outside supported range", span);
++        if (i.signum() < 0 || i.bitLength() >= Integer.SIZE)
++            throw new Source.Error("range", "Index outside JVM collection range", span);
+         return i.intValue();
+     }
+     static int boundedLength(Value value, Source.Span span) {
+--- a/core/src/test/java/parrot/lang/scheme/BytevectorContractTest.java
++++ b/core/src/test/java/parrot/lang/scheme/BytevectorContractTest.java
+@@ -60,6 +60,20 @@
+         }
+         assertEquals("(0 0 #t)",eval("(list (bytevector-length (make-bytevector 0)) (bytevector-length (bytevector-copy #vu8())) (bytevector=? #vu8() #vu8()))"));
+     }
++    @Test void encodedBytevectorsAllowAccessThroughTheirActualLastByte() {
++        assertEquals("(1050000 130 255 255)", eval(
++            "(let ((b (string->utf8 (make-string 350000 #\\x20ac)))) "
++            + "(let ((first (bytevector-u8-ref b 1048576))) "
++            + "(bytevector-u8-set! b 1049999 255) (bytevector-copy! b 1049999 b 1048576 1) "
++            + "(list (bytevector-length b) first (bytevector-u8-ref b 1048576) (bytevector-u8-ref b 1049999))))"));
++    }
++    @Test void genericFieldWidthsCheckThePolicyBeforeNarrowingTheInteger() {
++        for (String width : List.of("8193", "1048576", "(expt 2 64)"))
++            assertEquals("limit", eval("(guard (c ((implementation-restriction-violation? c) 'limit)) "
++                + "(uint-list->bytevector '() (endianness big) " + width + "))"));
++        assertions(List.of("(uint-list->bytevector '() (endianness big) -1)",
++            "(uint-list->bytevector '() (endianness big) 0)"));
++    }
+     @Test void integerFieldsMatchIndependentTwosComplementArraysAcrossSizesSignsAndOffsets() {
+         StringBuilder program=new StringBuilder("(list ");
+         List<byte[]> expectedBytes=new ArrayList<>();List<BigInteger> expectedNumbers=new ArrayList<>();
+--- a/testkit/r6rs/bytevector-contract.json
++++ b/testkit/r6rs/bytevector-contract.json
+@@ -301,6 +301,18 @@
+         "2.4",
+         "2.8"
+       ]
++    },
++    {
++      "id": "bytevector-existing-range",
++      "program": "#!r6rs\n(import (rnrs))\n\n(define boundary (expt 2 20))\n(define data (string->utf8 (make-string 350000 #\\x20ac)))\n(define data-length (bytevector-length data))\n(define (emit thunk)\n  (write (guard (c ((assertion-violation? c) 'assertion)) (thunk)))\n  (newline))\n\n(emit (lambda () (list data-length (bytevector-u8-ref data (- boundary 1)))))\n(emit (lambda () (bytevector-u8-ref data boundary)))\n(emit (lambda ()\n        (bytevector-sint-set! data (+ boundary 1) -257 (endianness little) 3)\n        (list (bytevector-sint-ref data (+ boundary 1) (endianness little) 3)\n              (bytevector-u8-ref data (+ boundary 1)))))\n(emit (lambda ()\n        (bytevector-u32-native-set! data boundary #x12345678)\n        (bytevector-u32-native-ref data boundary)))\n(emit (lambda ()\n        (bytevector-ieee-double-set! data (+ boundary 1) -1.5 (endianness big))\n        (bytevector-ieee-double-ref data (+ boundary 1) (endianness big))))\n(emit (lambda ()\n        (bytevector-u8-set! data (- data-length 4) 1)\n        (bytevector-u8-set! data (- data-length 3) 2)\n        (bytevector-u8-set! data (- data-length 2) 3)\n        (bytevector-copy! data (- data-length 4) data (- data-length 3) 3)\n        (map (lambda (offset) (bytevector-u8-ref data (- data-length offset))) '(4 3 2 1))))\n(emit (lambda () (bytevector-copy! data data-length data data-length 0) 'end))\n(emit (lambda ()\n        (bytevector-copy! data 0 data 0 boundary)\n        'copied))\n(emit (lambda () (bytevector-u8-ref data data-length)))\n(emit (lambda () (bytevector-u32-native-ref data (+ boundary 1))))\n(emit (lambda () (bytevector-u16-ref data (- data-length 1) (endianness little))))\n(emit (lambda () (bytevector-copy! data data-length data 0 1)))\n(emit (lambda () (bytevector-u8-set! data (expt 2 64) 0)))\n(emit (lambda ()\n        (let ((s (string-append (make-string (- boundary 1) #\\a) \"b\")))\n          (list (string-length s) (substring s boundary boundary)))))\n",
++      "stdout": "(1050000 226)\n130\n(-257 255)\n305419896\n-1.5\n(1 1 2 3)\nend\ncopied\nassertion\nassertion\nassertion\nassertion\nassertion\n(1048576 \"\")\n",
++      "sections": [
++        "2.2",
++        "2.3",
++        "2.4",
++        "2.5",
++        "2.8"
++      ]
+     }
+   ]
+ }

@@ -1,0 +1,105 @@
+{
+  "parent": "compat/jvm-language-update-20261204.json",
+  "patch": "patches/jvm/port-range-20261204.patch",
+  "patch_sha256": "ea5e55fe54a564bed6183531cabbbfe9222c44169b7842c7cd41b373e7aa48a0",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/PortOperations.java": [
+      "dadde867d6bb12ef7596d6dc2beb70b77a3127ea867dd9b9d6dd9b5c0367c204",
+      "65990e9f1859f54c6aca0b7d45fc29448a78c066ffe3b3c6e232018b21b7e8ce"
+    ],
+    "core/src/main/java/parrot/lang/scheme/Ports.java": [
+      "6040c8086dd1044f9122cd1a7e6ed324099abfd9b2985fffe49c4f72984b7503",
+      "e22336109594a16b163b280c84c81562b691d3110f99a57d7b5cdc5dc0e2ef11"
+    ],
+    "core/src/test/java/parrot/lang/scheme/IntrinsicLimitTest.java": [
+      "7706c14723e9d91ed3581dc1ba31555bf3fbacf9f778c6b9537e329113a3c738",
+      "1bf1829d7b42e7ecf5795de26528d601265b409941111e2dce94e4dc2eb450f7"
+    ],
+    "core/src/test/java/parrot/lang/scheme/PortRangeContractTest.java": [
+      "0935c519e2e61c1495cb40fdc3bc2aae1895e5ed28a021c0c5903eb89c697d09",
+      "b835decbe3652d3570f73c9e1a583784428261fa5576ae77d7690b10eded169a"
+    ],
+    "testkit/java/parrot/lang/scheme/testkit/IntrinsicLimitProbe.java": [
+      "8a7b5a3230e0ed8389e5dd91845d86b266feafdb3c576e3724f0088b1ce98975",
+      "dc4eaca0898284fd430b25000ea528b713ec722cea110f50beb6a02e5c9b42d4"
+    ]
+  },
+  "additional_junit_methods": 3,
+  "rust_methods": {
+    "PortRangeContractTest#oversizedCountsReturnAvailableDataOrEof": "java_1086_portrangecontracttest_oversizedcountsreturnavailabledataoreof_1",
+    "PortRangeContractTest#oversizedCountStopsAtFirstCallbackEof": "oversized_port_count_stops_at_first_callback_eof",
+    "PortRangeContractTest#actualResultLimitRetainsNextByteForTheCaller": "actual_port_result_limit_retains_next_byte_for_the_caller",
+    "PortRangeContractTest#requestingExactlyTheLimitDoesNotLookAhead": "requesting_exactly_the_port_limit_does_not_look_ahead",
+    "IntrinsicLimitTest#oversizedReadResultPreservesTheNextByteAndOutputRemainsUsable": "java_0719_intrinsiclimittest_oversizedreadresultpreservesthenextbyteandoutputremainsusable_1"
+  },
+  "removed_methods": [
+    "PortRangeContractTest#unsupportedReadCountsRaiseCatchableRestrictionsWithoutConsumingInput",
+    "IntrinsicLimitTest#aRejectedPortCountDoesNotConsumeTheInputAndOutputRemainsUsable"
+  ],
+  "changed_methods": {},
+  "shared_cases": {
+    "port-count/available": {
+      "path": "crates/scheme/tests/fixtures/port_count/available.ss",
+      "program_sha256": "7a598e21767e6caeb7ac5e4af0a5327c16385c0edda70319a9c4c13ef4b92a3f",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    "port-count/callback-eof": {
+      "path": "crates/scheme/tests/fixtures/port_count/callback-eof.ss",
+      "program_sha256": "153235abb3e58a60805c2ddd92802aa8965a36d85f3d987bb46fea6156e6d9eb",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    "port-count/overflow": {
+      "path": "crates/scheme/tests/fixtures/port_count/overflow.ss",
+      "program_sha256": "f6d8387c63f12732d7d3e7ad80cc330f5e3debfaba4409612ead587c8d2ae48b",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    "port-count/exact": {
+      "path": "crates/scheme/tests/fixtures/port_count/exact.ss",
+      "program_sha256": "2a90cbf96b698f8166ab9f540538109abfe7a490ce602107b1dbfc428402673f",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    "port-count/recovery": {
+      "path": "crates/scheme/tests/fixtures/port_count/recovery.ss",
+      "program_sha256": "4de0be4d0fc214fd9d591d3b7e681caccd7f0dadba25175b121e1605ed73a07a",
+      "expect": {
+        "output": "",
+        "values": [
+          "(restriction 65 42)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    }
+  },
+  "previous_manifest_sha256": "77a1a51ccfe36b5d396c4261d647fa2ee5601e30cf0405daf3c2149078f40c9d",
+  "upstream_manifest_sha256": "5918e6be92f89db7f05f84a632fcdc3d84f0efde11ac504b901f89929875a97b",
+  "upstream_archive_sha256": "c455326df5b9de240e8c325d707722088af06e6d9d23db18d25e78a9450c93ec"
+}

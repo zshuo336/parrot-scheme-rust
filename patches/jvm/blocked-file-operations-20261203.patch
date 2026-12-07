@@ -1,0 +1,120 @@
+--- a/core/src/main/java/parrot/lang/scheme/FilePorts.java
++++ b/core/src/main/java/parrot/lang/scheme/FilePorts.java
+@@ -11,6 +11,7 @@
+ import java.nio.file.Files;
+ import java.nio.file.InvalidPathException;
+ import java.nio.file.NoSuchFileException;
++import java.nio.file.NotDirectoryException;
+ import java.nio.file.OpenOption;
+ import java.nio.file.Path;
+ import java.nio.file.SecureDirectoryStream;
+@@ -123,25 +124,20 @@
+     private static boolean requiresDirectory(String name) {
+         return name.endsWith("/") || name.endsWith(java.io.File.separator);
+     }
+-    private static boolean fileExists(Scope scope,String name) throws IOException {
+-        Path path=scope.resolve(name);
++    private static boolean missing(Scope scope,String name,Throwable failure) {
++        if(failure instanceof NoSuchFileException)return true;
++        if(failure.getClass()!=FileSystemException.class && !(failure instanceof NotDirectoryException))return false;
++        // Some providers report ENOTDIR as a generic FileSystemException. Keep ".." in the original lookup.
+         try {
+-            BasicFileAttributes info=Files.readAttributes(path,BasicFileAttributes.class);
+-            return !requiresDirectory(name)||info.isDirectory();
+-        } catch(FileSystemException failure) {
+-            if(failure instanceof NoSuchFileException)return false;
+-            if(failure instanceof AccessDeniedException)throw failure;
+-            // Some providers report ENOTDIR as a generic FileSystemException.
+-            // Use the original prefixes: normalizing ".." can skip the blocking file.
+-            for(Path parent=path.getParent();parent!=null;parent=parent.getParent()) {
+-                BasicFileAttributes prefix;
+-                try { prefix=Files.readAttributes(parent,BasicFileAttributes.class); }
++            for(Path parent=scope.resolve(name).getParent();parent!=null;parent=parent.getParent()) {
++                try { return !Files.readAttributes(parent,BasicFileAttributes.class).isDirectory(); }
++                catch(AccessDeniedException denied) { return false; }
+                 catch(FileSystemException unavailable) { continue; }
+-                if(!prefix.isDirectory())return false;
+-                break;
+-            }
+-            throw failure;
+-        }
++            }
++        } catch(IOException|SecurityException|InvalidPathException unavailable) {
++            // Preserve the original operation's error if the diagnostic lookup cannot distinguish its cause.
++        }
++        return false;
+     }
+     private static void delete(Scope scope,String name) throws IOException {
+         Path path=scope.resolve(name);
+@@ -159,9 +155,9 @@
+             ((SecureDirectoryStream<Path>)parent).deleteDirectory(leaf);
+         }
+     }
+-    private static Source.Error error(String filename,Throwable cause,Source.Span span) {
++    private static Source.Error error(String filename,Throwable cause,Source.Span span,boolean missing) {
+         String kind=cause instanceof FileAlreadyExistsException ? "&i/o-file-already-exists"
+-            : cause instanceof NoSuchFileException ? "&i/o-file-does-not-exist"
++            : missing ? "&i/o-file-does-not-exist"
+             : cause instanceof AccessDeniedException||cause instanceof SecurityException ? "&i/o-file-protection" : "&i/o-filename";
+         Source.Error failure=new Source.Error("i/o","File operation failed: "+filename,span,
+             new Value.Condition(List.of(Conditions.simple(kind,List.of(new Value.Str(filename,false))),
+@@ -172,15 +168,18 @@
+         bindings.put("file-exists?",new Primitives.Native(1,1,(a,s)-> {
+             String name=filename(a.get(0),s);
+             try {
+-                return Value.bool(fileExists(scope,name));
+-            }
+-            catch(NoSuchFileException absent) { return Value.FALSE; }
+-            catch(IOException|InvalidPathException|SecurityException cause) { throw error(name,cause,s); }
++                BasicFileAttributes info=Files.readAttributes(scope.resolve(name),BasicFileAttributes.class);
++                return Value.bool(!requiresDirectory(name)||info.isDirectory());
++            }
++            catch(IOException|InvalidPathException|SecurityException cause) {
++                if(missing(scope,name,cause))return Value.FALSE;
++                throw error(name,cause,s,false);
++            }
+         }));
+         bindings.put("delete-file",new Primitives.Native(1,1,(a,s)-> {
+             String name=filename(a.get(0),s);
+             try { delete(scope,name); return Value.UNSPECIFIED; }
+-            catch(IOException|InvalidPathException|SecurityException cause) { throw error(name,cause,s); }
++            catch(IOException|InvalidPathException|SecurityException cause) { throw error(name,cause,s,missing(scope,name,cause)); }
+         }));
+         for(String direction:List.of("input","output","input/output")) {
+             boolean input=!direction.equals("output"), output=!direction.equals("input");
+@@ -220,6 +219,6 @@
+             FilePort binary=new FilePort(channel,scope,name,((Value.Sym)mode).name,input,output,span);
+             scope.opened.put(channel,binary);
+             return Ports.converted(binary,transcoder,span);
+-        } catch(IOException|InvalidPathException|SecurityException cause) { throw error(name,cause,span); }
++        } catch(IOException|InvalidPathException|SecurityException cause) { throw error(name,cause,span,missing(scope,name,cause)); }
+     }
+ }
+--- a/core/src/test/java/parrot/lang/scheme/FileProgramContractTest.java
++++ b/core/src/test/java/parrot/lang/scheme/FileProgramContractTest.java
+@@ -91,6 +91,25 @@
+             }
+         }
+     }
++    @Test void blockedFileOperationsReportAbsenceAndKeepTheCallersFilename() throws Exception {
++        Files.writeString(directory.resolve("file"), "keep");
++        Files.createSymbolicLink(directory.resolve("alias"), Path.of("file"));
++        Files.createSymbolicLink(directory.resolve("cycle"), Path.of("cycle"));
++        try (Engine engine = new Engine(text -> {}, Map.of(), List.of(), ResourceLimits.DEFAULT, directory)) {
++            String source = "(import (rnrs)) "
++                + "(define (check op name) (guard (c ((i/o-filename-error? c) "
++                + "(list (i/o-file-does-not-exist-error? c) (equal? name (i/o-error-filename c))))) "
++                + "(op name) 'opened)) "
++                + "(define ops (list open-input-file (lambda (n) (open-file-output-port n (file-options no-create))) "
++                + "(lambda (n) (open-file-input/output-port n (file-options no-create))) delete-file)) "
++                + "(list (for-all (lambda (name) (for-all (lambda (op) (equal? '(#t #t) (check op name))) ops)) "
++                + "'(\"file/child\" \"file/../file\" \"alias/child/grandchild\")) "
++                + "(check open-input-file \"cycle/child\"))";
++            assertEquals("(#t (#f #t))", engine.evaluate("blocked-path.ss", source).value.toString());
++        }
++        assertEquals("keep", Files.readString(directory.resolve("file")));
++        assertTrue(Files.isSymbolicLink(directory.resolve("alias")));
++    }
+     @Test void exitTerminatesOnlyItsOwnEvaluationAndUsesDocumentedStatusTranslation() {
+         try (Engine engine = new Engine()) {
+             for (String[] row : List.of(new String[]{"", "0"}, new String[]{"#t", "0"}, new String[]{"#f", "1"},

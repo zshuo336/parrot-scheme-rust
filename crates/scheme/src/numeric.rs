@@ -1,6 +1,7 @@
 use crate::{Error, ErrorKind, Number, Result, heap::Value, primitives::Action, vm::Vm};
-use alloc::{vec, vec::Vec};
+use alloc::{boxed::Box, vec::Vec};
 use num_bigint::BigInt;
+use num_integer::Integer;
 use num_rational::BigRational;
 use num_traits::{One, Signed, ToPrimitive, Zero};
 
@@ -61,80 +62,74 @@ fn rounded(n: &BigRational, mode: &str) -> BigInt {
     }
     q
 }
-fn inexact(n: BigRational, yes: bool) -> Number {
+pub(crate) fn inexact(n: BigRational, yes: bool) -> Number {
     let n = Number::Exact(n);
     if yes { Number::Inexact(n.as_f64()) } else { n }
 }
-fn gcd(mut a: BigInt, mut b: BigInt) -> BigInt {
-    while !b.is_zero() {
-        let r = a % &b;
-        a = b;
-        b = r;
-    }
-    a.abs()
-}
-fn rationalize(x: &Number, t: &Number) -> Result<Number> {
-    let approx = matches!(x, Number::Inexact(_)) || matches!(t, Number::Inexact(_));
-    let special_x = matches!(x,Number::Inexact(n) if !n.is_finite());
-    let special_t = matches!(t,Number::Inexact(n) if !n.is_finite());
-    if special_x || special_t {
-        return Ok(Number::Inexact(
-            if matches!(x,Number::Inexact(n) if n.is_nan())
-                || matches!(t,Number::Inexact(n) if n.is_nan())
-                || special_x && special_t
-            {
-                f64::NAN
-            } else if special_t {
-                0.0
-            } else {
-                x.as_f64()
-            },
-        ));
-    }
-    let x = exact(x)?;
-    let t = exact(t)?.abs();
-    let mut lo = &x - &t;
-    let mut hi = &x + &t;
-    let negative = hi.is_negative();
-    if negative {
-        let old = lo;
-        lo = -hi;
-        hi = -old;
-    }
-    let mut n = if !lo.is_positive() && !hi.is_negative() {
-        BigRational::zero()
-    } else {
-        let mut prefix = Vec::new();
-        let mut result = loop {
-            if prefix.len() > 16384 {
-                return Err(Error::new(
-                    ErrorKind::Resource,
-                    "Rationalize continued fraction limit exceeded",
-                ));
-            }
-            let lower = lo.to_integer();
-            let upper = hi.to_integer();
-            if lo.is_integer() {
-                break lo;
-            }
-            if lower != upper {
-                break BigRational::from_integer(lower + 1);
-            }
-            let whole = BigRational::from_integer(lower.clone());
-            prefix.push(lower);
-            let next = (&hi - &whole).recip();
-            hi = (&lo - whole).recip();
-            lo = next;
-        };
-        for p in prefix.into_iter().rev() {
-            result = BigRational::from_integer(p) + result.recip();
+fn division_results(
+    vm: &Vm,
+    x: &BigRational,
+    y: &BigRational,
+    balanced: bool,
+) -> Result<(BigRational, BigRational)> {
+    // On the common-denominator grid the Euclidean remainder is nonnegative,
+    // independently of the sign of the divisor.
+    let (scale, dividend, divisor) = crate::runtime_costs::rationals(vm, &[x, y], || {
+        let gcd = x.denom().gcd(y.denom());
+        let scale = y.denom() / &gcd;
+        let dividend = x.numer() * &scale;
+        let divisor = y.numer().abs() * (x.denom() / gcd);
+        Ok((scale, dividend, divisor))
+    })?;
+    crate::runtime_costs::bigints(vm, &[&dividend, &divisor], || {
+        let (mut q, mut r) = dividend.div_mod_floor(&divisor);
+        if balanced && (&r << 1usize) >= divisor {
+            q += 1;
+            r -= &divisor;
         }
-        result
-    };
-    if negative {
-        n = -n;
+        if y.is_negative() {
+            q = -q;
+        }
+        let remainder = if r.is_zero() {
+            BigRational::zero()
+        } else {
+            BigRational::new(r, x.denom() * scale)
+        };
+        Ok((BigRational::from_integer(q), remainder))
+    })
+}
+
+pub(crate) fn collect_operands<T>(
+    args: &[Value],
+    mut convert: impl FnMut(&Value) -> Result<T>,
+) -> Result<Vec<T>> {
+    let mut operands = Vec::new();
+    for arg in args {
+        let value = convert(arg)?;
+        operands
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Numeric operand buffer allocation failed"))?;
+        operands.push(value);
     }
-    Ok(inexact(n, approx))
+    Ok(operands)
+}
+
+pub(crate) fn run_work(vm: &mut Vm, work: crate::native_work::NativeWork) -> Result<Action> {
+    if vm.is_running() {
+        crate::runtime_costs::reserve(
+            vm,
+            0,
+            core::mem::size_of::<crate::native_work::NativeWork>() as u64,
+        )?;
+        let pending = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(work)
+            .map_err(|_| Error::allocation_failed("Numeric work state allocation failed"))?;
+        Ok(Action::Work(crate::native_work::PendingWork::Numeric(
+            pending,
+        )))
+    } else {
+        let value = work.finish(vm)?;
+        Action::return_values([vm.num(value)?])
+    }
 }
 pub(crate) fn scale(n: &BigRational, shift: i64) -> BigRational {
     if shift >= 0 {
@@ -155,6 +150,82 @@ pub(crate) fn log_positive(n: &Number) -> f64 {
         }
     }
     libm::log(n.as_f64())
+}
+fn log_for_division(vm: &Vm, input: &Number) -> Result<Number> {
+    let log = log_positive(input);
+    if let Number::Exact(ratio) = input {
+        if log.abs() < f64::MIN_POSITIVE && !ratio.is_one() {
+            // At this scale log1p(x)/x rounds to one. Preserve the exact x until division.
+            return crate::runtime_costs::rationals(vm, &[ratio], || {
+                Ok(Number::Exact(ratio - BigRational::one()))
+            });
+        }
+    }
+    Ok(Number::Inexact(log))
+}
+fn scaled_sqrt(n: &BigRational) -> f64 {
+    let shift = (n.numer().bits() as i64 - n.denom().bits() as i64) & !1;
+    libm::scalbn(
+        libm::sqrt(Number::Exact(scale(n, -shift)).as_f64()),
+        (shift / 2) as i32,
+    )
+}
+
+fn real_inverse_circular(vm: &Vm, input: &Number, cosine: bool) -> Result<Number> {
+    use core::f64::consts::{FRAC_PI_2, PI};
+
+    let x = input.as_f64();
+    let magnitude = x.abs();
+    let real_value = || Number::Inexact(if cosine { libm::acos(x) } else { libm::asin(x) });
+    let height = if let (Number::Exact(ratio), true) = (input, (0.5..=2.0).contains(&magnitude)) {
+        // Preserve the distance to the branch point even when binary64 rounds x to +/-1.
+        let offset = crate::runtime_costs::rationals(vm, &[ratio], || {
+            Ok(ratio.numer().abs() - ratio.denom())
+        })?;
+        if offset.is_zero() {
+            return Ok(real_value());
+        }
+        let inside = offset.is_negative();
+        let delta = BigRational::new(offset.abs(), ratio.denom().clone());
+        let root = scaled_sqrt(&scale(&delta, 1));
+        let distance = Number::Exact(delta).as_f64();
+        if inside {
+            let theta = libm::atan2(root * libm::sqrt(1.0 - distance / 2.0), magnitude);
+            return Ok(Number::Inexact(if !cosine {
+                libm::copysign(FRAC_PI_2 - theta, x)
+            } else if x > 0.0 {
+                theta
+            } else {
+                PI - theta
+            }));
+        }
+        libm::log1p(distance + root * libm::sqrt(1.0 + distance / 2.0))
+    } else if magnitude > 1.0 {
+        if magnitude < 2.0 {
+            let delta = magnitude - 1.0;
+            libm::log1p(delta + libm::sqrt(delta * (magnitude + 1.0)))
+        } else {
+            let log = match input {
+                Number::Exact(r) => log_positive(&Number::Exact(r.abs())),
+                _ => libm::log(magnitude),
+            };
+            let inv = 1.0 / magnitude;
+            log + libm::log1p(libm::sqrt((1.0 - inv) * (1.0 + inv)))
+        }
+    } else {
+        return Ok(real_value());
+    };
+    let real = if !cosine {
+        libm::copysign(FRAC_PI_2, x)
+    } else if x > 0.0 {
+        0.0
+    } else {
+        PI
+    };
+    Number::rectangular(
+        Number::Inexact(real),
+        Number::Inexact(libm::copysign(height, if cosine { x } else { -x })),
+    )
 }
 pub(crate) fn atan2(y: &Number, x: &Number) -> f64 {
     if [y, x]
@@ -208,18 +279,15 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             "Numeric argument count mismatch",
         ));
     }
-    let ns = args
-        .iter()
-        .map(|v| {
-            vm.number(v).map_err(|error| {
-                if name == "expt" && error.kind == ErrorKind::Type {
-                    assertion("Expected number")
-                } else {
-                    error
-                }
-            })
+    let ns = collect_operands(&args, |v| {
+        vm.number(v).map_err(|error| {
+            if name == "expt" && error.kind == ErrorKind::Type {
+                assertion("Expected number")
+            } else {
+                error
+            }
         })
-        .collect::<Result<Vec<_>>>()?;
+    })?;
     if !matches!(
         name,
         "expt" | "sqrt" | "exp" | "log" | "sin" | "cos" | "tan" | "asin" | "acos" | "atan"
@@ -229,6 +297,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             n.real()?;
         }
     }
+    vm.charge_work(0)?;
     if name == "log" && ns.iter().any(|n| n.is_exact() && n.is_zero()) {
         return Err(assertion("Logarithm of exact zero"));
     }
@@ -241,7 +310,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             }
         } else if ns[1].parts().0.compare(&Number::integer(0)) == Some(core::cmp::Ordering::Greater)
         {
-            if ns[0].is_exact() {
+            if ns.iter().all(Number::is_exact) {
                 Number::integer(0)
             } else {
                 Number::Inexact(0.0)
@@ -252,7 +321,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
                 "Undefined zero exponentiation",
             ));
         };
-        return Ok(Action::Return(vec![vm.num(result)?]));
+        return Action::return_values([vm.num(result)?]);
     }
     let complex = ns.iter().any(|n| matches!(n, Number::Complex(_)))
         || name == "log"
@@ -260,18 +329,19 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
                 .iter()
                 .any(|n| n.compare(&Number::integer(0)) == Some(core::cmp::Ordering::Less))
         || matches!(name, "sqrt" | "log" | "expt")
-            && ns[0].compare(&Number::integer(0)) == Some(core::cmp::Ordering::Less)
-        || matches!(name, "asin" | "acos") && ns[0].as_f64().abs() > 1.0;
+            && ns[0].compare(&Number::integer(0)) == Some(core::cmp::Ordering::Less);
     let exact_power = name == "expt" && ns[0].is_exact() && ns[1].as_integer().is_ok();
     if name == "expt" && !exact_power {
-        return Ok(Action::Return(vec![
-            vm.num(crate::complex::power(&ns[0], &ns[1])?)?,
-        ]));
+        return Action::return_values([vm.num(crate::complex::power(&ns[0], &ns[1])?)?]);
     }
     if complex && !exact_power {
-        return Ok(Action::Return(vec![
-            vm.num(crate::complex::transcendental(name, &ns)?)?,
-        ]));
+        if let Number::Complex(parts) = &ns[0] {
+            if ns[0].is_exact() && matches!(name, "exp" | "sin" | "cos" | "tan") {
+                let result = crate::exact_complex_trig::evaluate(vm, name, &parts.0, &parts.1)?;
+                return Action::return_values([vm.num(result)?]);
+            }
+        }
+        return Action::return_values([vm.num(crate::complex::transcendental(name, &ns)?)?]);
     }
     if matches!(name, "finite?" | "infinite?" | "nan?") {
         let b = match name {
@@ -279,11 +349,13 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             "infinite?" => matches!(ns[0],Number::Inexact(n) if n.is_infinite()),
             _ => matches!(ns[0],Number::Inexact(n) if n.is_nan()),
         };
-        return Ok(Action::Return(vec![Value::Boolean(b)]));
+        return Action::return_values([Value::Boolean(b)]);
     }
     let value = match name {
         "floor" | "ceiling" | "truncate" | "round" => match &ns[0] {
-            Number::Exact(n) => Number::Exact(BigRational::from_integer(rounded(n, name))),
+            Number::Exact(n) => Number::Exact(BigRational::from_integer(
+                crate::runtime_costs::rationals(vm, &[n], || Ok(rounded(n, name)))?,
+            )),
             Number::Inexact(n) => Number::Inexact(match name {
                 "floor" => libm::floor(*n),
                 "ceiling" => libm::ceil(*n),
@@ -292,85 +364,75 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             }),
             Number::Complex(_) => unreachable!(),
         },
-        "rationalize" => rationalize(&ns[0], &ns[1])?,
+        "rationalize" => {
+            let work = crate::native_work::NativeWork::Rationalize(
+                crate::native_work::Rationalize::new(vm, &ns[0], &ns[1])?,
+            );
+            return run_work(vm, work);
+        }
         "gcd" | "lcm" => {
-            let mut selected = if name == "gcd" {
-                BigInt::zero()
-            } else {
-                BigInt::one()
-            };
-            let mut approx = false;
-            for n in &ns {
-                approx |= matches!(n, Number::Inexact(_));
-                let n = exact(n)?;
-                if !n.is_integer() {
-                    return Err(Error::new(ErrorKind::Type, "Expected integer"));
-                }
-                let n = n.to_integer();
-                let g = gcd(selected.clone(), n.clone());
-                selected = if name == "gcd" || g.is_zero() {
-                    g
-                } else {
-                    ((selected / g) * n).abs()
-                };
-            }
-            inexact(BigRational::from_integer(selected), approx)
+            let work = crate::native_work::NativeWork::IntegerFold(
+                crate::native_work::IntegerFold::new(ns, name == "lcm"),
+            );
+            return run_work(vm, work);
         }
         "div" | "mod" | "div0" | "mod0" | "div-and-mod" | "div0-and-mod0" => {
-            if matches!(ns[0],Number::Inexact(n) if !n.is_finite()) {
-                return Err(assertion("Integer division requires a finite dividend"));
-            }
-            if ns[1].is_zero() {
+            let zero_divisor = ns[1].is_zero();
+            if zero_divisor && ns.iter().all(Number::is_exact) {
                 return Err(assertion("Integer division requires a nonzero divisor"));
             }
-            let (q, r) = if matches!(ns[1],Number::Inexact(n) if !n.is_finite()) {
+            let (q, r) = if zero_divisor
+                || ns
+                    .iter()
+                    .any(|n| matches!(n, Number::Inexact(x) if !x.is_finite()))
+            {
                 (Number::Inexact(f64::NAN), Number::Inexact(f64::NAN))
             } else {
-                let x = exact(&ns[0])?;
-                let y = exact(&ns[1])?;
-                let mut q = rounded(
-                    &(&x / &y),
-                    if y.is_negative() { "ceiling" } else { "floor" },
-                );
-                let mut r = x - &y * BigRational::from_integer(q.clone());
-                if name.contains('0') && (&r * BigRational::from_integer(2.into())) >= y.abs() {
-                    r -= y.abs();
-                    q += y.numer().signum();
-                }
+                let (x, y) = crate::runtime_costs::integers(vm, &[&ns[0], &ns[1]], || {
+                    Ok((exact(&ns[0])?, exact(&ns[1])?))
+                })?;
+                let (q, r) = division_results(vm, &x, &y, name.contains('0'))?;
                 let approx = ns.iter().any(|n| matches!(n, Number::Inexact(_)));
-                (
-                    inexact(BigRational::from_integer(q), approx),
-                    inexact(r, approx),
-                )
+                (inexact(q, approx), inexact(r, approx))
             };
             if name.contains("and") {
-                return Ok(Action::Return(vec![vm.num(q)?, vm.num(r)?]));
+                return Action::return_values([vm.num(q)?, vm.num(r)?]);
             }
             if name.starts_with("div") { q } else { r }
         }
         "expt" => {
             if let (true, Ok(power)) = (ns[0].is_exact(), ns[1].as_integer()) {
-                let mut exponent = power
-                    .abs()
-                    .to_u32()
-                    .filter(|n| *n <= 65536)
-                    .ok_or_else(|| Error::new(ErrorKind::Resource, "Exponent limit exceeded"))?;
-                let mut result = Number::one();
-                let mut factor = ns[0].clone();
-                while exponent > 0 {
-                    if exponent & 1 != 0 {
-                        result = result.calculate(&factor, '*', vm.limits.number_bits)?;
+                let magnitude = power.magnitude();
+                let exponent = match magnitude.to_u32() {
+                    Some(n @ 0..=65536) => n,
+                    _ => {
+                        let (real, imaginary) = ns[0].parts();
+                        let axis = if real.is_zero() {
+                            imaginary
+                        } else if imaginary.is_zero() {
+                            real
+                        } else {
+                            return Err(Error::new(
+                                ErrorKind::Restriction,
+                                "Exponent limit exceeded",
+                            ));
+                        };
+                        if !matches!(axis, Number::Exact(ref q) if q.is_integer() && q.numer().magnitude().is_one())
+                        {
+                            return Err(Error::new(
+                                ErrorKind::Restriction,
+                                "Exponent limit exceeded",
+                            ));
+                        }
+                        u32::from(magnitude.bit(0)) | (u32::from(magnitude.bit(1)) << 1)
                     }
-                    exponent >>= 1;
-                    if exponent > 0 {
-                        factor = factor.calculate(&factor, '*', vm.limits.number_bits)?;
-                    }
-                }
-                if power.is_negative() {
-                    Number::one().calculate(&result, '/', vm.limits.number_bits)?
-                } else {
-                    result
-                }
+                };
+                let work = crate::power_work::ExactPower::new(
+                    ns[0].clone(),
+                    exponent,
+                    power.is_negative(),
+                );
+                return run_work(vm, crate::native_work::NativeWork::Power(work));
             } else {
                 Number::Inexact(libm::pow(ns[0].as_f64(), ns[1].as_f64()))
             }
@@ -388,18 +450,22 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
                 if &a * &a == *n.numer() && &b * &b == *n.denom() {
                     Number::Exact(BigRational::new(a, b))
                 } else {
-                    let shift = (n.numer().bits() as i64 - n.denom().bits() as i64) & !1;
-                    Number::Inexact(libm::scalbn(
-                        libm::sqrt(Number::Exact(scale(n, -shift)).as_f64()),
-                        (shift / 2) as i32,
-                    ))
+                    Number::Inexact(scaled_sqrt(n))
                 }
             } else {
                 Number::Inexact(libm::sqrt(ns[0].as_f64()))
             }
         }
         "log" => Number::Inexact(if ns.len() == 2 {
-            log_positive(&ns[0]) / log_positive(&ns[1])
+            let top = log_for_division(vm, &ns[0])?;
+            let bottom = log_for_division(vm, &ns[1])?;
+            match (&top, &bottom) {
+                (Number::Inexact(a), Number::Inexact(b)) => a / b,
+                _ => crate::runtime_costs::integers(vm, &[&top, &bottom], || {
+                    // Only the rounded real is exposed to Scheme.
+                    Ok(top.calculate(&bottom, '/', u64::MAX)?.as_f64())
+                })?,
+            }
         } else {
             log_positive(&ns[0])
         }),
@@ -408,15 +474,26 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         } else {
             libm::atan(ns[0].as_f64())
         }),
+        "asin" | "acos" => real_inverse_circular(vm, &ns[0], name == "acos")?,
+        "sin" | "cos" | "tan" if ns[0].is_exact() => {
+            let angle = crate::reduced_angle::ReducedAngle::new(
+                &ns[0],
+                vm.heap.budget.as_ref(),
+                Some(&vm.cancellation),
+            )?;
+            Number::Inexact(if name == "tan" {
+                angle.tangent()
+            } else {
+                angle.component(name == "cos")
+            })
+        }
         _ => {
             let n = ns[0].as_f64();
             Number::Inexact(match name {
                 "exp" => libm::exp(n),
-                "sin" => libm::sin(n),
-                "cos" => libm::cos(n),
+                "sin" => crate::strict_math::sin(n),
+                "cos" => crate::strict_math::cos(n),
                 "tan" => libm::tan(n),
-                "asin" => libm::asin(n),
-                "acos" => libm::acos(n),
                 _ => {
                     return Err(Error::new(
                         ErrorKind::Unsupported,
@@ -426,5 +503,168 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             })
         }
     };
-    Ok(Action::Return(vec![vm.num(value)?]))
+    Action::return_values([vm.num(value)?])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{ResourceLimits, resources::ResourceBudget};
+
+    fn power_machine(base: Number, power: i64, allocation: u64, work: u64) -> (Vm, Vec<Value>) {
+        budgeted_machine(base, Number::integer(power), allocation, work)
+    }
+
+    fn budgeted_machine(
+        left: Number,
+        right: Number,
+        allocation: u64,
+        work: u64,
+    ) -> (Vm, Vec<Value>) {
+        let mut vm = Vm::default();
+        let args = alloc::vec![vm.num(left).unwrap(), vm.num(right).unwrap()];
+        vm.attach_budget(Some(
+            ResourceBudget::new(ResourceLimits {
+                allocation_bytes: allocation,
+                source_bytes: 0,
+                snapshot_bytes: 0,
+                work_units: work,
+            })
+            .unwrap(),
+        ));
+        (vm, args)
+    }
+
+    #[test]
+    fn exact_power_internal_multiplications_cannot_bypass_work_budget() {
+        let (mut vm, args) = power_machine(Number::integer(-1), 65536, 1 << 20, 32);
+        let error = call(&mut vm, "expt", args)
+            .err()
+            .expect("internal powers must consume work");
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(error.message.contains("Work"));
+        assert!(vm.resources().work_units <= 32);
+        assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+    }
+
+    #[test]
+    fn exact_power_internal_multiplications_cannot_bypass_allocation_budget() {
+        let (mut vm, args) = power_machine(Number::integer(-1), 65536, 128, 1_000_000);
+        let error = call(&mut vm, "expt", args)
+            .err()
+            .expect("internal powers must reserve workspace");
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(error.message.contains("Allocation"));
+        assert!(vm.resources().allocation_bytes <= 128);
+        assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+    }
+
+    #[test]
+    fn exact_power_rechecks_growing_intermediates() {
+        let (mut vm, args) = power_machine(Number::integer(3), 4096, 8192, 1_000_000_000);
+        let error = call(&mut vm, "expt", args)
+            .err()
+            .expect("growing factors must reserve workspace");
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(error.message.contains("Allocation"));
+        assert!(vm.resources().allocation_bytes <= 8192);
+    }
+
+    #[test]
+    fn exact_power_checks_cancellation_before_internal_arithmetic() {
+        let (mut vm, args) = power_machine(Number::integer(-1), 65536, 128, 1);
+        vm.cancellation.cancel();
+        assert_eq!(
+            call(&mut vm, "expt", args).err().unwrap().kind,
+            ErrorKind::Cancelled
+        );
+        assert_eq!(vm.resources(), Default::default());
+    }
+
+    #[test]
+    fn exact_power_budgeted_path_preserves_rational_and_complex_results() {
+        for (source, expected) in [
+            ("(expt -1 65536)", "1"),
+            ("(expt 3 -4)", "1/81"),
+            ("(expt 3/2 4)", "81/16"),
+            ("(expt 1+1i 4)", "-4"),
+            ("(expt 0 0)", "1"),
+        ] {
+            let mut vm = Vm::default();
+            assert_eq!(vm.eval(source).unwrap().values, [expected], "{source}");
+        }
+    }
+
+    fn rationalize_machine(allocation: u64, work: u64) -> (Vm, Vec<Value>) {
+        budgeted_machine(
+            Number::Exact(BigRational::new(121393.into(), 196418.into())),
+            Number::Exact(BigRational::new(1.into(), 1_000_000_000_000i64.into())),
+            allocation,
+            work,
+        )
+    }
+
+    #[test]
+    fn zero_tolerance_returns_the_exact_input_with_a_small_work_budget() {
+        let x = Number::Exact(BigRational::new(121393.into(), 196418.into()));
+        let (mut vm, args) = budgeted_machine(x.clone(), Number::integer(0), 1 << 20, 32);
+        let Action::Return(values) = call(&mut vm, "rationalize", args).unwrap() else {
+            panic!("expected the exact input");
+        };
+        assert_eq!(values.len(), 1);
+        assert!(vm.number(&values[0]).unwrap().equivalent(&x));
+        assert!(vm.resources().work_units <= 32);
+    }
+
+    #[test]
+    fn rationalize_iterations_cannot_bypass_work_budget() {
+        let (mut vm, args) = rationalize_machine(1 << 20, 32);
+        let error = call(&mut vm, "rationalize", args)
+            .err()
+            .expect("continued fractions must consume work");
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(error.message.contains("Work"));
+        assert!(vm.resources().work_units <= 32);
+        assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+    }
+
+    #[test]
+    fn rationalize_iterations_cannot_bypass_allocation_budget() {
+        let (mut vm, args) = rationalize_machine(128, 1_000_000);
+        let error = call(&mut vm, "rationalize", args)
+            .err()
+            .expect("continued fractions must reserve workspace");
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(error.message.contains("Allocation"));
+        assert!(vm.resources().allocation_bytes <= 128);
+        assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+    }
+
+    #[test]
+    fn rationalize_checks_cancellation_before_internal_arithmetic() {
+        let (mut vm, args) = rationalize_machine(128, 1);
+        vm.cancellation.cancel();
+        assert_eq!(
+            call(&mut vm, "rationalize", args).err().unwrap().kind,
+            ErrorKind::Cancelled
+        );
+        assert_eq!(vm.resources(), Default::default());
+    }
+
+    #[test]
+    fn rationalize_budgeted_path_preserves_interval_and_sign_semantics() {
+        for (source, expected) in [
+            ("(rationalize 121393/196418 0)", "121393/196418"),
+            ("(rationalize -121393/196418 0)", "-121393/196418"),
+            ("(rationalize 3/10 -1/10)", "1/3"),
+            ("(rationalize 1/10 1)", "0"),
+            ("(rationalize 1/10 +inf.0)", "0.0"),
+        ] {
+            assert_eq!(
+                Vm::default().eval(source).unwrap().values,
+                [expected],
+                "{source}"
+            );
+        }
+    }
 }

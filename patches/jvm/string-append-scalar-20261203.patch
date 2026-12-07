@@ -1,0 +1,65 @@
+--- a/core/src/main/java/parrot/lang/scheme/Primitives.java
++++ b/core/src/main/java/parrot/lang/scheme/Primitives.java
+@@ -403,7 +403,18 @@
+             if(lo>hi||hi>v.length())throw new IllegalArgumentException("Invalid substring range");
+             StringBuilder b=new StringBuilder();for(int i=lo;i<hi;i++)b.appendCodePoint(v.ref(i));return new Value.Str(b.toString(),true);
+         });
+-        def("string-append",0,Integer.MAX_VALUE,(a,s) -> { StringBuilder b=new StringBuilder();for(Value v:a){b.append(string(v,s).text());if(b.length()>1_048_576)throw new Source.Error("restriction","String size limit",s);}return new Value.Str(b.toString(),true); });
++        def("string-append", 0, Integer.MAX_VALUE, (args, span) -> {
++            StringBuilder result = new StringBuilder();
++            int scalars = 0;
++            for (Value arg : args) {
++                Value.Str part = string(arg, span);
++                if (part.length() > 1_048_576 - scalars)
++                    throw new Source.Error("restriction", "String size limit", span);
++                scalars += part.length();
++                result.append(part.text());
++            }
++            return new Value.Str(result.toString(), true);
++        });
+         fixed("string->list",1,(a,s) -> { Value.Str v=string(a.get(0),s);List<Value> xs=new ArrayList<>();for(int i=0;i<v.length();i++)xs.add(new Value.Chr(v.ref(i)));return Value.list(xs,true); });
+         fixed("list->string",1,(a,s) -> { StringBuilder b=new StringBuilder();for(Value v:list(a.get(0),s))b.appendCodePoint(character(v,s));return new Value.Str(b.toString(),true); });
+         for(String prefix:List.of("string","char","symbol")) for(String op:List.of("=?","<?",">?","<=?",">=?")) {
+--- a/core/src/test/java/parrot/lang/scheme/BaseObjectContractTest.java
++++ b/core/src/test/java/parrot/lang/scheme/BaseObjectContractTest.java
+@@ -112,6 +112,14 @@
+             +"(string=? copy \"abc\") (string=? part \"zc\")))");
+         for(String call:new String[]{"(substring \"abc\" 2 1)","(substring \"abc\" 0 4)","(string-ref \"abc\" 3)","(string-set! (string #\\a) -1 #\\z)","(list->string '(#\\a 1))","(list->string '(#\\a . b))"})rejected(call);
+     }
++    @Test void stringAppendLimitCountsScalarsIndependentlyOfUtf16Width() {
++        yes("(let* ((wide (make-string 524288 #\\x1F600)) (joined (string-append wide \"\" wide))) "
++            + "(string-set! joined 0 #\\a) "
++            + "(and (= (string-length joined) 1048576) (char=? (string-ref wide 0) #\\x1F600) "
++            + "(char=? (string-ref joined 1048575) #\\x1F600) "
++            + "(guard (c ((implementation-restriction-violation? c) #t)) "
++            + "(string-append joined \"a\") #f)))");
++    }
+     @Test void stringConstructionConversionFillAndComparisonPreserveScalars() {
+         yes("(let* ((s (make-string 3 #\\x1F600)) (xs (string->list s)) (v (list->string xs)) "
+             +"(joined (string-append \"\" s \"x\"))) (string-fill! s #\\x10000) "
+--- a/testkit/r6rs/base-object-contract.json
++++ b/testkit/r6rs/base-object-contract.json
+@@ -3,6 +3,23 @@
+   "standard": "R6RS",
+   "scope": "基础对象、列表、符号、Unicode标量字符串与向量契约；不是完整语言符合性。",
+   "cases": [
++    {
++      "id": "string-append-scalar-limit",
++      "program": "#!r6rs\n(import (rnrs) (rnrs mutable-strings))\n\n(define wide (make-string 524288 #\\x1F600))\n(define ascii (make-string 524288 #\\a))\n(define (show thunk)\n  (write (guard (c ((implementation-restriction-violation? c) 'restriction)\n                   ((assertion-violation? c) 'assertion))\n           (thunk)))\n  (newline))\n\n(show (lambda () (string-length (string-append))))\n(show (lambda () (string-length (string-append ascii ascii))))\n(show (lambda () (string-length (string-append wide \"a\"))))\n(show (lambda ()\n        (let ((joined (string-append \"\" wide ascii \"\")))\n          (list (string-length joined)\n                (char->integer (string-ref joined 524287))\n                (char->integer (string-ref joined 524288))))))\n(show (lambda ()\n        (let ((joined (string-append wide \"\" wide)))\n          (string-set! joined 0 #\\z)\n          (list (string-length joined) (char->integer (string-ref joined 1048575))\n                (char->integer (string-ref wide 0)) (char->integer (string-ref joined 0))))))\n",
++      "stdout": "0\n1048576\n524289\n(1048576 128512 97)\n(1048576 128512 128512 122)\n",
++      "sections": [
++        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.12"
++      ]
++    },
++    {
++      "id": "string-append-port-scalar-range",
++      "program": "#!r6rs\n(import (rnrs))\n(define piece (make-string 524288 #\\x1F600))\n(define text (string-append piece \"x\" (substring piece 0 524287)))\n(define (result)\n  (call-with-string-output-port\n    (lambda (port)\n      (put-string port text 524287 3)\n      (put-string port text (string-length text) 0))))\n(define p (open-string-input-port (string-append (result) \"\\nend\")))\n(write (map char->integer (string->list (get-line p)))) (newline)\n(write (get-line p)) (newline)\n(write (eof-object? (get-line p))) (newline)\n",
++      "stdout": "(128512 120 128512)\n\"end\"\n#t\n",
++      "sections": [
++        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.12",
++        "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-9.html#node_sec_8.2"
++      ]
++    },
+     {
+       "id": "base-object-contract-truth",
+       "program": "#!r6rs\n(import (rnrs) (rnrs mutable-pairs) (rnrs mutable-strings))\n(write (map not (list #f #t 0 '() 'nil \"\" '#()))) (newline)\n",

@@ -1,0 +1,19 @@
+{
+  "schema_version":1,
+  "scope":"完整保留SpecializedNumericContractTest各方法的循环上下界、Java随机序列、IEEE原始位比较及独立调用形状清单；已自动迁移的断言不重复登记。",
+  "groups":[
+    {"method":"SpecializedNumericContractTest#fixnumMetadataPredicatesAndComparisonsCoverTheEntireClosedRange","assertions":[2,3,4,5,6,7],"rust_test":"unit::specialized_numeric_tests::fixnum_metadata_and_comparisons"},
+    {"method":"SpecializedNumericContractTest#fixnumArithmeticAndAllCarryVariantsMatchIndependentModularReconstruction","assertions":[1,2,3,4,5,6,7,8,9,10,11,12,13],"rust_test":"unit::specialized_numeric_tests::fixnum_arithmetic_and_carry_independent_reconstruction"},
+    {"method":"SpecializedNumericContractTest#fixnumDivisionAndBalancedTiesMatchIndependentEuclideanRemainders","assertions":[1,2,3,4,5,6],"rust_test":"unit::specialized_numeric_tests::fixnum_division_independent_euclidean_model"},
+    {"method":"SpecializedNumericContractTest#fixnumLogicFieldsAndShiftsKeepSignBitAndOutsideBits","assertions":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,19,20,21,22,23,24],"rust_test":"unit::specialized_numeric_tests::fixnum_logic_fields_and_shifts"},
+    {"method":"SpecializedNumericContractTest#everyFixnumCallShapeChecksArityAndEveryOperand","assertions":[1,2],"rust_test":"unit::specialized_numeric_tests::every_fixnum_call_shape_and_operand"},
+    {"method":"SpecializedNumericContractTest#fixnumDomainErrorsAndUnrepresentableResultsRemainDifferentConditions","assertions":[1],"rust_test":"unit::specialized_numeric_tests::fixnum_domain_errors_differ_from_unrepresentable_results"},
+    {"method":"SpecializedNumericContractTest#flonumPredicatesComparisonsAndMinMaxHandleAllIeeeClasses","assertions":[3,4,5,6,7,8,9,10,11,12,13,14],"rust_test":"unit::specialized_numeric_tests::flonum_predicates_comparisons_and_minmax"},
+    {"method":"SpecializedNumericContractTest#flonumArithmeticPreservesSpecialValuesAndRoundingBoundaryIdentities","assertions":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36],"rust_test":"unit::specialized_numeric_tests::flonum_arithmetic_ieee_boundaries"},
+    {"method":"SpecializedNumericContractTest#flonumDivisionMatchesIndependentSmallIntegerEquationsAndReturnsTwoValues","assertions":[1,2,3,4,5,6,7,8,9,10],"rust_test":"unit::specialized_numeric_tests::flonum_division_independent_euclidean_model"},
+    {"method":"SpecializedNumericContractTest#flonumRationalPartsAndAllRoundingModesKeepSignsAndTies","assertions":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32],"rust_test":"unit::specialized_numeric_tests::flonum_rational_parts_and_rounding_modes"},
+    {"method":"SpecializedNumericContractTest#flonumElementaryFunctionsCoverExactIdentitiesDomainsAndBothOptionalShapes","assertions":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32],"rust_test":"unit::specialized_numeric_tests::flonum_elementary_identities_domains_and_optional_arguments"},
+    {"method":"SpecializedNumericContractTest#everyFlonumCallShapeChecksArityAndEveryOperand","assertions":[1,2],"rust_test":"unit::specialized_numeric_tests::every_flonum_call_shape_and_operand"},
+    {"method":"SpecializedNumericContractTest#conversionsSupportExactRationalsAndRejectNonRealOrNonFixnumInputs","assertions":[2],"rust_test":"unit::specialized_numeric_tests::conversions_and_invalid_domains"}
+  ]
+}

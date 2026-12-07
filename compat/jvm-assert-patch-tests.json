@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "patch": "patches/jvm/assert-upstream-worktree-20261124.patch",
+  "patch_sha256": "1a97d0e6dc2b36f5e62d6376ddb6f01e141ddba6449b33fdbdcbcb44da991cd2",
+  "scope": "冻结1297个JUnit方法之外的上游assert两方法增量；独立映射，不改写原4236登记点或重复计算原用例。",
+  "methods": [
+    {
+      "method": "CoreSyntaxControlContractTest#assertionsReturnTheOriginalTrueValue",
+      "assertions": [1, 2, 3, 4],
+      "rust_tests": [
+        "java_core_control::jvm_workspace_assert_updates_preserve_expression_context_hygiene_and_eval",
+        "java_core_control::assert_preserves_the_original_true_value_once_and_matches_jvm_conditions"
+      ],
+      "assessment": "原第一登记点的循环六输入为42、0、#t、空表、符号ok和字符串value，两个Rust测试共同覆盖0/ok的值及其他四类原对象身份，因此也验证返回原值。原第二点vector42的eq身份由vector/list保留原输入测试和共享完整程序核对；第三与第四点分别原样检查(+ 1 (assert 42))及lambda尾位置。不得把六输入循环只记作某一个真值正例。"
+    },
+    {
+      "method": "CoreSyntaxControlContractTest#assertionsReturnTheOnceEvaluatedValueAndDoNotCaptureBindings",
+      "assertions": [1, 2, 3, 4, 5, 6],
+      "rust_tests": [
+        "java_core_control::jvm_workspace_assert_updates_preserve_expression_context_hygiene_and_eval",
+        "java_core_control::assert_preserves_the_original_true_value_once_and_matches_jvm_conditions"
+      ],
+      "assessment": "六登记点依次为真分支副作用一次并返回42、假分支副作用一次并抛条件、局部if/or/temporary/assertion-violation遮蔽时的真分支、局部遮蔽下的假分支message条件、syntax-rules包装和动态eval。两Rust测试分别检查(42 1)、1、42、#t、42、42，附同VM后续求值恢复。补丁原JUnit和Rust迁移执行分开取证，不用原1297方法报告冒充新增两方法已经运行。"
+    }
+  ]
+}

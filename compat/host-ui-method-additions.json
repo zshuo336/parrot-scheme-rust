@@ -1,0 +1,17 @@
+{
+  "java_file": "host-api/src/test/java/parrot/lang/scheme/platform/UiSelectorsTest.java",
+  "methods": {
+    "UiSelectorsTest#focusabilityIsIndependentOfClickabilityAndUnknownFlagsDoNotMatch": {
+      "sha256": "b0a4f12f40e869ebc2c1a838f6b790c4426da399e19c7b21a6941a2b36cf20da",
+      "scope": "选择器节点的可点击、可聚焦标志和缺失标志匹配"
+    },
+    "UiSelectorsTest#forwardingSelectorsKeepUncheckedDistinctFromUnknownAndUseLiteralPrefixes": {
+      "sha256": "4452706f212b5d7baa88fd09df52d3f22230c50b7242c0217da67b73f6c6fcf3",
+      "scope": "选择器的勾选标志和节点文本前缀匹配"
+    },
+    "UiSelectorsTest#literalSuffixDistinguishesMissingTextAndMatchesOnlyTheEnd": {
+      "sha256": "3c68edf3b85dd3700086a9db88d5b80dba5d345394a4946f602123bbf7399a86",
+      "scope": "选择器的节点文本缺失和字面后缀匹配"
+    }
+  }
+}

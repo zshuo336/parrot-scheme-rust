@@ -1,0 +1,22 @@
+(import (rnrs) (rnrs mutable-strings))
+
+(define (exercise text?)
+  (let* ((buf (if text? (make-string 1030 #\x4e2d) (make-bytevector 1030 65)))
+         (events '())
+         (ref (if text? (lambda (s i) (char->integer (string-ref s i))) bytevector-u8-ref))
+         (callback
+           (lambda (b start count)
+             (set! events (cons (list (eq? b buf) start count (ref b start)) events))
+             (when (= start 2)
+               (if text? (string-set! b 3 #\x1f600) (bytevector-u8-set! b 3 255)))
+             (if (= start 2) 1 count)))
+         (port ((if text? make-custom-textual-output-port make-custom-binary-output-port)
+                "range" callback #f #f #f))
+         (put (if text? put-string put-bytevector)))
+    (put port buf 1030 0)
+    (put port buf 2 1026)
+    (close-port port)
+    (list (reverse events) (ref buf 3))))
+
+(write (list (exercise #t) (exercise #f)))
+(newline)

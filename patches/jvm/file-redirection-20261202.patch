@@ -1,0 +1,39 @@
+--- a/core/src/main/java/parrot/lang/scheme/Ports.java
++++ b/core/src/main/java/parrot/lang/scheme/Ports.java
+@@ -231,7 +231,10 @@
+             String name=i==0 ? "input" : i==1 ? "output" : "error";
+             put(b,"current-"+name+"-port",0,(a,s)->current[slot]);
+             put(b,"%set-current-"+name+"-port!",1,(a,s)-> {
+-                Port next=channel(a.get(0),slot==0,true,s), previous=current[slot];
++                // Dynamic exit must restore the saved object even if the thunk closed it.
++                Port next=port(a.get(0),s), previous=current[slot];
++                if(!next.textual || (slot==0 ? !next.input : !next.output))
++                    throw assertion("Expected textual "+name+" port",s);
+                 current[slot]=next; return previous;
+             });
+         }
+--- a/core/src/test/java/parrot/lang/scheme/FilePortTest.java
++++ b/core/src/test/java/parrot/lang/scheme/FilePortTest.java
+@@ -113,6 +113,22 @@
+             + "(display \"host\") (list x y (eq? original (current-output-port))))").value.toString());
+         assertEquals("host",host.toString()); assertEquals("file\n",Files.readString(directory.resolve("redirect")));
+     }
++    @Test void redirectionRestoresAClosedOuterPortAndPreservesMultipleValues() {
++        assertEquals("((17 42) #t #t)",eval("(with-output-to-file "+path("outer")+" (lambda () "
++            +"(let* ((outer (current-output-port)) (v (call-with-values (lambda () (with-output-to-file "
++            +path("inner")+" (lambda () (close-port outer) (values 17 42)))) list))) "
++            +"(list v (eq? outer (current-output-port)) "
++            +"(guard (c ((assertion-violation? c) #t)) (display \"closed\") #f)))))"));
++    }
++    @Test void inputRedirectionRestoresAClosedOuterPortWhenAnExceptionEscapes() throws Exception {
++        Files.writeString(directory.resolve("input"),"A");
++        String file=path("input");
++        assertEquals("(#t #t #t)",eval("(with-input-from-file "+file+" (lambda () "
++            +"(let* ((outer (current-input-port)) (marker (list 'original)) "
++            +"(seen (guard (c (else c)) (with-input-from-file "+file+" (lambda () "
++            +"(close-port outer) (raise marker)))))) (list (eq? seen marker) (eq? outer (current-input-port)) "
++            +"(guard (c ((assertion-violation? c) #t)) (read-char) #f)))))"));
++    }
+     @Test void validatesAllOptionalArgumentsBeforeCreatingOrTruncating() throws Exception {
+         Files.writeString(directory.resolve("safe"),"safe");
+         for(String args:new String[]{"(file-options no-fail) 'other", "(file-options no-fail) 'none #t", "(make-enumeration '(no-fail))"}) {

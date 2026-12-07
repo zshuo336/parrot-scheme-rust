@@ -5,7 +5,23 @@ use alloc::{
     vec,
     vec::Vec,
 };
+use core::cell::Cell;
 use num_bigint::BigInt;
+
+#[derive(Default)]
+pub(crate) struct ResolutionWork(Cell<usize>);
+impl ResolutionWork {
+    fn resolve(&self) -> Result<()> {
+        if self.0.get() >= 10_000 {
+            return Err(Error::new(
+                ErrorKind::Restriction,
+                "Library resolution work limit exceeded",
+            ));
+        }
+        self.0.set(self.0.get() + 1);
+        Ok(())
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Binding {
@@ -22,27 +38,29 @@ pub(crate) fn library_slot(name: &str) -> Option<usize> {
         .ok()
 }
 pub(crate) fn runs(spec: &Datum) -> Result<bool> {
-    fn levels(spec: &Datum) -> Result<BTreeSet<BigInt>> {
-        let xs = proper(spec)?;
-        match xs.first().and_then(|d| symbol(d).ok()) {
-            Some("for") => {
-                let inherited = levels(&xs[1])?;
-                let mut out = BTreeSet::new();
-                for shift in &xs[2..] {
-                    let n = match symbol(shift).ok() {
-                        Some("run") => BigInt::from(0),
-                        Some("expand") => BigInt::from(1),
-                        _ => integer(&proper(shift)?[1])?,
-                    };
-                    out.extend(inherited.iter().map(|level| level + &n));
-                }
-                Ok(out)
-            }
-            Some("only" | "except" | "prefix" | "rename") => levels(&xs[1]),
-            _ => Ok([BigInt::from(0)].into_iter().collect()),
-        }
+    let xs = proper(spec)?;
+    if !matches!(xs.first(), Some(Datum::Symbol(head)) if head == "for") {
+        return Ok(true);
     }
-    Ok(levels(spec)?.contains(&BigInt::from(0)))
+    if xs.len() < 2 {
+        return Err(error("Missing import set"));
+    }
+    let mut runs = false;
+    for shift in &xs[2..] {
+        let level = match symbol(shift).ok() {
+            Some("run") => BigInt::from(0),
+            Some("expand") => BigInt::from(1),
+            _ => {
+                let parts = proper(shift)?;
+                if parts.len() != 2 || symbol(&parts[0])? != "meta" {
+                    return Err(error("Invalid import phase"));
+                }
+                integer(&parts[1])?
+            }
+        };
+        runs |= level == BigInt::from(0);
+    }
+    Ok(runs)
 }
 fn error(message: &str) -> Error {
     Error::new(ErrorKind::Library, message)
@@ -236,18 +254,48 @@ pub(crate) fn reference(form: &Datum) -> Result<Imports> {
     }
 }
 pub(crate) fn import_set(form: &Datum, depth: usize) -> Result<Imports> {
-    import_set_with(form, depth, &mut reference)
+    import_set_with_resources(
+        form,
+        depth,
+        &mut reference,
+        None,
+        &crate::Cancellation::default(),
+        &ResolutionWork::default(),
+    )
 }
-pub(crate) fn import_set_with(
+pub(crate) fn import_set_with_resources(
     form: &Datum,
     depth: usize,
     reference: &mut impl FnMut(&Datum) -> Result<Imports>,
+    budget: Option<&crate::resources::ResourceBudget>,
+    cancellation: &crate::Cancellation,
+    work: &ResolutionWork,
 ) -> Result<Imports> {
+    import_set_inner(form, depth, reference, budget, cancellation, work, true)
+}
+fn import_set_inner(
+    form: &Datum,
+    depth: usize,
+    reference: &mut impl FnMut(&Datum) -> Result<Imports>,
+    budget: Option<&crate::resources::ResourceBudget>,
+    cancellation: &crate::Cancellation,
+    work: &ResolutionWork,
+    allow_phase: bool,
+) -> Result<Imports> {
+    cancellation.check()?;
+    if let Some(budget) = budget {
+        budget.work(1)?;
+    }
     if depth > 128 {
         return Err(Error::new(
-            ErrorKind::Resource,
-            "Import nesting limit exceeded",
+            ErrorKind::Restriction,
+            "Library resolution work limit exceeded",
         ));
+    }
+    let is_phase = matches!(form, Datum::List(xs, None)
+        if matches!(xs.first(), Some(Datum::Symbol(head)) if head == "for"));
+    if !(is_phase && allow_phase && depth == 0) {
+        work.resolve()?;
     }
     let xs = proper(form)?;
     let Some(head) = xs.first().and_then(|d| {
@@ -259,6 +307,9 @@ pub(crate) fn import_set_with(
     }) else {
         return Err(error("Invalid import set"));
     };
+    if head == "for" && (!allow_phase || depth != 0) {
+        return Err(error("Import phase wrapper must be outermost"));
+    }
     if head == "library" {
         if xs.len() != 2 {
             return Err(error("Invalid explicit library wrapper"));
@@ -271,13 +322,49 @@ pub(crate) fn import_set_with(
     if xs.len() < 2 {
         return Err(error("Missing import set"));
     }
-    let mut original = import_set_with(&xs[1], depth + 1, reference)?;
+    let inner_depth = if head == "for" { depth } else { depth + 1 };
+    let mut original = import_set_inner(
+        &xs[1],
+        inner_depth,
+        reference,
+        budget,
+        cancellation,
+        work,
+        false,
+    )?;
     match head {
         "prefix" => {
             if xs.len() != 3 {
                 return Err(error("Invalid import prefix"));
             }
             let prefix = symbol(&xs[2])?;
+            let prefix_units = prefix.encode_utf16().count() as u64;
+            let mut allocation = 0u64;
+            let mut work = 0u64;
+            for name in original.keys() {
+                cancellation.check()?;
+                let units = prefix_units
+                    .checked_add(name.encode_utf16().count() as u64)
+                    .ok_or_else(|| Error::new(ErrorKind::Resource, "Import name shape overflow"))?;
+                allocation = allocation
+                    .checked_add(
+                        units
+                            .checked_mul(2)
+                            .and_then(|n| n.checked_add(128))
+                            .ok_or_else(|| {
+                                Error::new(ErrorKind::Resource, "Import allocation shape overflow")
+                            })?,
+                    )
+                    .ok_or_else(|| {
+                        Error::new(ErrorKind::Resource, "Import allocation shape overflow")
+                    })?;
+                work = work
+                    .checked_add(units)
+                    .ok_or_else(|| Error::new(ErrorKind::Resource, "Import work shape overflow"))?;
+            }
+            if let Some(budget) = budget {
+                budget.reserve(allocation, 0, 0, work)?;
+            }
             Ok(original
                 .into_iter()
                 .map(|(name, binding)| (alloc::format!("{prefix}{name}"), binding))
@@ -329,8 +416,20 @@ pub(crate) fn import_set_with(
             Ok(out)
         }
         "for" => {
+            if let Some(budget) = budget {
+                let phases = (xs.len() - 2) as u64;
+                budget.reserve(
+                    phases.checked_mul(64).ok_or_else(|| {
+                        Error::new(ErrorKind::Resource, "Phase allocation overflow")
+                    })?,
+                    0,
+                    0,
+                    phases,
+                )?;
+            }
             let mut shifts = BTreeSet::new();
             for phase in &xs[2..] {
+                cancellation.check()?;
                 let shift = match phase {
                     Datum::Symbol(s) if s == "run" => BigInt::from(0),
                     Datum::Symbol(s) if s == "expand" => BigInt::from(1),
@@ -344,7 +443,35 @@ pub(crate) fn import_set_with(
                 };
                 shifts.insert(shift);
             }
+            let mut allocation = 0u64;
+            let mut work = 0u64;
+            let shift_bits = shifts.iter().map(BigInt::bits).max().unwrap_or(0);
+            for binding in original.values() {
+                for phase in &binding.phases {
+                    cancellation.check()?;
+                    let bytes = phase
+                        .bits()
+                        .max(shift_bits)
+                        .checked_add(8)
+                        .map(|n| n / 8)
+                        .and_then(|n| n.checked_add(72))
+                        .and_then(|n| n.checked_mul(shifts.len() as u64))
+                        .ok_or_else(|| {
+                            Error::new(ErrorKind::Resource, "Phase allocation shape overflow")
+                        })?;
+                    allocation = allocation.checked_add(bytes).ok_or_else(|| {
+                        Error::new(ErrorKind::Resource, "Phase allocation shape overflow")
+                    })?;
+                    work = work.checked_add(shifts.len() as u64).ok_or_else(|| {
+                        Error::new(ErrorKind::Resource, "Phase work shape overflow")
+                    })?;
+                }
+            }
+            if let Some(budget) = budget {
+                budget.reserve(allocation, 0, 0, work)?;
+            }
             for binding in original.values_mut() {
+                cancellation.check()?;
                 binding.phases = binding
                     .phases
                     .iter()
@@ -354,5 +481,59 @@ pub(crate) fn import_set_with(
             Ok(original)
         }
         _ => unreachable!(),
+    }
+}
+
+#[cfg(test)]
+mod resolution_limit_tests {
+    use super::*;
+
+    #[test]
+    fn each_resolution_allows_ten_thousand_import_sets() {
+        let work = ResolutionWork::default();
+        for _ in 0..10_000 {
+            work.resolve().unwrap();
+        }
+        assert_eq!(work.resolve().unwrap_err().kind, ErrorKind::Restriction);
+        ResolutionWork::default().resolve().unwrap();
+    }
+
+    #[test]
+    fn phase_wrapper_does_not_charge_an_additional_import_set() {
+        let work = ResolutionWork::default();
+        for _ in 0..9999 {
+            work.resolve().unwrap();
+        }
+        let token = crate::Cancellation::default();
+        let form = Datum::list(vec![
+            Datum::symbol("for"),
+            Datum::list(vec![Datum::symbol("empty")]),
+            Datum::symbol("run"),
+        ]);
+        assert!(
+            import_set_with_resources(&form, 0, &mut |_| Ok(Imports::new()), None, &token, &work,)
+                .unwrap()
+                .is_empty()
+        );
+        assert_eq!(work.resolve().unwrap_err().kind, ErrorKind::Restriction);
+    }
+
+    #[test]
+    fn cancellation_precedes_resolution_work_and_does_not_consume_it() {
+        let work = ResolutionWork::default();
+        let token = crate::Cancellation::default();
+        token.cancel();
+        let form = Datum::list(vec![Datum::symbol("empty")]);
+        let error = import_set_with_resources(
+            &form,
+            0,
+            &mut |_| panic!("cancelled import invoked resolver"),
+            None,
+            &token,
+            &work,
+        )
+        .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Cancelled);
+        assert_eq!(work.0.get(), 0);
     }
 }

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"InteractionBoundaryTest#nativeSubmissionIsRejectedBeforeChangingAnIdleInteraction","assertions":[1,2,3,4,5,6],"rust_test":"java_interaction_boundaries::native_submission_and_close_are_rejected_before_changing_idle_session"},
+    {"method":"InteractionBoundaryTest#nativeCloseIsRejectedBeforeDisposingAnIdleInteraction","assertions":[1,2,3,4],"rust_test":"java_interaction_boundaries::native_submission_and_close_are_rejected_before_changing_idle_session"},
+    {"method":"InteractionBoundaryTest#asynchronousNativeSubmissionIsRejectedBeforeChangingTheSession","assertions":[1,2,3,4,5],"rust_test":"java_interaction_boundaries::native_submission_and_close_are_rejected_before_changing_idle_session"},
+    {"method":"InteractionBoundaryTest#rejectedNestedEvaluateDoesNotLeaveSubmittedCodeBehind","assertions":[1,2,3,4],"rust_test":"java_interaction_boundaries::native_submission_and_close_are_rejected_before_changing_idle_session"},
+    {"method":"InteractionCancellationTest#externallyCancelledTokenIsNotResetByPreviewOrSubmission","assertions":[1,2,3,4,5,6,7],"rust_test":"java_interaction_boundaries::externally_cancelled_token_is_not_reset_by_preview_or_submission"},
+    {"method":"InteractionCancellationTest#externalCancellationStopsCompileTimeTransformerAndKeepsSessionReusable","assertions":[1,2,3,4,5,6],"rust_test":"java_interaction_boundaries::external_cancellation_stops_compile_time_transformer_and_session_recovers"},
+    {"method":"InteractionCancellationTest#defaultSessionsStillClearTheirOwnCancellationBetweenInputs","assertions":[1,2],"rust_test":"java_interaction_boundaries::default_session_clears_its_own_cancellation_between_inputs"}
+  ]
+}

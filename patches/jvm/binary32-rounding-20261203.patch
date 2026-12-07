@@ -1,0 +1,100 @@
+--- a/core/src/main/java/parrot/lang/scheme/BytevectorLibrary.java
++++ b/core/src/main/java/parrot/lang/scheme/BytevectorLibrary.java
+@@ -129,7 +129,9 @@
+                 int offset=Primitives.index(a.get(1),s);
+                 if(nativeOrder&&offset%count!=0)throw new Source.Error("assertion","Unaligned native field",s);
+                 if(!Primitives.number(a.get(2)))throw new Source.Error("type","Expected real number",s);
+-                double number=Primitives.real(a.get(2));long bits=width==32?Integer.toUnsignedLong(Float.floatToRawIntBits((float)number)):Double.doubleToRawLongBits(number);
++                Value number = a.get(2);
++                long bits = width == 32 ? Integer.toUnsignedLong(Float.floatToRawIntBits(Primitives.single(number)))
++                                        : Double.doubleToRawLongBits(Primitives.real(number));
+                 BigInteger n=BigInteger.valueOf(bits);if(n.signum()<0)n=n.add(BigInteger.ONE.shiftLeft(64));
+                 write(bytes(a.get(0),s),offset,count,nativeOrder?nativeLittle:little(a.get(3),s),false,n,s);return Value.UNSPECIFIED;
+             }));
+--- a/core/src/main/java/parrot/lang/scheme/Primitives.java
++++ b/core/src/main/java/parrot/lang/scheme/Primitives.java
+@@ -100,13 +100,23 @@
+     }
+     static double real(Value value) {
+         if (value instanceof Value.Real) return ((Value.Real)value).value;
++        return roundedExact(value, 52, Double.MIN_EXPONENT, Double.MAX_EXPONENT);
++    }
++
++    static float single(Value value) {
++        if (value instanceof Value.Real) return (float) ((Value.Real) value).value;
++        return (float) roundedExact(value, 23, Float.MIN_EXPONENT, Float.MAX_EXPONENT);
++    }
++
++    // Round the exact quotient to the destination significand, including its subnormal range.
++    private static double roundedExact(Value value, int fractionBits, int minExponent, int maxExponent) {
+         BigInteger signed = numerator(value), n = signed.abs(), d = denominator(value);
+         if (n.signum()==0) return 0.0;
+         int exponent = n.bitLength()-d.bitLength();
+         if ((exponent>=0 ? n.compareTo(d.shiftLeft(exponent)) : n.shiftLeft(-exponent).compareTo(d))<0) exponent--;
+-        if (exponent>1023) return signed.signum()<0 ? Double.NEGATIVE_INFINITY : Double.POSITIVE_INFINITY;
+-        if (exponent< -1075) return signed.signum()<0 ? -0.0 : 0.0;
+-        int shift = Math.max(-1022,exponent)-52;
++        if (exponent > maxExponent) return signed.signum() < 0 ? Double.NEGATIVE_INFINITY : Double.POSITIVE_INFINITY;
++        if (exponent < minExponent - fractionBits - 1) return signed.signum() < 0 ? -0.0 : 0.0;
++        int shift = Math.max(minExponent, exponent) - fractionBits;
+         if (shift<0) n = n.shiftLeft(-shift); else d = d.shiftLeft(shift);
+         BigInteger[] qr = n.divideAndRemainder(d);
+         int comparison = qr[1].shiftLeft(1).compareTo(d);
+--- a/core/src/test/java/parrot/lang/scheme/BytevectorContractTest.java
++++ b/core/src/test/java/parrot/lang/scheme/BytevectorContractTest.java
+@@ -214,6 +214,38 @@
+         for(String form:List.of("(endianness)","(endianness big little)","(endianness 'big)","(endianness middle)"))
+             assertEquals("#t",eval("(guard (c ((syntax-violation? c) #t)) (eval '"+form+" (environment '(rnrs))))"));
+     }
++    @Test void exactValuesRoundDirectlyToBinary32OnBothSidesOfMidpoints() {
++        BigInteger one = BigInteger.ONE;
++        for (int exponent = 0; exponent < 255; exponent++) {
++            int unitExponent = Math.max(1, exponent) - 150;
++            for (int fraction : new int[] {0, 1, 0x7ffffe, 0x7fffff}) {
++                int lower = (exponent << 23) | fraction;
++                long significand = exponent == 0 ? fraction : (1L << 23) + fraction;
++                // In units of 2^-70 ulp, keep one exact unit on either side of the midpoint.
++                BigInteger midpoint = BigInteger.valueOf(2 * significand + 1).shiftLeft(69);
++                for (int side = -1; side <= 1; side++) {
++                    BigInteger n = midpoint.add(BigInteger.valueOf(side)).shiftLeft(Math.max(0, unitExponent - 70));
++                    BigInteger d = one.shiftLeft(Math.max(0, 70 - unitExponent));
++                    int expected = lower + (side < 0 ? 0 : side > 0 ? 1 : lower & 1);
++                    assertEquals(expected, Float.floatToRawIntBits(Primitives.single(Value.rational(n, d))));
++                    assertEquals(expected | Integer.MIN_VALUE,
++                                 Float.floatToRawIntBits(Primitives.single(Value.rational(n.negate(), d))));
++                }
++            }
++        }
++    }
++
++    @Test void ieeeSingleSettersPreserveTheCorrectSideOfAnExactMidpoint() {
++        assertEquals("(1065353217 3212836865 1065353217)", eval(
++            "(let ((b (make-bytevector 8)) (x (+ 1 (expt 2 -24) (expt 2 -94)))) "
++            + "(bytevector-ieee-single-set! b 1 x (endianness big)) "
++            + "(let ((big (bytevector-u32-ref b 1 (endianness big)))) "
++            + "(bytevector-ieee-single-set! b 1 (- x) (endianness little)) "
++            + "(let ((little (bytevector-u32-ref b 1 (endianness little)))) "
++            + "(bytevector-ieee-single-native-set! b 4 x) "
++            + "(list big little (bytevector-u32-native-ref b 4)))))"));
++    }
++
+     @Test void ieeeFieldsRejectInvalidDomainsBeforeChangingStorage() {
+         List<String> invalid=new ArrayList<>();
+         for(String type:List.of("single","double"))for(boolean nativeOrder:new boolean[]{false,true}) {
+--- a/testkit/r6rs/bytevector-contract.json
++++ b/testkit/r6rs/bytevector-contract.json
+@@ -285,6 +285,14 @@
+       ]
+     },
+     {
++      "id": "bytevector-single-exact-rounding",
++      "program": "(import (rnrs))\n(define (store value order)\n  (let ((b (make-bytevector 8)))\n    (if (eq? order 'native)\n        (begin (bytevector-ieee-single-native-set! b 4 value)\n               (bytevector-u32-native-ref b 4))\n        (begin (bytevector-ieee-single-set! b 1 value order)\n               (bytevector-u32-ref b 1 order)))))\n(define (endpoint bits)\n  (let ((exp (div bits (expt 2 23))) (frac (mod bits (expt 2 23))))\n    (if (= exp 0) (* frac (expt 2 -149))\n        (* (+ (expt 2 23) frac) (expt 2 (- exp 150))))))\n(for-each\n  (lambda (bits)\n    (let* ((low (endpoint bits)) (high (endpoint (+ bits 1)))\n           (mid (/ (+ low high) 2)) (step (/ (- high low) (expt 2 70))))\n      (for-each\n        (lambda (direction)\n          (let ((x (+ mid (* direction step))))\n            (write (list bits direction\n                         (map (lambda (order) (store x order)) '(big little native))\n                         (map (lambda (order) (store (- x) order)) '(big little native))))\n            (newline)))\n        '(-1 0 1))))\n  '(0 1 #x7ffffe #x7fffff #x800000 #x3f800000 #x3f800001 #x7f7ffffe #x7f7fffff))\n",
++      "stdout": "(0 -1 (0 0 0) (2147483648 2147483648 2147483648))\n(0 0 (0 0 0) (2147483648 2147483648 2147483648))\n(0 1 (1 1 1) (2147483649 2147483649 2147483649))\n(1 -1 (1 1 1) (2147483649 2147483649 2147483649))\n(1 0 (2 2 2) (2147483650 2147483650 2147483650))\n(1 1 (2 2 2) (2147483650 2147483650 2147483650))\n(8388606 -1 (8388606 8388606 8388606) (2155872254 2155872254 2155872254))\n(8388606 0 (8388606 8388606 8388606) (2155872254 2155872254 2155872254))\n(8388606 1 (8388607 8388607 8388607) (2155872255 2155872255 2155872255))\n(8388607 -1 (8388607 8388607 8388607) (2155872255 2155872255 2155872255))\n(8388607 0 (8388608 8388608 8388608) (2155872256 2155872256 2155872256))\n(8388607 1 (8388608 8388608 8388608) (2155872256 2155872256 2155872256))\n(8388608 -1 (8388608 8388608 8388608) (2155872256 2155872256 2155872256))\n(8388608 0 (8388608 8388608 8388608) (2155872256 2155872256 2155872256))\n(8388608 1 (8388609 8388609 8388609) (2155872257 2155872257 2155872257))\n(1065353216 -1 (1065353216 1065353216 1065353216) (3212836864 3212836864 3212836864))\n(1065353216 0 (1065353216 1065353216 1065353216) (3212836864 3212836864 3212836864))\n(1065353216 1 (1065353217 1065353217 1065353217) (3212836865 3212836865 3212836865))\n(1065353217 -1 (1065353217 1065353217 1065353217) (3212836865 3212836865 3212836865))\n(1065353217 0 (1065353218 1065353218 1065353218) (3212836866 3212836866 3212836866))\n(1065353217 1 (1065353218 1065353218 1065353218) (3212836866 3212836866 3212836866))\n(2139095038 -1 (2139095038 2139095038 2139095038) (4286578686 4286578686 4286578686))\n(2139095038 0 (2139095038 2139095038 2139095038) (4286578686 4286578686 4286578686))\n(2139095038 1 (2139095039 2139095039 2139095039) (4286578687 4286578687 4286578687))\n(2139095039 -1 (2139095039 2139095039 2139095039) (4286578687 4286578687 4286578687))\n(2139095039 0 (2139095040 2139095040 2139095040) (4286578688 4286578688 4286578688))\n(2139095039 1 (2139095040 2139095040 2139095040) (4286578688 4286578688 4286578688))\n",
++      "sections": [
++        "2.8"
++      ]
++    },
++    {
+       "id": "bytevector-required-errors",
+       "program": "(import (rnrs) (rnrs eval) (rnrs mutable-strings))\n(write (list (guard (c ((assertion-violation? c) #t)) (bytevector-u16-native-ref (make-bytevector 4) 1) #f) (guard (c ((assertion-violation? c) #t)) (bytevector-u8-set! (make-bytevector 1) 0 256) #f) (guard (c ((assertion-violation? c) #t)) (bytevector->uint-list #vu8(1 2 3) (endianness big) 2) #f) (guard (c ((assertion-violation? c) #t)) (bytevector-ieee-single-ref (make-bytevector 4) 0 'wrong) #f)))\n(newline)\n",
+       "stdout": "(#t #t #t #t)\n",

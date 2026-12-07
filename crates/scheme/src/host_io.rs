@@ -2,7 +2,50 @@ use crate::{
     Error, ErrorKind, Result, Vm,
     heap::{Object, Value},
 };
-use alloc::{boxed::Box, string::String, sync::Arc, vec::Vec};
+use alloc::{boxed::Box, sync::Arc, vec::Vec};
+
+#[derive(Clone, Copy, Default)]
+pub(crate) struct CaptureTail {
+    bytes: [u8; 3],
+    len: usize,
+}
+
+#[derive(Clone, Copy)]
+struct CaptureInput<'a> {
+    prefix: &'a [u8],
+    incoming: &'a [u8],
+}
+
+impl CaptureInput<'_> {
+    fn next_scalar(&mut self, finish: bool) -> Option<char> {
+        if self.prefix.is_empty() {
+            let (scalar, used) = crate::utf8_capture::next(self.incoming, finish)?;
+            self.incoming = &self.incoming[used..];
+            return Some(scalar);
+        }
+        // 跨写入边界的一个标量最多需要四字节。
+        let mut joined = [0; 4];
+        let prefix = self.prefix.len();
+        let extra = self.incoming.len().min(4 - prefix);
+        joined[..prefix].copy_from_slice(self.prefix);
+        joined[prefix..prefix + extra].copy_from_slice(&self.incoming[..extra]);
+        let (scalar, used) = crate::utf8_capture::next(&joined[..prefix + extra], finish)?;
+        self.prefix = &self.prefix[used.min(prefix)..];
+        self.incoming = &self.incoming[used.saturating_sub(prefix)..];
+        Some(scalar)
+    }
+
+    fn tail(self) -> CaptureTail {
+        let len = self.prefix.len() + self.incoming.len();
+        let mut tail = CaptureTail {
+            len,
+            ..Default::default()
+        };
+        tail.bytes[..self.prefix.len()].copy_from_slice(self.prefix);
+        tail.bytes[self.prefix.len()..len].copy_from_slice(self.incoming);
+        tail
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HostStream {
@@ -13,9 +56,24 @@ pub type HostIoResult<T> = core::result::Result<T, Box<dyn core::error::Error + 
 
 /// 标准端口借用这些流。关闭 Scheme 端口不会关闭宿主流。
 pub trait HostIo: Send + Sync {
+    /// 宿主创建执行环境时选用的默认文本行尾。
+    fn line_separator(&self) -> &str {
+        crate::HOST_LINE_SEPARATOR
+    }
+    #[cfg(feature = "std")]
+    fn owned_channels(&self) -> Option<&crate::OwnedChannels> {
+        None
+    }
     fn read(&self, buffer: &mut [u8]) -> HostIoResult<usize>;
     fn write(&self, stream: HostStream, bytes: &[u8]) -> HostIoResult<()>;
     fn flush(&self, stream: HostStream) -> HostIoResult<()>;
+    /// 同一宿主对象内相同标识表示输出流别名，求值结束时只刷新一次。
+    fn channel_identity(&self, stream: HostStream) -> u64 {
+        match stream {
+            HostStream::Output => 0,
+            HostStream::Error => 1,
+        }
+    }
 }
 impl Vm {
     pub fn set_host_io(&mut self, host: Option<Arc<dyn HostIo>>) -> Result<()> {
@@ -34,8 +92,12 @@ impl Vm {
         read: bool,
         cause: Box<dyn core::error::Error + Send + Sync>,
     ) -> Error {
+        if cause.is::<crate::compilation_inspector::OutputAllocationFailure>() {
+            // CompilationInspector returns the original error stored by its collector.
+            return Error::allocation_failed("Inspection output allocation failed");
+        }
         let mut error = Error::new(ErrorKind::Io, "Host stream operation failed");
-        error.cause = Some(Arc::from(cause));
+        error.set_boxed_cause(cause);
         let condition = (|| {
             let port = self.condition("&i/o-port", alloc::vec![port])?;
             let operation =
@@ -44,7 +106,10 @@ impl Vm {
                 .alloc(Object::Condition(alloc::vec![port, operation]))
         })();
         if let Ok(condition) = condition {
-            error.condition = Some(Box::new(self.roots.keep(condition)));
+            match self.roots.keep_condition(condition) {
+                Ok(condition) => error.condition = Some(condition),
+                Err(cleanup) => return cleanup.with_cleanup(error),
+            }
         }
         error
     }
@@ -59,69 +124,116 @@ impl Vm {
         if total > self.limits.output_bytes {
             return Err(Error::new(ErrorKind::Resource, "Output limit exceeded"));
         }
-        self.host_output_bytes = total;
         if let Some(host) = self.host_io.clone() {
+            self.host_output_bytes = total;
             for byte in bytes {
                 self.cancellation.check()?;
                 if let Err(cause) = host.write(stream, core::slice::from_ref(byte)) {
                     return Err(self.host_failure(port, false, cause));
                 }
+                if let Err(cause) = host.flush(stream) {
+                    return Err(self.host_failure(port, false, cause));
+                }
             }
         } else {
             let index = usize::from(stream == HostStream::Error);
-            self.capture_bytes[index].extend_from_slice(bytes);
-            self.decode_capture(index, false)?;
+            self.decode_capture(index, bytes, false)?;
+            self.host_output_bytes = total;
+            return Ok(());
         }
         self.cancellation.check()
     }
-    fn decode_capture(&mut self, index: usize, finish: bool) -> Result<()> {
-        let mut remaining = core::mem::take(&mut self.capture_bytes[index]);
-        let mut text = String::new();
-        while !remaining.is_empty() {
-            match core::str::from_utf8(&remaining) {
-                Ok(valid) => {
-                    text.push_str(valid);
-                    remaining.clear();
-                }
-                Err(error) => {
-                    let valid = error.valid_up_to();
-                    text.push_str(
-                        core::str::from_utf8(&remaining[..valid]).expect("valid UTF-8 prefix"),
-                    );
-                    if let Some(invalid) = error.error_len() {
-                        text.push('\u{fffd}');
-                        remaining.drain(..valid + invalid);
-                    } else {
-                        remaining.drain(..valid);
-                        if finish {
-                            text.push('\u{fffd}');
-                            remaining.clear();
-                        }
-                        break;
-                    }
-                }
+    fn decode_capture(&mut self, index: usize, bytes: &[u8], finish: bool) -> Result<()> {
+        let old = self.capture_bytes[index];
+        if bytes.is_empty() && old.len == 0 {
+            return Ok(());
+        }
+        if !finish {
+            self.charge_work(bytes.len() as u64)?;
+        }
+        let input = CaptureInput {
+            prefix: &old.bytes[..old.len],
+            incoming: bytes,
+        };
+        let mut scan = input;
+        let mut decoded = 0usize;
+        let mut scalars = 0usize;
+        while let Some(ch) = scan.next_scalar(finish) {
+            if !finish && scalars % 256 == 0 {
+                self.cancellation.check()?;
+            }
+            decoded = decoded
+                .checked_add(ch.len_utf8())
+                .ok_or_else(|| Error::new(ErrorKind::Resource, "Output limit exceeded"))?;
+            scalars += 1;
+        }
+        let tail = scan.tail();
+        let output = if index == 0 {
+            &mut self.output
+        } else {
+            &mut self.error_output
+        };
+        if index == 0 && decoded > self.limits.output_bytes.saturating_sub(output.len()) {
+            return Err(Error::new(ErrorKind::Resource, "Output limit exceeded"));
+        }
+        // 未完成的前缀预留替换字符空间，结束流时即使额度耗尽也可刷新。
+        let reserve = decoded
+            .checked_add(if tail.len == 0 { 0 } else { 3 })
+            .ok_or_else(|| Error::new(ErrorKind::Resource, "Capture size overflow"))?;
+        if let Some(budget) = &self.heap.budget {
+            let charge = reserve.saturating_sub(if old.len == 0 { 0 } else { 3 });
+            if charge != 0 {
+                budget.allocate(charge as u64)?;
             }
         }
-        self.capture_bytes[index] = remaining;
-        if index == 0 {
-            self.output(&text)?;
-        } else {
-            self.error_output.push_str(&text);
+        output
+            .try_reserve(reserve)
+            .map_err(|_| Error::allocation_failed("Capture output allocation failed"))?;
+        let start = output.len();
+        let mut cursor = input;
+        let mut n = 0usize;
+        while let Some(ch) = cursor.next_scalar(finish) {
+            if !finish && n % 256 == 0 {
+                if let Err(error) = self.cancellation.check() {
+                    output.truncate(start);
+                    return Err(error);
+                }
+            }
+            output.push(ch);
+            n += 1;
         }
+        self.capture_bytes[index] = tail;
         Ok(())
     }
     pub(crate) fn finish_host_io(&mut self) -> Result<()> {
+        if self.in_expansion() && !self.expansion_retired {
+            return Ok(());
+        }
         if self.host_finished {
             return Ok(());
         }
         self.host_finished = true;
-        self.decode_capture(0, true)?;
-        self.decode_capture(1, true)?;
+        #[cfg(feature = "std")]
+        if self.owned_channels.is_some() {
+            return if !self.in_expansion() && !self.interactive {
+                self.close_owned_channels()
+            } else {
+                Ok(())
+            };
+        }
+        self.decode_capture(0, &[], true)?;
+        self.decode_capture(1, &[], true)?;
         let Some(host) = self.host_io.clone() else {
             return Ok(());
         };
-        let mut failures = Vec::new();
+        let mut first: Option<Error> = None;
+        let mut flushed = None;
         for stream in [HostStream::Output, HostStream::Error] {
+            let identity = host.channel_identity(stream);
+            if flushed == Some(identity) {
+                continue;
+            }
+            flushed = Some(identity);
             if let Err(cause) = host.flush(stream) {
                 let index = if stream == HostStream::Output { 1 } else { 2 };
                 let port = self
@@ -129,15 +241,143 @@ impl Vm {
                     .get(index)
                     .cloned()
                     .unwrap_or(Value::Unspecified);
-                failures.push(self.host_failure(port, false, cause));
+                let error = self.host_failure(port, false, cause);
+                match &mut first {
+                    Some(first) => first.suppress(error),
+                    None => first = Some(error),
+                }
             }
         }
-        if failures.is_empty() {
-            Ok(())
-        } else {
-            let mut first = failures.remove(0);
-            first.suppressed = failures;
-            Err(first)
+        first.map_or(Ok(()), Err)
+    }
+}
+
+#[cfg(test)]
+mod capture_admission_tests {
+    use super::*;
+    use crate::{Cancellation, ResourceLimits, resources::ResourceBudget};
+
+    fn limit(vm: &mut Vm, bytes: u64, work: u64) {
+        vm.heap.budget = Some(
+            ResourceBudget::new(ResourceLimits {
+                allocation_bytes: bytes,
+                source_bytes: 0,
+                snapshot_bytes: 0,
+                work_units: work,
+            })
+            .unwrap(),
+        );
+    }
+
+    #[test]
+    fn capture_rejects_work_and_allocation_before_publishing_bytes() {
+        for stream in [HostStream::Output, HostStream::Error] {
+            for (allocation, work) in [(8, 1 << 20), (1 << 20, 8)] {
+                let mut vm = Vm::default();
+                limit(&mut vm, allocation, work);
+                let result = vm.host_write(Value::Nil, stream, &[b'x'; 512]);
+                assert!(matches!(result,Err(e) if e.kind==ErrorKind::Resource));
+                assert_eq!(vm.host_output_bytes, 0);
+                assert!(vm.captured_output().is_empty() && vm.error_output.is_empty());
+                vm.heap.budget = None;
+                vm.host_write(Value::Nil, stream, b"ok").unwrap();
+                assert_eq!(vm.host_output_bytes, 2);
+            }
         }
+    }
+
+    #[test]
+    fn decoded_size_failure_preserves_pending_scalar_and_raw_quota() {
+        let mut vm = Vm::default();
+        vm.limits.output_bytes = 3;
+        vm.host_write(Value::Nil, HostStream::Output, &[0xe2])
+            .unwrap();
+        let err = vm
+            .host_write(Value::Nil, HostStream::Output, &[0xff])
+            .unwrap_err();
+        assert_eq!(err.kind, ErrorKind::Resource);
+        assert_eq!(vm.host_output_bytes, 1);
+        assert!(vm.captured_output().is_empty());
+        vm.host_write(Value::Nil, HostStream::Output, &[0x82, 0xac])
+            .unwrap();
+        assert_eq!(vm.captured_output(), "€");
+        assert_eq!(vm.host_output_bytes, 3);
+    }
+
+    #[test]
+    fn cancelled_capture_keeps_both_channels_and_pending_input() {
+        let mut vm = Vm::default();
+        vm.host_write(Value::Nil, HostStream::Output, b"old")
+            .unwrap();
+        vm.host_write(Value::Nil, HostStream::Error, &[0xf0, 0x9f])
+            .unwrap();
+        vm.cancellation = Cancellation::after_polls(4).0;
+        let result = vm.host_write(Value::Nil, HostStream::Error, &[b'a'; 8192]);
+        assert!(matches!(result,Err(e) if e.kind==ErrorKind::Cancelled));
+        assert_eq!(vm.host_output_bytes, 5);
+        assert_eq!(vm.captured_output(), "old");
+        assert!(vm.error_output.is_empty());
+        vm.cancellation = Cancellation::default();
+        vm.host_write(Value::Nil, HostStream::Error, &[0x98, 0x80])
+            .unwrap();
+        assert_eq!(vm.error_output, "😀");
+    }
+
+    #[test]
+    fn cancelled_copy_rolls_back_appended_text_and_resumes_both_channels() {
+        use core::sync::atomic::Ordering;
+
+        let bytes = [b'x'; 1024];
+        for stream in [HostStream::Output, HostStream::Error] {
+            let prepared = || {
+                let mut vm = Vm::default();
+                vm.host_write(Value::Nil, HostStream::Output, b"out")
+                    .unwrap();
+                vm.host_write(Value::Nil, HostStream::Error, b"err")
+                    .unwrap();
+                vm.host_write(Value::Nil, stream, &[0xf0, 0x9f]).unwrap();
+                vm
+            };
+            let mut control = prepared();
+            let (cancel, polls) = Cancellation::after_polls(usize::MAX);
+            control.cancellation = cancel;
+            control.host_write(Value::Nil, stream, &bytes).unwrap();
+            // 最后一个轮询发生在复制阶段，先前批次的字符已经追加。
+            let last = polls.0.load(Ordering::SeqCst);
+            assert!(last > 4);
+            let mut vm = prepared();
+            vm.cancellation = Cancellation::after_polls(last).0;
+            let error = vm.host_write(Value::Nil, stream, &bytes).unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Cancelled);
+            assert_eq!(vm.captured_output(), "out");
+            assert_eq!(vm.error_output, "err");
+            assert_eq!(vm.host_output_bytes, 8);
+            vm.cancellation = Cancellation::default();
+            vm.host_write(Value::Nil, stream, &[0x98, 0x80]).unwrap();
+            let (out, err) = match stream {
+                HostStream::Output => ("out😀", "err"),
+                HostStream::Error => ("out", "err😀"),
+            };
+            assert_eq!(vm.captured_output(), out);
+            assert_eq!(vm.error_output, err);
+            assert_eq!(vm.host_output_bytes, 10);
+        }
+    }
+
+    #[test]
+    fn finishing_pending_utf8_needs_no_further_language_quota() {
+        let mut vm = Vm::default();
+        vm.host_finished = false;
+        vm.host_write(Value::Nil, HostStream::Output, &[0xe2])
+            .unwrap();
+        vm.host_write(Value::Nil, HostStream::Error, &[0xf0, 0x9f])
+            .unwrap();
+        limit(&mut vm, 1, 1);
+        let budget = vm.heap.budget.as_ref().unwrap();
+        budget.reserve(1, 0, 0, 1).unwrap();
+        vm.finish_host_io().unwrap();
+        vm.finish_host_io().unwrap();
+        assert_eq!(vm.captured_output(), "�");
+        assert_eq!(vm.error_output, "�");
     }
 }

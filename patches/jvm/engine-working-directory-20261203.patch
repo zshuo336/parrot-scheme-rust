@@ -1,0 +1,217 @@
+--- a/core/src/main/java/parrot/lang/scheme/Engine.java
++++ b/core/src/main/java/parrot/lang/scheme/Engine.java
+@@ -1,5 +1,6 @@
+ package parrot.lang.scheme;
+ 
++import java.nio.file.Path;
+ import java.util.ArrayDeque;
+ import java.util.ArrayList;
+ import java.util.Collections;
+@@ -18,6 +19,7 @@
+     private final Map<String, String> librarySources;
+     private final List<NativeLibrary> nativeLibraries;
+     private final ResourceLimits resourceLimits;
++    private final Path workingDirectory;
+     private final String engineId=java.util.UUID.randomUUID().toString();
+     private final java.util.Set<Fiber> fibers=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+     private final java.util.Set<Interaction> interactions=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+@@ -54,7 +56,13 @@
+         this(output,librarySources,nativeLibraries,ResourceLimits.DEFAULT);
+     }
+     public Engine(Consumer<String> output,Map<String,String> librarySources,List<NativeLibrary> nativeLibraries,ResourceLimits limits) {
++        this(output,librarySources,nativeLibraries,limits,null);
++    }
++    /** Relative Scheme file names resolve against the supplied host directory, across evaluation phases. */
++    public Engine(Consumer<String> output,Map<String,String> librarySources,List<NativeLibrary> nativeLibraries,
++                  ResourceLimits limits,Path workingDirectory) {
+         warmRuntime(); this.resourceLimits=Objects.requireNonNull(limits);
++        this.workingDirectory=workingDirectory==null ? null : workingDirectory.toAbsolutePath();
+         this.output = Objects.requireNonNull(output); this.librarySources = Map.copyOf(librarySources); this.io=null;
+         this.nativeLibraries=NativeLibrary.checked(nativeLibraries);
+     }
+@@ -66,6 +74,7 @@
+     }
+     public Engine(HostIO io,Map<String,String> librarySources,List<NativeLibrary> nativeLibraries,ResourceLimits limits) {
+         warmRuntime(); this.resourceLimits=Objects.requireNonNull(limits);
++        this.workingDirectory=null;
+         this.io=Objects.requireNonNull(io); this.librarySources=Map.copyOf(librarySources); this.output=text->{};
+         this.nativeLibraries=NativeLibrary.checked(nativeLibraries);
+     }
+@@ -515,7 +524,7 @@
+     private Libraries.Program compileProgram(String name,String text,long budget,AtomicBoolean cancelled) {
+         if(budget<=0)throw new IllegalArgumentException("Instruction budget must be positive");
+         Objects.requireNonNull(cancelled);
+-        return Libraries.compile(name,text,librarySources,nativeLibraries,output,io,cancelled);
++        return Libraries.compile(name,text,librarySources,nativeLibraries,output,io,cancelled,workingDirectory);
+     }
+     private static List<String> checkedArguments(List<String> commandLine) {
+         List<String> arguments=List.copyOf(commandLine);
+@@ -706,7 +715,7 @@
+         List<String> arguments=commandLine;
+         this.program=program; this.retainExpansionResources=retainExpansionResources; this.interactive=interactive;
+         code = program.code;
+-        try { session=new Ports.Session(output,io); }
++        try { session=new Ports.Session(output,io,program.resolver.workingDirectory); }
+         catch(RuntimeException|Error failure) {
+             try { closeExpansions(); } catch(RuntimeException|Error cleanup) { throwFailure(mergeFailure(failure,cleanup)); }
+             throw failure;
+--- a/core/src/main/java/parrot/lang/scheme/FilePorts.java
++++ b/core/src/main/java/parrot/lang/scheme/FilePorts.java
+@@ -25,6 +25,17 @@
+ final class FilePorts {
+     static final class Scope implements AutoCloseable {
+         private final Map<SeekableByteChannel,FilePort> opened=new LinkedHashMap<>();
++        private final Path workingDirectory;
++
++        Scope(Path workingDirectory) {
++            this.workingDirectory=workingDirectory;
++        }
++
++        private Path resolve(String name) throws NoSuchFileException {
++            if(name.isEmpty())throw new NoSuchFileException(name);
++            Path path=Path.of(name);
++            return workingDirectory==null ? path : workingDirectory.resolve(path);
++        }
+         private void reserve(Source.Span span) {
+             if(opened.size()>=256)throw new Source.Error("restriction","Open file port limit exceeded",span);
+         }
+@@ -109,15 +120,11 @@
+         if(!(value instanceof Value.Str))throw new Source.Error("assertion","Expected filename string",span);
+         return ((Value.Str)value).text();
+     }
+-    private static Path path(String name) throws NoSuchFileException {
+-        if(name.isEmpty())throw new NoSuchFileException(name);
+-        return Path.of(name);
+-    }
+     private static boolean requiresDirectory(String name) {
+         return name.endsWith("/") || name.endsWith(java.io.File.separator);
+     }
+-    private static boolean fileExists(String name) throws IOException {
+-        Path path=path(name);
++    private static boolean fileExists(Scope scope,String name) throws IOException {
++        Path path=scope.resolve(name);
+         try {
+             BasicFileAttributes info=Files.readAttributes(path,BasicFileAttributes.class);
+             return !requiresDirectory(name)||info.isDirectory();
+@@ -136,8 +143,8 @@
+             throw failure;
+         }
+     }
+-    private static void delete(String name) throws IOException {
+-        Path path=path(name);
++    private static void delete(Scope scope,String name) throws IOException {
++        Path path=scope.resolve(name);
+         if(!requiresDirectory(name)) {
+             Files.delete(path);
+             return;
+@@ -165,14 +172,14 @@
+         bindings.put("file-exists?",new Primitives.Native(1,1,(a,s)-> {
+             String name=filename(a.get(0),s);
+             try {
+-                return Value.bool(fileExists(name));
++                return Value.bool(fileExists(scope,name));
+             }
+             catch(NoSuchFileException absent) { return Value.FALSE; }
+             catch(IOException|InvalidPathException|SecurityException cause) { throw error(name,cause,s); }
+         }));
+         bindings.put("delete-file",new Primitives.Native(1,1,(a,s)-> {
+             String name=filename(a.get(0),s);
+-            try { delete(name); return Value.UNSPECIFIED; }
++            try { delete(scope,name); return Value.UNSPECIFIED; }
+             catch(IOException|InvalidPathException|SecurityException cause) { throw error(name,cause,s); }
+         }));
+         for(String direction:List.of("input","output","input/output")) {
+@@ -202,7 +209,7 @@
+         }
+         scope.reserve(span);
+         try {
+-            Path path=path(name);
++            Path path=scope.resolve(name);
+             if(requiresDirectory(name)) {
+                 if(!Files.readAttributes(path,BasicFileAttributes.class).isDirectory())
+                     throw new NoSuchFileException(name);
+--- a/core/src/main/java/parrot/lang/scheme/Libraries.java
++++ b/core/src/main/java/parrot/lang/scheme/Libraries.java
+@@ -59,11 +59,14 @@
+     private int work;
+     private final java.util.function.Consumer<String> output;
+     private final HostIO io;
++    final java.nio.file.Path workingDirectory;
+     private final java.util.concurrent.atomic.AtomicBoolean cancelled;
+     private Engine.Expansion expansion;
+-    private Libraries(java.util.function.Consumer<String> output,HostIO io) { this(output,io,new java.util.concurrent.atomic.AtomicBoolean()); }
+-    private Libraries(java.util.function.Consumer<String> output,HostIO io,java.util.concurrent.atomic.AtomicBoolean cancelled) {
++    private Libraries(java.util.function.Consumer<String> output,HostIO io) { this(output,io,new java.util.concurrent.atomic.AtomicBoolean(),null); }
++    private Libraries(java.util.function.Consumer<String> output,HostIO io,java.util.concurrent.atomic.AtomicBoolean cancelled,
++                      java.nio.file.Path workingDirectory) {
+         ResourceBudget.allocate(512);
++        this.workingDirectory=workingDirectory;
+         this.output=output; this.io=io; this.cancelled=java.util.Objects.requireNonNull(cancelled);
+     }
+     java.util.concurrent.atomic.AtomicBoolean cancellation() { return cancelled; }
+@@ -117,7 +120,12 @@
+     }
+     static Program compile(String name,String source,Map<String,String> sources,List<NativeLibrary> nativeLibraries,
+             java.util.function.Consumer<String> output,HostIO io,java.util.concurrent.atomic.AtomicBoolean cancelled) {
+-        Libraries resolver = new Libraries(output,io,cancelled);
++        return compile(name,source,sources,nativeLibraries,output,io,cancelled,null);
++    }
++    static Program compile(String name,String source,Map<String,String> sources,List<NativeLibrary> nativeLibraries,
++            java.util.function.Consumer<String> output,HostIO io,java.util.concurrent.atomic.AtomicBoolean cancelled,
++            java.nio.file.Path workingDirectory) {
++        Libraries resolver = new Libraries(output,io,cancelled,workingDirectory);
+         try {
+         resolver.checkCancelled(new Source.Span(name,0,0,1,1));
+         for(NativeLibrary library:NativeLibrary.checked(nativeLibraries)) {
+--- a/core/src/main/java/parrot/lang/scheme/Ports.java
++++ b/core/src/main/java/parrot/lang/scheme/Ports.java
+@@ -8,11 +8,15 @@
+ final class Ports {
+     static final int LIMIT=1_048_576;
+     static final class Session implements AutoCloseable {
+-        final FilePorts.Scope files=new FilePorts.Scope();
++        final FilePorts.Scope files;
+         final HostIO host;
+         final AsyncStreamPorts.Scope channels;
+         Port consoleInput;
+         Session(Consumer<String> output,HostIO host) {
++            this(output,host,null);
++        }
++        Session(Consumer<String> output,HostIO host,java.nio.file.Path workingDirectory) {
++            files=new FilePorts.Scope(workingDirectory);
+             this.host=host==null ? HostIO.callback(output) : host;
+             try { channels=this.host.channelFactory==null ? null : AsyncStreamPorts.Scope.open(this.host); }
+             catch(java.io.IOException|RuntimeException cause) { throw hostFailure("Host channel acquisition failed",cause); }
+--- a/core/src/test/java/parrot/lang/scheme/FileProgramContractTest.java
++++ b/core/src/test/java/parrot/lang/scheme/FileProgramContractTest.java
+@@ -3,6 +3,7 @@
+ import java.nio.file.Files;
+ import java.nio.file.Path;
+ import java.util.List;
++import java.util.Map;
+ import org.junit.jupiter.api.Test;
+ import org.junit.jupiter.api.io.TempDir;
+ import static org.junit.jupiter.api.Assertions.*;
+@@ -12,6 +13,22 @@
+     private String eval(String body) {
+         try (Engine engine = new Engine()) { return engine.evaluate("files-program.ss", "(import (rnrs)) " + body).value.toString(); }
+     }
++    @Test void hostWorkingDirectoryAppliesToFilesEvalAndMacroExpansion() throws Exception {
++        Files.writeString(directory.resolve("input"), "42");
++        Files.createDirectory(directory.resolve("sub"));
++        try (Engine engine = new Engine(text -> {}, Map.of(), List.of(), ResourceLimits.DEFAULT, directory)) {
++            String source = "(import (rnrs) (rnrs eval) (for (rnrs) expand)) "
++                + "(define-syntax observed (lambda (s) (if (file-exists? \"input\") #'#t #'#f))) "
++                + "(call-with-output-file \"out\" (lambda (p) (display 43 p))) "
++                + "(let ((n (call-with-input-file \"out\" read))) (delete-file \"out\") "
++                + "(list n (file-exists? \"out\") (call-with-input-file \"sub/../input\" read) "
++                + "(file-exists? \"input/../input\") (file-exists? \"input/\") (file-exists? \"\") "
++                + "(guard (c ((i/o-filename-error? c) (i/o-error-filename c))) (open-input-file \"missing\")) "
++                + "(eval '(file-exists? \"input\") (environment '(rnrs))) (observed)))";
++            assertEquals("(43 #f 42 #f #f #f \"missing\" #t #t)", engine.evaluate("main.ss", source).value.toString());
++            assertFalse(Files.exists(directory.resolve("out")));
++        }
++    }
+     @Test void fileAndProgramProceduresCheckEveryPublicCallShape() {
+         for (String form : List.of("(file-exists?)", "(file-exists? #f #f)", "(file-exists? #f)", "(file-exists? 'x)",
+                 "(delete-file)", "(delete-file #f #f)", "(delete-file #f)", "(delete-file 'x)",

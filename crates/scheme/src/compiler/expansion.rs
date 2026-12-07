@@ -7,6 +7,10 @@ use crate::{
 
 #[derive(Default)]
 pub(crate) struct Expansion {
+    pub native_eol: crate::codecs::Eol,
+    pub native_domain: Option<crate::NativeExecutionDomain>,
+    pub library_set: crate::LibrarySet,
+    pub budget: Option<crate::resources::ResourceBudget>,
     pub locations: Vec<crate::LocatedDatum>,
     vm: Option<Box<Vm>>,
     pub epoch: usize,
@@ -17,16 +21,214 @@ pub(crate) struct Expansion {
     pub cancellation: crate::Cancellation,
     pub native_functions: Vec<crate::native::Registration>,
     pub host_io: Option<alloc::sync::Arc<dyn crate::HostIo>>,
+    pub inspector: Option<alloc::sync::Arc<crate::compilation_inspector::Collector>>,
+}
+
+fn append_capture(
+    channels: (&mut String, &mut String),
+    incoming: (&str, &str),
+    limit: usize,
+    budget: Option<&crate::resources::ResourceBudget>,
+) -> Result<()> {
+    let (out, err) = channels;
+    let (text, error_text) = incoming;
+    let room = limit.saturating_sub(out.len()).saturating_sub(err.len());
+    let added = text
+        .len()
+        .checked_add(error_text.len())
+        .filter(|&n| n <= room)
+        .ok_or_else(|| Error::new(ErrorKind::Resource, "Expansion output limit exceeded"))?;
+    if added == 0 {
+        return Ok(());
+    }
+    if let Some(budget) = budget {
+        budget.reserve(added as u64, 0, 0, added as u64)?;
+    }
+    out.try_reserve(text.len())
+        .and_then(|_| err.try_reserve(error_text.len()))
+        .map_err(|_| Error::allocation_failed("Expansion output allocation failed"))?;
+    out.push_str(text);
+    err.push_str(error_text);
+    Ok(())
 }
 impl Expansion {
-    pub fn close_files(&mut self) {
+    /// 动态 eval 编译期间原 VM 仍可执行变换器。
+    pub(crate) fn take_for_compilation(&mut self) -> Self {
+        let native_eol = self.native_eol;
+        core::mem::replace(
+            self,
+            Self {
+                native_eol,
+                ..Default::default()
+            },
+        )
+    }
+    pub fn attach_budget(&mut self, budget: Option<crate::resources::ResourceBudget>) {
+        self.budget = budget.clone();
         if let Some(vm) = &mut self.vm {
-            vm.expansion_retired = true;
-            vm.files.close();
-            vm.expansion.close_files();
+            vm.attach_budget(budget);
         }
     }
+    pub fn close_files(&mut self) -> Result<()> {
+        if let Some(vm) = &mut self.vm {
+            let output_start = vm.captured_output().len();
+            let error_start = vm.error_output.len();
+            vm.expansion_retired = true;
+            let files = vm.close_files();
+            let host = crate::error::merge_cleanup(files, vm.finish_host_io());
+            #[cfg(feature = "std")]
+            let owned = vm.close_owned_channels();
+            let nested = vm.close_expansions();
+            // 每次应用的输出已转交编译器；关闭时只补交解码器和嵌套会话新增的尾部。
+            let capture = append_capture(
+                (&mut self.output, &mut self.error_output),
+                (
+                    &vm.captured_output()[output_start..],
+                    &vm.error_output[error_start..],
+                ),
+                vm.limits.output_bytes,
+                None,
+            );
+            #[cfg(feature = "std")]
+            let host = crate::error::merge_cleanup(host, owned);
+            return crate::error::merge_cleanup(crate::error::merge_cleanup(host, nested), capture);
+        }
+        Ok(())
+    }
+
+    pub(crate) fn close_into(
+        &mut self,
+        output: &mut String,
+        error_output: &mut String,
+        limit: usize,
+    ) -> Result<()> {
+        let cleanup = self.close_files();
+        let tail = core::mem::take(&mut self.output);
+        let error_tail = core::mem::take(&mut self.error_output);
+        let capture = append_capture((output, error_output), (&tail, &error_tail), limit, None);
+        crate::error::merge_cleanup(cleanup, capture)
+    }
 }
+#[cfg(test)]
+mod output_admission_tests {
+    use super::*;
+
+    const TAIL: &str = "(import (for (rnrs) run expand))
+        (define-syntax m (lambda (s) (put-u8 (standard-error-port) 228) #'0)) (m)";
+
+    fn vm_with_capture_limit(limit: usize) -> Vm {
+        Vm::new(Limits {
+            output_bytes: limit,
+            ..Default::default()
+        })
+        .unwrap()
+    }
+
+    #[test]
+    fn expansion_close_checks_the_combined_capture_limit() {
+        let source = alloc::format!("{TAIL} (display \"ABC\") 42");
+        for limit in [5, 6] {
+            let mut vm = vm_with_capture_limit(limit);
+            let result = vm.eval(&source);
+            if limit == 5 {
+                assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+                assert_eq!(vm.captured_output(), "ABC");
+                assert!(vm.error_output.is_empty());
+            } else {
+                let result = result.unwrap();
+                assert_eq!(result.values, ["42"]);
+                assert_eq!(result.output, "ABC");
+                assert_eq!(result.error_output, "�");
+            }
+            assert_eq!(vm.eval("42").unwrap().error_output, "");
+        }
+    }
+
+    #[test]
+    fn expansion_close_preserves_compile_error_and_admitted_prefix() {
+        let source = "(import (for (rnrs) run expand))
+            (define-syntax m (lambda (s) (display \"ABC\")
+                (put-u8 (standard-error-port) 228) #'0)) (m) (if)";
+        for limit in [5, 6] {
+            let mut vm = vm_with_capture_limit(limit);
+            let error = vm.eval(source).unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Compile);
+            assert_eq!(vm.captured_output(), "ABC");
+            if limit == 5 {
+                assert!(vm.error_output.is_empty());
+                assert_eq!(error.suppressed.len(), 1);
+                assert_eq!(error.suppressed[0].kind, ErrorKind::Resource);
+            } else {
+                assert_eq!(vm.error_output, "�");
+                assert!(error.suppressed.is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn expansion_close_interaction_retires_the_tail_once() {
+        for limit in [5, 6] {
+            let mut vm = vm_with_capture_limit(limit);
+            vm.enable_interaction().unwrap();
+            let before = vm
+                .eval(&alloc::format!("{TAIL} (display \"ABC\") 42"))
+                .unwrap();
+            assert_eq!(before.output, "ABC");
+            assert!(before.error_output.is_empty());
+            let closed = vm.close_interaction();
+            if limit == 5 {
+                assert_eq!(closed.unwrap_err().kind, ErrorKind::Resource);
+            } else {
+                closed.unwrap();
+            }
+            vm.close_interaction().unwrap();
+            assert_eq!(vm.captured_output(), "ABC");
+            assert_eq!(vm.error_output, if limit == 5 { "" } else { "�" });
+        }
+    }
+
+    #[test]
+    fn macro_capture_limit_checks_both_channels_and_the_requested_budget() {
+        let mut out = String::from("A");
+        let mut err = String::from("B");
+        let budget = crate::resources::ResourceBudget::new(crate::ResourceLimits {
+            allocation_bytes: 3,
+            work_units: 32,
+            source_bytes: 0,
+            snapshot_bytes: 0,
+        })
+        .unwrap();
+        for limit in [5, 6] {
+            let error = append_capture((&mut out, &mut err), ("xy", "zz"), limit, Some(&budget))
+                .unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Resource);
+            assert_eq!((&*out, &*err), ("A", "B"));
+        }
+        append_capture((&mut out, &mut err), ("x", "yz"), 5, Some(&budget)).unwrap();
+        assert_eq!((&*out, &*err), ("Ax", "Byz"));
+    }
+
+    #[test]
+    fn macro_capture_limit_preserves_previously_admitted_output() {
+        let mut vm = Vm::new(Limits {
+            output_bytes: 6,
+            ..Default::default()
+        })
+        .unwrap();
+        let err = vm
+            .eval(
+                "(import (for (rnrs) run expand))
+            (define-syntax noisy
+              (lambda (stx) (put-bytevector (standard-output-port) #vu8(255 255)) #'0))
+            (list (noisy) (noisy))",
+            )
+            .unwrap_err();
+        assert_eq!(err.kind, ErrorKind::Resource);
+        assert_eq!(vm.captured_output(), "��");
+        assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+    }
+}
+
 #[cfg(all(test, feature = "std"))]
 mod tests {
     use super::*;
@@ -76,16 +278,15 @@ mod tests {
         let fs = Arc::new(Files(Arc::default(), bytes));
         let mut vm = Vm::default();
         vm.set_filesystem(Some(fs.clone())).unwrap();
-        let mut expansion = Expansion::default();
-        let program = compile_libraries(
-            &crate::read(source, &Limits::default()).unwrap(),
-            &Limits::default(),
-            &[],
-            &mut expansion,
-            &[],
-        )
-        .unwrap();
-        let function = vm.retain_program(program).unwrap();
+        let mut expansion = Expansion {
+            locations: crate::DatumReader::new("test.ss", source, Limits::default())
+                .unwrap()
+                .read_all()
+                .unwrap(),
+            ..Default::default()
+        };
+        let program = compile_libraries(&Limits::default(), &[], &mut expansion, &[]).unwrap();
+        let function = vm.retain_program(program, true).unwrap();
         let closure = vm
             .heap
             .alloc(Object::Closure {
@@ -110,10 +311,33 @@ mod tests {
             let values = vm.call_expansion(procedure, vec![port], 100000)?;
             return Ok(vm.number(&values[0])?.as_integer()?.try_into().unwrap());
         }
-        let procedure = vm.roots.keep(procedure);
-        let port = vm.roots.keep(port);
+        let procedure = vm.roots.keep(procedure)?;
+        let port = vm.roots.keep(port)?;
         let result = vm.call_value(&procedure, &[port])?;
         Ok(result.values[0].parse().unwrap())
+    }
+    #[test]
+    fn macro_capture_limit_closes_the_expansion_file_on_failed_submission() {
+        let mut vm = Vm::new(Limits {
+            output_bytes: 6,
+            ..Default::default()
+        })
+        .unwrap();
+        let files = Arc::new(Files(Arc::default(), b""));
+        vm.set_filesystem(Some(files.clone())).unwrap();
+        let err = vm
+            .eval(
+                "(import (for (rnrs) run expand))
+            (define-syntax noisy
+              (let ((p (open-file-input-port \"input\")))
+                (lambda (stx)
+                  (put-bytevector (standard-output-port) #vu8(255 255)) #'0)))
+            (list (noisy) (noisy))",
+            )
+            .unwrap_err();
+        assert_eq!(err.kind, ErrorKind::Resource);
+        assert_eq!(files.0.load(Ordering::SeqCst), 0);
+        assert_eq!(vm.eval("42").unwrap().values, ["42"]);
     }
     #[test]
     fn expansion_port_identity_persists_and_owner_close_retires_handle() {
@@ -122,7 +346,7 @@ mod tests {
             b"abc",
         );
         let vm = expansion.vm.as_mut().unwrap();
-        let _procedure_root = vm.roots.keep(procedure.clone());
+        let _procedure_root = vm.roots.keep(procedure.clone()).unwrap();
         let port = vm
             .call_expansion(procedure.clone(), vec![Value::Boolean(false)], 100000)
             .unwrap()[0]
@@ -134,7 +358,7 @@ mod tests {
                 .unwrap()[0]
         );
         assert_eq!(files.0.load(Ordering::SeqCst), 1);
-        expansion.close_files();
+        expansion.close_files().unwrap();
         assert_eq!(files.0.load(Ordering::SeqCst), 0);
         assert_eq!(
             octet(expansion.vm.as_mut().unwrap(), port)
@@ -152,7 +376,7 @@ mod tests {
                 .kind,
             ErrorKind::State
         );
-        expansion.close_files();
+        expansion.close_files().unwrap();
         assert_eq!(files.0.load(Ordering::SeqCst), 0);
     }
     #[test]
@@ -162,7 +386,7 @@ mod tests {
             octet(expansion.vm.as_mut().unwrap(), port.clone()).unwrap(),
             100
         );
-        expansion.close_files();
+        expansion.close_files().unwrap();
         assert_eq!(files.0.load(Ordering::SeqCst), 0);
         assert_eq!(
             octet(expansion.vm.as_mut().unwrap(), port)
@@ -170,7 +394,7 @@ mod tests {
                 .kind,
             ErrorKind::Io
         );
-        expansion.close_files();
+        expansion.close_files().unwrap();
     }
     fn monitored(
         bytes: &'static [u8],
@@ -280,14 +504,25 @@ impl Compiler<'_> {
             let mut vm = match self.expansion.vm.take() {
                 Some(vm) if !vm.expansion_retired => vm,
                 _ => {
-                    let mut vm = Vm::new(self.limits.clone())?;
+                    let mut vm = Vm::build(
+                        self.limits.clone(),
+                        self.realm.library_set.clone(),
+                        self.expansion.native_domain.clone(),
+                        self.expansion.native_eol,
+                    )?;
                     vm.set_filesystem(self.expansion.filesystem.clone())?;
-                    Box::new(vm)
+                    vm.host_finished = false;
+                    <Box<_> as fallible_collections::FallibleBox<_>>::try_new(vm)
+                        .map_err(|_| Error::allocation_failed("Expansion VM allocation failed"))?
                 }
             };
             vm.cancellation = self.expansion.cancellation.clone();
+            vm.attach_budget(self.expansion.budget.clone());
             vm.native_functions = self.expansion.native_functions.clone();
+            vm.native_domain = self.expansion.native_domain.clone();
+            vm.expansion.native_domain = vm.native_domain.clone();
             vm.host_io = self.expansion.host_io.clone();
+            vm.expansion.inspector = self.expansion.inspector.clone();
             fn owner<'a>(vm: &'a mut Vm, slot: &str) -> Option<&'a mut Vm> {
                 if vm.lookup(&vm.global, slot).is_ok() {
                     return Some(vm);
@@ -322,26 +557,24 @@ impl Compiler<'_> {
         vm.realm.macros = self.macros.clone();
         vm.expansion.epoch = vm.expansion.epoch.max(self.expansion.epoch);
         let remaining = self.limits.instructions.saturating_sub(self.expansion.used);
+        let tracking = (!self.binding_uses.is_empty()).then(Vec::new);
+        let outer = core::mem::replace(&mut vm.expansion_binding_uses, tracking);
         let result = vm.call_expansion(procedure, args, remaining);
+        let uses = core::mem::replace(&mut vm.expansion_binding_uses, outer);
         self.expansion.used = self.expansion.used.saturating_add(vm.last_expansion_cost);
         self.realm = vm.realm.clone();
         self.macros = vm.realm.macros.clone();
+        for used in uses.into_iter().flatten() {
+            self.remember_expansion_use(&used.datum)?;
+        }
         self.expansion.epoch = self.expansion.epoch.max(vm.expansion.epoch);
         if !self.reentrant {
-            self.expansion.output.push_str(vm.captured_output());
-            self.expansion.error_output.push_str(&vm.error_output);
-        }
-        if self
-            .expansion
-            .output
-            .len()
-            .saturating_add(self.expansion.error_output.len())
-            > self.limits.output_bytes
-        {
-            return Err(Error::new(
-                ErrorKind::Resource,
-                "Expansion output limit exceeded",
-            ));
+            append_capture(
+                (&mut self.expansion.output, &mut self.expansion.error_output),
+                (vm.captured_output(), &vm.error_output),
+                self.limits.output_bytes,
+                self.expansion.budget.as_ref(),
+            )?;
         }
         result
     }
@@ -357,10 +590,9 @@ impl Compiler<'_> {
         compiled?;
         self.emit(function, Op::Return)?;
         self.with_expansion_vm(None, |c, vm| {
-            let base = vm.install_compiler_code(&c.functions)?;
-            vm.install_library_initializers(&c.initializers, base)?;
+            let entry = vm.install_compiler_entry(&c.functions, &c.initializers, function)?;
             let closure = vm.heap.alloc(Object::Closure {
-                function: base + function,
+                function: entry,
                 env: vm.global.clone(),
             })?;
             let values = c.phase_call(vm, closure, Vec::new())?;
@@ -395,10 +627,8 @@ impl Compiler<'_> {
                 vm.roots.identity(),
                 vm.syntax_temporary
             );
-            vm.bind(&vm.global.clone(), slot.clone(), Some(procedure), false)?;
-            Ok(syntax_rules::Transformer::procedural(
-                c, source, slot, variable,
-            ))
+            vm.heap.set_binding(&vm.global, &slot, Some(procedure))?;
+            syntax_rules::Transformer::procedural(c, source, slot, variable)
         })
     }
     pub(super) fn apply_transformer(
@@ -408,20 +638,25 @@ impl Compiler<'_> {
         datum: &Datum,
     ) -> Result<Datum> {
         if !variable {
-            if let Datum::List(items, _) = datum {
+            if let Datum::List(items, _, _) = datum {
                 if items.first().and_then(|d| self.keyword(d)).as_deref() == Some("set!") {
                     return Err(error("Cannot assign an ordinary transformer"));
                 }
             }
         }
-        let mut context = self.syntax_context();
+        let mut context = self.syntax_context()?;
         context.input = true;
+        let origin = self.fresh_syntax_key()?;
+        context.input_origin = Some(origin.clone());
+        let mut input_datum = self.syntax_datum(datum, 0)?;
+        self.preserve_introduced_input(&mut input_datum, &origin)?;
         let input = Wrapped {
-            datum: self.syntax_datum(datum, 0)?,
-            context,
+            datum: input_datum,
+            context: context.shared(self.expansion.budget.as_ref())?,
         };
-        self.with_expansion_vm(Some(slot), |c, vm| {
-            let argument = vm.heap.alloc(Object::Syntax(Box::new(input)))?;
+        let previous = self.transformer_input.replace(origin);
+        let result = self.with_expansion_vm(Some(slot), |c, vm| {
+            let argument = vm.heap.alloc(Object::Syntax(input.into()))?;
             let procedure = vm.lookup(&vm.global, slot)?;
             let values = c.phase_call(vm, procedure, vec![argument])?;
             if values.len() != 1 {
@@ -431,7 +666,171 @@ impl Compiler<'_> {
                 ));
             }
             let mut marks = BTreeMap::new();
-            c.transformer_output(vm, &values[0], &mut marks, &mut BTreeSet::new(), 0)
+            c.transformer_output(vm, &values[0], &mut marks, &mut BTreeSet::new(), &mut 0, 0)
+        });
+        self.transformer_input = previous;
+        result
+    }
+    fn preserve_introduced_input(&mut self, datum: &mut Datum, origin: &str) -> Result<()> {
+        self.expansion_tick()?;
+        match datum {
+            Datum::Identifier(id)
+                if id.reference.is_none() && self.introductions.contains_key(&id.key) =>
+            {
+                let mut context = self.syntax_context_for(datum)?;
+                context.input = true;
+                syntax_rules::copy_work::text(self, origin)?;
+                context.input_origin = Some(origin.into());
+                let Datum::Identifier(id) = datum else {
+                    unreachable!()
+                };
+                id.reference = Some(self.reference_boundary(context)?);
+            }
+            Datum::List(items, tail, _) => {
+                for item in items {
+                    self.preserve_introduced_input(item, origin)?;
+                }
+                if let Some(tail) = tail {
+                    self.preserve_introduced_input(tail, origin)?;
+                }
+            }
+            Datum::Vector(items, _) => {
+                for item in items {
+                    self.preserve_introduced_input(item, origin)?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+    fn reference_boundary(&self, context: Context) -> Result<Arc<ReferenceBoundary>> {
+        use syntax_rules::copy_work::{charge, entry, text};
+        // The boundary owns one shared context and the three visibility sets.
+        let bytes = core::mem::size_of::<ReferenceBoundary>()
+            + core::mem::size_of::<Context>()
+            + 2 * core::mem::size_of::<usize>();
+        charge(self, bytes as u64, 1)?;
+        let mut runtime = BTreeSet::new();
+        for scope in &self.scopes {
+            charge(self, 0, 1)?;
+            for slot in scope.values() {
+                entry(self, slot)?;
+                runtime.insert(slot.clone());
+            }
+        }
+        let mut macros = BTreeSet::new();
+        for scope in &self.macro_scopes {
+            charge(self, 0, 1)?;
+            for &binding in scope.bindings.values() {
+                charge(self, 64, 1)?;
+                macros.insert(binding);
+            }
+        }
+        let mut records = BTreeSet::new();
+        for scope in &self.record_scopes {
+            charge(self, 0, 1)?;
+            for binding in scope.values() {
+                entry(self, &binding.0)?;
+                text(self, &binding.1)?;
+                records.insert(binding.clone());
+            }
+        }
+        Ok(Arc::new(ReferenceBoundary {
+            runtime,
+            macros,
+            records,
+            context: Arc::new(context),
+        }))
+    }
+    fn transformer_output_tick(&self, work: &mut usize, depth: usize) -> Result<()> {
+        self.expansion.cancellation.check()?;
+        if let Some(budget) = &self.expansion.budget {
+            budget.reserve(96, 0, 0, 1)?;
+        }
+        *work += 1;
+        if *work > 100_000 || depth > 128 {
+            return Err(Error::new(
+                ErrorKind::Restriction,
+                "Transformer output structural limit exceeded",
+            ));
+        }
+        Ok(())
+    }
+    fn output_copy_budget(&self, work: u64, bytes: u64) -> Result<()> {
+        self.expansion.cancellation.check()?;
+        if let Some(budget) = &self.expansion.budget {
+            budget.reserve(bytes, 0, 0, work)?;
+        }
+        Ok(())
+    }
+    fn reserve_output_datum(&self, datum: &crate::Datum, depth: usize) -> Result<()> {
+        if depth > 128 {
+            return Err(Error::new(
+                ErrorKind::Restriction,
+                "Transformer literal depth exceeded",
+            ));
+        }
+        let (work, bytes) = match datum {
+            crate::Datum::Number(number) => {
+                let bytes = number.bytes() as u64;
+                (1 + bytes.div_ceil(4), 32 + 2 * bytes)
+            }
+            crate::Datum::String(text) | crate::Datum::Symbol(text) => {
+                (text.len() as u64, 64 + 4 * text.len() as u64)
+            }
+            crate::Datum::Bytevector(bytes) => (bytes.len() as u64, 64 + bytes.len() as u64),
+            crate::Datum::List(items, _) | crate::Datum::Vector(items) => (
+                items.len() as u64,
+                64 + items.len() as u64 * core::mem::size_of::<crate::Datum>() as u64,
+            ),
+            _ => (1, 32),
+        };
+        self.output_copy_budget(work, bytes)?;
+        if let crate::Datum::List(items, tail) = datum {
+            for item in items {
+                self.reserve_output_datum(item, depth + 1)?;
+            }
+            if let Some(tail) = tail {
+                self.reserve_output_datum(tail, depth + 1)?;
+            }
+        } else if let crate::Datum::Vector(items) = datum {
+            for item in items {
+                self.reserve_output_datum(item, depth + 1)?;
+            }
+        }
+        Ok(())
+    }
+    fn output_leaf(&self, vm: &Vm, value: &Value) -> Result<Datum> {
+        vm.cancellation.check()?;
+        Ok(match value {
+            Value::Unspecified => Datum::Unspecified,
+            Value::Nil => Datum::List(Vec::new(), None, None),
+            Value::Boolean(value) => Datum::Boolean(*value, None),
+            Value::Character(value) => Datum::Literal(crate::Datum::Character(*value), None),
+            Value::Primitive(_) | Value::Host(_) | Value::NativeHost(_) | Value::Symbol(_) => {
+                return Err(Error::new(ErrorKind::Syntax, "Invalid transformer output"));
+            }
+            _ => match vm.heap.get(value)? {
+                Object::Number(number) => {
+                    let bytes = number.bytes() as u64;
+                    self.output_copy_budget(1 + bytes.div_ceil(4), 32 + 2 * bytes)?;
+                    Datum::Literal(crate::Datum::Number(number.clone()), None)
+                }
+                Object::String(chars, _) => {
+                    self.output_copy_budget(chars.len() as u64, 64 + 4 * chars.len() as u64)?;
+                    Datum::Literal(crate::Datum::String(chars.iter().collect()), None)
+                }
+                Object::Bytevector(bytes, _) => {
+                    self.output_copy_budget(bytes.len() as u64, 64 + bytes.len() as u64)?;
+                    let mut copy = Vec::new();
+                    copy.try_reserve_exact(bytes.len()).map_err(|_| {
+                        Error::allocation_failed("Transformer bytevector copy allocation failed")
+                    })?;
+                    copy.extend_from_slice(bytes);
+                    Datum::Literal(crate::Datum::Bytevector(copy), None)
+                }
+                _ => return Err(Error::new(ErrorKind::Syntax, "Invalid transformer output")),
+            },
         })
     }
     fn transformer_output(
@@ -440,50 +839,46 @@ impl Compiler<'_> {
         v: &Value,
         marks: &mut BTreeMap<(usize, String), String>,
         active: &mut BTreeSet<usize>,
+        work: &mut usize,
         depth: usize,
     ) -> Result<Datum> {
-        self.expansion_tick()?;
-        if depth > self.limits.syntax_depth {
-            return Err(Error::new(
-                ErrorKind::Resource,
-                "Transformer output depth exceeded",
-            ));
-        }
-        Ok(match vm.heap.get(v).cloned() {
+        self.transformer_output_tick(work, depth)?;
+        Ok(match vm.heap.get(v) {
             Ok(Object::Syntax(s)) => {
-                self.output_datum(vm, &s.datum, &s.context, marks, active, depth + 1)?
+                self.output_datum(vm, &s.datum, &s.context, marks, active, work, depth)?
             }
             Ok(Object::Pair(..)) => {
                 let mut items = Vec::new();
                 let mut spine = Vec::new();
-                let mut tail = v.clone();
-                while let Ok(Object::Pair(car, cdr, _)) = vm.heap.get(&tail).cloned() {
-                    self.expansion_tick()?;
+                let mut tail = v;
+                while let Ok(Object::Pair(car, cdr, _)) = vm.heap.get(tail) {
+                    self.transformer_output_tick(work, depth)?;
                     let Value::Object(id) = tail else {
                         unreachable!()
                     };
-                    if !active.insert(id) {
+                    if !active.insert(*id) {
                         return Err(Error::new(ErrorKind::Syntax, "Cyclic transformer output"));
                     }
-                    spine.push(id);
-                    items.push(self.transformer_output(vm, &car, marks, active, depth + 1)?);
+                    spine.push(*id);
+                    items.push(self.transformer_output(vm, car, marks, active, work, depth + 1)?);
                     tail = cdr;
                 }
-                let end = if tail == Value::Nil {
+                let end = if tail == &Value::Nil {
                     None
                 } else {
                     Some(Box::new(self.transformer_output(
                         vm,
-                        &tail,
+                        tail,
                         marks,
                         active,
+                        work,
                         depth + 1,
                     )?))
                 };
                 for id in spine {
                     active.remove(&id);
                 }
-                Datum::List(items, end)
+                Datum::List(items, end, vm.heap.source(v).cloned())
             }
             Ok(Object::Vector(items, _)) => {
                 let Value::Object(id) = v else { unreachable!() };
@@ -492,10 +887,10 @@ impl Compiler<'_> {
                 }
                 let items = items
                     .iter()
-                    .map(|v| self.transformer_output(vm, v, marks, active, depth + 1))
+                    .map(|v| self.transformer_output(vm, v, marks, active, work, depth + 1))
                     .collect::<Result<_>>()?;
                 active.remove(id);
-                Datum::Vector(items)
+                Datum::Vector(items, vm.heap.source(v).cloned())
             }
             _ if matches!(v, Value::Symbol(_)) => {
                 return Err(Error::new(
@@ -503,12 +898,51 @@ impl Compiler<'_> {
                     "Transformer output contains an unwrapped symbol",
                 ));
             }
-            _ => Datum::from_runtime(
-                &vm.export(v, 0, &mut BTreeSet::new())
-                    .map_err(|_| Error::new(ErrorKind::Syntax, "Invalid transformer output"))?,
-            ),
+            _ => self.output_leaf(vm, v)?,
         })
     }
+    fn output_mark(
+        &mut self,
+        marks: &mut BTreeMap<(usize, String), String>,
+        epoch: usize,
+        key: &str,
+        spelling: &str,
+    ) -> Result<String> {
+        use syntax_rules::copy_work::{entry, text};
+
+        text(self, key)?;
+        let lookup = (epoch, key.to_string());
+        if let Some(mark) = marks.get(&lookup) {
+            text(self, mark)?;
+            if self.introductions[mark].0 != spelling {
+                text(self, spelling)?;
+                self.introductions.get_mut(mark).expect("existing mark").0 = spelling.into();
+            }
+            return Ok(mark.clone());
+        }
+
+        let mut cursor = self.fresh;
+        let mark = self.reserve_generated_key(&mut cursor)?;
+        // Each mark in this conversion belongs to the same application group.
+        let group = marks
+            .first_key_value()
+            .map_or(&mark, |(_, first)| &self.introductions[first].1);
+        entry(self, key)?;
+        entry(self, &mark)?;
+        text(self, &mark)?;
+        text(self, spelling)?;
+        text(self, group)?;
+        let group = group.clone();
+
+        self.fresh = cursor;
+        self.identifiers.insert(mark.clone());
+        self.introductions
+            .insert(mark.clone(), (spelling.into(), group));
+        marks.insert(lookup, mark.clone());
+        Ok(mark)
+    }
+
+    #[allow(clippy::too_many_arguments)]
     fn output_datum(
         &mut self,
         vm: &Vm,
@@ -516,50 +950,661 @@ impl Compiler<'_> {
         context: &Context,
         marks: &mut BTreeMap<(usize, String), String>,
         active: &mut BTreeSet<usize>,
+        work: &mut usize,
         depth: usize,
     ) -> Result<Datum> {
-        self.expansion_tick()?;
-        if depth > self.limits.syntax_depth {
-            return Err(Error::new(
-                ErrorKind::Resource,
-                "Wrapped transformer output depth exceeded",
-            ));
-        }
+        self.transformer_output_tick(work, depth)?;
         Ok(match d {
-            Datum::Embedded(v) => self.transformer_output(vm, v, marks, active, depth + 1)?,
+            Datum::Embedded(v) if matches!(vm.heap.get(v), Ok(Object::Syntax(_))) => {
+                self.transformer_output(vm, v, marks, active, work, depth + 1)?
+            }
+            Datum::Embedded(v) => self.output_leaf(vm, v)?,
+            Datum::Literal(value, _) | Datum::Constant(value) => {
+                self.reserve_output_datum(value, 0)?;
+                d.clone()
+            }
             Datum::Identifier(id) => {
+                syntax_rules::copy_work::datum(self, d)?;
                 let mut id = id.clone();
                 if !context.input {
-                    id.key = marks
-                        .entry((context.epoch, id.key.clone()))
-                        .or_insert_with(|| self.fresh())
-                        .clone();
-                    let group = marks
-                        .values()
-                        .find_map(|key| self.introductions.get(key).map(|(_, group)| group.clone()))
-                        .unwrap_or_else(|| id.key.clone());
-                    self.introductions
-                        .insert(id.key.clone(), (id.name.clone(), group));
+                    id.key = self.output_mark(marks, context.epoch, &id.key, &id.name)?;
+                } else if context.input_origin != self.transformer_input {
+                    context.reserve_copy(self.expansion.budget.as_ref())?;
+                    id.reference = Some(self.reference_boundary(context.clone())?);
                 }
                 Datum::Identifier(id)
             }
-            Datum::List(items, tail) => Datum::List(
+            Datum::List(items, tail, source) => Datum::List(
                 items
                     .iter()
-                    .map(|d| self.output_datum(vm, d, context, marks, active, depth + 1))
+                    .map(|d| self.output_datum(vm, d, context, marks, active, work, depth + 1))
                     .collect::<Result<_>>()?,
                 tail.as_deref()
-                    .map(|d| self.output_datum(vm, d, context, marks, active, depth + 1))
+                    .map(|d| self.output_datum(vm, d, context, marks, active, work, depth + 1))
                     .transpose()?
                     .map(Box::new),
+                source.clone(),
             ),
-            Datum::Vector(items) => Datum::Vector(
+            Datum::Vector(items, source) => Datum::Vector(
                 items
                     .iter()
-                    .map(|d| self.output_datum(vm, d, context, marks, active, depth + 1))
+                    .map(|d| self.output_datum(vm, d, context, marks, active, work, depth + 1))
                     .collect::<Result<_>>()?,
+                source.clone(),
             ),
             _ => d.clone(),
         })
+    }
+}
+
+#[cfg(test)]
+mod transformer_export_budget_tests {
+    use super::*;
+    use crate::resources::ResourceBudget;
+    use crate::{Number, ResourceLimits};
+
+    use crate::compiler::tests::compiler;
+
+    #[test]
+    fn phase_call_restores_outer_identifier_uses_on_success_and_error() {
+        let mut vm = Vm::default();
+        let limits = Limits::default();
+        let mut expansion = Expansion::default();
+        let mut c = compiler(&limits, &mut expansion);
+        let syntax_id = |name: &str| {
+            Arc::new(Wrapped {
+                datum: Datum::Identifier(Box::new(Identifier {
+                    name: name.into(),
+                    key: name.into(),
+                    binding: IdentifierBinding::Unbound(name.into()),
+                    source: None,
+                    reference: None,
+                    definition: None,
+                })),
+                context: Arc::new(Context::default()),
+            })
+        };
+        let outer = syntax_id("outer");
+        let inner = vm.heap.alloc(Object::Syntax(syntax_id("inner"))).unwrap();
+        vm.expansion_binding_uses = Some(vec![outer.clone()]);
+        c.binding_uses.push(ExpansionUses {
+            runtime_depth: 0,
+            macro_depth: 0,
+            names: BTreeMap::new(),
+        });
+        let compare = Value::Primitive("free-identifier=?");
+        let result = c.phase_call(&mut vm, compare.clone(), vec![inner.clone(), inner]);
+        assert_eq!(result.unwrap(), [Value::Boolean(true)]);
+        assert_eq!(
+            c.binding_uses[0]
+                .names
+                .keys()
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            ["inner"]
+        );
+        assert!(c.phase_call(&mut vm, compare, vec![]).is_err());
+        let uses = vm.expansion_binding_uses.as_ref().unwrap();
+        assert_eq!(uses.len(), 1);
+        assert!(Arc::ptr_eq(&uses[0], &outer));
+    }
+
+    #[test]
+    fn immutable_scope_child_preserves_the_reference_snapshot_without_recopying_it() {
+        let limits = Limits::default();
+        let mut expansion = Expansion::default();
+        let c = compiler(&limits, &mut expansion);
+        let mut context = Context::default();
+        context.local_slots.insert("s".repeat(65536));
+        let reference = c.reference_boundary(context).unwrap();
+        let retained_text = reference
+            .context
+            .local_slots
+            .iter()
+            .next()
+            .unwrap()
+            .as_ptr();
+        let mut datum = output_identifier("x", "x");
+        let Datum::Identifier(id) = &mut datum else {
+            unreachable!()
+        };
+        id.reference = Some(reference);
+        let mut vm = Vm::default();
+        let input = vm
+            .heap
+            .alloc(Object::Syntax(Arc::new(Wrapped {
+                datum: Datum::List(vec![datum], None, None),
+                context: Arc::new(Context::default()),
+            })))
+            .unwrap();
+        vm.attach_budget(Some(
+            ResourceBudget::new(ResourceLimits {
+                allocation_bytes: 8192,
+                work_units: 8192,
+                source_bytes: 0,
+                snapshot_bytes: 0,
+            })
+            .unwrap(),
+        ));
+        let elements = crate::syntax::list_elements(&mut vm, &input).unwrap();
+        let Object::Syntax(s) = vm.heap.get(&elements[0]).unwrap() else {
+            unreachable!()
+        };
+        assert_eq!(
+            s.context.local_slots.iter().next().unwrap().as_ptr(),
+            retained_text
+        );
+    }
+
+    #[test]
+    fn immutable_scope_publication_charges_local_slots_and_records_before_sizing() {
+        for records in [false, true] {
+            let mut context = Context::default();
+            for i in 0..64 {
+                let name = alloc::format!("name-{i}");
+                if records {
+                    context.records.insert(name, ("rtd".into(), "rcd".into()));
+                } else {
+                    context.local_slots.insert(name);
+                }
+            }
+            let budget = ResourceBudget::new(ResourceLimits {
+                allocation_bytes: 65536,
+                work_units: 8,
+                source_bytes: 0,
+                snapshot_bytes: 0,
+            })
+            .unwrap();
+            assert!(
+                matches!(context.shared(Some(&budget)), Err(e) if e.kind == ErrorKind::Resource)
+            );
+            assert_eq!(budget.usage().allocation_bytes, 0);
+        }
+    }
+
+    #[test]
+    fn explicit_import_context_excludes_unbound_names_from_other_scopes() {
+        let limits = Limits::default();
+        let mut expansion = Expansion {
+            budget: Some(
+                ResourceBudget::new(ResourceLimits {
+                    allocation_bytes: 4096,
+                    work_units: 4096,
+                    snapshot_bytes: 0,
+                    source_bytes: 0,
+                })
+                .unwrap(),
+            ),
+            ..Expansion::default()
+        };
+        let mut c = compiler(&limits, &mut expansion);
+        c.imports = Some(Arc::new(Default::default()));
+        for i in 0..2048 {
+            c.identifiers.insert(alloc::format!("unused-{i}"));
+        }
+        c.globals.insert("bound".into());
+        c.macro_scopes[0].region = Some(7);
+        let ctx = c.syntax_context().unwrap();
+        assert_eq!(ctx.bindings.len(), 1);
+        assert!(
+            matches!(ctx.bindings.get("bound"), Some(IdentifierBinding::Runtime(s)) if s == "bound")
+        );
+        assert!(ctx.definition_references.is_empty());
+        assert_eq!(ctx.definition_regions, [7]);
+    }
+
+    #[test]
+    fn context_region_indices_are_budgeted_even_without_identifier_names() {
+        let limits = Limits::default();
+        let mut expansion = Expansion {
+            budget: Some(
+                ResourceBudget::new(ResourceLimits {
+                    allocation_bytes: 128,
+                    work_units: 65536,
+                    snapshot_bytes: 0,
+                    source_bytes: 0,
+                })
+                .unwrap(),
+            ),
+            ..Expansion::default()
+        };
+        let mut c = compiler(&limits, &mut expansion);
+        for i in 0..128 {
+            c.macro_scopes.push(SyntaxScope {
+                region: Some(i),
+                ..Default::default()
+            });
+        }
+        assert!(matches!(c.syntax_context(), Err(e) if e.kind == ErrorKind::Resource));
+        c.expansion.budget = None;
+        assert_eq!(
+            c.syntax_context().unwrap().definition_regions,
+            (0..128).rev().collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn context_region_restoration_charges_the_introduced_display_name() {
+        let limits = Limits::default();
+        let mut expansion = Expansion {
+            budget: Some(
+                ResourceBudget::new(ResourceLimits {
+                    allocation_bytes: 4096,
+                    work_units: 1_000_000,
+                    snapshot_bytes: 0,
+                    source_bytes: 0,
+                })
+                .unwrap(),
+            ),
+            ..Expansion::default()
+        };
+        let mut c = compiler(&limits, &mut expansion);
+        let name = "x".repeat(65536);
+        c.globals.insert("bound".into());
+        c.introductions
+            .insert("bound".into(), (name.clone(), "group".into()));
+        c.introduction_contexts
+            .insert("group".into(), Arc::new(Context::default()));
+        let d = output_identifier("bound", &name);
+        assert!(matches!(c.syntax_context_for(&d), Err(e) if e.kind == ErrorKind::Resource));
+        c.expansion.budget = None;
+        let ctx = c.syntax_context_for(&d).unwrap();
+        assert!(
+            matches!(ctx.bindings.get(&name), Some(IdentifierBinding::Runtime(key)) if key=="bound")
+        );
+        assert_eq!(ctx.definition_references[&name].key, "bound");
+    }
+
+    #[test]
+    fn context_region_search_counts_visits_and_stops_at_the_first_introduction() {
+        let limits = Limits::default();
+        let mut expansion = Expansion::default();
+        let mut c = compiler(&limits, &mut expansion);
+        c.introductions.insert("k".into(), ("k".into(), "g".into()));
+        c.introduction_contexts
+            .insert("g".into(), Arc::new(Context::default()));
+        let budget = || {
+            ResourceBudget::new(ResourceLimits {
+                allocation_bytes: 65536,
+                work_units: 64,
+                snapshot_bytes: 0,
+                source_bytes: 0,
+            })
+            .unwrap()
+        };
+        let prefix = Datum::Vector(vec![Datum::Boolean(false, None); 1024], None);
+        let id = output_identifier("k", "k");
+        c.expansion.budget = Some(budget());
+        assert!(
+            matches!(c.syntax_context_for(&Datum::List(vec![prefix.clone(), id.clone()], None, None)),
+                        Err(e) if e.kind == ErrorKind::Resource)
+        );
+        c.expansion.budget = Some(budget());
+        assert!(
+            c.syntax_context_for(&Datum::List(vec![id, prefix], None, None))
+                .is_ok()
+        );
+    }
+
+    #[test]
+    fn context_payload_checks_slot_value_before_retaining_it() {
+        let limits = Limits::default();
+        let mut expansion = Expansion {
+            budget: Some(
+                ResourceBudget::new(ResourceLimits {
+                    allocation_bytes: 4096,
+                    work_units: 1_000_000,
+                    source_bytes: 0,
+                    snapshot_bytes: 0,
+                })
+                .unwrap(),
+            ),
+            ..Expansion::default()
+        };
+        let mut c = compiler(&limits, &mut expansion);
+        c.scopes
+            .push(BTreeMap::from([("a".into(), "s".repeat(64 * 1024))]));
+        assert!(matches!(c.syntax_context(), Err(e) if e.kind == ErrorKind::Resource));
+        c.expansion.budget = None;
+        assert_eq!(
+            c.syntax_context()
+                .unwrap()
+                .local_slots
+                .iter()
+                .next()
+                .unwrap()
+                .len(),
+            65536
+        );
+    }
+
+    #[test]
+    fn context_payload_checks_both_record_names_and_preserves_inner_shadowing() {
+        for large_rtd in [false, true] {
+            let limits = Limits::default();
+            let mut expansion = Expansion {
+                budget: Some(
+                    ResourceBudget::new(ResourceLimits {
+                        allocation_bytes: 4096,
+                        work_units: 1_000_000,
+                        source_bytes: 0,
+                        snapshot_bytes: 0,
+                    })
+                    .unwrap(),
+                ),
+                ..Expansion::default()
+            };
+            let mut c = compiler(&limits, &mut expansion);
+            c.record_scopes[0].insert("key".into(), ("outer".into(), "outer".into()));
+            let fields = if large_rtd {
+                ("t".repeat(65536), "inner".into())
+            } else {
+                ("inner".into(), "c".repeat(65536))
+            };
+            c.record_scopes
+                .push(BTreeMap::from([("key".into(), fields.clone())]));
+            assert!(matches!(c.syntax_context(), Err(e) if e.kind == ErrorKind::Resource));
+            c.expansion.budget = None;
+            assert_eq!(c.syntax_context().unwrap().records["key"], fields);
+        }
+    }
+
+    fn check(domain: &str, wrapped: bool) {
+        let data = [
+            crate::Datum::Bytevector(vec![1; 8192]),
+            crate::Datum::String("A".repeat(8192)),
+            crate::Datum::Number(Number::Exact(num_rational::BigRational::from_integer(
+                num_bigint::BigInt::from(1u8) << 32768,
+            ))),
+        ];
+        for datum in data {
+            let mut vm = Vm::default();
+            let root = vm.import_value(&datum, true).unwrap();
+            let value = vm.roots.get(&root).unwrap();
+            assert!(!vm.is_running());
+            let limits = Limits::default();
+            let budget = ResourceBudget::new(ResourceLimits {
+                allocation_bytes: if domain == "Allocation" {
+                    2048
+                } else {
+                    1 << 20
+                },
+                source_bytes: 0,
+                snapshot_bytes: 0,
+                work_units: if domain == "Work" { 64 } else { 1_000_000 },
+            })
+            .unwrap();
+            vm.attach_budget(Some(budget.clone()));
+            let mut expansion = Expansion {
+                budget: Some(budget.clone()),
+                ..Default::default()
+            };
+            let mut compiler = compiler(&limits, &mut expansion);
+            let result = if wrapped {
+                compiler.output_datum(
+                    &vm,
+                    &Datum::Literal(datum, None),
+                    &Context::default(),
+                    &mut BTreeMap::new(),
+                    &mut BTreeSet::new(),
+                    &mut 0,
+                    0,
+                )
+            } else {
+                compiler.transformer_output(
+                    &vm,
+                    &value,
+                    &mut BTreeMap::new(),
+                    &mut BTreeSet::new(),
+                    &mut 0,
+                    0,
+                )
+            };
+            let error = match result {
+                Err(error) => error,
+                Ok(_) => panic!("Transformer copy must reject insufficient budget"),
+            };
+            assert_eq!(error.kind, ErrorKind::Resource, "{error:?}");
+            assert!(error.message.contains(domain), "{error:?}");
+            vm.attach_budget(None);
+            assert!(vm.export_value(&root).unwrap().write().len() > 8000);
+            assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+        }
+    }
+
+    #[test]
+    fn transformer_boundary_rejects_long_owned_identifier_before_copy() {
+        let context = Context {
+            input: true,
+            ..Context::default()
+        };
+        check_boundary("x".repeat(65536), context, None);
+    }
+
+    #[test]
+    fn transformer_boundary_reserves_foreign_input_context() {
+        let mut context = Context {
+            input: true,
+            input_origin: Some("earlier".into()),
+            ..Context::default()
+        };
+        context.local_slots.insert("x".repeat(65536));
+        check_boundary("short".into(), context, None);
+    }
+
+    #[test]
+    fn transformer_boundary_reserves_outer_runtime_slots() {
+        let context = Context {
+            input: true,
+            input_origin: Some("earlier".into()),
+            ..Context::default()
+        };
+        check_boundary("short".into(), context, Some("x".repeat(65536)));
+    }
+
+    fn check_boundary(name: String, context: Context, outer_slot: Option<String>) {
+        let vm = Vm::default();
+        let limits = Limits::default();
+        let mut expansion = Expansion {
+            budget: Some(
+                ResourceBudget::new(ResourceLimits {
+                    allocation_bytes: 4096,
+                    source_bytes: 0,
+                    snapshot_bytes: 0,
+                    work_units: 1_000_000,
+                })
+                .unwrap(),
+            ),
+            ..Expansion::default()
+        };
+        let mut compiler = compiler(&limits, &mut expansion);
+        if let Some(slot) = outer_slot {
+            compiler
+                .scopes
+                .push(BTreeMap::from([("outer".into(), slot)]));
+        }
+        let datum = Datum::Identifier(Box::new(Identifier {
+            name,
+            key: "x".into(),
+            binding: IdentifierBinding::Runtime("slot".into()),
+            source: None,
+            reference: None,
+            definition: None,
+        }));
+        let mut marks = BTreeMap::new();
+        let mut active = BTreeSet::new();
+        let result =
+            compiler.output_datum(&vm, &datum, &context, &mut marks, &mut active, &mut 0, 0);
+        assert!(matches!(result, Err(error) if error.kind == ErrorKind::Resource));
+        assert!(marks.is_empty() && active.is_empty());
+        assert!(matches!(
+            compiler.output_datum(
+                &vm,
+                &Datum::Boolean(true, None),
+                &context,
+                &mut marks,
+                &mut active,
+                &mut 0,
+                0
+            ),
+            Ok(Datum::Boolean(true, None))
+        ));
+    }
+
+    #[test]
+    fn output_mark_budget_covers_its_retained_spelling() {
+        let vm = Vm::default();
+        let limits = Limits::default();
+        let mut expansion = Expansion {
+            budget: Some(
+                ResourceBudget::new(ResourceLimits {
+                    allocation_bytes: 10_000,
+                    source_bytes: 0,
+                    snapshot_bytes: 0,
+                    ..Default::default()
+                })
+                .unwrap(),
+            ),
+            ..Expansion::default()
+        };
+        let mut compiler = compiler(&limits, &mut expansion);
+        let mut marks = BTreeMap::new();
+        let datum = output_identifier("x", &"x".repeat(6000));
+        let result = compiler.output_datum(
+            &vm,
+            &datum,
+            &Context::default(),
+            &mut marks,
+            &mut BTreeSet::new(),
+            &mut 0,
+            0,
+        );
+        assert!(matches!(result, Err(ref e) if e.kind == ErrorKind::Resource));
+        assert!(marks.is_empty() && compiler.introductions.is_empty());
+    }
+
+    fn output_identifier(key: &str, name: &str) -> Datum {
+        Datum::Identifier(Box::new(Identifier {
+            name: name.into(),
+            key: key.into(),
+            binding: IdentifierBinding::Runtime("slot".into()),
+            source: None,
+            reference: None,
+            definition: None,
+        }))
+    }
+
+    #[test]
+    fn output_marks_preserve_epochs_spelling_and_per_application_groups() {
+        let vm = Vm::default();
+        let limits = Limits::default();
+        let mut expansion = Expansion::default();
+        let mut compiler = compiler(&limits, &mut expansion);
+        let mut marks = BTreeMap::new();
+        let mut emit = |marks: &mut BTreeMap<_, _>, key, name, epoch| {
+            let context = Context {
+                epoch,
+                ..Context::default()
+            };
+            let datum = output_identifier(key, name);
+            let Datum::Identifier(id) = compiler
+                .output_datum(
+                    &vm,
+                    &datum,
+                    &context,
+                    marks,
+                    &mut BTreeSet::new(),
+                    &mut 0,
+                    0,
+                )
+                .unwrap()
+            else {
+                panic!("expected identifier")
+            };
+            id.key
+        };
+        let first = emit(&mut marks, "z", "original", 1);
+        let other = emit(&mut marks, "a", "second", 1);
+        let later = emit(&mut marks, "z", "original", 2);
+        assert_eq!(first, emit(&mut marks, "z", "renamed", 1));
+        let separate = emit(&mut BTreeMap::new(), "z", "outer", 1);
+        assert_ne!(first, later);
+        assert_ne!(first, separate);
+        assert_eq!(
+            compiler.introductions[&first],
+            ("renamed".into(), first.clone())
+        );
+        for key in [&other, &later] {
+            assert_eq!(compiler.introductions[key].1, first);
+        }
+        assert_eq!(compiler.introductions[&separate].1, separate);
+    }
+
+    #[test]
+    fn idle_transformer_values_do_not_bypass_allocation_budget() {
+        check("Allocation", false);
+    }
+    #[test]
+    fn idle_transformer_values_do_not_bypass_work_budget() {
+        check("Work", false);
+    }
+    #[test]
+    fn wrapped_literal_copies_do_not_bypass_allocation_budget() {
+        check("Allocation", true);
+    }
+    #[test]
+    fn wrapped_literal_copies_do_not_bypass_work_budget() {
+        check("Work", true);
+    }
+
+    #[test]
+    fn invalid_immediate_outputs_keep_the_existing_syntax_error_domain() {
+        let vm = Vm::default();
+        let limits = Limits::default();
+        let mut expansion = Expansion::default();
+        let mut compiler = compiler(&limits, &mut expansion);
+        for value in [Value::Primitive("+"), Value::Host(0), Value::NativeHost(0)] {
+            let error = compiler
+                .transformer_output(
+                    &vm,
+                    &value,
+                    &mut BTreeMap::new(),
+                    &mut BTreeSet::new(),
+                    &mut 0,
+                    0,
+                )
+                .unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Syntax);
+        }
+    }
+
+    #[test]
+    fn cancelled_output_conversion_does_not_spend_copy_budget() {
+        let mut vm = Vm::default();
+        let root = vm
+            .import_value(&crate::Datum::Bytevector(vec![1; 8192]), true)
+            .unwrap();
+        let value = vm.roots.get(&root).unwrap();
+        let limits = Limits::default();
+        let budget = ResourceBudget::new(ResourceLimits::default()).unwrap();
+        let mut expansion = Expansion {
+            budget: Some(budget.clone()),
+            ..Default::default()
+        };
+        expansion.cancellation.cancel();
+        let mut compiler = compiler(&limits, &mut expansion);
+        let before = budget.usage();
+        let error = compiler
+            .transformer_output(
+                &vm,
+                &value,
+                &mut BTreeMap::new(),
+                &mut BTreeSet::new(),
+                &mut 0,
+                0,
+            )
+            .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Cancelled);
+        assert_eq!(budget.usage(), before);
     }
 }

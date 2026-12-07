@@ -1,0 +1,125 @@
+--- a/core/src/main/java/parrot/lang/scheme/FilePorts.java
++++ b/core/src/main/java/parrot/lang/scheme/FilePorts.java
+@@ -5,12 +5,15 @@
+ import java.nio.ByteBuffer;
+ import java.nio.channels.SeekableByteChannel;
+ import java.nio.file.AccessDeniedException;
++import java.nio.file.DirectoryStream;
+ import java.nio.file.FileAlreadyExistsException;
++import java.nio.file.FileSystemException;
+ import java.nio.file.Files;
+ import java.nio.file.InvalidPathException;
+ import java.nio.file.NoSuchFileException;
+ import java.nio.file.OpenOption;
+ import java.nio.file.Path;
++import java.nio.file.SecureDirectoryStream;
+ import java.nio.file.StandardOpenOption;
+ import java.nio.file.attribute.BasicFileAttributes;
+ import java.util.HashSet;
+@@ -106,6 +109,29 @@
+         if(!(value instanceof Value.Str))throw new Source.Error("assertion","Expected filename string",span);
+         return ((Value.Str)value).text();
+     }
++    private static Path path(String name) throws NoSuchFileException {
++        if(name.isEmpty())throw new NoSuchFileException(name);
++        return Path.of(name);
++    }
++    private static boolean requiresDirectory(String name) {
++        return name.endsWith("/") || name.endsWith(java.io.File.separator);
++    }
++    private static void delete(String name) throws IOException {
++        Path path=path(name);
++        if(!requiresDirectory(name)) {
++            Files.delete(path);
++            return;
++        }
++        // Path strips the final separator. Keep deletion directory-only even across renames.
++        Path absolute=path.toAbsolutePath();
++        Path leaf=absolute.getFileName();
++        if(leaf==null)throw new FileSystemException(name,null,"Cannot remove a filesystem root");
++        try(DirectoryStream<Path> parent=Files.newDirectoryStream(absolute.getParent())) {
++            if(!(parent instanceof SecureDirectoryStream))
++                throw new FileSystemException(name,null,"Provider does not support directory-only deletion");
++            ((SecureDirectoryStream<Path>)parent).deleteDirectory(leaf);
++        }
++    }
+     private static Source.Error error(String filename,Throwable cause,Source.Span span) {
+         String kind=cause instanceof FileAlreadyExistsException ? "&i/o-file-already-exists"
+             : cause instanceof NoSuchFileException ? "&i/o-file-does-not-exist"
+@@ -118,13 +144,16 @@
+     static void install(Map<String,Value.Procedure> bindings,Scope scope) {
+         bindings.put("file-exists?",new Primitives.Native(1,1,(a,s)-> {
+             String name=filename(a.get(0),s);
+-            try { Files.readAttributes(Path.of(name),BasicFileAttributes.class); return Value.TRUE; }
++            try {
++                BasicFileAttributes info=Files.readAttributes(path(name),BasicFileAttributes.class);
++                return Value.bool(!requiresDirectory(name)||info.isDirectory());
++            }
+             catch(NoSuchFileException absent) { return Value.FALSE; }
+             catch(IOException|InvalidPathException|SecurityException cause) { throw error(name,cause,s); }
+         }));
+         bindings.put("delete-file",new Primitives.Native(1,1,(a,s)-> {
+             String name=filename(a.get(0),s);
+-            try { Files.delete(Path.of(name)); return Value.UNSPECIFIED; }
++            try { delete(name); return Value.UNSPECIFIED; }
+             catch(IOException|InvalidPathException|SecurityException cause) { throw error(name,cause,s); }
+         }));
+         for(String direction:List.of("input","output","input/output")) {
+@@ -154,7 +183,14 @@
+         }
+         scope.reserve(span);
+         try {
+-            SeekableByteChannel channel=Files.newByteChannel(Path.of(name),flags);
++            Path path=path(name);
++            if(requiresDirectory(name)) {
++                if(!Files.readAttributes(path,BasicFileAttributes.class).isDirectory())
++                    throw new NoSuchFileException(name);
++                if(flags.contains(StandardOpenOption.CREATE_NEW))throw new FileAlreadyExistsException(name);
++                throw new FileSystemException(name,null,"Cannot open a directory as a file port");
++            }
++            SeekableByteChannel channel=Files.newByteChannel(path,flags);
+             FilePort binary=new FilePort(channel,scope,name,((Value.Sym)mode).name,input,output,span);
+             scope.opened.put(channel,binary);
+             return Ports.converted(binary,transcoder,span);
+--- a/core/src/test/java/parrot/lang/scheme/FileProgramContractTest.java
++++ b/core/src/test/java/parrot/lang/scheme/FileProgramContractTest.java
+@@ -26,6 +26,39 @@
+             + "(string=? (i/o-error-filename c) " + name + ")) (else #f)) (delete-file " + name + ") #f))"));
+         assertFalse(Files.exists(file));
+     }
++    @Test void aDirectorySuffixCannotOpenTruncateCreateOrDeleteARegularFile() throws Exception {
++        Path file = Files.writeString(directory.resolve("data"), "keep");
++        String qualified = new Value.Str(file + "//", false).toString();
++        String missing = new Value.Str(directory.resolve("new") + "/", false).toString();
++        assertEquals("#f", eval("(file-exists? " + qualified + ")"));
++        assertEquals("#f", eval("(file-exists? \"\")"));
++        for (String form : List.of("(open-input-file " + qualified + ")",
++                "(open-file-output-port " + qualified + " (file-options no-fail))",
++                "(open-file-input/output-port " + qualified + " (file-options no-create))",
++                "(delete-file " + qualified + ")"))
++            assertEquals(qualified, eval("(guard (c ((i/o-filename-error? c) (i/o-error-filename c))) "
++                + form + " #f)"), form);
++        assertEquals(missing, eval("(guard (c ((i/o-filename-error? c) (i/o-error-filename c))) "
++            + "(open-output-file " + missing + ") #f)"));
++        assertEquals("keep", Files.readString(file));
++        assertFalse(Files.exists(directory.resolve("new")));
++    }
++    @Test void aDirectorySuffixFollowsLinksForLookupAndPreservesThemDuringDeletion() throws Exception {
++        Path target = Files.createDirectory(directory.resolve("target"));
++        Path link = Files.createSymbolicLink(directory.resolve("link"), target);
++        String qualified = new Value.Str(link + "/", false).toString();
++        assertEquals("#t", eval("(file-exists? " + qualified + ")"));
++        assertEquals(qualified, eval("(guard (c ((i/o-filename-error? c) (i/o-error-filename c))) "
++            + "(delete-file " + qualified + ") #f)"));
++        assertTrue(Files.isSymbolicLink(link));
++        assertTrue(Files.isDirectory(target));
++        try (var parent = Files.newDirectoryStream(directory)) {
++            if (parent instanceof java.nio.file.SecureDirectoryStream) {
++                String actual = new Value.Str(target + "/", false).toString();
++                assertEquals("#f", eval("(delete-file " + actual + ") (file-exists? " + actual + ")"));
++            }
++        }
++    }
+     @Test void exitTerminatesOnlyItsOwnEvaluationAndUsesDocumentedStatusTranslation() {
+         try (Engine engine = new Engine()) {
+             for (String[] row : List.of(new String[]{"", "0"}, new String[]{"#t", "0"}, new String[]{"#f", "1"},

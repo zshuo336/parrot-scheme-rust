@@ -1,0 +1,57 @@
+{
+  "cases": [
+    {
+      "id": "sparse-symbol/mixed-spellings",
+      "program": "(import (rnrs)) (values (string->symbol \"a b\") (string->symbol \"1ab\") (string->symbol \"-> a\") (string->symbol \"+\") (string->symbol \"...\") (string->symbol \"-a\"))",
+      "expect": {
+        "output": "",
+        "values": [
+          "a\\x20;b",
+          "\\x31;ab",
+          "->\\x20;a",
+          "+",
+          "...",
+          "\\x2d;a"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "sparse-symbol/token-limit",
+      "program": "(import (rnrs)) (define s (string->symbol (string-append \"->\" (make-string 65527 #\\a) \" 😀\"))) (define spelling (call-with-string-output-port (lambda (p) (write s p)))) (and (eq? s (read (open-string-input-port spelling))) (= (string-length spelling) 65535))",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "sparse-symbol/string-port",
+      "program": "(import (rnrs) (rnrs io simple)) (define sym (string->symbol (string-append \"1\" (make-string 14000 #\\a) \" b\"))) (let* ((text (call-with-string-output-port (lambda (p) (put-datum p sym)))) (raw (open-string-input-port (string-append text \" 42\"))) (p raw)) (and (eq? sym (get-datum p)) (= 42 (read p)) (eof-object? (read p))))",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "sparse-symbol/custom-port",
+      "program": "(import (rnrs) (rnrs io simple)) (define sym (string->symbol (string-append \"1\" (make-string 14000 #\\a) \" b\"))) (let* ((text (call-with-string-output-port (lambda (p) (write sym p)))) (raw (open-string-input-port (string-append text \" 42\"))) (p (make-custom-textual-input-port \"chunk\" (lambda (buf i n) (let ((k (get-string-n! raw buf i (min n 64)))) (if (eof-object? k) 0 k))) #f #f #f))) (and (eq? sym (read p)) (= 42 (read p)) (eof-object? (read p))))",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    }
+  ]
+}

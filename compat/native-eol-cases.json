@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {
+      "id": "native-eol/default-and-explicit",
+      "program": "(import (rnrs)) (define (bytes tx) (bytevector->u8-list (string->bytevector \"\\n\" tx))) (list (eq? (native-eol-style) (transcoder-eol-style (native-transcoder))) (equal? (bytes (make-transcoder (utf-8-codec))) (bytes (native-transcoder))) (bytes (make-transcoder (utf-8-codec) (eol-style lf))) (bytes (make-transcoder (utf-8-codec) (eol-style crlf))))",
+      "expect": {"output": "", "values": ["(#t #t (10) (13 10))"], "error": null, "exit_status": null}
+    }
+  ]
+}

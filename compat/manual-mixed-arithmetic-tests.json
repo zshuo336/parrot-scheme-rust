@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"MixedArithmeticContractTest#finiteMixedOperationsRoundTheResultAfterExactScaling","assertions":[2],"rust_test":"unit::mixed_arithmetic_contract_tests::finite_scaling_and_halfway_results_round_only_after_the_whole_operation"},
+    {"method":"MixedArithmeticContractTest#mixedHalfwayResultsUseNearestEvenAfterTheWholeOperation","assertions":[1,2,3],"rust_test":"unit::mixed_arithmetic_contract_tests::finite_scaling_and_halfway_results_round_only_after_the_whole_operation"},
+    {"method":"MixedArithmeticContractTest#mixedZerosKeepIeeeSignsWithoutCreatingNaNFromExactOverflow","assertions":[1,2,3,4,5,6],"rust_test":"unit::mixed_arithmetic_contract_tests::mixed_zeros_preserve_ieee_signs_without_exact_overflow_nan"},
+    {"method":"MixedArithmeticContractTest#twoFlonumsKeepTheirOriginalIeeeArithmetic","assertions":[1],"rust_test":"unit::mixed_arithmetic_contract_tests::two_flonums_keep_all_original_ieee_combinations"},
+    {"method":"MixedArithmeticContractTest#sampledMixedResultsMatchIndependentHighPrecisionDecimalArithmetic","assertions":[1,2],"rust_test":"unit::mixed_arithmetic_contract_tests::all_180_seeded_samples_match_independent_1800_digit_decimal_oracle"}
+  ]
+}

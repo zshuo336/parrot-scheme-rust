@@ -1,0 +1,53 @@
+{
+  "upstream_head": "3d52ab363387b18415b5e49b2401c0f810ca2ea2",
+  "source": "工作树快照",
+  "parent_patch": "patches/jvm/assert-deterministic-math-20261124.patch",
+  "patch_sha256": "6a3290b073acb89b1f731a94bb376b710828ab3ad834bced2a6b32783a058f50",
+  "changes": {
+    "core/src/main/java/parrot/lang/scheme/Compiler.java": {
+      "before": "3d76a733040665f520d8d12d91626150f44c7547f8a1975c500b104d87f355e5",
+      "after": "0a9948d0491b27c7347805d11b94c505074716e554db53c890e8806c3c7d359a",
+      "role": "approved-assert"
+    },
+    "core/src/main/java/parrot/lang/scheme/Engine.java": {
+      "before": "50e65c7aa30d4c8f0a6e47741057c401671ad33fba0dfd874abccfd48e256337",
+      "after": "4a29ac33b5f79b2611ecd38a4c2723adba8794a3695d005394802668ebc993db",
+      "role": "delta"
+    },
+    "core/src/main/java/parrot/lang/scheme/ResourceBudget.java": {
+      "before": "933c4b9996eca39e4a3a724d28f2769e515c866fbe9d32a596a9619f8305add8",
+      "after": "f6031d9d4a22137235a28e60e5c751e0f66915d195905755e8a542fdda755800",
+      "role": "delta"
+    },
+    "core/src/test/java/parrot/lang/scheme/ContinuationStackIsolationTest.java": {
+      "before": null,
+      "after": "e3720f8f86809102266b2bef739208fc5869f0ccc24ea28e0d7625d1484eafe4",
+      "role": "delta"
+    },
+    "core/src/test/java/parrot/lang/scheme/CoreSyntaxControlContractTest.java": {
+      "before": "b21279ff4c6c3e738ab76edf476c49b5af3ecdaf7b5c9b442e4a5f8a85b7dc90",
+      "after": "f67abfa3cdc9efecbfcebe03e449a7b23441e9c9e12e5281e0902003a61cdc6b",
+      "role": "approved-assert"
+    },
+    "core/src/test/java/parrot/lang/scheme/FiberTest.java": {
+      "before": "16c4f0d3757d57f597df80e2700bb3daf60e60f5df897f7a9b07b45c5bfc3d21",
+      "after": "540c63b213ebb378d5b15befdea164c98590d6840e5ba276e6d49a425f6e011f",
+      "role": "delta"
+    },
+    "docs/reference/android/network-dependencies.json": {
+      "before": "11df4a3b815977bd3904329486c3a4af9e79b54f467b8de52456682f654df18b",
+      "after": "3aa5605f503536b7af7b89391b01e21ea333a95918b6db5300deecc27ea7338e",
+      "role": "outside-language"
+    },
+    "testkit/r6rs/assert-contract.json": {
+      "before": null,
+      "after": "11443afacb2aa5ed4ed56b863cf26aa7f85c3fb1b9134154fb2af18a927b4e2c",
+      "role": "delta"
+    },
+    "testkit/r6rs/continuation-stack.json": {
+      "before": null,
+      "after": "09f3a63519afeaed242bed93a0ca3300df162ea0d817b802306efbe09f318cd4",
+      "role": "delta"
+    }
+  }
+}

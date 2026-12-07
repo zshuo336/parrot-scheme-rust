@@ -1,0 +1,12 @@
+{
+ "schema_version":1,
+ "note":"Rust真实VM有24个指令形态，JVM为17个；指令目录数量适配各自VM，标准语言行为不因此改变。",
+ "groups":[
+  {"method":"LanguageToolsTest#realMacroExpansionSupportsExplicitLibrariesAndDoesNotRunProgramBody","assertions":[1,2,3,4,5],"rust_test":"cli::language_tools::real_macro_expansion_supports_libraries_without_running_body"},
+  {"method":"LanguageToolsTest#toolsRejectProgramArgumentsAndConflictingModes","assertions":[1,2,3,4],"rust_test":"cli::language_tools::tools_reject_program_arguments_and_conflicting_modes"},
+  {"method":"LanguageToolsTest#compileErrorsAndBoundedMacroLoopsReturnFailure","assertions":[1,2],"rust_test":"cli::language_tools::compile_errors_and_bounded_macro_loops_return_failure"},
+  {"method":"LanguageToolsTest#standaloneDisassemblyAndInstructionContractUseTheRealVm","assertions":[1,2,3,4,5,6,7,8,9,10,11,12],"rust_test":"cli::language_tools::standalone_disassembly_and_instruction_contract_use_real_vm"},
+  {"method":"LanguageToolsIT#packagedMacroExpansionRunsRealTransformersButNotProgramBody","assertions":[1,2,3],"rust_test":"cli::language_tools::packaged_macro_expansion_runs_real_transformers_without_body"},
+  {"method":"LanguageToolsIT#packagedDisassemblyAndInstructionContractRunOutsideRepository","assertions":[1,2,3,4,5,6,7,8],"rust_test":"cli::language_tools::packaged_disassembly_and_contract_run_outside_repository"}
+ ]
+}

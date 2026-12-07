@@ -1,0 +1,11 @@
+{
+  "upstream": "num-bigint 0.4.8",
+  "original_registry": "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367",
+  "base_file": "b2a37538d35c0e7683ce3d311109a7dd59cf498635855598c42b2267c0ce5384",
+  "patched_file": "15bba5176b7fc416805574b9abb923ab09bae77aa7daf4133ed0404a7e6ee700",
+  "patch_sha256": "fbc8eff7fb0d4cca1dfc6cd4c65fcea7fa606fe9bb22687b1c48099c63dfcf40",
+  "licenses": {
+    "LICENSE-MIT": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb",
+    "LICENSE-APACHE": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+  }
+}

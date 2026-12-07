@@ -1,0 +1,170 @@
+use parrot_scheme_rust::{Datum, ErrorKind, HostType, NativeFunction, NativeLibrary, Root, Vm};
+use std::alloc::{GlobalAlloc, Layout, System};
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+struct Injected;
+static ACTIVE: AtomicBool = AtomicBool::new(false);
+static THRESHOLD: AtomicUsize = AtomicUsize::new(0);
+static PAYLOAD_MULTIPLE: AtomicUsize = AtomicUsize::new(0);
+static PAYLOAD_ALIGNMENT: AtomicUsize = AtomicUsize::new(0);
+static EXACT_BYTES: AtomicUsize = AtomicUsize::new(0);
+static FAILED_BYTES: AtomicUsize = AtomicUsize::new(0);
+static IMPORTS: AtomicUsize = AtomicUsize::new(0);
+static PERSISTENT: AtomicBool = AtomicBool::new(false);
+static INDEX_BYTES: AtomicUsize = AtomicUsize::new(0);
+static SLOT_GROWN: AtomicBool = AtomicBool::new(false);
+static LATER_DENIALS: AtomicUsize = AtomicUsize::new(0);
+static COUNT_PRINT_ALLOCATIONS: AtomicBool = AtomicBool::new(false);
+static PRINT_ALLOCATION: AtomicUsize = AtomicUsize::new(0);
+static DENY_PRINT_ALLOCATION: AtomicUsize = AtomicUsize::new(0);
+fn reject(size: usize, alignment: usize) -> bool {
+    if !ACTIVE.load(Ordering::Relaxed) {
+        return false;
+    }
+    let persistent = PERSISTENT.load(Ordering::Relaxed);
+    if persistent && FAILED_BYTES.load(Ordering::Relaxed) != 0 {
+        LATER_DENIALS.fetch_add(1, Ordering::Relaxed);
+        return true;
+    }
+    if COUNT_PRINT_ALLOCATIONS.load(Ordering::Relaxed)
+        && PRINT_ALLOCATION.fetch_add(1, Ordering::Relaxed) + 1
+            != DENY_PRINT_ALLOCATION.load(Ordering::Relaxed)
+    {
+        return false;
+    }
+    let index = INDEX_BYTES.load(Ordering::Relaxed);
+    if index != 0 {
+        if size >= index * 32 {
+            SLOT_GROWN.store(true, Ordering::Relaxed);
+        }
+        if size != index || !SLOT_GROWN.load(Ordering::Relaxed) {
+            return false;
+        }
+    }
+    let unit = PAYLOAD_MULTIPLE.load(Ordering::Relaxed);
+    let expected_alignment = PAYLOAD_ALIGNMENT.load(Ordering::Relaxed);
+    let exact = EXACT_BYTES.load(Ordering::Relaxed);
+    if (exact == 0 || size == exact) && size >= THRESHOLD.load(Ordering::Relaxed)
+        && (expected_alignment == 0 || alignment == expected_alignment)
+        && (unit == 0 || size % unit == 0)
+    {
+        if !persistent && !ACTIVE.swap(false, Ordering::Relaxed) {
+            return false;
+        }
+        FAILED_BYTES.store(size, Ordering::Relaxed);
+        true
+    } else {
+        false
+    }
+}
+unsafe impl GlobalAlloc for Injected {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        if reject(layout.size(), layout.align()) {
+            std::ptr::null_mut()
+        } else {
+            unsafe { System.alloc(layout) }
+        }
+    }
+    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
+        if reject(layout.size(), layout.align()) {
+            std::ptr::null_mut()
+        } else {
+            unsafe { System.alloc_zeroed(layout) }
+        }
+    }
+    unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, size: usize) -> *mut u8 {
+        if reject(size, layout.align()) {
+            std::ptr::null_mut()
+        } else {
+            unsafe { System.realloc(ptr, layout, size) }
+        }
+    }
+    unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        unsafe { System.dealloc(ptr, layout) }
+    }
+}
+#[global_allocator]
+static ALLOCATOR: Injected = Injected;
+
+fn run(threshold: usize) {
+    run_growth(threshold, false, false);
+}
+
+fn run_growth(threshold: usize, index: bool, persistent: bool) {
+    PERSISTENT.store(persistent, Ordering::Relaxed);
+    if index {
+        INDEX_BYTES.store(threshold, Ordering::Relaxed);
+    }
+    THRESHOLD.store(threshold, Ordering::Relaxed);
+    let mut vm = Vm::default();
+    let host_type = HostType::<usize>::new("allocation-probe").unwrap();
+    let reference = host_type.wrap(42);
+    let original = vm.import_reference(reference.clone()).unwrap();
+    let survivor = vm
+        .import_value(&Datum::list(vec![Datum::Boolean(true)]), true)
+        .unwrap();
+    let function = NativeFunction::new(0, 0, move |context, _| {
+        let mut held: Vec<Root> = Vec::with_capacity(8192);
+        ACTIVE.store(true, Ordering::Relaxed);
+        for _ in 0..8192 {
+            let before = context.resources();
+            match context.import_reference(reference.clone()) {
+                Ok(value) => {
+                    held.push(value);
+                    IMPORTS.fetch_add(1, Ordering::Relaxed);
+                }
+                Err(error) => {
+                    assert_eq!(
+                        context.resources(),
+                        before,
+                        "failed slot growth charged the ledger"
+                    );
+                    assert_eq!(error.kind, ErrorKind::Resource);
+                    if persistent {
+                        assert!(error.message.is_empty());
+                    } else if index {
+                        assert_eq!(error.message, "Managed heap slot bookkeeping allocation failed");
+                    } else {
+                        assert!(error.message.contains("heap slot"), "{error:?}");
+                    }
+                    return Err(error);
+                }
+            }
+        }
+        ACTIVE.store(false, Ordering::Relaxed);
+        panic!("did not reach a heap growth allocation");
+    })
+    .unwrap();
+    vm.add_native_library(
+        NativeLibrary::new(
+            "allocation probe",
+            vec![1],
+            BTreeMap::from([("inject".into(), function)]),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let outcome = vm.eval("(import (rnrs) (allocation probe)) (guard (c (else 'swallowed)) (inject))");
+    ACTIVE.store(false, Ordering::Relaxed);
+    let failure = outcome.unwrap_err();
+    assert_eq!(failure.kind, ErrorKind::Resource);
+    assert_eq!(persistent, LATER_DENIALS.load(Ordering::Relaxed) > 0);
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) >= threshold);
+    vm.collect_garbage();
+    assert_eq!(
+        *host_type
+            .unwrap(&vm.export_reference(&original).unwrap())
+            .unwrap(),
+        42
+    );
+    assert_eq!(vm.write_value(&survivor).unwrap(), "(#t)");
+    assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+    assert_eq!(vm.eval("(list 1 2 3)").unwrap().values, ["(1 2 3)"]);
+    println!(
+        "{}\t{}\t{}\ttrue",
+        threshold,
+        FAILED_BYTES.load(Ordering::Relaxed),
+        IMPORTS.load(Ordering::Relaxed)
+    );
+}

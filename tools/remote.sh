@@ -8,7 +8,11 @@ SCHEME_SOCKET="${SCHEME_SSH_CONTROL_PATH:-/private/tmp/parrot-scheme-build-ssh.s
 SCHEME_SSH=(ssh -S "$SCHEME_SOCKET" -p 1922 -o UserKnownHostsFile=/private/tmp/parrot-scheme-build-known-hosts -o StrictHostKeyChecking=accept-new)
 case "${1:-}" in
   sync)
-    rsync -a --exclude target --exclude .env --exclude .git --exclude docs/evidence --exclude .runtime/test-catalog --exclude '**/classes/' --exclude '*.class' --exclude .DS_Store \
+    rsync -a -e "ssh -S $SCHEME_SOCKET -p 1922 -o UserKnownHostsFile=/private/tmp/parrot-scheme-build-known-hosts -o StrictHostKeyChecking=accept-new" \
+      "$SCHEME_ROOT/tools/check_progress_sync.py" "$SCHEME_HOST:$SCHEME_REMOTE_ROOT/.env/check-progress-sync.py"
+    "${SCHEME_SSH[@]}" "$SCHEME_HOST" "cd $SCHEME_REMOTE_ROOT && python3 .env/check-progress-sync.py" < "$SCHEME_ROOT/docs/progress/current.json"
+    # Cargo默认按mtime判断输入新旧；内容变化的接收文件必须使用远端当前时间。
+    rsync -a --checksum --no-times --exclude target --exclude .env --exclude .git --exclude docs/evidence --exclude docs/progress/evidence --exclude docs/progress/checkpoints --exclude .runtime/test-catalog --exclude '**/classes/' --exclude '*.class' --exclude .DS_Store \
       -e "ssh -S $SCHEME_SOCKET -p 1922 -o UserKnownHostsFile=/private/tmp/parrot-scheme-build-known-hosts -o StrictHostKeyChecking=accept-new" \
       "$SCHEME_ROOT/" "$SCHEME_HOST:$SCHEME_REMOTE_ROOT/"
     ;;

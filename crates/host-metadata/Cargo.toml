@@ -1,0 +1,15 @@
+[package]
+name = "parrot-scheme-host-metadata"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "导出 Parrot Scheme 原生库的只读 JSON 签名文档"
+
+[features]
+default = ["std"]
+std = ["parrot-scheme-rust/std", "serde_json/std"]
+
+[dependencies]
+parrot-scheme-rust = { path = "../scheme", default-features = false }
+serde_json = { version = "1.0.145", default-features = false, features = ["alloc"] }

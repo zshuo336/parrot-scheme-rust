@@ -1,0 +1,38 @@
+{
+  "parent": "compat/jvm-port-range-20261204.json",
+  "patch": "patches/jvm/cons-star-20261204.patch",
+  "patch_sha256": "6c33b2e3a93c72abbaf0fd642491532676e76705a9afcc58f1099a0e8fe2fa14",
+  "files": {
+    "core/src/main/resources/parrot/lang/scheme/bootstrap.scm": [
+      "52c29a3e33cb01dbf78645ef44386d4f6a7c671a369cde1a6dfbc09205e41de4",
+      "bae85b9d5352fbec939f079c33d7ecf19422d57cd7be6c915a48b5bdc7246c1b"
+    ],
+    "core/src/test/java/parrot/lang/scheme/ListUtilityContractTest.java": [
+      "0f1c1794a1394d8b7824169f07d5814a00d93629cc127f1a8b00eb115926ab3d",
+      "a7156c2bef1c368409b55774e332e5f9b48013d6c92089eb71ec298795a2af02"
+    ]
+  },
+  "additional_junit_methods": 1,
+  "rust_methods": {
+    "ListUtilityContractTest#consStarHandlesLongApplyWithoutChangingTheArgumentList": "cons_star_handles_long_apply_without_changing_the_argument_list"
+  },
+  "removed_methods": [],
+  "changed_methods": {},
+  "shared_cases": {
+    "cons-star/long-apply": {
+      "path": "crates/scheme/tests/fixtures/cons_star/long-apply.ss",
+      "program_sha256": "7a2d4ce2ca59d8354b9baedb26f2b4685a3f512e98bd7aa9880456b3d1d9e25c",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    }
+  },
+  "previous_manifest_sha256": "5918e6be92f89db7f05f84a632fcdc3d84f0efde11ac504b901f89929875a97b",
+  "upstream_manifest_sha256": "23f6c91b54d2b0a23960777d463717ce25070aed8dc81513e7cc07ccea0fc356",
+  "upstream_archive_sha256": "59061b469c050bab9a3b7ef03cfb67e973236ba9d5bf7f0b86cdebecf5f1dd5b"
+}

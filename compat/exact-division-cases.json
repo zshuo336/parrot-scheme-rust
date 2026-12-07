@@ -1,0 +1,112 @@
+{
+  "cases": [
+    {
+      "id": "exact-division/scalar-results",
+      "program": "(define n (bitwise-arithmetic-shift-left 1 33000)) (define s (/ 1 n)) (define t (/ 1 (+ n 1))) (list (mod n s) (mod0 (- n) (- s)) (div s t) (div0 (- s) t))",
+      "expect": {
+        "output": "",
+        "values": [
+          "(0 0 1 -1)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "exact-division/euclidean-pair",
+      "program": "(define n (bitwise-arithmetic-shift-left 1 33000)) (define s (/ 1 n)) (define t (/ 1 (+ n 1))) (call-with-values (lambda () (div-and-mod s (+ n 1))) (lambda (q r) (and (= q 0) (= r s))))",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "exact-division/balanced-pair",
+      "program": "(define n (bitwise-arithmetic-shift-left 1 33000)) (define s (/ 1 n)) (define t (/ 1 (+ n 1))) (call-with-values (lambda () (div0-and-mod0 s (+ n 1))) (lambda (q r) (and (= q 0) (= r s))))",
+      "expect": {
+        "output": "",
+        "values": [
+          "#t"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "exact-division/large-div",
+      "program": "(define n (bitwise-arithmetic-shift-left 1 33000)) (define s (/ 1 n)) (define t (/ 1 (+ n 1))) (guard (c ((implementation-restriction-violation? c) 'limited)) (call-with-values (lambda () (div n s)) list))",
+      "expect": {
+        "output": "",
+        "values": [
+          "limited"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "exact-division/large-div0",
+      "program": "(define n (bitwise-arithmetic-shift-left 1 33000)) (define s (/ 1 n)) (define t (/ 1 (+ n 1))) (guard (c ((implementation-restriction-violation? c) 'limited)) (call-with-values (lambda () (div0 n s)) list))",
+      "expect": {
+        "output": "",
+        "values": [
+          "limited"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "exact-division/large-mod",
+      "program": "(define n (bitwise-arithmetic-shift-left 1 33000)) (define s (/ 1 n)) (define t (/ 1 (+ n 1))) (guard (c ((implementation-restriction-violation? c) 'limited)) (call-with-values (lambda () (mod s t)) list))",
+      "expect": {
+        "output": "",
+        "values": [
+          "limited"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "exact-division/large-mod0",
+      "program": "(define n (bitwise-arithmetic-shift-left 1 33000)) (define s (/ 1 n)) (define t (/ 1 (+ n 1))) (guard (c ((implementation-restriction-violation? c) 'limited)) (call-with-values (lambda () (mod0 s t)) list))",
+      "expect": {
+        "output": "",
+        "values": [
+          "limited"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "exact-division/large-div-and-mod",
+      "program": "(define n (bitwise-arithmetic-shift-left 1 33000)) (define s (/ 1 n)) (define t (/ 1 (+ n 1))) (guard (c ((implementation-restriction-violation? c) 'limited)) (call-with-values (lambda () (div-and-mod n s)) list))",
+      "expect": {
+        "output": "",
+        "values": [
+          "limited"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    },
+    {
+      "id": "exact-division/large-div0-and-mod0",
+      "program": "(define n (bitwise-arithmetic-shift-left 1 33000)) (define s (/ 1 n)) (define t (/ 1 (+ n 1))) (guard (c ((implementation-restriction-violation? c) 'limited)) (call-with-values (lambda () (div0-and-mod0 s t)) list))",
+      "expect": {
+        "output": "",
+        "values": [
+          "limited"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "parent": "compat/jvm-engine-working-directory-20261203.json",
+  "patch": "patches/jvm/polar-projection-20261203.patch",
+  "patch_sha256": "3a1258f3d969f6ed8216f0c2cb7eef98acc1c8177e5c45c9ec2c59d876d62f09",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/ComplexNumbers.java": [
+      "5618a00f32384b494f02cc9b16c83286309726dac73ee31639e12fba314e733e",
+      "68b8fd223fca16a78c5ffa06f421e015382ab5b67eac7bfdc5c3d81917132fc1"
+    ],
+    "core/src/test/java/parrot/lang/scheme/ComplexNumberTest.java": [
+      "c4532206800f8ccfef32fdf9b62bfcd3b6b80940c01d39e506d2716404ee24a7",
+      "086ef288557d43f7a2dbf7b47138710e0b7ff91f68c28005f891331c174e57bc"
+    ]
+  },
+  "additional_junit_methods": 1,
+  "rust_methods": {
+    "ComplexNumberTest#polarProjectionScalesBeforeRoundingExtremeExactInputs": "java_numeric_representation::polar_projection_scales_before_rounding_extreme_exact_inputs"
+  }
+}

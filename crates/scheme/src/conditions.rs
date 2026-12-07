@@ -237,6 +237,26 @@ fn field_count(name: &str) -> usize {
 fn components(vm: &Vm, value: &Value) -> Result<Vec<Value>> {
     crate::records::condition_parts(vm, value)
 }
+
+fn field<'a>(vm: &'a Vm, parts: &[Value], rtd: &Value, index: usize) -> Option<&'a Value> {
+    parts
+        .iter()
+        .find_map(|part| match vm.heap.get_optional(part) {
+            Some(Object::Record(actual, fields)) if crate::records::accepts(vm, rtd, actual) => {
+                fields.get(index)
+            }
+            _ => None,
+        })
+}
+
+pub(crate) fn message_chars<'a>(vm: &'a Vm, condition: &Value) -> Option<&'a [char]> {
+    let parts = crate::records::condition_components(vm, condition)?;
+    let value = field(vm, parts, vm.condition_types.get("&message")?, 0)?;
+    match vm.heap.get_optional(value) {
+        Some(Object::String(chars, _)) => Some(chars),
+        _ => None,
+    }
+}
 pub(crate) fn initialize(vm: &mut Vm) -> Result<()> {
     for d in DEFINITIONS {
         let parent = if d.parent.is_empty() {
@@ -257,20 +277,31 @@ pub(crate) fn initialize(vm: &mut Vm) -> Result<()> {
                 uid: Some(alloc::format!("parrot:r6rs:{}", d.name)),
                 sealed: false,
                 opaque: false,
+                declared_opaque: false,
+                depth: 1,
                 fields,
                 offset: 0,
             },
         )?;
         vm.condition_types.insert(d.name.to_string(), rtd.clone());
-        vm.bind(&vm.global.clone(), d.name.to_string(), Some(rtd), false)?;
+        vm.heap.set_binding(&vm.global, d.name, Some(rtd))?;
     }
+    // Standard condition descriptors do not occupy the user nongenerative registry.
+    vm.record_uids.clear();
     Ok(())
 }
 pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Value> {
     if name == "condition" {
         let mut parts = Vec::new();
         for value in args {
-            parts.extend(components(vm, value)?);
+            let next = components(vm, value)?;
+            if parts.len().saturating_add(next.len()) > 65536 {
+                return Err(Error::new(
+                    ErrorKind::Restriction,
+                    "Compound condition limit exceeded",
+                ));
+            }
+            parts.extend(next);
         }
         if parts.len() > vm.limits.stack_values {
             return Err(Error::new(
@@ -292,18 +323,24 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Value> {
         }
         if name == d.predicate {
             check_count(args, 1)?;
+            if d.name == "&condition" {
+                return Ok(Value::Boolean(components(vm, &args[0]).is_ok()));
+            }
             let rtd = &vm.condition_types[d.name];
             let yes = components(vm, &args[0]).unwrap_or_default().iter().any(|p| matches!(vm.heap.get(p), Ok(Object::Record(actual, _)) if crate::records::accepts(vm, rtd, actual)));
             return Ok(Value::Boolean(yes));
         }
         if let Some(index) = d.accessors.iter().position(|a| *a == name) {
             check_count(args, 1)?;
-            for part in components(vm, &args[0])? {
-                if let Object::Record(actual, fields) = vm.heap.get(&part)? {
-                    if crate::records::accepts(vm, &vm.condition_types[d.name], actual) {
-                        return Ok(fields[field_count(d.name) - d.accessors.len() + index].clone());
-                    }
-                }
+            let parts = crate::records::condition_components(vm, &args[0])
+                .ok_or_else(|| Error::new(ErrorKind::Assertion, "Expected condition"))?;
+            if let Some(value) = field(
+                vm,
+                parts,
+                &vm.condition_types[d.name],
+                field_count(d.name) - d.accessors.len() + index,
+            ) {
+                return Ok(value.clone());
             }
             return Err(Error::new(
                 ErrorKind::Assertion,

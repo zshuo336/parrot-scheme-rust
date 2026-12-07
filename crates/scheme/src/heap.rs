@@ -1,6 +1,8 @@
+use crate::env_bindings::EnvBindings;
+use crate::gc_work::{TraceSink, Worklist};
 use crate::vm::Continuation;
 use crate::{Error, ErrorKind, Number, Result};
-use alloc::{collections::BTreeMap, string::String, vec::Vec};
+use alloc::{string::String, sync::Arc, vec::Vec};
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Value {
@@ -8,7 +10,7 @@ pub(crate) enum Value {
     Nil,
     Boolean(bool),
     Character(char),
-    Symbol(String),
+    Symbol(Arc<str>),
     Object(usize),
     Primitive(&'static str),
     Host(usize),
@@ -35,7 +37,7 @@ pub(crate) enum Object {
     CaseClosure(Vec<Value>),
     Env {
         parent: Option<Value>,
-        bindings: BTreeMap<String, Option<Value>>,
+        bindings: EnvBindings,
     },
     Continuation(Continuation),
     RecordType(crate::records::RecordType),
@@ -50,16 +52,18 @@ pub(crate) enum Object {
     Hashtable(crate::hashtables::Table),
     EvaluationEnvironment(crate::libraries::Imports),
     Port(crate::ports::Port),
+    ReaderToken(crate::port_token::Token),
     Eof,
     Codec(crate::codecs::Codec),
     Transcoder(crate::codecs::Transcoder),
-    Syntax(alloc::boxed::Box<crate::syntax::Wrapped>),
-    SyntaxPlan(alloc::boxed::Box<crate::syntax::Plan>),
+    Syntax(Arc<crate::syntax::Wrapped>),
+    SyntaxPlan(Arc<crate::syntax::Plan>),
     VariableTransformer(Value),
     PortPosition {
         owner: Value,
         cookie: Value,
         ahead: Vec<u32>,
+        eof: bool,
     },
     Promise {
         thunk: Value,
@@ -71,6 +75,44 @@ pub(crate) enum Object {
     },
 }
 impl Object {
+    fn binding_logical_bytes(name: &str) -> usize {
+        32 + name.len()
+    }
+
+    fn binding_bytes(name: &str) -> usize {
+        Self::binding_logical_bytes(name) + core::mem::size_of::<(String, Option<Value>)>()
+    }
+
+    fn logical_bytes(&self) -> usize {
+        32 + match self {
+            Self::Number(n) => n.bytes(),
+            Self::String(s, _) => 16 + s.len().saturating_mul(4),
+            Self::Bytevector(v, _) => 16 + v.len(),
+            Self::Vector(v, _) | Self::CaseClosure(v) => 16 + v.len().saturating_mul(8),
+            Self::Env { bindings, .. } => {
+                48 + bindings
+                    .iter()
+                    .map(|(name, _)| Self::binding_logical_bytes(name))
+                    .sum::<usize>()
+            }
+            Self::Record(_, values) | Self::Condition(values) => {
+                16 + values.len().saturating_mul(8)
+            }
+            Self::Continuation(k) => k.logical_bytes(),
+            Self::ReaderToken(t) => 64 + t.chars.len().saturating_mul(4),
+            Self::Port(p) => 128 + p.buffered_bytes(),
+            Self::Pair(..)
+            | Self::Closure { .. }
+            | Self::ConstructorDescriptor { .. }
+            | Self::Native(_)
+            | Self::Promise { .. }
+            | Self::Eof
+            | Self::HostReference(_)
+            | Self::Codec(_)
+            | Self::VariableTransformer(_) => 0,
+            _ => self.bytes().saturating_sub(core::mem::size_of::<Self>()),
+        }
+    }
     fn bytes(&self) -> usize {
         core::mem::size_of::<Self>()
             + match self {
@@ -81,10 +123,9 @@ impl Object {
                     v.capacity() * core::mem::size_of::<Value>()
                 }
                 Self::Bytevector(v, _) => v.capacity(),
-                Self::Env { bindings, .. } => bindings
-                    .keys()
-                    .map(|k| k.len() + core::mem::size_of::<(String, Option<Value>)>() + 32)
-                    .sum(),
+                Self::Env { bindings, .. } => {
+                    bindings.iter().map(|(k, _)| Self::binding_bytes(k)).sum()
+                }
                 Self::Continuation(continuation) => continuation.bytes(),
                 Self::RecordType(t) => t.bytes(),
                 Self::Record(_, fields) => fields.len() * core::mem::size_of::<Value>(),
@@ -97,6 +138,7 @@ impl Object {
                     .sum(),
                 Self::Enumeration { members, .. } => members.capacity(),
                 Self::Port(p) => p.bytes(),
+                Self::ReaderToken(t) => t.chars.capacity().saturating_mul(4),
                 Self::Eof | Self::HostReference(_) => 0,
                 Self::Codec(_) | Self::Transcoder(_) => 0,
                 Self::Syntax(syntax) => syntax.bytes(),
@@ -105,34 +147,50 @@ impl Object {
                 Self::PortPosition { ahead, .. } => ahead.capacity() * 4,
             }
     }
-    fn children(&self, out: &mut Vec<Value>) {
+    // Variable-width indexed fields are visited separately by the mark cursor.
+    fn direct_children(
+        &self,
+        out: &mut impl TraceSink<Value>,
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<()> {
         match self {
             Self::Pair(a, b, _) => {
                 out.push(a.clone());
                 out.push(b.clone());
             }
-            Self::Vector(xs, _) | Self::CaseClosure(xs) => out.extend_from_slice(xs),
             Self::Closure { env, .. } => out.push(env.clone()),
             Self::Env { parent, bindings } => {
                 out.extend(parent.iter().cloned());
-                out.extend(bindings.values().flatten().cloned());
+                for (i, (_, value)) in bindings.iter().enumerate() {
+                    if i % 64 == 0 {
+                        if let Some(token) = cancellation {
+                            token.check()?;
+                        }
+                    }
+                    if let Some(value) = value {
+                        out.push(value.clone());
+                    }
+                }
             }
-            Self::Continuation(continuation) => continuation.roots(out),
-            Self::Condition(parts) => out.extend_from_slice(parts),
-            Self::Hashtable(t) => t.roots(out),
+            Self::Continuation(continuation) => {
+                continuation.roots(out, &mut crate::gc_work::RootScan::new(cancellation))?
+            }
+            Self::Hashtable(t) => t.trace_procedures(out),
             Self::Port(p) => p.roots(out),
+            Self::ReaderToken(t) => out.push(t.owner.clone()),
             Self::Transcoder(t) => out.push(t.codec.clone()),
-            Self::Syntax(syntax) => syntax.roots(out),
-            Self::SyntaxPlan(plan) => plan.roots(out),
+            Self::Syntax(syntax) => syntax
+                .datum
+                .trace_roots(out, &mut crate::gc_work::RootScan::new(cancellation))?,
+            Self::SyntaxPlan(plan) => {
+                plan.roots(out, &mut crate::gc_work::RootScan::new(cancellation))?
+            }
             Self::VariableTransformer(procedure) => out.push(procedure.clone()),
             Self::PortPosition { owner, cookie, .. } => {
                 out.push(owner.clone());
                 out.push(cookie.clone());
             }
-            Self::Record(rtd, fields) => {
-                out.push(rtd.clone());
-                out.extend_from_slice(fields);
-            }
+            Self::Record(rtd, _) => out.push(rtd.clone()),
             Self::RecordType(t) => out.extend(t.parent.iter().cloned()),
             Self::Promise { thunk, value } => {
                 out.push(thunk.clone());
@@ -151,46 +209,106 @@ impl Object {
             Self::Native(native) => native.roots(out),
             _ => {}
         }
+        Ok(())
     }
 }
 struct Slot {
     object: Option<Object>,
+    source: Option<alloc::boxed::Box<crate::SourceSpan>>,
     bytes: usize,
-    marked: bool,
+    logical_bytes: usize,
+    mark_epoch: u32,
 }
 pub(crate) struct Heap {
+    pub budget: Option<crate::resources::ResourceBudget>,
     slots: Vec<Slot>,
     free: Vec<usize>,
     pub live: usize,
     pub bytes: usize,
     pub collections: usize,
+    mark_epoch: u32,
     max_objects: usize,
     max_bytes: usize,
 }
 impl Heap {
     pub fn new(max_objects: usize, max_bytes: usize) -> Self {
         Self {
+            budget: None,
             slots: Vec::new(),
             free: Vec::new(),
             live: 0,
             bytes: 0,
             collections: 0,
+            mark_epoch: 0,
             max_objects,
             max_bytes,
         }
     }
-    pub fn alloc(&mut self, object: Object) -> Result<Value> {
-        let bytes = object.bytes();
+    fn check_new_object(&self, bytes: usize, logical_bytes: usize) -> Result<()> {
         if self.live >= self.max_objects || bytes > self.max_bytes.saturating_sub(self.bytes) {
             return Err(Error::new(
                 ErrorKind::Resource,
                 "Managed heap limit exceeded",
             ));
         }
+        if let Some(budget) = &self.budget {
+            budget.check_allocation(logical_bytes as u64)?;
+        }
+        Ok(())
+    }
+
+    pub(crate) fn check_environment<'a>(
+        &self,
+        names: impl Iterator<Item = &'a String>,
+        mut charge_work: impl FnMut(u64) -> Result<()>,
+    ) -> Result<()> {
+        let empty = Object::Env {
+            parent: None,
+            bindings: EnvBindings::default(),
+        };
+        let mut bytes = empty.bytes();
+        let mut logical = empty.logical_bytes();
+        let mut pending_work = 0usize;
+        charge_work(0)?;
+        for (index, name) in names.enumerate() {
+            bytes = bytes.saturating_add(Object::binding_bytes(name));
+            logical = logical.saturating_add(Object::binding_logical_bytes(name));
+            pending_work = pending_work.saturating_add(4).saturating_add(name.len());
+            if index % 64 == 63 {
+                self.check_new_object(bytes, logical)?;
+                charge_work((pending_work / 64) as u64)?;
+                pending_work %= 64;
+            }
+        }
+        self.check_new_object(bytes, logical)?;
+        charge_work((pending_work / 64) as u64)
+    }
+
+    pub fn alloc(&mut self, object: Object) -> Result<Value> {
+        let bytes = object.bytes();
+        let logical_bytes = object.logical_bytes();
+        self.check_new_object(bytes, logical_bytes)?;
+        // Reserve before charging or publishing a slot so failed host growth
+        // leaves the object table and its cumulative ledger unchanged.
+        if self.free.is_empty() {
+            self.slots
+                .try_reserve(1)
+                .map_err(|_| Error::allocation_failed("Managed heap slot allocation failed"))?;
+            // Every slot can become free in one sweep. Reserve its bookkeeping
+            // here, where allocation failure can still reject the new object.
+            self.free.try_reserve(self.slots.len() + 1).map_err(|_| {
+                Error::allocation_failed("Managed heap slot bookkeeping allocation failed")
+            })?;
+        }
+        if let Some(budget) = &self.budget {
+            budget.allocate(logical_bytes as u64)?;
+        }
         let slot = Slot {
             object: Some(object),
+            source: None,
             bytes,
-            marked: false,
+            logical_bytes,
+            mark_epoch: 0,
         };
         let id = if let Some(id) = self.free.pop() {
             self.slots[id] = slot;
@@ -204,24 +322,381 @@ impl Heap {
         Ok(Value::Object(id))
     }
     pub fn get(&self, value: &Value) -> Result<&Object> {
+        self.get_optional(value)
+            .ok_or_else(|| Error::new(ErrorKind::Type, "Unexpected value type"))
+    }
+    pub(crate) fn get_optional(&self, value: &Value) -> Option<&Object> {
         if let Value::Object(id) = value {
-            if let Some(object) = self.slots.get(*id).and_then(|s| s.object.as_ref()) {
-                return Ok(object);
-            }
+            return self.slots.get(*id).and_then(|s| s.object.as_ref());
         }
-        Err(Error::new(ErrorKind::Type, "Unexpected value type"))
+        None
+    }
+    pub(crate) fn source(&self, value: &Value) -> Option<&crate::SourceSpan> {
+        let Value::Object(id) = value else {
+            return None;
+        };
+        self.slots.get(*id)?.source.as_deref()
+    }
+    fn object_for_update(&mut self, target: &Value) -> Option<&mut Object> {
+        let Value::Object(id) = target else {
+            return None;
+        };
+        self.slots.get_mut(*id)?.object.as_mut()
+    }
+    pub(crate) fn set_string_character(
+        &mut self,
+        target: &Value,
+        index: usize,
+        c: char,
+    ) -> Result<()> {
+        *self
+            .writable_chars(target)?
+            .get_mut(index)
+            .ok_or_else(|| Error::new(ErrorKind::Range, "String index out of range"))? = c;
+        Ok(())
+    }
+    pub(crate) fn writable_chars(&mut self, target: &Value) -> Result<&mut [char]> {
+        match self.object_for_update(target) {
+            Some(Object::String(chars, true)) => Ok(chars),
+            Some(Object::String(_, false)) => Err(Error::new(
+                ErrorKind::Assertion,
+                "Mutation of immutable literal",
+            )),
+            _ => Err(Error::new(ErrorKind::Type, "Expected string")),
+        }
+    }
+    pub(crate) fn set_bytevector_octet(
+        &mut self,
+        target: &Value,
+        index: usize,
+        byte: u8,
+    ) -> Result<()> {
+        match self.object_for_update(target) {
+            Some(Object::Bytevector(bytes, true)) => {
+                *bytes.get_mut(index).ok_or_else(|| {
+                    Error::new(ErrorKind::Range, "Bytevector index out of range")
+                })? = byte;
+                Ok(())
+            }
+            Some(Object::Bytevector(_, false)) => Err(Error::new(
+                ErrorKind::Assertion,
+                "Mutation of immutable literal",
+            )),
+            _ => Err(Error::new(ErrorKind::Type, "Expected bytevector")),
+        }
+    }
+    pub(crate) fn writable_bytes(&mut self, target: &Value) -> Result<&mut [u8]> {
+        match self.object_for_update(target) {
+            Some(Object::Bytevector(bytes, true)) => Ok(bytes),
+            Some(Object::Bytevector(_, false)) => Err(Error::new(
+                ErrorKind::Assertion,
+                "Cannot mutate literal bytevector",
+            )),
+            _ => Err(Error::new(ErrorKind::Type, "Expected bytevector")),
+        }
+    }
+
+    // The caller has checked both ranges and charged the whole operation.
+    pub(crate) fn copy_bytes(
+        &mut self,
+        source: &Value,
+        from: usize,
+        target: &Value,
+        to: usize,
+        count: usize,
+    ) -> Result<()> {
+        if source == target {
+            self.writable_bytes(target)?
+                .copy_within(from..from + count, to);
+            return Ok(());
+        }
+        let (Value::Object(s), Value::Object(t)) = (source, target) else {
+            return Err(Error::new(ErrorKind::Type, "Expected bytevector"));
+        };
+        let (low, high) = self.slots.split_at_mut((*s).max(*t));
+        let (src, dst) = if s < t {
+            (&low[*s], &mut high[0])
+        } else {
+            (&high[0], &mut low[*t])
+        };
+        let Some(Object::Bytevector(bytes, _)) = &src.object else {
+            return Err(Error::new(ErrorKind::Type, "Expected bytevector"));
+        };
+        match dst.object.as_mut() {
+            Some(Object::Bytevector(dest, true)) => {
+                dest[to..to + count].copy_from_slice(&bytes[from..from + count]);
+                Ok(())
+            }
+            Some(Object::Bytevector(_, false)) => Err(Error::new(
+                ErrorKind::Assertion,
+                "Cannot mutate literal bytevector",
+            )),
+            _ => Err(Error::new(ErrorKind::Type, "Expected bytevector")),
+        }
+    }
+    pub(crate) fn set_vector_element(
+        &mut self,
+        target: &Value,
+        index: usize,
+        value: Value,
+    ) -> Result<()> {
+        let values = self.writable_vector(target)?;
+        // Replacing one arena handle cannot change container storage or accounting.
+        *values
+            .get_mut(index)
+            .ok_or_else(|| Error::new(ErrorKind::Range, "Vector index out of bounds"))? = value;
+        Ok(())
+    }
+    pub(crate) fn writable_vector(&mut self, target: &Value) -> Result<&mut [Value]> {
+        let Some(Object::Vector(values, mutable)) = self.object_for_update(target) else {
+            return Err(Error::new(ErrorKind::Type, "Expected vector"));
+        };
+        if !*mutable {
+            return Err(Error::new(ErrorKind::Assertion, "Immutable vector"));
+        }
+        Ok(values)
+    }
+    pub(crate) fn set_source(
+        &mut self,
+        value: &Value,
+        source: Option<&crate::SourceSpan>,
+    ) -> Result<()> {
+        let (Value::Object(id), Some(source)) = (value, source) else {
+            return Ok(());
+        };
+        let slot = self
+            .slots
+            .get_mut(*id)
+            .filter(|slot| slot.object.is_some())
+            .ok_or_else(|| Error::new(ErrorKind::State, "Invalid source metadata owner"))?;
+        if let Some(existing) = slot.source.as_deref_mut() {
+            *existing = source.clone();
+            return Ok(());
+        }
+        let bytes = core::mem::size_of::<crate::SourceSpan>() + 32;
+        if bytes > self.max_bytes.saturating_sub(self.bytes) {
+            return Err(Error::try_message(
+                ErrorKind::Resource,
+                "Managed source metadata limit exceeded",
+            ));
+        }
+        if let Some(budget) = &self.budget {
+            budget.check_allocation(bytes as u64)?;
+        }
+        let owned =
+            <alloc::boxed::Box<_> as fallible_collections::FallibleBox<_>>::try_new(source.clone())
+                .map_err(|_| Error::allocation_failed("Source metadata allocation failed"))?;
+        if let Some(budget) = &self.budget {
+            budget.allocate(bytes as u64)?;
+        }
+        self.bytes += bytes;
+        slot.bytes += bytes;
+        slot.source = Some(owned);
+        Ok(())
+    }
+    pub fn set_binding(&mut self, env: &Value, name: &str, value: Option<Value>) -> Result<()> {
+        let Value::Object(id) = env else {
+            return Err(Error::new(ErrorKind::State, "Expected environment"));
+        };
+        let slot = self
+            .slots
+            .get_mut(*id)
+            .ok_or_else(|| Error::new(ErrorKind::State, "Invalid heap reference"))?;
+        let Some(Object::Env { bindings, .. }) = &mut slot.object else {
+            return Err(Error::new(ErrorKind::State, "Expected environment"));
+        };
+        if let Some(binding) = bindings.get_mut(name) {
+            *binding = value;
+            return Ok(());
+        }
+        let growth = Object::binding_bytes(name);
+        let logical = Object::binding_logical_bytes(name);
+        if growth > self.max_bytes.saturating_sub(self.bytes) {
+            return Err(Error::new(
+                ErrorKind::Resource,
+                "Managed heap byte limit exceeded",
+            ));
+        }
+        if let Some(budget) = &self.budget {
+            budget.check_allocation(logical as u64)?;
+        }
+        let entry = EnvBindings::prepare(name, value)?;
+        if let Some(budget) = &self.budget {
+            budget.allocate(logical as u64)?;
+        }
+        bindings.publish(entry);
+        slot.logical_bytes += logical;
+        slot.bytes += growth;
+        self.bytes += growth;
+        Ok(())
+    }
+
+    pub(crate) fn extract_port_output(&mut self, value: &Value) -> Result<Value> {
+        let Value::Object(id) = value else {
+            return Err(Error::new(ErrorKind::State, "Invalid port reference"));
+        };
+        let Object::Port(port) = self.get(value)? else {
+            return Err(Error::new(ErrorKind::State, "Expected port"));
+        };
+        let next_revision = port
+            .revision
+            .checked_add(1)
+            .ok_or_else(|| Error::new(ErrorKind::Resource, "Port revision limit exceeded"))?;
+        let count = port.data.len();
+        let mut output = if port.textual {
+            Object::String(Vec::new(), true)
+        } else {
+            Object::Bytevector(Vec::new(), true)
+        };
+        let bytes = count.saturating_mul(if port.textual {
+            core::mem::size_of::<char>()
+        } else {
+            1
+        });
+        self.check_new_object(
+            output.bytes().saturating_add(bytes),
+            output.logical_bytes().saturating_add(bytes),
+        )?;
+        let alloc_error = |_| Error::allocation_failed("Port result allocation failed");
+        match &mut output {
+            Object::String(chars, _) => {
+                chars.try_reserve_exact(count).map_err(alloc_error)?;
+                Extend::extend(
+                    chars,
+                    port.data
+                        .iter()
+                        .map(|&cp| char::from_u32(cp).expect("port scalar")),
+                );
+            }
+            Object::Bytevector(bytes, _) => {
+                bytes.try_reserve_exact(count).map_err(alloc_error)?;
+                Extend::extend(bytes, port.data.iter().map(|&byte| byte as u8));
+            }
+            _ => unreachable!(),
+        }
+        // Allocate the result before clearing the source so failure is retryable.
+        let result = self.alloc(output)?;
+        let slot = &mut self.slots[*id];
+        let Some(Object::Port(port)) = slot.object.as_mut() else {
+            unreachable!()
+        };
+        port.data.clear();
+        port.position = 0;
+        port.revision = next_revision;
+        slot.logical_bytes -= count * core::mem::size_of::<u32>();
+        Ok(result)
+    }
+
+    pub(crate) fn start_port_encoder(&mut self, value: &Value) -> Result<()> {
+        let Value::Object(id) = value else {
+            return Err(Error::new(ErrorKind::State, "Invalid port reference"));
+        };
+        let Some(Object::Port(port)) = self
+            .slots
+            .get_mut(*id)
+            .and_then(|slot| slot.object.as_mut())
+        else {
+            return Err(Error::new(ErrorKind::State, "Invalid port reference"));
+        };
+        port.revision = port
+            .revision
+            .checked_add(1)
+            .ok_or_else(|| Error::new(ErrorKind::Resource, "Port revision limit exceeded"))?;
+        port.encoder_first = false;
+        Ok(())
+    }
+
+    /// Check live heap capacity and the cumulative budget before growing port storage.
+    pub(crate) fn write_port_units(
+        &mut self,
+        value: &Value,
+        data: &[u32],
+        max_units: usize,
+    ) -> Result<()> {
+        let Value::Object(id) = value else {
+            return Err(Error::new(ErrorKind::State, "Invalid port reference"));
+        };
+        let slot = self
+            .slots
+            .get_mut(*id)
+            .ok_or_else(|| Error::new(ErrorKind::State, "Invalid port reference"))?;
+        let Some(Object::Port(p)) = slot.object.as_mut() else {
+            return Err(Error::new(ErrorKind::State, "Invalid port reference"));
+        };
+        let revision = p
+            .revision
+            .checked_add(1)
+            .ok_or_else(|| Error::new(ErrorKind::Resource, "Port revision limit exceeded"))?;
+        let requested_end = p
+            .position
+            .checked_add(data.len())
+            .ok_or_else(|| Error::new(ErrorKind::Assertion, "Port position overflow"))?;
+        if requested_end > max_units {
+            return Err(Error::new(
+                ErrorKind::Resource,
+                "Port buffer limit exceeded",
+            ));
+        }
+        let end = requested_end.min(crate::ports::LIMIT);
+        let accepted = end
+            .checked_sub(p.position)
+            .ok_or_else(|| Error::new(ErrorKind::Restriction, "Port output exceeds limit"))?;
+        let capacity = p.data.capacity();
+        if end > p.data.len() {
+            let target = if end > capacity {
+                capacity.saturating_mul(2).min(crate::ports::LIMIT).max(end)
+            } else {
+                capacity
+            };
+            let requested_bytes = (target - capacity) * core::mem::size_of::<u32>();
+            if requested_bytes > self.max_bytes.saturating_sub(self.bytes) {
+                return Err(Error::new(
+                    ErrorKind::Resource,
+                    "Managed heap byte limit exceeded",
+                ));
+            }
+            let growth = (end - p.data.len()) * core::mem::size_of::<u32>();
+            if let Some(budget) = &self.budget {
+                budget.allocate(growth as u64)?;
+            }
+            if target > capacity {
+                p.data
+                    .try_reserve_exact(target - p.data.len())
+                    .map_err(|_| Error::allocation_failed("Port buffer allocation failed"))?;
+                let added_bytes = (p.data.capacity() - capacity) * core::mem::size_of::<u32>();
+                self.bytes += added_bytes;
+                slot.bytes += added_bytes;
+            }
+            p.data.resize(end, 0);
+            slot.logical_bytes += growth;
+        }
+        p.data[p.position..end].copy_from_slice(&data[..accepted]);
+        p.position = end;
+        p.revision = revision;
+        if requested_end > end {
+            Err(Error::new(
+                ErrorKind::Restriction,
+                "Port output exceeds limit",
+            ))
+        } else {
+            Ok(())
+        }
     }
     pub fn replace(&mut self, value: &Value, object: Object) -> Result<()> {
         let Value::Object(id) = value else {
             return Err(Error::new(ErrorKind::Type, "Expected heap object"));
         };
-        let size = object.bytes();
+        let mut size = object.bytes();
+        let logical_bytes = object.logical_bytes();
         let slot = self
             .slots
             .get_mut(*id)
             .ok_or_else(|| Error::new(ErrorKind::State, "Invalid heap reference"))?;
         if slot.object.is_none() {
             return Err(Error::new(ErrorKind::State, "Retired heap reference"));
+        }
+        if slot.source.is_some() {
+            size += core::mem::size_of::<crate::SourceSpan>() + 32;
         }
         let total = self.bytes - slot.bytes;
         if size > self.max_bytes.saturating_sub(total) {
@@ -230,42 +705,581 @@ impl Heap {
                 "Managed heap byte limit exceeded",
             ));
         }
+        if let Some(budget) = &self.budget {
+            budget.allocate(logical_bytes.saturating_sub(slot.logical_bytes) as u64)?;
+        }
         self.bytes = total + size;
         slot.bytes = size;
+        slot.logical_bytes = logical_bytes;
         slot.object = Some(object);
         Ok(())
     }
-    pub fn collect(&mut self, mut roots: Vec<Value>) {
-        while let Some(value) = roots.pop() {
-            if let Value::Object(id) = value {
-                let slot = &mut self.slots[id];
-                if slot.marked {
+    pub fn append_reader_token(
+        &mut self,
+        value: &Value,
+        c: char,
+        progress: crate::port_token::Progress,
+    ) -> Result<()> {
+        let Value::Object(id) = value else {
+            return Err(Error::new(ErrorKind::Type, "Expected reader token"));
+        };
+        let slot = self
+            .slots
+            .get_mut(*id)
+            .ok_or_else(|| Error::new(ErrorKind::State, "Invalid reader token"))?;
+        let Some(Object::ReaderToken(token)) = slot.object.as_mut() else {
+            return Err(Error::new(ErrorKind::Type, "Expected reader token"));
+        };
+        let capacity = token.chars.capacity();
+        let target = if token.chars.len() == capacity {
+            capacity.saturating_mul(2).max(16)
+        } else {
+            capacity
+        };
+        let growth = target.saturating_sub(capacity).saturating_mul(4);
+        if growth > self.max_bytes.saturating_sub(self.bytes) {
+            return Err(Error::new(
+                ErrorKind::Resource,
+                "Managed heap byte limit exceeded",
+            ));
+        }
+        if let Some(budget) = &self.budget {
+            budget.allocate(4)?;
+        }
+        if target > capacity {
+            token
+                .chars
+                .try_reserve_exact(target - token.chars.len())
+                .map_err(|_| Error::allocation_failed("Reader token allocation failed"))?;
+        }
+        token.chars.push(c);
+        token.progress = progress;
+        let actual_growth = token
+            .chars
+            .capacity()
+            .saturating_sub(capacity)
+            .saturating_mul(4);
+        slot.bytes += actual_growth;
+        slot.logical_bytes += 4;
+        self.bytes += actual_growth;
+        Ok(())
+    }
+    #[cfg(test)]
+    pub fn collect(&mut self, roots: Vec<Value>) {
+        self.collect_with_code(roots.into(), Worklist::new(), &[], None)
+            .unwrap();
+    }
+    pub(crate) fn collect_with_code(
+        &mut self,
+        mut roots: Worklist<Value>,
+        mut code_roots: Worklist<usize>,
+        functions: &[crate::compiler::Function],
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<Vec<bool>> {
+        use crate::compiler::Op;
+        const BLOCK: usize = 64;
+        let check = || cancellation.map_or(Ok(()), crate::Cancellation::check);
+        check()?;
+        roots.check()?;
+        code_roots.check()?;
+        let mut live_code = Vec::new();
+        live_code
+            .try_reserve_exact(functions.len())
+            .map_err(|_| Error::allocation_failed("GC code marks allocation failed"))?;
+        while live_code.len() < functions.len() {
+            check()?;
+            live_code.resize((live_code.len() + BLOCK).min(functions.len()), false);
+        }
+        // An interrupted trace leaves its stamps behind. Only this attempt's
+        // epoch can retain a slot. Reset before reusing a wrapped epoch.
+        if self.mark_epoch == u32::MAX {
+            for block in self.slots.chunks_mut(BLOCK) {
+                check()?;
+                for slot in block {
+                    slot.mark_epoch = 0;
+                }
+            }
+            self.mark_epoch = 0;
+        }
+        self.mark_epoch += 1;
+        let epoch = self.mark_epoch;
+        let mut pending_children: Worklist<(usize, usize)> = Worklist::new();
+        // Objects and code form one graph: a live template can retain an old closure,
+        // whose function can in turn retain more templates and nested functions.
+        let mut remaining = 0;
+        loop {
+            roots.check()?;
+            code_roots.check()?;
+            pending_children.check()?;
+            if remaining == 0 {
+                check()?;
+                remaining = BLOCK;
+            }
+            remaining -= 1;
+            if let Some(value) = roots.pop() {
+                if let Value::Object(id) = value {
+                    let slot = &mut self.slots[id];
+                    if slot.mark_epoch == epoch {
+                        continue;
+                    }
+                    if let Some(object) = &slot.object {
+                        slot.mark_epoch = epoch;
+                        match object {
+                            Object::Closure { function, .. } => code_roots.push(*function),
+                            Object::Continuation(k) => k.code_roots(
+                                &mut code_roots,
+                                &mut crate::gc_work::RootScan::new(cancellation),
+                            )?,
+                            _ => {}
+                        }
+                        object.direct_children(&mut roots, cancellation)?;
+                        match object {
+                            Object::Vector(xs, _)
+                            | Object::CaseClosure(xs)
+                            | Object::Condition(xs)
+                            | Object::Record(_, xs) => {
+                                if !xs.is_empty() {
+                                    pending_children.push((id, 0usize));
+                                }
+                            }
+                            Object::Hashtable(_) => pending_children.push((id, 0)),
+                            _ => {}
+                        }
+                    }
+                }
+                continue;
+            }
+            if let Some((id, start)) = pending_children.pop() {
+                let next = match self.slots[id].object.as_ref().unwrap() {
+                    Object::Vector(xs, _)
+                    | Object::CaseClosure(xs)
+                    | Object::Condition(xs)
+                    | Object::Record(_, xs) => {
+                        let end = start.saturating_add(32).min(xs.len());
+                        roots.extend_from_slice(&xs[start..end]);
+                        (end < xs.len()).then_some(end)
+                    }
+                    Object::Hashtable(table) => table.trace_entries(start, &mut roots),
+                    _ => unreachable!("Only indexed children are deferred"),
+                };
+                // Keep wide containers out of the mark queue; each cursor retains
+                // only its next slice while cycles are guarded by the slot mark.
+                if let Some(end) = next {
+                    pending_children.push((id, end));
+                }
+                continue;
+            }
+            if let Some(id) = code_roots.pop() {
+                if live_code.get(id).copied().unwrap_or(true) {
                     continue;
                 }
-                if let Some(object) = &slot.object {
-                    slot.marked = true;
-                    object.children(&mut roots);
+                live_code[id] = true;
+                for (ip, op) in functions[id].code.iter().enumerate() {
+                    if ip % BLOCK == 0 {
+                        check()?;
+                    }
+                    match op {
+                        Op::Closure(id)
+                        | Op::BindValues { function: id, .. }
+                        | Op::InvokeLibrary {
+                            function: Some(id), ..
+                        } => code_roots.push(*id),
+                        Op::SyntaxPlan(plan) => plan
+                            .roots(&mut roots, &mut crate::gc_work::RootScan::new(cancellation))?,
+                        _ => {}
+                    }
+                }
+                continue;
+            }
+            break;
+        }
+        // Marking is complete. An interrupted sweep can leave unreachable slots
+        // for the next collection. Only fully reclaimed slots enter the free list;
+        // the caller keeps its old code table until the heap sweep succeeds.
+        for (block, slots) in self.slots.chunks_mut(BLOCK).enumerate() {
+            check()?;
+            for (offset, slot) in slots.iter_mut().enumerate() {
+                if slot.object.is_some() && slot.mark_epoch != epoch {
+                    slot.object = None;
+                    slot.source = None;
+                    self.bytes -= slot.bytes;
+                    slot.bytes = 0;
+                    self.live -= 1;
+                    self.free.push(block * BLOCK + offset);
                 }
             }
         }
-        for (id, slot) in self.slots.iter_mut().enumerate() {
-            if slot.object.is_some() && !slot.marked {
-                slot.object = None;
-                self.bytes -= slot.bytes;
-                slot.bytes = 0;
-                self.live -= 1;
-                self.free.push(id);
-            }
-            slot.marked = false;
-        }
+        check()?;
         self.collections += 1;
+        Ok(live_code)
     }
 }
 
 #[cfg(test)]
+#[path = "heap_syntax_gc_tests.rs"]
+mod syntax_gc_tests;
+
+#[cfg(test)]
+#[path = "heap_sweep_tests.rs"]
+mod sweep_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
-    use alloc::vec;
+    use alloc::{string::ToString, vec};
+
+    #[test]
+    fn interrupted_trace_keeps_objects_and_retry_ignores_partial_marks() {
+        let mut heap = Heap::new(2000, 2_000_000);
+        let leaf = heap
+            .alloc(Object::Pair(Value::Nil, Value::Nil, false))
+            .unwrap();
+        let mut chain = leaf.clone();
+        for _ in 0..500 {
+            chain = heap.alloc(Object::Pair(chain, Value::Nil, false)).unwrap();
+        }
+        let garbage = heap
+            .alloc(Object::Pair(Value::Nil, Value::Nil, false))
+            .unwrap();
+        let initial = (heap.live, heap.bytes, heap.collections, heap.free.len());
+        let token = crate::Cancellation::after_polls(5).0;
+        let error = heap
+            .collect_with_code(
+                vec![chain.clone()].into(),
+                Worklist::new(),
+                &[],
+                Some(&token),
+            )
+            .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Cancelled);
+        assert!(
+            heap.slots
+                .iter()
+                .any(|slot| slot.mark_epoch == heap.mark_epoch && slot.mark_epoch != 0)
+        );
+        assert_eq!(
+            (heap.live, heap.bytes, heap.collections, heap.free.len()),
+            initial
+        );
+        assert!(heap.get(&garbage).is_ok());
+        heap.collect(vec![leaf.clone()]);
+        assert!(heap.get(&leaf).is_ok());
+        assert!(heap.get(&chain).is_err());
+        assert!(heap.get(&garbage).is_err());
+        assert_eq!(heap.live, 1);
+    }
+
+    #[test]
+    fn long_function_trace_can_cancel_without_committing_a_sweep() {
+        let mut heap = Heap::new(8, 4096);
+        let old = heap
+            .alloc(Object::Pair(Value::Nil, Value::Nil, false))
+            .unwrap();
+        let program = [crate::compiler::Function {
+            code: vec![crate::compiler::Op::Return; 8192].into(),
+            ..Default::default()
+        }];
+        let token = crate::Cancellation::after_polls(8).0;
+        let error = heap
+            .collect_with_code(Worklist::new(), vec![0].into(), &program, Some(&token))
+            .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Cancelled);
+        assert!(heap.get(&old).is_ok());
+        assert_eq!(heap.collections, 0);
+        assert_eq!(
+            heap.collect_with_code(Worklist::new(), vec![0].into(), &program, None)
+                .unwrap(),
+            [true]
+        );
+        assert!(heap.get(&old).is_err());
+    }
+
+    #[test]
+    fn interrupted_epoch_wrap_never_reuses_stale_marks() {
+        let mut heap = Heap::new(256, 1_000_000);
+        for _ in 0..192 {
+            heap.alloc(Object::Pair(Value::Nil, Value::Nil, false))
+                .unwrap();
+        }
+        let survivor = Value::Object(191);
+        heap.mark_epoch = u32::MAX;
+        for slot in &mut heap.slots {
+            slot.mark_epoch = 1;
+        }
+        let token = crate::Cancellation::after_polls(3).0;
+        let error = heap
+            .collect_with_code(
+                vec![survivor.clone()].into(),
+                Worklist::new(),
+                &[],
+                Some(&token),
+            )
+            .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Cancelled);
+        assert_eq!(heap.mark_epoch, u32::MAX);
+        assert_eq!(heap.live, 192);
+        assert_eq!(heap.slots[0].mark_epoch, 0);
+        assert_eq!(heap.slots[191].mark_epoch, 1);
+        heap.collect(vec![survivor.clone()]);
+        assert_eq!(heap.mark_epoch, 1);
+        assert_eq!(heap.live, 1);
+        assert!(heap.get(&survivor).is_ok());
+    }
+
+    #[test]
+    fn binding_growth_charges_only_new_names_and_preserves_state_on_rejection() {
+        let mut heap = Heap::new(8, 16384);
+        let env = heap
+            .alloc(Object::Env {
+                parent: None,
+                bindings: EnvBindings::default(),
+            })
+            .unwrap();
+        let initial = heap.bytes;
+        let name = "变量";
+        let logical = Object::binding_logical_bytes(name);
+        let budget = crate::resources::ResourceBudget::new(crate::ResourceLimits {
+            allocation_bytes: logical as u64,
+            source_bytes: 0,
+            snapshot_bytes: 0,
+            ..crate::ResourceLimits::default()
+        })
+        .unwrap();
+        heap.budget = Some(budget.clone());
+        heap.max_bytes = initial + Object::binding_bytes(name) - 1;
+        assert_eq!(
+            heap.set_binding(&env, name, None).unwrap_err().kind,
+            ErrorKind::Resource
+        );
+        assert_eq!(budget.usage().allocation_bytes, 0);
+        assert_eq!(heap.bytes, initial);
+        heap.max_bytes += 1;
+        heap.set_binding(&env, name, None).unwrap();
+        let full = heap.bytes;
+        assert_eq!(full, heap.max_bytes);
+        heap.set_binding(&env, name, Some(Value::Boolean(true)))
+            .unwrap();
+        heap.max_bytes = 16384;
+        assert_eq!(
+            heap.set_binding(&env, "more", None).unwrap_err().kind,
+            ErrorKind::Resource
+        );
+        let object = heap.get(&env).unwrap();
+        assert_eq!(heap.bytes, full);
+        assert_eq!(object.bytes(), full);
+        assert_eq!(budget.usage().allocation_bytes, logical as u64);
+        let Object::Env { bindings, .. } = object else {
+            unreachable!()
+        };
+        assert_eq!(bindings.iter().count(), 1);
+        assert_eq!(bindings.get(name), Some(&Some(Value::Boolean(true))));
+    }
+    #[test]
+    fn sweeping_many_unreachable_slots_never_grows_the_free_list() {
+        let mut heap = Heap::new(100_000, 64 << 20);
+        let survivor = heap
+            .alloc(Object::Pair(Value::Boolean(true), Value::Nil, true))
+            .unwrap();
+        for count in [4096, 8192, 16384] {
+            for _ in 0..count {
+                heap.alloc(Object::Eof).unwrap();
+            }
+            let capacity = heap.free.capacity();
+            heap.collect(vec![survivor.clone()]);
+            assert_eq!(heap.free.capacity(), capacity);
+            assert_eq!(heap.live, 1);
+            assert!(matches!(heap.get(&survivor).unwrap(), Object::Pair(..)));
+            let reused = heap.alloc(Object::Eof).unwrap();
+            heap.collect(vec![survivor.clone(), reused.clone()]);
+            assert_eq!(heap.free.capacity(), capacity);
+            assert_eq!(heap.live, 2);
+            assert!(matches!(heap.get(&reused).unwrap(), Object::Eof));
+        }
+        let capacity = heap.free.capacity();
+        heap.collect(Vec::new());
+        assert_eq!(heap.free.capacity(), capacity);
+        assert_eq!(heap.live, 0);
+    }
+
+    #[test]
+    fn rejected_slot_allocation_preserves_budget_and_free_slots() {
+        let mut heap = Heap::new(8, 16384);
+        let budget = crate::resources::ResourceBudget::new(crate::ResourceLimits {
+            allocation_bytes: 32,
+            source_bytes: 0,
+            snapshot_bytes: 0,
+            work_units: 100,
+        })
+        .unwrap();
+        heap.budget = Some(budget.clone());
+        let first = heap
+            .alloc(Object::Pair(Value::Nil, Value::Nil, true))
+            .unwrap();
+        let before = (
+            heap.bytes,
+            heap.live,
+            heap.slots.len(),
+            heap.slots.capacity(),
+        );
+        let usage = budget.usage();
+        assert_eq!(
+            heap.alloc(Object::Eof).unwrap_err().kind,
+            ErrorKind::Resource
+        );
+        assert_eq!(
+            (
+                heap.bytes,
+                heap.live,
+                heap.slots.len(),
+                heap.slots.capacity()
+            ),
+            before
+        );
+        assert_eq!(budget.usage(), usage);
+        heap.collect(Vec::new());
+        assert_eq!(heap.free.len(), 1);
+        assert_eq!(
+            heap.alloc(Object::Eof).unwrap_err().kind,
+            ErrorKind::Resource
+        );
+        assert_eq!(heap.free.len(), 1);
+        assert_eq!((heap.bytes, heap.live), (0, 0));
+        assert_eq!(budget.usage(), usage);
+        heap.budget = None;
+        assert_eq!(heap.alloc(Object::Eof).unwrap(), first);
+    }
+
+    #[test]
+    fn indexed_mark_cursors_trace_last_children_and_record_descriptors() {
+        for kind in 0..4 {
+            let mut heap = Heap::new(100_000, 64 << 20);
+            let descriptor = heap
+                .alloc(Object::Pair(Value::Boolean(true), Value::Nil, true))
+                .unwrap();
+            let leaf = heap
+                .alloc(Object::Pair(Value::Boolean(false), Value::Nil, true))
+                .unwrap();
+            let mut fields = vec![Value::Nil; 65536];
+            fields[65535] = leaf.clone();
+            let object = match kind {
+                0 => Object::Vector(fields, true),
+                1 => Object::CaseClosure(fields),
+                2 => Object::Condition(fields),
+                _ => Object::Record(descriptor.clone(), fields),
+            };
+            let root = heap.alloc(object).unwrap();
+            heap.collect(vec![root]);
+            assert!(heap.get(&leaf).is_ok());
+            assert_eq!(heap.get(&descriptor).is_ok(), kind == 3);
+            assert_eq!(heap.live, if kind == 3 { 3 } else { 2 });
+            heap.collect(Vec::new());
+            assert_eq!(heap.live, 0);
+        }
+    }
+
+    #[test]
+    fn indexed_mark_cursors_terminate_wide_cycles_and_trace_deep_chains() {
+        let mut heap = Heap::new(100_000, 64 << 20);
+        let cycle = heap
+            .alloc(Object::Vector(vec![Value::Nil; 65536], true))
+            .unwrap();
+        let mut fields = vec![Value::Nil; 65536];
+        fields[65535] = cycle.clone();
+        heap.replace(&cycle, Object::Vector(fields, true)).unwrap();
+        let mut root = cycle;
+        for _ in 0..20000 {
+            root = heap.alloc(Object::Vector(vec![root], true)).unwrap();
+        }
+        heap.collect(vec![root]);
+        assert_eq!(heap.live, 20001);
+        heap.collect(Vec::new());
+        assert_eq!(heap.live, 0);
+    }
+
+    #[test]
+    fn symbol_values_share_immutable_names_and_compare_by_content() {
+        let name: Arc<str> = "long-symbol".repeat(4096).into();
+        let value = Value::Symbol(name.clone());
+        let values = vec![value.clone(); 4096];
+        for copy in &values {
+            let Value::Symbol(copy) = copy else {
+                unreachable!()
+            };
+            assert!(Arc::ptr_eq(&name, copy));
+        }
+        let distinct: Arc<str> = name.to_string().into();
+        assert!(!Arc::ptr_eq(&name, &distinct));
+        assert_eq!(value, Value::Symbol(distinct));
+        drop(values);
+        assert_eq!(Arc::strong_count(&name), 2);
+    }
+    #[test]
+    fn source_metadata_follows_object_identity_and_reclaimed_slots_are_clean() {
+        let mut heap = Heap::new(8, 16384);
+        let pair = heap
+            .alloc(Object::Pair(Value::Nil, Value::Nil, true))
+            .unwrap();
+        let source = crate::SourceText::new("template.ss", "(a)");
+        let span = source.span(0, 3);
+        let bare = heap.bytes;
+        heap.set_source(&pair, Some(&span)).unwrap();
+        let sourced = heap.bytes;
+        assert!(sourced > bare);
+        assert_eq!(heap.source(&pair), Some(&span));
+        heap.replace(&pair, Object::Pair(Value::Boolean(true), Value::Nil, true))
+            .unwrap();
+        assert_eq!(heap.bytes, sourced);
+        assert_eq!(heap.source(&pair), Some(&span));
+        heap.collect(vec![pair.clone()]);
+        assert_eq!(heap.source(&pair), Some(&span));
+        heap.collect(Vec::new());
+        assert_eq!(heap.bytes, 0);
+        let reused = heap
+            .alloc(Object::Pair(Value::Nil, Value::Nil, true))
+            .unwrap();
+        assert_eq!(reused, pair);
+        assert!(heap.source(&reused).is_none());
+        assert_eq!(heap.bytes, bare);
+    }
+
+    #[test]
+    fn source_metadata_retries_first_attachment_and_updates_the_existing_box() {
+        extern crate std;
+        let mut heap = Heap::new(16, 8192);
+        let pair = heap
+            .alloc(Object::Pair(Value::Nil, Value::Nil, false))
+            .unwrap();
+        let text = crate::SourceText::new("source.ss", "first second");
+        let first = text.span(0, 5);
+        let second = text.span(6, 12);
+        let before = heap.bytes;
+        let charge = core::mem::size_of::<crate::SourceSpan>() + 32;
+        let budget = crate::resources::ResourceBudget::new(crate::ResourceLimits {
+            allocation_bytes: charge as u64,
+            source_bytes: 0,
+            snapshot_bytes: 0,
+            ..Default::default()
+        })
+        .unwrap();
+        heap.budget = Some(budget.clone());
+        // The external allocator probe can deny the first box on this thread.
+        if std::env::var_os("PARROT_TEST_SOURCE_BOX_DENIED").is_some() {
+            let error = heap.set_source(&pair, Some(&first)).unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Resource);
+            assert_eq!(heap.bytes, before);
+            assert_eq!(budget.usage().allocation_bytes, 0);
+            assert!(heap.source(&pair).is_none());
+        }
+        heap.set_source(&pair, Some(&first)).unwrap();
+        let address = core::ptr::from_ref(heap.source(&pair).unwrap());
+        heap.set_source(&pair, Some(&second)).unwrap();
+        assert_eq!(address, core::ptr::from_ref(heap.source(&pair).unwrap()));
+        assert_eq!(heap.source(&pair), Some(&second));
+        assert_eq!(budget.usage().allocation_bytes, charge as u64);
+        assert_eq!(heap.bytes, before + charge);
+        heap.collect(Vec::new());
+        assert_eq!(heap.bytes, 0);
+    }
     #[test]
     fn collector_traces_and_reclaims_cycles() {
         let mut heap = Heap::new(8, 16384);

@@ -1,11 +1,11 @@
 use crate::{
     Error, ErrorKind, Number, Result,
     heap::{Object, Value},
-    ports::{Port, port, result_data, store},
+    ports::{Port, port, result_data, snapshot_slice, store},
     primitives::{Action, check_procedure},
     vm::{Bundle, Vm},
 };
-use alloc::{vec, vec::Vec};
+use alloc::vec::Vec;
 use num_traits::Signed;
 pub(crate) const INTERNAL: &[&str] = &[
     "%make-custom-port",
@@ -13,6 +13,10 @@ pub(crate) const INTERNAL: &[&str] = &[
     "%custom-token",
     "%custom-chunk",
     "%custom-read-result",
+    "%custom-marked?",
+    "%custom-rewind?",
+    "%custom-cookie",
+    "%custom-marked-result",
     "%custom-write-result",
     "%custom-position-result",
     "%custom-position-argument",
@@ -20,6 +24,9 @@ pub(crate) const INTERNAL: &[&str] = &[
     "%custom-close-result",
     "%custom-join",
 ];
+#[cfg(test)]
+#[path = "custom_join_tests.rs"]
+mod join_tests;
 fn fail(s: &str) -> Error {
     Error::new(ErrorKind::Assertion, s)
 }
@@ -39,25 +46,25 @@ fn token(vm: &Vm, p: &Port, v: &Value, open: bool) -> Result<()> {
     }
     Ok(())
 }
-fn values(vm: &Vm, v: &Value) -> Result<Bundle> {
-    vm.elements(v).map_err(|_| fail("Invalid callback results"))
-}
 fn single(vm: &Vm, v: &Value) -> Result<Value> {
-    let vs = values(vm, v)?;
-    if vs.len() != 1 {
-        return Err(fail("Custom callback must return one value"));
+    if v != &Value::Nil {
+        vm.charge_work(1)?;
+        if let Object::Pair(first, Value::Nil, _) = vm.heap.get(v)? {
+            return Ok(first.clone());
+        }
     }
-    Ok(vs[0].clone())
+    Err(fail("Custom callback must return one value"))
 }
-pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
+pub(crate) fn call(vm: &mut Vm, name: &str, mut a: Bundle) -> Result<Action> {
     let expected = match name {
         "%make-custom-port" => 9,
         "%custom-handler"
         | "%custom-position-argument"
         | "%custom-join"
         | "%custom-close-result" => 2,
-        "%custom-token" => 1,
-        "%custom-chunk" | "%custom-position-result" => 3,
+        "%custom-token" | "%custom-marked?" | "%custom-rewind?" => 1,
+        "%custom-chunk" | "%custom-position-result" | "%custom-cookie" => 3,
+        "%custom-marked-result" => 5,
         _ => 4,
     };
     if a.len() != expected {
@@ -77,17 +84,23 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             }
         }
         let mut p = Port::new(Vec::new(), a[0].truth(), a[1].truth(), a[2].truth());
-        p.custom = Some(a[4..].to_vec());
-        return Ok(Action::Return(vec![vm.heap.alloc(Object::Port(p))?]));
+        p.custom = Some(snapshot_slice(&a[4..])?);
+        if p.textual && p.rewindable_custom() {
+            p.enable_duplex()?;
+        }
+        a.truncate(1);
+        a[0] = vm.heap.alloc(Object::Port(p))?;
+        return Ok(Action::Return(a));
+    }
+    if name == "%custom-join" {
+        let textual = crate::ports::port_ref(vm, &a[0])?.textual;
+        return crate::custom_join::ChunkJoin::start(vm, a[1].clone(), textual);
     }
     let mut p = port(vm, &a[0])?;
-    let handlers = if name == "%custom-join" {
-        Vec::new()
-    } else {
-        p.custom
-            .clone()
-            .ok_or_else(|| fail("Expected custom port"))?
-    };
+    let handlers = p
+        .custom
+        .as_ref()
+        .ok_or_else(|| fail("Expected custom port"))?;
     let result = match name {
         "%custom-handler" => {
             if p.closed {
@@ -97,9 +110,19 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             if handlers[i] == Value::Boolean(false) {
                 return Err(fail("Custom port capability is unavailable"));
             }
+            #[cfg(feature = "std")]
+            vm.note_owned_port(&a[0])?;
             handlers[i].clone()
         }
         "%custom-token" => num(vm, p.revision)?,
+        "%custom-marked?" => Value::Boolean(p.textual && p.rewindable_custom()),
+        "%custom-rewind?" => Value::Boolean(
+            p.rewindable_custom() && (p.position < p.data.len() || p.first_text_mark().is_some()),
+        ),
+        "%custom-cookie" => {
+            token(vm, &p, &a[1], true)?;
+            single(vm, &a[2])?
+        }
         "%custom-chunk" => {
             if p.closed {
                 return Err(fail("Closed custom port"));
@@ -108,8 +131,13 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             let n = count.min(p.data.len() - p.position);
             if n == 0 && count != 0 {
                 if p.exhausted {
-                    p.exhausted = false;
-                    store(vm, &a[0], p)?;
+                    if a[2].truth() {
+                        if let Some(marks) = p.bookmarks_mut() {
+                            marks.pop_front();
+                        }
+                        p.exhausted = false;
+                        store(vm, &a[0], p)?;
+                    }
                     vm.eof.clone()
                 } else {
                     Value::Boolean(false)
@@ -118,6 +146,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 let v = result_data(vm, &p.data[p.position..p.position + n], p.textual)?;
                 if a[2].truth() {
                     p.position += n;
+                    if let Some(marks) = p.bookmarks_mut() {
+                        marks.drain(..n.min(marks.len()));
+                    }
                     if p.position >= 4096 && p.position >= p.data.len() / 2 {
                         p.data.drain(..p.position);
                         p.position = 0;
@@ -127,18 +158,19 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 v
             }
         }
-        "%custom-read-result" => {
+        "%custom-read-result" | "%custom-marked-result" => {
             token(vm, &p, &a[1], true)?;
             let value = single(vm, &a[3])?;
-            let data: Vec<u32> = match vm.heap.get(&a[2])? {
-                Object::String(s, _) if p.textual => s.iter().map(|c| *c as u32).collect(),
-                Object::Bytevector(b, _) if !p.textual => b.iter().map(|b| u32::from(*b)).collect(),
+            let buffer = vm.heap.get(&a[2])?;
+            let capacity = match buffer {
+                Object::String(s, _) if p.textual => s.len(),
+                Object::Bytevector(b, _) if !p.textual => b.len(),
                 _ => return Err(fail("Invalid custom callback buffer")),
             };
             let n = vm
                 .number(&value)
-                .and_then(|n| n.as_index(data.len()))
-                .map_err(|_| fail("Invalid custom callback count"))?;
+                .and_then(|n| n.as_index(capacity))
+                .map_err(|e| e.parameter_error(|| fail("Invalid custom callback count")))?;
             p.exhausted = n == 0;
             if n > vm.limits.heap_bytes.saturating_sub(p.data.len() * 4) / 4 {
                 return Err(Error::new(
@@ -146,7 +178,29 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                     "Custom input buffer limit exceeded",
                 ));
             }
-            p.data.extend_from_slice(&data[..n]);
+            p.data
+                .try_reserve(n)
+                .map_err(|_| Error::allocation_failed("Custom input buffer allocation failed"))?;
+            match buffer {
+                Object::String(s, _) => p.data.extend(s[..n].iter().map(|&c| c as u32)),
+                Object::Bytevector(b, _) => {
+                    p.data.extend(b[..n].iter().map(|&byte| u32::from(byte)))
+                }
+                _ => unreachable!("validated custom input buffer"),
+            }
+            if name == "%custom-marked-result" {
+                if n > 1 {
+                    return Err(fail("Expected a single marked character"));
+                }
+                // An EOF mark restores the source cursor even if a later write grows the port.
+                let marks = p
+                    .bookmarks_mut()
+                    .ok_or_else(|| fail("Expected a textual duplex cursor"))?;
+                marks
+                    .try_reserve(1)
+                    .map_err(|_| Error::new(ErrorKind::Resource, "Port bookmark limit exceeded"))?;
+                marks.push_back(a[4].clone());
+            }
             store(vm, &a[0], p)?;
             Value::Unspecified
         }
@@ -157,9 +211,10 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             let n = vm
                 .number(&value)
                 .and_then(|n| n.as_index(requested))
-                .map_err(|_| fail("Invalid custom callback count"))?;
+                .map_err(|e| e.parameter_error(|| fail("Invalid custom callback count")))?;
+            let count = num(vm, n as u64)?;
             store(vm, &a[0], p)?;
-            num(vm, n as u64)?
+            count
         }
         "%custom-position-result" => {
             token(vm, &p, &a[1], true)?;
@@ -168,13 +223,14 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 vm.heap.alloc(Object::PortPosition {
                     owner: a[0].clone(),
                     cookie,
-                    ahead: p.data[p.position..].to_vec(),
+                    ahead: snapshot_slice(&p.data[p.position..])?,
+                    eof: p.exhausted,
                 })?
             } else {
                 let pos = vm
                     .number(&cookie)
                     .and_then(|n| n.as_integer())
-                    .map_err(|_| fail("Invalid custom port position"))?
+                    .map_err(|e| e.parameter_error(|| fail("Invalid custom port position")))?
                     - num_bigint::BigInt::from(p.data.len() - p.position);
                 if pos.is_negative() {
                     return Err(fail("Negative custom port position"));
@@ -201,7 +257,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 if vm
                     .number(&a[1])
                     .and_then(|n| n.as_integer())
-                    .map_err(|_| fail("Invalid custom port position"))?
+                    .map_err(|e| e.parameter_error(|| fail("Invalid custom port position")))?
                     .is_negative()
                 {
                     return Err(fail("Negative custom port position"));
@@ -211,17 +267,23 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         }
         "%custom-seek-result" => {
             token(vm, &p, &a[1], true)?;
-            let ahead = if let Ok(Object::PortPosition { owner, ahead, .. }) = vm.heap.get(&a[2]) {
+            let (ahead, eof) = if let Ok(Object::PortPosition {
+                owner, ahead, eof, ..
+            }) = vm.heap.get(&a[2])
+            {
                 if *owner != a[0] {
                     return Err(fail("Position belongs to another custom port"));
                 }
-                ahead.clone()
+                (snapshot_slice(ahead)?, *eof)
             } else {
-                Vec::new()
+                (Vec::new(), false)
             };
             p.position = 0;
             p.data = ahead;
-            p.exhausted = false;
+            if let Some(marks) = p.bookmarks_mut() {
+                marks.clear();
+            }
+            p.exhausted = eof;
             store(vm, &a[0], p)?;
             Value::Unspecified
         }
@@ -230,28 +292,6 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             store(vm, &a[0], p)?;
             Value::Unspecified
         }
-        "%custom-join" => {
-            let mut chunks = vm.elements(&a[1])?;
-            chunks.reverse();
-            let mut data = Vec::new();
-            for chunk in chunks {
-                let next: Vec<u32> = match vm.heap.get(&chunk)? {
-                    Object::String(s, _) if p.textual => s.iter().map(|c| *c as u32).collect(),
-                    Object::Bytevector(b, _) if !p.textual => {
-                        b.iter().map(|b| u32::from(*b)).collect()
-                    }
-                    _ => return Err(fail("Invalid custom read chunk")),
-                };
-                if next.len() > vm.limits.heap_bytes.saturating_sub(data.len() * 4) / 4 {
-                    return Err(Error::new(
-                        ErrorKind::Resource,
-                        "Custom read exceeds heap limit",
-                    ));
-                }
-                data.extend(next);
-            }
-            result_data(vm, &data, p.textual)?
-        }
         _ => {
             return Err(Error::new(
                 ErrorKind::State,
@@ -259,5 +299,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             ));
         }
     };
-    Ok(Action::Return(vec![result]))
+    a.truncate(1);
+    a[0] = result;
+    Ok(Action::Return(a))
 }

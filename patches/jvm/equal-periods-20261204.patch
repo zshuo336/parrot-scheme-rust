@@ -1,0 +1,78 @@
+--- a/core/src/main/java/parrot/lang/scheme/Primitives.java
++++ b/core/src/main/java/parrot/lang/scheme/Primitives.java
+@@ -230,20 +230,52 @@
+             return Double.doubleToRawLongBits(real(a)) == Double.doubleToRawLongBits(real(b));
+         return false;
+     }
++    private static final class EqualityClass {
++        EqualityClass parent = this;
++        int rank;
++
++        static EqualityClass root(IdentityHashMap<Value, EqualityClass> classes, Value value) {
++            EqualityClass node = classes.get(value);
++            if (node == null) {
++                ResourceBudget.allocate(64);
++                node = new EqualityClass();
++                classes.put(value, node);
++            }
++            while (node != node.parent) {
++                node.parent = node.parent.parent;
++                node = node.parent;
++            }
++            return node;
++        }
++
++        static boolean join(IdentityHashMap<Value, EqualityClass> classes, Value a, Value b) {
++            EqualityClass x = root(classes, a);
++            EqualityClass y = root(classes, b);
++            if (x == y) return false;
++            if (x.rank < y.rank) {
++                x.parent = y;
++            } else {
++                y.parent = x;
++                if (x.rank == y.rank) x.rank++;
++            }
++            return true;
++        }
++    }
++
+     static boolean equal(Value a, Value b) {
+         Deque<Value[]> work = new ArrayDeque<>(); work.push(new Value[]{a,b});
+-        IdentityHashMap<Value, IdentityHashMap<Value, Boolean>> seen = new IdentityHashMap<>();
+-        int steps = 0;
++        IdentityHashMap<Value, EqualityClass> classes = new IdentityHashMap<>();
+         while (!work.isEmpty()) {
+             ResourceBudget.allocate(64);
+             RuntimeChecks.check();
+-            if (++steps > 1_048_576) throw new IllegalArgumentException("Equality traversal exceeds limit");
+             Value[] edge = work.pop(); a = edge[0]; b = edge[1];
+             if (eqv(a,b)) continue;
+-            if (seen.computeIfAbsent(a, key -> new IdentityHashMap<>()).put(b, true) != null) continue;
++            if (a.getClass() != b.getClass()) return false;
++            // Each join schedules all corresponding children. A transitive match needs no further work.
++            if (!EqualityClass.join(classes, a, b)) continue;
+             if (a instanceof Value.Pair && b instanceof Value.Pair) {
++                work.push(new Value[]{((Value.Pair)a).cdr(), ((Value.Pair)b).cdr()});
+                 work.push(new Value[]{((Value.Pair)a).car(), ((Value.Pair)b).car()});
+-                work.push(new Value[]{((Value.Pair)a).cdr(), ((Value.Pair)b).cdr()});
+             } else if (a instanceof Value.Vec && b instanceof Value.Vec) {
+                 Value.Vec x = (Value.Vec)a, y = (Value.Vec)b;
+                 if (x.length() != y.length()) return false;
+--- a/core/src/test/java/parrot/lang/scheme/BaseObjectContractTest.java
++++ b/core/src/test/java/parrot/lang/scheme/BaseObjectContractTest.java
+@@ -65,6 +65,15 @@
+             +"(and (equal? x y) (equal? y x) (not (equal? x (vector 8 x)))))");
+         yes("(and (eqv? 2 2/1) (not (eqv? 2 2.0)) (not (eqv? 0.0 -0.0)) "
+             +"(equal? #vu8(0 255) (u8-list->bytevector '(0 255))) (not (equal? \"x\" '#(#\\x))))");
++    }
++    @Test void equalComparesDifferentPeriodsAndObservesMutationsAcrossCalls() {
++        assertEquals("(#t #f #t found)", eval(
++            "(define (ring n) (let ((xs (vector->list (make-vector n 'entry)))) "
++            + "(set-cdr! (list-tail xs (- n 1)) xs) xs)) "
++            + "(let* ((x (ring 1009)) (y (ring 1013)) (same (equal? x y)) (end (list-tail y 1012))) "
++            + "(set-car! end 'changed) (let ((different (equal? x y))) (set-car! end 'entry) "
++            + "(let ((table (make-hashtable equal-hash equal?))) (hashtable-set! table x 'found) "
++            + "(list same different (equal? y x) (hashtable-ref table y #f)))))"));
+     }
+     @Test void allTwentyEightComposedAccessorsMatchAnIndependentPairTree() {
+         Value tree=tree(0,5);

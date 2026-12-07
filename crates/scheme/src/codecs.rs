@@ -22,6 +22,26 @@ pub(crate) enum Eol {
     CrNel,
     Ls,
 }
+/// 操作系统默认行尾。无操作系统的目标默认采用 LF。
+pub const HOST_LINE_SEPARATOR: &str = if cfg!(windows) { "\r\n" } else { "\n" };
+
+impl Eol {
+    pub(crate) fn from_separator(separator: &str) -> Self {
+        match separator {
+            "\r\n" => Self::CrLf,
+            "\r" => Self::Cr,
+            "\u{85}" => Self::Nel,
+            "\r\u{85}" => Self::CrNel,
+            "\u{2028}" => Self::Ls,
+            _ => Self::Lf,
+        }
+    }
+}
+impl Default for Eol {
+    fn default() -> Self {
+        Self::from_separator(HOST_LINE_SEPARATOR)
+    }
+}
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Mode {
     Ignore,
@@ -41,6 +61,23 @@ pub(crate) struct Decoder {
     little: bool,
     pending: Option<u32>,
     cr: bool,
+    after_cr_bytes: u64,
+    trailing_bytes: u64,
+}
+impl Decoder {
+    pub(crate) fn prefetched_bytes(&self) -> u64 {
+        self.trailing_bytes
+    }
+    pub(crate) fn little_endian(&self) -> bool {
+        self.little
+    }
+    pub(crate) fn after_write(&mut self) {
+        *self = Self {
+            started: true,
+            little: self.little,
+            ..Self::default()
+        };
+    }
 }
 pub(crate) enum Step {
     Unit(u32),
@@ -71,7 +108,7 @@ pub(crate) fn initialize(vm: &mut Vm) -> Result<()> {
     vm.native_transcoder = vm.heap.alloc(Object::Transcoder(Transcoder {
         codec: vm.codecs[1].clone(),
         kind: Codec::Utf8,
-        eol: Eol::Lf,
+        eol: vm.expansion.native_eol,
         mode: Mode::Replace,
     }))?;
     Ok(())
@@ -107,10 +144,18 @@ fn mode_name(e: Mode) -> &'static str {
         Mode::Replace => "replace",
     }
 }
-fn raw(bytes: &[u32], at: &mut usize, tx: &Transcoder, d: &mut Decoder, eof: bool) -> Step {
+fn raw(
+    vm: &Vm,
+    bytes: &[u32],
+    at: &mut usize,
+    tx: &Transcoder,
+    d: &mut Decoder,
+    eof: bool,
+) -> Result<Step> {
     loop {
+        vm.charge_work(1)?;
         if *at >= bytes.len() {
-            return if eof { Step::End } else { Step::Need };
+            return Ok(if eof { Step::End } else { Step::Need });
         }
         let first = !d.started;
         let cp = match tx.kind {
@@ -128,13 +173,13 @@ fn raw(bytes: &[u32], at: &mut usize, tx: &Transcoder, d: &mut Decoder, eof: boo
                         *at += 2;
                         d.started = true;
                         if *at == bytes.len() {
-                            return if eof { Step::End } else { Step::Need };
+                            return Ok(if eof { Step::End } else { Step::Need });
                         }
                     }
                 }
                 if bytes.len() - *at < 2 {
                     if !eof {
-                        return Step::Need;
+                        return Ok(Step::Need);
                     }
                     *at = bytes.len();
                     BAD
@@ -151,7 +196,7 @@ fn raw(bytes: &[u32], at: &mut usize, tx: &Transcoder, d: &mut Decoder, eof: boo
                     if (0xd800..=0xdbff).contains(&a) {
                         if !eof && bytes.len() - *at < 2 {
                             *at -= 2;
-                            return Step::Need;
+                            return Ok(Step::Need);
                         }
                         if bytes.len() - *at >= 2 {
                             let b = unit(*at);
@@ -193,7 +238,7 @@ fn raw(bytes: &[u32], at: &mut usize, tx: &Transcoder, d: &mut Decoder, eof: boo
                         let Some(&b) = bytes.get(start + i) else {
                             if !eof {
                                 *at = start;
-                                return Step::Need;
+                                return Ok(Step::Need);
                             }
                             valid = false;
                             break;
@@ -223,69 +268,86 @@ fn raw(bytes: &[u32], at: &mut usize, tx: &Transcoder, d: &mut Decoder, eof: boo
         if cp == BAD {
             match tx.mode {
                 Mode::Ignore => continue,
-                Mode::Replace => return Step::Unit(0xfffd),
-                Mode::Raise => return Step::Unit(BAD),
+                Mode::Replace => return Ok(Step::Unit(0xfffd)),
+                Mode::Raise => return Ok(Step::Unit(BAD)),
             }
         }
         if first && cp == 0xfeff && tx.kind == Codec::Utf8 {
             continue;
         }
-        return Step::Unit(cp);
+        return Ok(Step::Unit(cp));
     }
 }
-pub(crate) fn next(bytes: &[u32], at: &mut usize, tx: &Transcoder, d: &mut Decoder) -> Option<u32> {
-    match next_stream(bytes, at, tx, d, true) {
+pub(crate) fn next(
+    vm: &Vm,
+    bytes: &[u32],
+    at: &mut usize,
+    tx: &Transcoder,
+    d: &mut Decoder,
+) -> Result<Option<u32>> {
+    Ok(match next_stream(vm, bytes, at, tx, d, true)? {
         Step::Unit(c) => Some(c),
         Step::End => None,
         Step::Need => unreachable!("complete byte source"),
-    }
+    })
 }
 pub(crate) fn next_stream(
+    vm: &Vm,
     bytes: &[u32],
     at: &mut usize,
     tx: &Transcoder,
     d: &mut Decoder,
     eof: bool,
-) -> Step {
+) -> Result<Step> {
+    d.trailing_bytes = 0;
     if d.cr {
-        let after = raw(bytes, at, tx, d, eof);
+        let before = *at;
+        let after = raw(vm, bytes, at, tx, d, eof)?;
+        d.after_cr_bytes = d
+            .after_cr_bytes
+            .checked_add((*at - before) as u64)
+            .ok_or_else(|| Error::new(ErrorKind::Resource, "Port byte position exceeded"))?;
         if matches!(after, Step::Need) {
-            return Step::Need;
+            return Ok(Step::Need);
         }
         d.cr = false;
-        if let Step::Unit(c) = after {
-            if !matches!(c, 10 | 0x85) {
+        if !matches!(after, Step::Unit(10 | 0x85)) {
+            // A lone CR ends before the bytes inspected to classify the following scalar.
+            d.trailing_bytes = d.after_cr_bytes;
+            if let Step::Unit(c) = after {
                 d.pending = Some(c);
             }
         }
-        return Step::Unit(10);
+        return Ok(Step::Unit(10));
     }
     let cp = match d
         .pending
         .take()
-        .map(Step::Unit)
-        .unwrap_or_else(|| raw(bytes, at, tx, d, eof))
+        .map(|c| Ok(Step::Unit(c)))
+        .unwrap_or_else(|| raw(vm, bytes, at, tx, d, eof))?
     {
         Step::Unit(c) => c,
-        other => return other,
+        other => return Ok(other),
     };
     if tx.eol == Eol::None {
-        return Step::Unit(cp);
+        return Ok(Step::Unit(cp));
     }
     match cp {
         13 => {
+            d.after_cr_bytes = 0;
             d.cr = true;
-            next_stream(bytes, at, tx, d, eof)
+            next_stream(vm, bytes, at, tx, d, eof)
         }
-        0x85 | 0x2028 => Step::Unit(10),
-        _ => Step::Unit(cp),
+        0x85 | 0x2028 => Ok(Step::Unit(10)),
+        _ => Ok(Step::Unit(cp)),
     }
 }
-pub(crate) fn encode(
+pub(crate) fn encode<'a>(
     cp: u32,
     tx: &Transcoder,
     first: &mut bool,
-) -> core::result::Result<Vec<u32>, u32> {
+    buffer: &'a mut [u8; 6],
+) -> core::result::Result<&'a [u8], u32> {
     let text: &[u32] = if cp == 10 {
         match tx.eol {
             Eol::Cr => &[13],
@@ -298,32 +360,35 @@ pub(crate) fn encode(
     } else {
         core::slice::from_ref(&cp)
     };
-    let mut out = Vec::new();
+    // Two BOM bytes plus one surrogate pair or a translated two-unit EOL.
+    let mut used = 0;
+    let mut emit = |bytes: &[u8]| {
+        buffer[used..used + bytes.len()].copy_from_slice(bytes);
+        used += bytes.len();
+    };
     if tx.kind == Codec::Utf16 && *first {
-        out.extend_from_slice(&[0xfe, 0xff]);
+        emit(&[0xfe, 0xff]);
     }
     for &c in text {
         match tx.kind {
             Codec::Latin1 => {
                 if c <= 255 {
-                    out.push(c);
+                    emit(&[c as u8]);
                 } else {
                     match tx.mode {
                         Mode::Ignore => continue,
-                        Mode::Replace => out.push(63),
+                        Mode::Replace => emit(b"?"),
                         Mode::Raise => return Err(cp),
                     }
                 }
             }
             Codec::Utf8 => {
                 let mut buf = [0; 4];
-                out.extend(
+                emit(
                     char::from_u32(c)
                         .expect("encoder scalar")
                         .encode_utf8(&mut buf)
-                        .as_bytes()
-                        .iter()
-                        .map(|b| u32::from(*b)),
+                        .as_bytes(),
                 );
             }
             Codec::Utf16 => {
@@ -332,15 +397,15 @@ pub(crate) fn encode(
                     .expect("encoder scalar")
                     .encode_utf16(&mut buf)
                 {
-                    out.extend(u.to_be_bytes().map(u32::from));
+                    emit(&u.to_be_bytes());
                 }
             }
         }
     }
-    if !out.is_empty() {
+    if used != 0 {
         *first = false;
     }
-    Ok(out)
+    Ok(&buffer[..used])
 }
 pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
     let (min, max) = match name {
@@ -360,13 +425,18 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         "utf-8-codec" => vm.codecs[1].clone(),
         "utf-16-codec" => vm.codecs[2].clone(),
         "native-transcoder" => vm.native_transcoder.clone(),
-        "native-eol-style" => Value::Symbol("lf".into()),
+        "native-eol-style" => Value::Symbol(eol_name(vm.expansion.native_eol).into()),
         "make-transcoder" => {
             let kind = match vm.heap.get(&a[0]) {
                 Ok(Object::Codec(c)) => *c,
                 _ => return Err(fail("Expected codec")),
             };
-            let eol = match a.get(1).map(symbol).transpose()?.unwrap_or("lf") {
+            let eol = match a
+                .get(1)
+                .map(symbol)
+                .transpose()?
+                .unwrap_or(eol_name(vm.expansion.native_eol))
+            {
                 "none" => Eol::None,
                 "lf" => Eol::Lf,
                 "cr" => Eol::Cr,
@@ -403,7 +473,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             let mut at = 0;
             let mut d = Decoder::default();
             let mut out = Vec::new();
-            while let Some(cp) = next(&bytes, &mut at, &tx, &mut d) {
+            while let Some(cp) = next(vm, &bytes, &mut at, &tx, &mut d)? {
                 if cp == BAD {
                     return crate::ports::io_failure(
                         vm,
@@ -432,7 +502,8 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             let mut first = true;
             let mut out = Vec::new();
             for c in text {
-                match encode(c as u32, &tx, &mut first) {
+                vm.charge_work(1)?;
+                match encode(c as u32, &tx, &mut first, &mut [0; 6]) {
                     Ok(b) => {
                         if b.len() > vm.limits.heap_bytes.saturating_sub(out.len()) {
                             return Err(Error::new(
@@ -440,7 +511,10 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                                 "Encoded bytes exceed heap limit",
                             ));
                         }
-                        out.extend(b.iter().map(|b| *b as u8));
+                        out.try_reserve(b.len()).map_err(|_| {
+                            Error::allocation_failed("Encoded bytevector allocation failed")
+                        })?;
+                        out.extend_from_slice(b);
                     }
                     Err(_) => {
                         return crate::ports::io_failure(
@@ -453,9 +527,15 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                     }
                 }
             }
+            if out.len() > 1_048_576 {
+                return Err(Error::new(
+                    ErrorKind::Restriction,
+                    "Encoded bytevector exceeds limit",
+                ));
+            }
             vm.heap.alloc(Object::Bytevector(out, true))?
         }
         _ => return Err(Error::new(ErrorKind::State, "Unknown codec procedure")),
     };
-    Ok(Action::Return(vec![value]))
+    Action::return_values([value])
 }

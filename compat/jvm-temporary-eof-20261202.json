@@ -1,0 +1,59 @@
+{
+  "parent": "compat/jvm-rationalize-wide-20261202.json",
+  "patch": "patches/jvm/temporary-eof-20261202.patch",
+  "patch_sha256": "d45dc7b19abb2d80fed2e5687a7a26b289e1b3c7b125f4bc46a57fcf66f77eb8",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/AsyncStreamPorts.java": [
+      "9fd5183d8f49838d281a3babbae2a70b3ef0cbe41b2cd6b0795fdb28be299e1a",
+      "0a7b6cc11f048077372d1f9028b6a3f5827c81ea8159050143f7d5aeaeace29d"
+    ],
+    "core/src/main/java/parrot/lang/scheme/CallbackDatumReader.java": [
+      "500ecb9e37896d73b762439f8a8509342bc345a7c53e81bca55186b6bd40c43e",
+      "7231d006082b1e4acf1baf99d0989914af00ceefdb2a840aceb6b788010af983"
+    ],
+    "core/src/main/java/parrot/lang/scheme/CallbackTranscoded.java": [
+      "b1e4e41fee3e24544d6441cb6caaa7e4d074e8ff46ad23e073410d208d55b36c",
+      "7c7ac5f9839640b2c4d414ee9155ad4b0f57e28b75b20153bb2cb6f519580672"
+    ],
+    "core/src/main/java/parrot/lang/scheme/CustomPorts.java": [
+      "d999b395325ea85d2ccf592ff1a69b25496f578b3986e1089384c5a3d75a43e4",
+      "8e9ff6283ce32f412f4b95b252b3002c0b6ddf643e1be3b9c21c5a9ca3212d8d"
+    ],
+    "core/src/main/java/parrot/lang/scheme/PortOperations.java": [
+      "59a5933e601b9312b3d2e5b2dbb775c9309b7dd4024c60221b2f711e58d23605",
+      "dadde867d6bb12ef7596d6dc2beb70b77a3127ea867dd9b9d6dd9b5c0367c204"
+    ],
+    "core/src/main/java/parrot/lang/scheme/Ports.java": [
+      "014f5bfd3af42d65cb7efb1ed00cd7b8a504ea6a1259d69b00f1c4768ebfaa67",
+      "62cae14f36eca4866ed252f3d0071158ba895ba992cbf150ae3ec5ce2289ad8d"
+    ],
+    "core/src/main/java/parrot/lang/scheme/StreamPorts.java": [
+      "52dc46a719ea8821fe42d47472a746ba09d6f534096ec3d6fe8fb76df20d5361",
+      "f9fbb8c2cefc0b46b312af1078bf9ac2dbb55fc1f3da0889b6c417069b6d2b16"
+    ],
+    "core/src/main/java/parrot/lang/scheme/TextCodecs.java": [
+      "919abdf29b270439c72adc716660e0fd9a2134f5fe0e10a95f126a54db530f18",
+      "27ad75bb56ea222432790b31239a2ba00de7e2277668248cb2ca9341b8329898"
+    ],
+    "core/src/test/java/parrot/lang/scheme/AsyncHostIOTest.java": [
+      "5c4cd8372173fd2c69360668ee673c809c26506e6fe13af42ef6f9f308656711",
+      "28bca1efeb19e8b96425d55a23c341addc775b22fb38bd4a89312277c60c4a80"
+    ],
+    "core/src/test/java/parrot/lang/scheme/CustomPortTest.java": [
+      "8635936358e8884505ee0b8e0ceeac64870f27e65f70d8d1e4016807379d1cc4",
+      "0cf5a251aec8020d63e20c5a96f6315dbf8bef66839e5465b5d7473119e8363f"
+    ],
+    "core/src/test/java/parrot/lang/scheme/HostIOTest.java": [
+      "7f64cdfb4eb9f2930436841a31a15798e9c88c77f6c9c079cd5024198a8c375e",
+      "09aa5daf6a2f1ad428df31061dc7f274ebeca2a97f5368a3967c25a568fec34f"
+    ]
+  },
+  "additional_junit_methods": 5,
+  "rust_methods": {
+    "AsyncHostIOTest#asyncReadResumesAfterAConsumedEof": "java_async_io::temporary_eof_on_async_input_can_resume_after_get",
+    "CustomPortTest#datumReaderCanConsumeEofBetweenTokens": "java_port_contract::temporary_eof_between_datums_is_consumed_once",
+    "CustomPortTest#lookaheadLeavesTemporaryEofForTheNextGet": "java_port_contract::temporary_eof_survives_repeated_lookahead_until_get",
+    "CustomPortTest#transcodedTemporaryEofSeparatesBulkReads": "java_port_contract::temporary_eof_separates_transcoded_bulk_reads",
+    "HostIOTest#datumReadConsumesOneEofFromASynchronousHostStream": "java_host_io::temporary_eof_on_host_input_is_consumed_by_read"
+  }
+}

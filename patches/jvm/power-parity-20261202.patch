@@ -1,0 +1,39 @@
+--- a/core/src/main/java/parrot/lang/scheme/NumericLibrary.java
++++ b/core/src/main/java/parrot/lang/scheme/NumericLibrary.java
+@@ -108,6 +108,14 @@
+                     if (exponent != 0) factor = Primitives.calculate(factor, factor, '*', s);
+                 }
+                 return n.signum() < 0 ? Primitives.calculate(new Value.Int(1), result, '/', s) : result;
++            }
++            if (base instanceof Value.Real && power instanceof Value.Int) {
++                double x = ((Value.Real)base).value;
++                double magnitude = Math.abs(x);
++                if (magnitude != 1.0) magnitude = Math.pow(magnitude, Primitives.real(power));
++                // The sign depends on the exact exponent, including bits that binary64 cannot represent.
++                boolean negate = x < 0.0 && ((Value.Int)power).value.testBit(0);
++                return new Value.Real(negate ? -magnitude : magnitude);
+             }
+             if (Primitives.compare(base, new Value.Int(0)) < 0 && Math.rint(Primitives.real(power)) != Primitives.real(power))
+                 throw new Source.Error("unsupported", "Complex exponentiation is not implemented yet", s);
+--- a/core/src/test/java/parrot/lang/scheme/ComplexNumberTest.java
++++ b/core/src/test/java/parrot/lang/scheme/ComplexNumberTest.java
+@@ -27,6 +27,19 @@
+         assertEquals("(1+2i 1.0+2.0i 1/2+1/4i 0.5+0.25i)",eval("(list "
+             + "(exact 1.0+2.0i) (inexact 1+2i) (exact 0.5+0.25i) (inexact 1/2+1/4i))"));
+         assertEquals("#t",eval("(= (expt 1+i 10) (* (expt 1+i 5) (expt 1+i 5)))"));
++    }
++    @Test void inexactRealPowersUseTheParityOfTheExactIntegerExponent() {
++        assertEquals("(-1.0 1.0 -1.0 -1.0 1.0 -inf.0 -0.0 -inf.0 0.0)",
++            eval("(define odd (+ (expt 2 53) 1)) "
++                + "(list (expt -1.0 (- odd 2)) (expt -1.0 (- odd 1)) (expt -1.0 odd) "
++                + "(expt -1.0 (- odd)) (expt -1.0 (+ odd 1)) (expt -2.0 odd) "
++                + "(expt -0.5 odd) (expt -0.5 (- odd)) (expt -0.5 (+ odd 1)))"));
++    }
++    @Test void unitMagnitudePowersSurviveExponentsOutsideBinary64() {
++        assertEquals("(1.0 1.0 -1.0 -1.0 1.0 -0.0)",
++            eval("(define huge (expt 2 1100)) "
++                + "(list (expt 1.0 huge) (expt -1.0 huge) (expt -1.0 (+ huge 1)) "
++                + "(expt -1.0 (- -1 huge)) (expt 1.0 (- huge)) (expt -2.0 (- -1 huge)))"));
+     }
+     @Test void equalityAndHashesUseBothComponentsAndNumericExactness() {
+         assertEquals("(#t #t #f #t #f equal exact inexact)",eval("(define h (make-hashtable equal-hash equal?)) "

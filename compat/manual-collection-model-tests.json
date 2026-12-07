@@ -1,0 +1,12 @@
+{
+ "schema_version":1,
+ "groups":[
+  {"method":"EnumerationContractTest#everySubsetPairMatchesAnIndependentFiniteSetOracle","assertions":[1],"rust_test":"java_collection_models::every_subset_pair_matches_independent_bit_sets"},
+  {"method":"EnumerationContractTest#allSmallUniversesAndSubsetsRespectCrossTypeEqualityAndProjection","assertions":[1],"rust_test":"java_collection_models::every_small_cross_type_universe_and_subset_matches_projection_model"},
+  {"method":"EnumerationContractTest#everyProcedureRejectsWrongArityAndNonSetArguments","assertions":[1,2],"rust_test":"java_collection_models::every_enumeration_procedure_checks_arity_and_set_domains"},
+  {"method":"SortingContractTest#allShortSequencesMatchAnIndependentStableOrderingOracle","assertions":[1],"rust_test":"java_collection_models::all_short_sort_sequences_match_independent_stable_ordering"},
+  {"method":"SortingContractTest#comparisonCountsStayWithinTheRequiredAsymptoticBounds","assertions":[1],"rust_test":"java_collection_models::sort_comparison_counts_stay_within_n_log_n"},
+  {"method":"HashtableContractTest#collisionsAndUpdatesAgreeWithAnIndependentAssociationModel","assertions":[1],"rust_test":"java_collection_models::hashtable_collisions_and_updates_match_an_association_model"},
+  {"method":"HashtableContractTest#everyStandardProcedureRejectsInvalidArity","assertions":[1],"rust_test":"java_collection_models::hashtable_public_arities_are_checked"}
+ ]
+}

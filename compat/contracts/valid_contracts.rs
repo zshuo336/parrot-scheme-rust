@@ -1,5 +1,7 @@
-use parrot_scheme_rust::{Cancellation, Datum, Engine, HostType, NativeFunction, Vm};
+use parrot_scheme_rust::{Cancellation, Datum, Engine, HostType, IoCompletion, IoReply, NativeFunction, Vm};
 fn main() {
+    let completion: IoCompletion = Box::new(|reply| { let _ = reply.unwrap(); });
+    completion(Ok(IoReply::Written(1)));
     let cancellation = Cancellation::default();
     std::thread::spawn(move || cancellation.cancel()).join().unwrap();
     let vm = Vm::default();

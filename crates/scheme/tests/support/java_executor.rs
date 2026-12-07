@@ -13,6 +13,7 @@ use std::{
     time::Duration,
 };
 const WAIT: Duration = Duration::from_secs(10);
+const SCOPE_WAIT: Duration = Duration::from_secs(5);
 const IMPORT: &str = "(import (rnrs) (parrot wait)) ";
 fn integer(value: i64) -> Datum {
     Datum::Number(parrot_scheme_rust::Number::integer(value))
@@ -63,7 +64,10 @@ impl Fixture {
         SchemeExecutor::new(self.config.clone(), capacity, parallelism, 128).unwrap()
     }
     fn token(&self) -> PendingToken {
-        self.tokens.recv_timeout(WAIT).unwrap()
+        self.token_before(WAIT)
+    }
+    fn token_before(&self, deadline: Duration) -> PendingToken {
+        self.tokens.recv_timeout(deadline).unwrap()
     }
     fn counts(&self, cancels: usize, closes: usize) {
         assert_eq!(self.counts.cancels.load(Ordering::SeqCst), cancels);
@@ -86,15 +90,283 @@ fn config(function: NativeFunction) -> EngineConfig {
 fn value(execution: &Execution) -> Vec<String> {
     execution.wait(WAIT).unwrap().values
 }
+
+#[test]
+fn owner_cannot_wait_for_its_own_pause_during_setup() {
+    let f = Fixture::new(WAIT);
+    let e = f.executor(1, 1);
+    let (entered, opened) = mpsc::channel();
+    let (send, recv) = mpsc::channel::<Arc<parrot_scheme_rust::ExecutionPause>>();
+    let task = e
+        .submit_with(
+            "42",
+            10000,
+            vec!["owner.ss".into()],
+            Some(Box::new(move |_| {
+                entered.send(()).unwrap();
+                let receipt = recv.recv_timeout(WAIT).unwrap();
+                assert_eq!(
+                    receipt.await_paused(WAIT).unwrap_err().kind,
+                    ErrorKind::State
+                );
+                Ok(Box::new(|_| Ok(())))
+            })),
+        )
+        .unwrap();
+    opened.recv_timeout(WAIT).unwrap();
+    let receipt = task.request_pause().unwrap();
+    send.send(receipt.clone()).unwrap();
+    assert!(receipt.await_paused(WAIT).unwrap());
+    assert!(receipt.resume());
+    assert_eq!(value(&task), ["42"]);
+    stop(&e);
+}
+
+#[test]
+fn withdrawing_an_unacknowledged_pause_releases_all_waiters() {
+    let f = Fixture::new(Duration::from_secs(30));
+    let e = f.executor(2, 1);
+    let task = e.submit(&format!("{IMPORT}(await)")).unwrap();
+    let token = f.token();
+    let receipt = task.request_pause().unwrap();
+    let ready = Arc::new(Barrier::new(5));
+    let workers: Vec<_> = (0..4)
+        .map(|_| {
+            let r = receipt.clone();
+            let start = ready.clone();
+            std::thread::spawn(move || {
+                start.wait();
+                r.await_paused(Duration::from_secs(30)).unwrap()
+            })
+        })
+        .collect();
+    ready.wait();
+    let started = std::time::Instant::now();
+    assert!(receipt.resume());
+    for worker in workers {
+        assert!(!worker.join().unwrap());
+    }
+    assert!(started.elapsed() < WAIT);
+    assert!(token.succeed(vec![integer(42)]).unwrap());
+    assert_eq!(value(&task), ["42"]);
+    stop(&e);
+}
+
+#[test]
+fn queued_pause_skips_admission_and_stale_receipt_cannot_resume_next_pause() {
+    let f = Fixture::new(WAIT);
+    let e = f.executor(4, 1);
+    let holding = e.submit(&format!("{IMPORT}(await)")).unwrap();
+    let gate = f.token();
+    let count = Arc::new(AtomicUsize::new(0));
+    let setup = count.clone();
+    let queued = e
+        .submit_with(
+            "(+ 20 22)",
+            10000,
+            vec!["queued.ss".into()],
+            Some(Box::new(move |_| {
+                setup.fetch_add(1, Ordering::SeqCst);
+                Ok(Box::new(|_| Ok(())))
+            })),
+        )
+        .unwrap();
+    let first = queued.request_pause().unwrap();
+    assert!(Arc::ptr_eq(&first, &queued.request_pause().unwrap()));
+    assert!(first.await_paused(Duration::ZERO).unwrap());
+    assert!(first.resume());
+    let second = queued.request_pause().unwrap();
+    assert!(!first.resume());
+    assert!(!first.await_paused(Duration::ZERO).unwrap());
+    let sibling = e.submit("7").unwrap();
+    assert!(gate.succeed(vec![Datum::Boolean(true)]).unwrap());
+    assert_eq!(value(&holding), ["#t"]);
+    assert_eq!(value(&sibling), ["7"]);
+    assert_eq!(count.load(Ordering::SeqCst), 0);
+    assert!(second.await_paused(Duration::ZERO).unwrap());
+    assert!(second.resume());
+    assert_eq!(value(&queued), ["42"]);
+    assert_eq!(count.load(Ordering::SeqCst), 1);
+    assert!(matches!(queued.request_pause(), Err(error) if error.kind == ErrorKind::State));
+    stop(&e);
+}
+
+#[test]
+fn pending_pause_waits_for_retirement_and_resume_continues_the_same_computation() {
+    let f = Fixture::new(WAIT);
+    let e = f.executor(4, 2);
+    let task = e.submit(&format!("{IMPORT}(+ (await) (await))")).unwrap();
+    let token = f.token();
+    let receipt = task.request_pause().unwrap();
+    assert!(!receipt.await_paused(Duration::ZERO).unwrap());
+    assert!(token.succeed(vec![integer(17)]).unwrap());
+    assert!(receipt.await_paused(WAIT).unwrap());
+    f.counts(0, 1);
+    assert_eq!(
+        *f.counts.calling.lock().unwrap(),
+        *f.counts.closing.lock().unwrap()
+    );
+    assert_eq!(value(&e.submit("9").unwrap()), ["9"]);
+    assert!(f.tokens.try_recv().is_err());
+    assert!(receipt.resume());
+    assert!(f.token().succeed(vec![integer(25)]).unwrap());
+    assert_eq!(value(&task), ["42"]);
+    f.counts(0, 2);
+    stop(&e);
+}
+
+#[test]
+fn pause_during_setup_and_cancellation_retires_scope_without_running_program() {
+    let f = Fixture::new(WAIT);
+    let e = f.executor(3, 2);
+    let (entered, opened) = mpsc::channel();
+    let (release, proceed) = mpsc::channel();
+    let count = Arc::new(AtomicUsize::new(0));
+    let retired = count.clone();
+    let task = e
+        .submit_with(
+            &format!("{IMPORT}(await)"),
+            10000,
+            vec!["setup.ss".into()],
+            Some(Box::new(move |_| {
+                entered.send(()).unwrap();
+                proceed.recv_timeout(WAIT).unwrap();
+                Ok(Box::new(move |_| {
+                    retired.fetch_add(1, Ordering::SeqCst);
+                    Ok(())
+                }))
+            })),
+        )
+        .unwrap();
+    opened.recv_timeout(WAIT).unwrap();
+    let receipt = task.request_pause().unwrap();
+    assert!(!receipt.await_paused(Duration::ZERO).unwrap());
+    release.send(()).unwrap();
+    assert!(receipt.await_paused(WAIT).unwrap());
+    assert!(task.cancel());
+    assert!(!receipt.resume());
+    assert_eq!(failure(&task).kind, ErrorKind::Cancelled);
+    assert_eq!(count.load(Ordering::SeqCst), 1);
+    assert!(f.tokens.try_recv().is_err());
+    stop(&e);
+}
+
+#[test]
+fn pending_deadline_remains_live_during_pause_request() {
+    let f = Fixture::new(Duration::from_millis(400));
+    let e = f.executor(4, 2);
+    let task = e.submit(&format!("{IMPORT}(await)")).unwrap();
+    let _pending = f.token();
+    let receipt = task.request_pause().unwrap();
+    assert!(!receipt.await_paused(WAIT).unwrap());
+    assert_eq!(failure(&task).kind.code(), "host-timeout");
+    f.counts(1, 1);
+    assert!(!receipt.resume());
+    stop(&e);
+}
+
+#[test]
+fn shutdown_wakes_outstanding_pause_and_retires_pending_operations() {
+    let f = Fixture::new(WAIT);
+    let e = f.executor(3, 1);
+    let task = e.submit(&format!("{IMPORT}(await)")).unwrap();
+    let _pending = f.token();
+    let receipt = task.request_pause().unwrap();
+    let queued = e.submit("(").unwrap();
+    let queued_receipt = queued.request_pause().unwrap();
+    assert!(queued_receipt.await_paused(Duration::ZERO).unwrap());
+    e.close();
+    assert!(!receipt.await_paused(WAIT).unwrap());
+    assert!(!queued_receipt.resume());
+    assert!(e.await_termination(WAIT).unwrap());
+    assert!(task.is_finished() && queued.is_finished());
+    f.counts(1, 1);
+    stop(&e);
+}
+
+#[test]
+fn paused_host_execution_keeps_scope_until_cancellation() {
+    use parrot_scheme_rust::host_execution::{HostExecution, ManagedScope};
+    let f = Fixture::new(WAIT);
+    let e = f.executor(2, 1);
+    let (entered, opened) = mpsc::channel();
+    let counts = Arc::new((AtomicUsize::new(0), AtomicUsize::new(0)));
+    let enroll = counts.clone();
+    let task = HostExecution::submit_managed(
+        &e,
+        "(let loop () (loop))",
+        1_000_000_000,
+        vec!["host.ss".into()],
+        move |_, _| {
+            entered.send(()).unwrap();
+            let revoke = enroll.clone();
+            Ok(ManagedScope::new(
+                move || {
+                    revoke.0.fetch_add(1, Ordering::SeqCst);
+                    Ok(())
+                },
+                move |_| {
+                    assert_eq!(enroll.0.load(Ordering::SeqCst), 1);
+                    enroll.1.fetch_add(1, Ordering::SeqCst);
+                    Ok(())
+                },
+            ))
+        },
+    )
+    .unwrap();
+    opened.recv_timeout(WAIT).unwrap();
+    let first = task.request_pause().unwrap();
+    assert!(first.await_paused(WAIT).unwrap());
+    assert!(first.resume());
+    let second = task.request_pause().unwrap();
+    assert!(second.await_paused(WAIT).unwrap());
+    assert!(!first.resume());
+    assert_eq!(counts.0.load(Ordering::SeqCst), 0);
+    assert_eq!(counts.1.load(Ordering::SeqCst), 0);
+    assert!(task.cancel().unwrap());
+    assert!(!second.resume());
+    assert!(
+        matches!(task.wait(WAIT), Err(AwaitError::Failure(error)) if error.kind == ErrorKind::Cancelled)
+    );
+    assert_eq!(counts.0.load(Ordering::SeqCst), 1);
+    assert_eq!(counts.1.load(Ordering::SeqCst), 1);
+    stop(&e);
+}
 fn failure(execution: &Execution) -> Error {
-    match execution.wait(WAIT).unwrap_err() {
+    failure_before(execution, WAIT)
+}
+fn failure_before(execution: &Execution, deadline: Duration) -> Error {
+    match execution.wait(deadline).unwrap_err() {
         AwaitError::Failure(error) => error,
         other => panic!("expected language/host failure, got {other}"),
     }
 }
 fn stop(executor: &SchemeExecutor) {
+    stop_before(executor, WAIT);
+}
+fn stop_before(executor: &SchemeExecutor, deadline: Duration) {
     executor.close();
-    assert!(executor.await_termination(WAIT).unwrap());
+    assert!(executor.await_termination(deadline).unwrap());
+}
+struct Callback<T> {
+    thread: std::thread::JoinHandle<()>,
+    result: mpsc::Receiver<T>,
+}
+impl<T> Callback<T> {
+    fn join(self) -> std::thread::Result<T> {
+        let result = self
+            .result
+            .recv_timeout(WAIT)
+            .expect("executor callback exceeded ten seconds");
+        self.thread.join().map(|()| result)
+    }
+}
+fn spawn_callback<T: Send + 'static>(action: impl FnOnce() -> T + Send + 'static) -> Callback<T> {
+    let (sender, result) = mpsc::sync_channel(1);
+    let thread = std::thread::spawn(move || {
+        let _ = sender.send(action());
+    });
+    Callback { thread, result }
 }
 fn scoped(
     executor: &SchemeExecutor,
@@ -205,7 +477,7 @@ fn suspended_cancellation_retires_before_publication() {
 #[test]
 fn timeout_wakes_owner_and_runs_handlers() {
     let f = Fixture::new(Duration::from_millis(30));
-    let executor = f.executor(4, 2);
+    let executor = SchemeExecutor::new(f.config.clone(), 16, 4, 4096).unwrap();
     let execution = executor
         .submit(&format!(
             "{IMPORT}(guard (e ((assertion-violation? e) 'expired)) (await))"
@@ -294,7 +566,7 @@ fn completion_and_termination_wait_for_cleanup() {
             Ok(HostOutcome::Pending(token))
         })
         .unwrap();
-        let executor = SchemeExecutor::new(config(function), 4, 2, 128).unwrap();
+        let executor = SchemeExecutor::new(config(function), 16, 4, 4096).unwrap();
         let execution = executor.submit(&format!("{IMPORT}(await)")).unwrap();
         let token = tokens.recv_timeout(WAIT).unwrap();
         if shutdown {
@@ -310,6 +582,8 @@ fn completion_and_termination_wait_for_cleanup() {
         ));
         if shutdown {
             assert!(!executor.await_termination(Duration::ZERO).unwrap());
+            assert!(execution.is_cancellation_requested());
+            assert!(!execution.cancel());
         }
         release.send(()).unwrap();
         if shutdown {
@@ -372,7 +646,7 @@ fn command_line_multivalues_exit_and_early_wakeup() {
         Ok(HostOutcome::Pending(token))
     })
     .unwrap();
-    let executor = SchemeExecutor::new(config(function), 4, 2, 128).unwrap();
+    let executor = SchemeExecutor::new(config(function), 16, 4, 4096).unwrap();
     for _ in 0..40 {
         assert_eq!(
             value(&executor.submit(&format!("{IMPORT}(await)")).unwrap()),
@@ -390,7 +664,7 @@ fn simultaneous_submitters_respect_capacity() {
     let workers: Vec<_> = (0..8)
         .map(|_| {
             let (executor, start) = (executor.clone(), start.clone());
-            std::thread::spawn(move || {
+            spawn_callback(move || {
                 start.wait();
                 executor.submit(&format!("{IMPORT}(await)")).ok()
             })
@@ -445,12 +719,12 @@ fn executor_cancellation_completion_races() {
         let token = f.token();
         let barrier = Arc::new(Barrier::new(3));
         let (cancel, go) = (execution.clone(), barrier.clone());
-        let cancelling = std::thread::spawn(move || {
+        let cancelling = spawn_callback(move || {
             go.wait();
             cancel.cancel()
         });
         let (callback, go) = (token.clone(), barrier.clone());
-        let completing = std::thread::spawn(move || {
+        let completing = spawn_callback(move || {
             go.wait();
             callback.succeed(vec![integer(42)]).unwrap()
         });
@@ -483,7 +757,7 @@ fn scope_order_and_owner_identity() {
         })))),
         ..Default::default()
     };
-    let executor = SchemeExecutor::new(config, 4, 2, 128).unwrap();
+    let executor = SchemeExecutor::new(config, 16, 4, 4096).unwrap();
     let caller = std::thread::current().id();
     let (enrolled, enrolled_owner) = (stage.clone(), owner.clone());
     let execution = scoped(&executor, "(display 1) 42", move |fiber| {
@@ -501,16 +775,16 @@ fn scope_order_and_owner_identity() {
             Ok(())
         }))
     });
-    assert_eq!(value(&execution), ["42"]);
+    assert_eq!(execution.wait(SCOPE_WAIT).unwrap().values, ["42"]);
     assert_eq!(stage.load(Ordering::SeqCst), 2);
     assert_ne!(*owner.lock().unwrap(), Some(caller));
-    stop(&executor);
+    stop_before(&executor, SCOPE_WAIT);
 }
 #[test]
 fn compile_failure_does_not_enroll_runtime_failure_retires() {
     let opens = Arc::new(AtomicUsize::new(0));
     let closes = Arc::new(AtomicUsize::new(0));
-    let f = Fixture::new(WAIT);
+    let f = Fixture::new(SCOPE_WAIT);
     let executor = f.executor(4, 2);
     for source in ["(", "(car 1)"] {
         let (opens, closes) = (opens.clone(), closes.clone());
@@ -522,22 +796,25 @@ fn compile_failure_does_not_enroll_runtime_failure_retires() {
                 Ok(())
             }))
         });
-        assert!(matches!(execution.wait(WAIT), Err(AwaitError::Failure(_))));
+        assert!(matches!(
+            execution.wait(SCOPE_WAIT),
+            Err(AwaitError::Failure(_))
+        ));
     }
     assert_eq!(opens.load(Ordering::SeqCst), 1);
     assert_eq!(closes.load(Ordering::SeqCst), 1);
-    stop(&executor);
+    stop_before(&executor, SCOPE_WAIT);
 }
 #[test]
 fn setup_failure_releases_capacity() {
-    let f = Fixture::new(WAIT);
+    let f = Fixture::new(SCOPE_WAIT);
     let executor = f.executor(4, 2);
     let denied = Error::host(std::io::Error::other("enrollment failed"));
     for _ in 0..8 {
         let saved = denied.clone();
         let execution = scoped(&executor, "(error 'unreachable)", move |_| Err(saved));
-        let error = failure(&execution);
-        assert!(Arc::ptr_eq(
+        let error = failure_before(&execution, SCOPE_WAIT);
+        assert!(parrot_scheme_rust::ErrorCause::ptr_eq(
             error.cause.as_ref().unwrap(),
             denied.cause.as_ref().unwrap()
         ));
@@ -549,30 +826,41 @@ fn setup_failure_releases_capacity() {
                 .is_some()
         );
     }
-    assert_eq!(value(&executor.submit("42").unwrap()), ["42"]);
-    stop(&executor);
+    assert_eq!(
+        executor
+            .submit("42")
+            .unwrap()
+            .wait(SCOPE_WAIT)
+            .unwrap()
+            .values,
+        ["42"]
+    );
+    stop_before(&executor, SCOPE_WAIT);
     assert!(executor.termination_failure().is_none());
 }
 #[test]
 fn queued_cancellation_does_not_enroll() {
     let opens = Arc::new(AtomicUsize::new(0));
-    let f = Fixture::new(WAIT);
+    let f = Fixture::new(SCOPE_WAIT);
     let executor = f.executor(4, 2);
     let a = executor.submit(&format!("{IMPORT}(await)")).unwrap();
-    f.token();
+    f.token_before(SCOPE_WAIT);
     let b = executor.submit(&format!("{IMPORT}(await)")).unwrap();
-    f.token();
+    f.token_before(SCOPE_WAIT);
     let observed = opens.clone();
     let queued = scoped(&executor, "(", move |_| {
         observed.fetch_add(1, Ordering::SeqCst);
         Ok(Box::new(|_| Ok(())))
     });
     queued.cancel();
-    assert!(matches!(queued.wait(WAIT), Err(AwaitError::Cancelled)));
+    assert!(matches!(
+        queued.wait(SCOPE_WAIT),
+        Err(AwaitError::Cancelled)
+    ));
     assert_eq!(opens.load(Ordering::SeqCst), 0);
     a.cancel();
     b.cancel();
-    stop(&executor);
+    stop_before(&executor, SCOPE_WAIT);
 }
 #[test]
 fn scope_retirement_precedes_completion_without_admission_lock() {
@@ -582,20 +870,20 @@ fn scope_retirement_precedes_completion_without_admission_lock() {
     let execution = scoped(&executor, "42", move |_| {
         Ok(Box::new(move |_| {
             entered.send(()).unwrap();
-            release_rx.recv_timeout(WAIT).unwrap();
+            release_rx.recv_timeout(SCOPE_WAIT).unwrap();
             Ok(())
         }))
     });
-    entered_rx.recv_timeout(WAIT).unwrap();
+    entered_rx.recv_timeout(SCOPE_WAIT).unwrap();
     assert!(!execution.is_finished());
     assert!(executor.submit("1").is_err());
     release.send(()).unwrap();
-    assert_eq!(value(&execution), ["42"]);
-    stop(&executor);
+    assert_eq!(execution.wait(SCOPE_WAIT).unwrap().values, ["42"]);
+    stop_before(&executor, SCOPE_WAIT);
 }
 #[test]
 fn pending_resources_retire_before_scope() {
-    let f = Fixture::new(WAIT);
+    let f = Fixture::new(SCOPE_WAIT);
     let closes = Arc::new(AtomicUsize::new(0));
     let (observed, resources) = (closes.clone(), f.counts.clone());
     let executor = f.executor(4, 2);
@@ -607,32 +895,48 @@ fn pending_resources_retire_before_scope() {
             Ok(())
         }))
     });
-    let pending = f.token();
+    let pending = f.token_before(SCOPE_WAIT);
     execution.cancel();
-    assert_eq!(failure(&execution).kind, ErrorKind::Cancelled);
+    assert_eq!(
+        failure_before(&execution, SCOPE_WAIT).kind,
+        ErrorKind::Cancelled
+    );
     assert_eq!(closes.load(Ordering::SeqCst), 1);
     assert!(!pending.succeed(vec![]).unwrap());
     assert!(f.tokens.try_recv().is_err());
-    stop(&executor);
+    stop_before(&executor, SCOPE_WAIT);
 }
 #[test]
 fn ordinary_scope_failure_keeps_executor_usable() {
-    let f = Fixture::new(WAIT);
+    let f = Fixture::new(SCOPE_WAIT);
     let executor = f.executor(4, 2);
-    let execution = scoped(&executor, "42", |_| {
-        Ok(Box::new(|_| {
-            Err(Error::host(std::io::Error::other("scope cleanup failed")))
-        }))
+    let original = Error::host(std::io::Error::other("scope cleanup failed"));
+    let cleanup = original.clone();
+    let execution = scoped(&executor, "42", move |_| {
+        Ok(Box::new(move |_| Err(cleanup)))
     });
+    let failure = failure_before(&execution, SCOPE_WAIT);
+    assert!(parrot_scheme_rust::ErrorCause::ptr_eq(
+        failure.cause.as_ref().unwrap(),
+        original.cause.as_ref().unwrap()
+    ));
     assert!(
-        failure(&execution)
+        failure
             .cause
             .unwrap()
             .downcast_ref::<std::io::Error>()
             .is_some()
     );
-    assert_eq!(value(&executor.submit("42").unwrap()), ["42"]);
-    stop(&executor);
+    assert_eq!(
+        executor
+            .submit("42")
+            .unwrap()
+            .wait(SCOPE_WAIT)
+            .unwrap()
+            .values,
+        ["42"]
+    );
+    stop_before(&executor, SCOPE_WAIT);
     assert!(executor.termination_failure().is_none());
 }
 #[test]
@@ -647,31 +951,34 @@ fn shutdown_during_setup_skips_user_effects() {
         })))),
         ..Default::default()
     };
-    let executor = SchemeExecutor::new(config, 4, 2, 128).unwrap();
+    let executor = SchemeExecutor::new(config, 16, 4, 4096).unwrap();
     let (entered, entered_rx) = mpsc::channel();
     let (release, release_rx) = mpsc::channel();
     let execution = scoped(&executor, "(display 1)", move |_| {
         entered.send(()).unwrap();
-        release_rx.recv_timeout(WAIT).unwrap();
+        release_rx.recv_timeout(SCOPE_WAIT).unwrap();
         Ok(Box::new(move |fiber| {
             assert!(fiber.is_terminal());
             retired.fetch_add(1, Ordering::SeqCst);
             Ok(())
         }))
     });
-    entered_rx.recv_timeout(WAIT).unwrap();
+    entered_rx.recv_timeout(SCOPE_WAIT).unwrap();
     executor.close();
     release.send(()).unwrap();
-    assert!(executor.await_termination(WAIT).unwrap());
-    assert_eq!(failure(&execution).kind, ErrorKind::Cancelled);
+    assert!(executor.await_termination(SCOPE_WAIT).unwrap());
+    assert_eq!(
+        failure_before(&execution, SCOPE_WAIT).kind,
+        ErrorKind::Cancelled
+    );
     assert_eq!(effects.load(Ordering::SeqCst), 0);
     assert_eq!(closes.load(Ordering::SeqCst), 1);
-    stop(&executor);
+    stop_before(&executor, SCOPE_WAIT);
 }
 #[test]
 fn fatal_scope_failure_stops_admission_and_retires_others() {
     for failing_source in ["42", "(car 1)"] {
-        let f = Fixture::new(WAIT);
+        let f = Fixture::new(SCOPE_WAIT);
         let executor = f.executor(4, 2);
         let closes = Arc::new(AtomicUsize::new(0));
         let observed = closes.clone();
@@ -681,13 +988,13 @@ fn fatal_scope_failure_stops_admission_and_retires_others() {
                 Ok(())
             }))
         });
-        let pending = f.token();
+        let pending = f.token_before(SCOPE_WAIT);
         let fatal = Arc::new("fatal scope cleanup".to_string());
         let saved = fatal.clone();
         let failed = scoped(&executor, failing_source, move |_| {
             Ok(Box::new(move |_| std::panic::panic_any(saved)))
         });
-        let error = failure(&failed);
+        let error = failure_before(&failed, SCOPE_WAIT);
         assert_eq!(error.kind, ErrorKind::Fatal);
         error
             .cause
@@ -706,17 +1013,22 @@ fn fatal_scope_failure_stops_admission_and_retires_others() {
                     .any(|failure| failure.kind == ErrorKind::Type)
             );
         }
-        assert!(executor.await_termination(WAIT).unwrap());
+        assert!(executor.await_termination(SCOPE_WAIT).unwrap());
+        let termination = executor.termination_failure().unwrap();
+        assert_eq!(termination.kind, ErrorKind::Fatal);
+        assert!(parrot_scheme_rust::ErrorCause::ptr_eq(
+            error.cause.as_ref().unwrap(),
+            termination.cause.as_ref().unwrap()
+        ));
         assert_eq!(
-            executor.termination_failure().unwrap().kind,
-            ErrorKind::Fatal
+            failure_before(&waiting, SCOPE_WAIT).kind,
+            ErrorKind::Cancelled
         );
-        assert_eq!(failure(&waiting).kind, ErrorKind::Cancelled);
         assert!(executor.submit("1").is_err());
         f.counts(1, 1);
         assert_eq!(closes.load(Ordering::SeqCst), 1);
         assert!(!pending.succeed(vec![]).unwrap());
-        stop(&executor);
+        stop_before(&executor, SCOPE_WAIT);
     }
 }
 #[test]
@@ -738,18 +1050,27 @@ fn owner_callbacks_cannot_wait_on_own_executor() {
                 executor.await_termination(Duration::ZERO).unwrap_err().kind,
                 ErrorKind::State
             );
+            assert_eq!(
+                executor.await_termination(Duration::MAX).unwrap_err().kind,
+                ErrorKind::State
+            );
             let child = executor.submit("42").unwrap();
             assert!(matches!(
                 child.wait(Duration::ZERO),
                 Err(AwaitError::State(_))
             ));
+            assert!(
+                matches!(child.wait(Duration::MAX), Err(AwaitError::State(error)) if error.kind == ErrorKind::State)
+            );
             calls.fetch_add(1, Ordering::SeqCst);
         })))),
         ..Default::default()
     };
-    let executor = Arc::new(SchemeExecutor::new(config, 4, 2, 128).unwrap());
+    let executor = Arc::new(SchemeExecutor::new(config, 16, 4, 4096).unwrap());
     *reference.lock().unwrap() = Some(Arc::downgrade(&executor));
-    assert!(value(&executor.submit("(display 1)").unwrap()).is_empty());
+    let result = executor.submit("(display 1)").unwrap().wait(WAIT).unwrap();
+    assert!(result.values.is_empty());
+    assert_eq!(result.objects.len(), 1);
     assert_eq!(checked.load(Ordering::SeqCst), 1);
     stop(&executor);
 }
@@ -791,6 +1112,15 @@ fn fatal_native_body_retires_waiters() {
         executor.termination_failure().unwrap().kind,
         ErrorKind::Fatal
     );
+    assert!(parrot_scheme_rust::ErrorCause::ptr_eq(
+        error.cause.as_ref().unwrap(),
+        executor
+            .termination_failure()
+            .unwrap()
+            .cause
+            .as_ref()
+            .unwrap()
+    ));
     assert!(waiting.is_finished());
     assert!(pending.is_retired());
     f.counts(1, 1);
@@ -811,7 +1141,7 @@ fn ordinary_pending_cleanup_failure_keeps_executor_usable() {
         Ok(HostOutcome::Pending(token))
     })
     .unwrap();
-    let executor = SchemeExecutor::new(config(function), 4, 2, 128).unwrap();
+    let executor = SchemeExecutor::new(config(function), 16, 4, 4096).unwrap();
     let execution = executor.submit(&format!("{IMPORT}(await)")).unwrap();
     assert!(
         receive
@@ -867,7 +1197,7 @@ fn fatal_pending_cleanup_retires_other_fibers() {
         Ok(HostOutcome::Pending(token))
     })
     .unwrap();
-    let executor = SchemeExecutor::new(config(function), 4, 2, 128).unwrap();
+    let executor = SchemeExecutor::new(config(function), 16, 4, 4096).unwrap();
     let first = executor.submit(&format!("{IMPORT}(await)")).unwrap();
     let a = receive.recv_timeout(WAIT).unwrap();
     let second = executor.submit(&format!("{IMPORT}(await)")).unwrap();
@@ -895,7 +1225,7 @@ fn fatal_pending_cleanup_retires_other_fibers() {
 
 #[test]
 fn fatal_shutdown_scope_completes_every_execution() {
-    let f = Fixture::new(WAIT);
+    let f = Fixture::new(SCOPE_WAIT);
     let executor = f.executor(4, 2);
     let closes = Arc::new(AtomicUsize::new(0));
     let fatal = Arc::new("fatal shutdown scope".to_string());
@@ -903,7 +1233,7 @@ fn fatal_shutdown_scope_completes_every_execution() {
     let a = scoped(&executor, &format!("{IMPORT}(await)"), move |_| {
         Ok(Box::new(move |_| std::panic::panic_any(payload)))
     });
-    let ta = f.token();
+    let ta = f.token_before(SCOPE_WAIT);
     let observed = closes.clone();
     let b = scoped(&executor, &format!("{IMPORT}(await)"), move |_| {
         Ok(Box::new(move |fiber| {
@@ -912,10 +1242,10 @@ fn fatal_shutdown_scope_completes_every_execution() {
             Ok(())
         }))
     });
-    let tb = f.token();
+    let tb = f.token_before(SCOPE_WAIT);
     let queued = executor.submit("(").unwrap();
     executor.close();
-    assert!(executor.await_termination(WAIT).unwrap());
+    assert!(executor.await_termination(SCOPE_WAIT).unwrap());
     executor
         .termination_failure()
         .unwrap()
@@ -927,16 +1257,27 @@ fn fatal_shutdown_scope_completes_every_execution() {
         .with_payload::<Arc<String>, _>(|p| assert!(Arc::ptr_eq(p.unwrap(), &fatal)));
     assert_eq!(closes.load(Ordering::SeqCst), 1);
     f.counts(2, 2);
-    assert_eq!(failure(&a).kind, ErrorKind::Fatal);
-    assert_eq!(failure(&b).kind, ErrorKind::Cancelled);
-    assert_eq!(failure(&queued).kind, ErrorKind::Fatal);
+    let failure = failure_before(&a, SCOPE_WAIT);
+    assert_eq!(failure.kind, ErrorKind::Fatal);
+    assert!(parrot_scheme_rust::ErrorCause::ptr_eq(
+        failure.cause.as_ref().unwrap(),
+        executor
+            .termination_failure()
+            .unwrap()
+            .cause
+            .as_ref()
+            .unwrap()
+    ));
+    assert_eq!(failure_before(&b, SCOPE_WAIT).kind, ErrorKind::Cancelled);
+    assert_eq!(failure_before(&queued, SCOPE_WAIT).kind, ErrorKind::Fatal);
     assert!(a.is_finished() && b.is_finished() && queued.is_finished());
     assert!(ta.is_retired() && tb.is_retired());
-    stop(&executor);
+    stop_before(&executor, SCOPE_WAIT);
 }
 
 #[test]
 fn cancelled_compilation_never_enrolls_and_executor_recovers() {
+    const DEADLINE: Duration = Duration::from_secs(5);
     let (entered, entered_rx) = mpsc::channel();
     let (release, release_rx) = mpsc::channel();
     let release_rx = Mutex::new(release_rx);
@@ -945,7 +1286,7 @@ fn cancelled_compilation_never_enrolls_and_executor_recovers() {
     let cfg = EngineConfig {
         host_io: Some(Arc::new(Sink(Arc::new(move || {
             entered.send(()).unwrap();
-            release_rx.lock().unwrap().recv_timeout(WAIT).unwrap();
+            release_rx.lock().unwrap().recv_timeout(DEADLINE).unwrap();
         })))),
         ..Default::default()
     };
@@ -958,12 +1299,24 @@ fn cancelled_compilation_never_enrolls_and_executor_recovers() {
             Ok(Box::new(|_| Ok(())))
         },
     );
-    entered_rx.recv_timeout(WAIT).unwrap();
+    entered_rx.recv_timeout(DEADLINE).unwrap();
     assert!(execution.cancel());
     release.send(()).unwrap();
-    assert_eq!(failure(&execution).kind, ErrorKind::Cancelled);
+    let AwaitError::Failure(error) = execution.wait(DEADLINE).unwrap_err() else {
+        panic!("expected cancelled compilation");
+    };
+    assert_eq!(error.kind, ErrorKind::Cancelled);
     assert_eq!(opens.load(Ordering::SeqCst), 0);
-    assert_eq!(value(&executor.submit("42").unwrap()), ["42"]);
-    stop(&executor);
+    assert_eq!(
+        executor
+            .submit("42")
+            .unwrap()
+            .wait(DEADLINE)
+            .unwrap()
+            .values,
+        ["42"]
+    );
+    executor.close();
+    assert!(executor.await_termination(DEADLINE).unwrap());
     assert!(executor.termination_failure().is_none());
 }

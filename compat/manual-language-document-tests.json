@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"LanguageDocumentTest#lambdaShadowingAndForwardInternalDefinitionsResolveLexically","assertions":[1,2,3],"rust_test":"cli::language_document::lambda_shadowing_and_forward_internal_definitions"},
+    {"method":"LanguageDocumentTest#parallelLetInitializersUseOuterBindingsAndBodyUsesInnerBindings","assertions":[1,2,3],"rust_test":"cli::language_document::parallel_let_initializer_and_body_scopes"},
+    {"method":"LanguageDocumentTest#sequentialLetShadowsOneBindingAtATime","assertions":[1,2,3],"rust_test":"cli::language_document::sequential_let_shadows_one_binding_at_a_time"},
+    {"method":"LanguageDocumentTest#recursiveBindingsSeeThemselvesDuringInitialization","assertions":[1,2],"rust_test":"cli::language_document::recursive_bindings_visible_in_initializers"},
+    {"method":"LanguageDocumentTest#multipleValueFormalsAndRestParametersAreBindings","assertions":[1,2,3],"rust_test":"cli::language_document::multiple_values_and_rest_formals_are_bindings"},
+    {"method":"LanguageDocumentTest#namedLetAndDoUseCorrectInitializerScopes","assertions":[1,2,3,4],"rust_test":"cli::language_document::named_let_and_do_initializer_scopes"},
+    {"method":"LanguageDocumentTest#quotedDataAndMacroOperandsAreNotMisindexedAsRuntimeBindings","assertions":[1,2,3],"rust_test":"cli::language_document::quoted_data_and_macro_operands_are_not_runtime_bindings"},
+    {"method":"LanguageDocumentTest#quasiquoteIndexesOnlyActiveUnquotesIncludingVectors","assertions":[1,2,3,4],"rust_test":"cli::language_document::quasiquote_indexes_only_active_unquotes_including_vectors"},
+    {"method":"LanguageDocumentTest#libraryBodiesHaveSeparateLexicalScopes","assertions":[1],"rust_test":"cli::language_document::library_bodies_have_separate_scopes"},
+    {"method":"LanguageDocumentTest#utf8SpansBecomeUtf16PositionsWithoutConfusingUnicodeLineSeparators","assertions":[1,2,3,4,5],"rust_test":"cli::language_document::utf8_spans_map_to_utf16_without_unicode_line_separator_confusion"},
+    {"method":"LanguageDocumentTest#readerDiagnosticsBindExactSourceRevisionAndPosition","assertions":[1,2,3],"rust_test":"cli::language_document::reader_diagnostics_bind_exact_source_revision"},
+    {"method":"LanguageDocumentTest#invalidSurrogatesDoNotReceiveAReplacementEncodedSourceHash","assertions":[1,2,3,4],"rust_test":"cli::language_document::invalid_surrogates_have_no_replacement_encoded_hash"},
+    {"method":"LanguageDocumentTest#completionVisibilityRespectsLetInitializerAndShadowing","assertions":[1,2],"rust_test":"cli::language_document::completion_visibility_respects_initializer_and_shadowing"},
+    {"method":"LanguageDocumentTest#caseKeysAreLiteralAndGuardConditionIsVisibleOnlyInClauses","assertions":[1,2,3],"rust_test":"cli::language_document::case_keys_are_literal_and_guard_scope_is_clause_only"},
+    {"method":"LanguageDocumentTest#indexBudgetProducesVersionedDiagnosticAndNoPartialStaleReferences","assertions":[1,2,3,4],"rust_test":"cli::language_document::index_budget_emits_versioned_diagnostic_without_partial_references"}
+  ]
+}

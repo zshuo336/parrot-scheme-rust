@@ -1,0 +1,189 @@
+use super::{Function, Instructions, Op, RuntimeDatum, reserve_input_nodes};
+use crate::{Error, ErrorKind, Result, Vm};
+use alloc::{collections::BTreeMap, string::String, sync::Arc, vec::Vec};
+use core::mem::size_of;
+
+fn no_space() -> Error {
+    Error::new(ErrorKind::Resource, "Cannot allocate installed bytecode")
+}
+
+fn slots<T>(vm: &Vm, count: usize) -> Result<Vec<T>> {
+    let bytes = count.saturating_mul(size_of::<T>());
+    crate::runtime_costs::reserve(vm, count as u64, bytes as u64)?;
+    let mut values = Vec::new();
+    values.try_reserve_exact(count).map_err(|_| no_space())?;
+    Ok(values)
+}
+
+fn copy_text(vm: &Vm, source: &str) -> Result<String> {
+    let bytes = source.len() as u64;
+    crate::runtime_costs::reserve(vm, bytes.div_ceil(32), bytes)?;
+    let mut owned = String::new();
+    owned
+        .try_reserve_exact(source.len())
+        .map_err(|_| no_space())?;
+    for chunk in crate::source::scan_chunks(source) {
+        vm.charge_work(0)?;
+        owned.push_str(chunk);
+    }
+    Ok(owned)
+}
+
+fn copy_slice<T: Clone>(vm: &Vm, source: &[T]) -> Result<Vec<T>> {
+    let mut copy = slots(vm, source.len())?;
+    for chunk in source.chunks(64) {
+        vm.charge_work(0)?;
+        copy.extend_from_slice(chunk);
+    }
+    Ok(copy)
+}
+
+impl Function {
+    pub(crate) fn copy_for_install(vm: &Vm, functions: &[Self]) -> Result<Vec<Self>> {
+        let mut installed = slots(vm, functions.len())?;
+        for f in functions {
+            let mut params = slots(vm, f.params.len())?;
+            for name in &f.params {
+                params.push(copy_text(vm, name)?);
+            }
+            let mut locals = BTreeMap::new();
+            for (key, value) in &f.locals {
+                crate::runtime_costs::reserve(vm, 1, size_of::<(String, String)>() as u64)?;
+                locals.insert(copy_text(vm, key)?, copy_text(vm, value)?);
+            }
+            installed.push(Self {
+                trace_scope: f.trace_scope,
+                name: copy_text(vm, &f.name)?,
+                params,
+                rest: f
+                    .rest
+                    .as_deref()
+                    .map(|name| copy_text(vm, name))
+                    .transpose()?,
+                locations: copy_slice(vm, &f.locations)?,
+                lexical_depths: copy_slice(vm, &f.lexical_depths)?,
+                locals,
+                code: f.code.clone(),
+            });
+        }
+        Ok(installed)
+    }
+}
+
+impl Instructions {
+    pub(crate) fn relocation_slice(&mut self, vm: &Vm) -> Result<&mut [Op]> {
+        let Some(code) = self.0.as_mut() else {
+            return Ok(&mut []);
+        };
+        if Arc::get_mut(code).is_none() {
+            let mut copy = slots(vm, code.len())?;
+            for op in code.iter() {
+                vm.charge_work(1)?;
+                copy.push(match op {
+                    Op::Load(name) => Op::Load(copy_text(vm, name)?),
+                    Op::Standard(name) => Op::Standard(copy_text(vm, name)?),
+                    Op::Declare(name) => Op::Declare(copy_text(vm, name)?),
+                    Op::Define(name) => Op::Define(copy_text(vm, name)?),
+                    Op::Initialize(name) => Op::Initialize(copy_text(vm, name)?),
+                    Op::Set(name) => Op::Set(copy_text(vm, name)?),
+                    _ => {
+                        let operands: &[RuntimeDatum] = match op {
+                            Op::Constant(datum) => core::slice::from_ref(datum),
+                            Op::CaseMatch(datums) => datums,
+                            Op::SyntaxPlan(plan) => {
+                                vm.reserve_syntax_plan_copy(plan)?;
+                                &[]
+                            }
+                            _ => &[],
+                        };
+                        if !operands.is_empty() {
+                            if let Some(budget) = &vm.heap.budget {
+                                reserve_input_nodes(operands.iter(), budget, &vm.cancellation)?;
+                            }
+                        }
+                        op.clone()
+                    }
+                });
+            }
+            crate::runtime_costs::reserve(
+                vm,
+                1,
+                (size_of::<Vec<Op>>() + 2 * size_of::<usize>()) as u64,
+            )?;
+            *code = Arc::new(copy);
+        }
+        Ok(Arc::get_mut(code)
+            .expect("private instructions after relocation copy")
+            .as_mut_slice())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Cancellation, ErrorKind, ResourceLimits, resources::ResourceBudget};
+
+    #[test]
+    fn wide_install_name_cancels_during_copy_and_retries_with_exact_budget() {
+        let mut vm = Vm::default();
+        let name = "a".repeat(4095) + "\u{1f642}" + &"b".repeat(8192);
+        vm.set_cancellation(Cancellation::after_polls(3).0).unwrap();
+        assert_eq!(
+            copy_text(&vm, &name).err().map(|e| e.kind),
+            Some(ErrorKind::Cancelled)
+        );
+        vm.set_cancellation(Cancellation::default()).unwrap();
+        vm.attach_budget(Some(
+            ResourceBudget::new(ResourceLimits::default()).unwrap(),
+        ));
+        assert_eq!(copy_text(&vm, "").unwrap(), "");
+        assert_eq!(copy_text(&vm, &name).unwrap(), name);
+        assert_eq!(vm.resources().allocation_bytes, name.len() as u64);
+        assert_eq!(vm.resources().work_units, (name.len() as u64).div_ceil(32));
+    }
+
+    #[test]
+    fn shared_name_operands_remain_intact_when_relocation_is_cancelled() {
+        let mut vm = Vm::default();
+        let name = "x".repeat(16384);
+        let constructors: [fn(String) -> Op; 6] = [
+            Op::Load,
+            Op::Standard,
+            Op::Declare,
+            Op::Define,
+            Op::Initialize,
+            Op::Set,
+        ];
+        for make_op in constructors {
+            let original: Instructions = alloc::vec![make_op(name.clone())].into();
+            let mut installed = original.clone();
+            vm.set_cancellation(Cancellation::after_polls(5).0).unwrap();
+            assert_eq!(
+                installed.relocation_slice(&vm).err().map(|e| e.kind),
+                Some(ErrorKind::Cancelled)
+            );
+            assert!(Arc::ptr_eq(
+                original.0.as_ref().unwrap(),
+                installed.0.as_ref().unwrap()
+            ));
+            vm.set_cancellation(Cancellation::default()).unwrap();
+            let ops = installed.relocation_slice(&vm).unwrap();
+            let actual = match &ops[0] {
+                Op::Load(n)
+                | Op::Standard(n)
+                | Op::Declare(n)
+                | Op::Define(n)
+                | Op::Initialize(n)
+                | Op::Set(n) => n,
+                _ => panic!("unexpected opcode"),
+            };
+            assert_eq!(actual, &name);
+            assert_eq!(
+                core::mem::discriminant(&ops[0]),
+                core::mem::discriminant(&original[0])
+            );
+            ops[0] = Op::Return;
+            assert!(!matches!(original[0], Op::Return));
+        }
+    }
+}

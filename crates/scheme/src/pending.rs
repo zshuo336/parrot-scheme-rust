@@ -1,7 +1,7 @@
 use crate::{Datum, Error, ErrorKind, Result, Root};
 use alloc::{boxed::Box, sync::Arc, vec::Vec};
 use core::time::Duration;
-use std::sync::{Condvar, Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard};
 
 /// 单调时钟的纳秒计数允许 u64 回绕；同一操作只能使用同一个时钟。
 pub trait Clock: Send + Sync {
@@ -54,8 +54,8 @@ impl FatalPanic {
     }
 }
 pub(crate) fn fatal_panic(payload: Box<dyn core::any::Any + Send>) -> Error {
-    let mut error = Error::new(ErrorKind::Fatal, "Native operation panicked");
-    error.cause = Some(Arc::new(FatalPanic(Mutex::new(payload))));
+    let mut error = Error::try_message(ErrorKind::Fatal, "Native operation panicked");
+    error.set_panic_cause(FatalPanic(Mutex::new(payload)));
     error
 }
 
@@ -73,8 +73,8 @@ struct State {
     close: Option<Hook>,
 }
 struct Shared {
+    declaration: Option<Arc<crate::host_contract::HostFunctionSpec>>,
     state: Mutex<State>,
-    wake: Condvar,
     clock: Arc<dyn Clock>,
     started: u64,
     duration: u64,
@@ -86,10 +86,48 @@ pub(crate) struct Identity {
     pub engine: Arc<()>,
     pub fiber: Arc<()>,
     pub generation: Arc<()>,
+    pub wake: Arc<crate::wake::Signal>,
 }
+
+/// 可跨线程保存的不透明执行身份。比较使用 VM 已分配的标识，并不持有 VM 或调度器。
+#[derive(Clone, Debug)]
+pub struct ExecutionIdentity {
+    pub(crate) engine: Arc<()>,
+    fiber: Arc<()>,
+    generation: Arc<()>,
+}
+
+impl Identity {
+    fn snapshot(&self) -> ExecutionIdentity {
+        ExecutionIdentity {
+            engine: self.engine.clone(),
+            fiber: self.fiber.clone(),
+            generation: self.generation.clone(),
+        }
+    }
+}
+
+impl ExecutionIdentity {
+    pub fn same_engine(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.engine, &other.engine)
+    }
+    pub fn same_fiber(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.fiber, &other.fiber)
+    }
+    pub fn same_generation(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.generation, &other.generation)
+    }
+}
+
+impl PartialEq for ExecutionIdentity {
+    fn eq(&self, other: &Self) -> bool {
+        self.same_engine(other) && self.same_fiber(other) && self.same_generation(other)
+    }
+}
+impl Eq for ExecutionIdentity {}
 /// 回调线程只发布一次完成消息。取消/关闭钩子始终由 VM 所在线程执行。
 #[derive(Clone)]
-pub struct PendingToken(Arc<Shared>);
+pub struct PendingToken(triomphe::Arc<Shared>);
 impl core::fmt::Debug for PendingToken {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         f.debug_struct("PendingToken")
@@ -104,6 +142,7 @@ impl PendingToken {
         clock: Arc<dyn Clock>,
         operation: u64,
         identity: Identity,
+        declaration: Option<Arc<crate::host_contract::HostFunctionSpec>>,
         cancel: impl FnOnce() -> Result<()> + Send + 'static,
         close: impl FnOnce() -> Result<()> + Send + 'static,
     ) -> Result<Self> {
@@ -117,22 +156,28 @@ impl PendingToken {
                 )
             })?;
         let started = clock.now();
-        Ok(Self(Arc::new(Shared {
+        let cancel: Hook = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(cancel)
+            .map_err(|_| Error::allocation_failed("Pending cancel hook allocation failed"))?;
+        let close: Hook = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(close)
+            .map_err(|_| Error::allocation_failed("Pending close hook allocation failed"))?;
+        triomphe::Arc::try_new(Shared {
+            declaration,
             state: Mutex::new(State {
                 state: PendingState::Pending,
                 completion: None,
                 retired: false,
                 rejected: 0,
-                cancel: Some(Box::new(cancel)),
-                close: Some(Box::new(close)),
+                cancel: Some(cancel),
+                close: Some(close),
             }),
-            wake: Condvar::new(),
             clock,
             started,
             duration,
             operation,
             identity,
-        })))
+        })
+        .map(Self)
+        .map_err(|_| Error::allocation_failed("Pending shared state allocation failed"))
     }
     fn lock(&self) -> MutexGuard<'_, State> {
         self.0
@@ -142,6 +187,9 @@ impl PendingToken {
     }
     pub fn operation_id(&self) -> u64 {
         self.0.operation
+    }
+    pub fn execution_identity(&self) -> ExecutionIdentity {
+        self.0.identity.snapshot()
     }
     pub fn same_engine(&self, other: &Self) -> bool {
         Arc::ptr_eq(&self.0.identity.engine, &other.0.identity.engine)
@@ -175,7 +223,7 @@ impl PendingToken {
                 ErrorKind::HostTimeout,
                 "Native operation timed out",
             )));
-            self.0.wake.notify_all();
+            self.0.identity.wake.notify();
         }
     }
     pub(crate) fn ready(&self) -> bool {
@@ -196,18 +244,59 @@ impl PendingToken {
             PendingState::Failed
         };
         state.completion = Some(result);
-        self.0.wake.notify_all();
+        self.0.identity.wake.notify();
         true
     }
     /// 拥有所有权的 datum 可从设备驱动/网络回调线程发布，无需进入 VM。
     pub fn succeed(&self, values: Vec<Datum>) -> Result<bool> {
+        if !self.accepting() {
+            return Ok(false);
+        }
+        if let Some(spec) = &self.0.declaration {
+            let expected = &spec.declaration().results;
+            if values.len() != expected.len()
+                || !expected
+                    .iter()
+                    .zip(&values)
+                    .all(|(schema, datum)| schema.accepts_datum(datum))
+            {
+                return Ok(self.fail(Error::new(
+                    ErrorKind::HostContract,
+                    "Host result contract mismatch",
+                )));
+            }
+        }
         Self::check_count(values.len())?;
         Ok(self.publish(Ok(Completion::Data(values))))
     }
     /// 保留对象身份；所属 VM 会在恢复时验证所有句柄。
     pub fn succeed_values(&self, values: Vec<Root>) -> Result<bool> {
+        if !self.accepting() {
+            return Ok(false);
+        }
+        if self.wrong_result_count(values.len()) {
+            return Ok(self.fail(Error::new(
+                ErrorKind::HostContract,
+                "Host result count mismatch",
+            )));
+        }
         Self::check_count(values.len())?;
         Ok(self.publish(Ok(Completion::Values(values))))
+    }
+    pub(crate) fn wrong_result_count(&self, count: usize) -> bool {
+        self.0
+            .declaration
+            .as_ref()
+            .is_some_and(|spec| spec.declaration().results.len() != count)
+    }
+    fn accepting(&self) -> bool {
+        let mut state = self.lock();
+        self.expire(&mut state);
+        if state.retired || state.state != PendingState::Pending {
+            state.rejected = state.rejected.saturating_add(1);
+            return false;
+        }
+        true
     }
     fn check_count(count: usize) -> Result<()> {
         if count > 4096 {
@@ -222,31 +311,47 @@ impl PendingToken {
     pub fn fail(&self, failure: Error) -> bool {
         self.publish(Err(failure))
     }
-    pub(crate) fn same(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.0, &other.0)
+    /// 宿主撤销已取得发布权。VM 所在的线程稍后执行取消与关闭钩子。
+    pub(crate) fn abort_host(&self, failure: Error) -> bool {
+        let mut state = self.lock();
+        if state.retired || state.state != PendingState::Pending {
+            return false;
+        }
+        state.state = PendingState::Cancelled;
+        state.completion = Some(Err(failure));
+        drop(state);
+        self.0.identity.wake.notify();
+        true
     }
-    pub(crate) fn wait(&self) {
+    pub(crate) fn same(&self, other: &Self) -> bool {
+        triomphe::Arc::ptr_eq(&self.0, &other.0)
+    }
+    pub(crate) fn wait(&self, cancellation: &crate::Cancellation) {
+        let wake = &self.0.identity.wake;
+        let interrupt = crate::ThreadInterrupt::current();
+        cancellation.subscribe(wake);
+        interrupt.subscribe(wake);
+        let observed = wake.generation();
         let mut state = self.lock();
         self.expire(&mut state);
-        if state.state == PendingState::Pending {
-            // 定期返回以检查外部 Cancellation；等待线程不运行 Scheme 或清理钩子。
-            let duration = self.remaining().min(Duration::from_millis(10));
-            drop(
-                self.0
-                    .wake
-                    .wait_timeout(state, duration)
-                    .unwrap_or_else(|p| p.into_inner()),
-            );
+        let pending = state.state == PendingState::Pending;
+        drop(state);
+        if pending && !cancellation.is_cancelled() && !interrupt.is_interrupted() {
+            let mut duration = self.remaining();
+            if cancellation.needs_poll() {
+                duration = duration.min(Duration::from_millis(10));
+            }
+            wake.wait(observed, Some(duration));
         }
     }
     pub(crate) fn retire(
         &self,
         reason: Option<PendingState>,
-    ) -> (Option<Result<Completion>>, Vec<Error>) {
+    ) -> (Option<Result<Completion>>, [Option<Error>; 2]) {
         let (result, cancel, close) = {
             let mut state = self.lock();
             if state.retired {
-                return (None, Vec::new());
+                return (None, [None, None]);
             }
             self.expire(&mut state);
             if state.state == PendingState::Pending {
@@ -265,23 +370,25 @@ impl PendingToken {
             };
             (state.completion.take(), cancel, state.close.take())
         };
-        self.0.wake.notify_all();
-        let mut failures = Vec::new();
-        for hook in [cancel, close].into_iter().flatten() {
-            let result = (|| {
+        self.0.identity.wake.notify();
+        let failures = [cancel, close].map(|hook| {
+            let hook = hook?;
+            (|| {
                 let _boundary = crate::native::Boundary::enter()?;
                 std::panic::catch_unwind(std::panic::AssertUnwindSafe(hook))
                     .unwrap_or_else(|payload| Err(fatal_panic(payload)))
-            })();
-            if let Err(error) = result {
-                failures.push(error);
-            }
-        }
+            })()
+            .err()
+        });
         (result, failures)
     }
 }
 
 impl crate::Vm {
+    /// 每次启动新执行后重新取得，先前取得的快照始终指向原代次。
+    pub fn execution_identity(&self) -> ExecutionIdentity {
+        self.operation_identity.snapshot()
+    }
     pub fn set_clock(&mut self, clock: Arc<dyn Clock>) -> Result<()> {
         if self.is_running() {
             return Err(Error::new(
@@ -300,7 +407,7 @@ impl crate::Vm {
     }
     pub(crate) fn wait_for_host(&self) {
         if let Some(token) = &self.host_wait {
-            token.wait();
+            token.wait(&self.cancellation);
         }
     }
     pub(crate) fn retire_operation(
@@ -308,24 +415,33 @@ impl crate::Vm {
         token: &PendingToken,
         reason: Option<PendingState>,
     ) -> (Option<Result<Completion>>, Option<Error>) {
-        let (completion, failures) = token.retire(reason);
-        self.cleanup_failures.extend(
-            failures
-                .iter()
-                .take(64usize.saturating_sub(self.cleanup_failures.len()))
-                .cloned(),
-        );
-        if failures.is_empty() {
+        let (completion, [cancel, close]) = token.retire(reason);
+        let io = self
+            .cancelled_io_session(token)
+            .and_then(|session| session.close().err());
+        let mut failures = [cancel, close, io];
+        if failures.iter().all(Option::is_none) {
             return (completion, None);
         }
-        let mut failures = failures;
-        let mut error =
-            if let Some(index) = failures.iter().position(|e| e.kind == ErrorKind::Fatal) {
-                failures.remove(index)
-            } else {
-                Error::new(ErrorKind::Host, "Pending operation resource cleanup failed")
-            };
-        error.suppressed.extend(failures);
+        for failure in failures.iter().flatten() {
+            self.cleanup_failure_count = (self.cleanup_failure_count + 1).min(64);
+            if self.cleanup_failures.len() < 64 && self.cleanup_failures.try_reserve(1).is_ok() {
+                self.cleanup_failures.push(failure.diagnostic_copy());
+            }
+        }
+        let mut error = failures
+            .iter_mut()
+            .find(|slot| {
+                slot.as_ref()
+                    .is_some_and(|error| error.kind == ErrorKind::Fatal)
+            })
+            .and_then(Option::take)
+            .unwrap_or_else(|| {
+                Error::try_message(ErrorKind::Host, "Pending operation resource cleanup failed")
+            });
+        for secondary in failures.into_iter().flatten() {
+            error.suppress(secondary);
+        }
         (completion, Some(error))
     }
     pub(crate) fn abandon_operation(
@@ -337,10 +453,10 @@ impl crate::Vm {
         let (_, cleanup) = self.retire_operation(&token, Some(reason));
         if let Some(mut cleanup) = cleanup {
             if cleanup.kind == ErrorKind::Fatal {
-                cleanup.suppressed.push(error);
+                cleanup.suppress(error);
                 return cleanup;
             }
-            error.suppressed.push(cleanup);
+            error.suppress(cleanup);
         }
         error
     }
@@ -353,22 +469,39 @@ impl crate::Vm {
         if let Some(cleanup) = cleanup {
             return Err(cleanup);
         }
-        match completion
+        let values: Vec<crate::heap::Value> = match completion
             .ok_or_else(|| Error::new(ErrorKind::State, "Host operation was not ready"))??
         {
-            Completion::Data(values) => values
-                .iter()
-                .map(|value| self.import(value, true, 0))
-                .collect(),
-            Completion::Values(values) => values
-                .iter()
-                .map(|value| {
-                    self.roots
-                        .get(value)
-                        .map_err(|_| Error::new(ErrorKind::Host, "Foreign pending result"))
-                })
-                .collect(),
+            Completion::Data(values) => {
+                crate::native::reserve_results(self, values.len())?;
+                values
+                    .iter()
+                    .map(|value| self.import(value, true, 0))
+                    .collect::<Result<Vec<_>>>()
+            }
+            Completion::Values(values) => {
+                crate::native::reserve_results(self, values.len())?;
+                values
+                    .iter()
+                    .map(|value| {
+                        self.roots
+                            .get(value)
+                            .map_err(|_| Error::new(ErrorKind::Host, "Foreign pending result"))
+                    })
+                    .collect::<Result<Vec<_>>>()
+            }
+        }?;
+        if let Some(spec) = &token.0.declaration {
+            for (schema, value) in spec.declaration().results.iter().zip(&values) {
+                if !schema.accepts_value(self, value)? {
+                    return Err(Error::new(
+                        ErrorKind::HostContract,
+                        "Host result contract mismatch",
+                    ));
+                }
+            }
         }
+        Ok(values)
     }
     /// 主动释放当前执行拥有的资源；可以再次 start。Drop 也执行相同清理。
     pub fn abort(&mut self) -> Result<()> {
@@ -377,9 +510,7 @@ impl crate::Vm {
         }
         self.cancel();
         match self.run_slice(1) {
-            Err(error) if error.kind == ErrorKind::Cancelled && error.suppressed.is_empty() => {
-                Ok(())
-            }
+            Err(error) if error.is_clean_cancellation() => Ok(()),
             Err(error) => Err(error),
             _ => Err(Error::new(
                 ErrorKind::State,
@@ -392,9 +523,89 @@ impl crate::Vm {
 impl Drop for crate::Vm {
     fn drop(&mut self) {
         if let Some(token) = self.host_wait.take() {
-            self.retire_operation(&token, Some(PendingState::Cancelled));
+            let retired = token.retire(Some(PendingState::Cancelled));
+            if self.cancelled_io_session(&token).is_some() {
+                drop(self.owned_channels.take());
+            }
+            drop(retired);
         }
-        self.files.close();
-        self.expansion.close_files();
+        let _ = self.close_files();
+        self.owned_requested = None;
+        self.owned_operation = None;
+        drop(self.owned_channels.take());
+        let _ = self.close_expansions();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use core::sync::atomic::{AtomicU64, Ordering};
+    #[derive(Default)]
+    struct ManualClock(AtomicU64);
+    impl Clock for ManualClock {
+        fn now(&self) -> u64 {
+            self.0.load(Ordering::SeqCst)
+        }
+    }
+    fn token(clock: Arc<ManualClock>) -> PendingToken {
+        PendingToken::new(
+            Duration::from_nanos(100),
+            clock,
+            1,
+            Identity::default(),
+            None,
+            || Ok(()),
+            || Ok(()),
+        )
+        .unwrap()
+    }
+    #[test]
+    fn late_completions_are_rejected_before_result_shape_validation() {
+        let clock = Arc::new(ManualClock::default());
+        for terminal in [
+            PendingState::Succeeded,
+            PendingState::Failed,
+            PendingState::TimedOut,
+            PendingState::Cancelled,
+            PendingState::Abandoned,
+        ] {
+            clock.0.store(0, Ordering::SeqCst);
+            let token = token(clock.clone());
+            match terminal {
+                PendingState::Succeeded => assert!(token.succeed(Vec::new()).unwrap()),
+                PendingState::Failed => assert!(token.fail(Error::new(ErrorKind::Host, "failure"))),
+                PendingState::TimedOut => clock.0.store(100, Ordering::SeqCst),
+                _ => {
+                    token.retire(Some(terminal));
+                }
+            }
+            assert!(
+                !token
+                    .succeed(alloc::vec![Datum::Boolean(true); 4097])
+                    .unwrap()
+            );
+            let mut vm = crate::Vm::default();
+            let root = vm.import_value(&Datum::Boolean(true), false).unwrap();
+            assert!(!token.succeed_values(alloc::vec![root; 4097]).unwrap());
+            assert_eq!(token.rejected_completions(), 2, "{terminal:?}");
+            assert_eq!(token.state(), terminal);
+        }
+    }
+    #[test]
+    fn invalid_active_completion_does_not_terminate_the_operation() {
+        let clock = Arc::new(ManualClock::default());
+        let token = token(clock);
+        assert_eq!(
+            token
+                .succeed(alloc::vec![Datum::Boolean(true); 4097])
+                .unwrap_err()
+                .kind,
+            ErrorKind::Range
+        );
+        assert_eq!(token.state(), PendingState::Pending);
+        assert_eq!(token.rejected_completions(), 0);
+        assert!(token.succeed(Vec::new()).unwrap());
+        assert_eq!(token.state(), PendingState::Succeeded);
     }
 }

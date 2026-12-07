@@ -1,6 +1,6 @@
 use crate::{
     Error, ErrorKind, Result,
-    compiler::{Datum, Identifier, IdentifierBinding},
+    compiler::{Datum, DefinitionReference, Identifier, IdentifierBinding},
     heap::{Object, Value},
     primitives::Action,
     vm::Vm,
@@ -9,75 +9,251 @@ use alloc::{
     boxed::Box,
     collections::{BTreeMap, BTreeSet},
     format,
-    string::String,
+    string::{String, ToString},
+    sync::Arc,
     vec,
     vec::Vec,
 };
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Context {
+    pub imports: Option<Arc<crate::libraries::Imports>>,
     pub bindings: BTreeMap<String, IdentifierBinding>,
     pub local_slots: BTreeSet<String>,
     pub epoch: usize,
     pub input: bool,
+    pub input_origin: Option<String>,
+    pub records: BTreeMap<String, (String, String)>,
+    pub definition_regions: Vec<usize>,
+    pub definition_references: BTreeMap<String, DefinitionReference>,
+}
+impl Context {
+    pub(crate) fn binding<'a>(
+        &'a self,
+        name: &'a str,
+    ) -> crate::compiler::ResolvedBinding<&'a str> {
+        if let Some(local) = self.bindings.get(name) {
+            return local.map_name(String::as_str);
+        }
+        self.imports
+            .as_ref()
+            .and_then(|imports| imports.get(name))
+            .map_or(
+                crate::compiler::ResolvedBinding::Unbound(name),
+                crate::libraries::Binding::resolved,
+            )
+    }
+    fn map_entries(&self) -> usize {
+        self.bindings
+            .len()
+            .saturating_add(self.local_slots.len())
+            .saturating_add(self.records.len())
+            .saturating_add(self.definition_references.len())
+    }
+
+    fn bytes(&self) -> usize {
+        core::mem::size_of::<Self>()
+            + self
+                .bindings
+                .iter()
+                .map(|(name, binding)| {
+                    name.len()
+                        + match binding {
+                            IdentifierBinding::Runtime(s)
+                            | IdentifierBinding::Standard(s)
+                            | IdentifierBinding::Syntax(s)
+                            | IdentifierBinding::Unbound(s) => s.len() + 32,
+                            IdentifierBinding::Macro(_) => 32,
+                        }
+                        + 96
+                })
+                .sum::<usize>()
+            + self.local_slots.iter().map(|s| s.len() + 48).sum::<usize>()
+            + self
+                .records
+                .iter()
+                .map(|(name, (rtd, rcd))| name.len() + rtd.len() + rcd.len() + 96)
+                .sum::<usize>()
+            + self
+                .definition_references
+                .iter()
+                .map(|(name, reference)| {
+                    name.len()
+                        + reference.key.len()
+                        + reference.regions.len() * core::mem::size_of::<usize>()
+                        + 96
+                })
+                .sum::<usize>()
+            + self.definition_regions.len() * core::mem::size_of::<usize>()
+            + self.input_origin.as_ref().map_or(0, String::len)
+    }
+    pub(crate) fn reserve_copy(
+        &self,
+        budget: Option<&crate::resources::ResourceBudget>,
+    ) -> Result<()> {
+        if let Some(budget) = budget {
+            let entries = self.map_entries();
+            budget.check_allocation((entries as u64).saturating_mul(48))?;
+            budget.check_work(entries as u64)?;
+            budget.reserve(self.bytes() as u64, 0, 0, entries as u64)?;
+        }
+        Ok(())
+    }
+    pub(crate) fn shared(
+        self,
+        budget: Option<&crate::resources::ResourceBudget>,
+    ) -> Result<Arc<Self>> {
+        if let Some(budget) = budget {
+            budget.work(self.map_entries() as u64)?;
+            budget.allocate(self.bytes() as u64)?;
+        }
+        Ok(Arc::new(self))
+    }
 }
 #[derive(Clone, Debug)]
 pub(crate) struct Wrapped {
     pub datum: Datum,
-    pub context: Context,
+    pub context: Arc<Context>,
 }
+
+#[cfg(test)]
+mod immutable_syntax_storage_tests {
+    use super::*;
+
+    fn input() -> Wrapped {
+        Wrapped {
+            datum: Datum::Symbol("a".repeat(8192), None),
+            context: Arc::new(Context::default()),
+        }
+    }
+
+    #[test]
+    fn reading_a_syntax_object_reuses_its_datum_tree() {
+        let original = Object::Syntax(input().into());
+        let duplicate = original.clone();
+        let (Object::Syntax(a), Object::Syntax(b)) = (&original, &duplicate) else {
+            unreachable!()
+        };
+        assert!(core::ptr::eq(&a.datum, &b.datum));
+    }
+
+    #[test]
+    fn reading_a_compiled_pattern_reuses_its_plan() {
+        let plan = Plan::Template(Template::Constant(Box::new(input())));
+        let original = Object::SyntaxPlan(plan.into());
+        let duplicate = original.clone();
+        let (Object::SyntaxPlan(a), Object::SyntaxPlan(b)) = (&original, &duplicate) else {
+            unreachable!()
+        };
+        assert!(core::ptr::eq(a.as_ref(), b.as_ref()));
+    }
+}
+
+#[cfg(test)]
+mod syntax_storage_accounting_tests {
+    use super::*;
+    use crate::Datum as Data;
+
+    fn wrapped(value: Data) -> usize {
+        Wrapped {
+            datum: Datum::Literal(value, None),
+            context: Arc::new(Context::default()),
+        }
+        .bytes()
+    }
+
+    fn pattern(value: Data) -> usize {
+        Plan::Pattern {
+            pattern: Pattern::Constant(value),
+            variables: Vec::new(),
+        }
+        .bytes()
+    }
+
+    #[test]
+    fn stored_literals_do_not_depend_on_printed_escapes_or_digit_counts() {
+        for size in [wrapped as fn(Data) -> usize, pattern] {
+            assert_eq!(
+                size(Data::String("a".repeat(4096))),
+                size(Data::String("\n".repeat(4096)))
+            );
+            assert_eq!(
+                size(Data::Bytevector(vec![0; 4096])),
+                size(Data::Bytevector(vec![255; 4096]))
+            );
+        }
+    }
+
+    #[test]
+    fn nested_constants_include_reserved_vector_slots_and_dotted_tail_storage() {
+        for size in [wrapped as fn(Data) -> usize, pattern] {
+            let nested = |capacity: usize| {
+                let mut items = Vec::with_capacity(capacity);
+                items.push(Data::Boolean(true));
+                Data::List(vec![], Some(Box::new(Data::Vector(items))))
+            };
+            let extra = size(nested(128)) - size(nested(1));
+            assert_eq!(extra, 127 * core::mem::size_of::<Data>());
+        }
+    }
+
+    #[test]
+    fn wrapped_identifier_keeps_binding_and_definition_storage() {
+        let identifier = |width: usize| Wrapped {
+            datum: Datum::Identifier(Box::new(Identifier {
+                source: None,
+                name: "x".into(),
+                key: "x".into(),
+                reference: None,
+                binding: IdentifierBinding::Runtime("b".repeat(width)),
+                definition: Some(DefinitionReference {
+                    key: "k".repeat(width),
+                    regions: vec![0; width],
+                }),
+            })),
+            context: Arc::new(Context::default()),
+        };
+        assert_eq!(
+            identifier(101).bytes() - identifier(1).bytes(),
+            100 * (2 + core::mem::size_of::<usize>())
+        );
+    }
+}
+
 impl Wrapped {
     pub fn bytes(&self) -> usize {
         fn size(d: &Datum) -> usize {
             core::mem::size_of::<Datum>()
                 + match d {
                     Datum::Identifier(id) => {
-                        id.name.len() + id.key.len() + core::mem::size_of::<Identifier>()
+                        let binding = match &id.binding {
+                            IdentifierBinding::Runtime(name)
+                            | IdentifierBinding::Standard(name)
+                            | IdentifierBinding::Syntax(name)
+                            | IdentifierBinding::Unbound(name) => name.capacity(),
+                            IdentifierBinding::Macro(_) => 0,
+                        };
+                        let definition = id.definition.as_ref().map_or(0, |reference| {
+                            reference.key.capacity()
+                                + reference.regions.capacity() * core::mem::size_of::<usize>()
+                        });
+                        id.name.capacity()
+                            + id.key.capacity()
+                            + core::mem::size_of::<Identifier>()
+                            + binding
+                            + definition
                     }
-                    Datum::Symbol(s) => s.len(),
-                    Datum::List(items, tail) => {
+                    Datum::Symbol(s, _) => s.len(),
+                    Datum::List(items, tail, _) => {
                         items.iter().map(size).sum::<usize>() + tail.as_deref().map_or(0, size)
                     }
-                    Datum::Vector(items) => items.iter().map(size).sum(),
-                    Datum::Literal(d) | Datum::Constant(d) => d.write().len(),
+                    Datum::Vector(items, _) => items.iter().map(size).sum(),
+                    Datum::Literal(d, _) | Datum::Constant(d) => d.payload_bytes(),
                     _ => 0,
                 }
         }
-        size(&self.datum)
-            + self
-                .context
-                .bindings
-                .iter()
-                .map(|(name, binding)| name.len() + format!("{binding:?}").len() + 96)
-                .sum::<usize>()
-            + self
-                .context
-                .local_slots
-                .iter()
-                .map(|s| s.len() + 48)
-                .sum::<usize>()
-    }
-    pub fn roots(&self, out: &mut Vec<Value>) {
-        fn visit(d: &Datum, out: &mut Vec<Value>) {
-            match d {
-                Datum::Embedded(v) => out.push(v.clone()),
-                Datum::List(items, tail) => {
-                    for item in items {
-                        visit(item, out);
-                    }
-                    if let Some(tail) = tail {
-                        visit(tail, out);
-                    }
-                }
-                Datum::Vector(items) => {
-                    for item in items {
-                        visit(item, out);
-                    }
-                }
-                _ => {}
-            }
-        }
-        visit(&self.datum, out);
+        // The immutable backing context is reserved once by Context::shared.
+        size(&self.datum) + core::mem::size_of::<Arc<Context>>()
     }
 }
 pub(crate) const NAMES: &[&str] = &[
@@ -93,6 +269,212 @@ pub(crate) const NAMES: &[&str] = &[
 mod matching;
 pub(crate) use matching::{Pattern, Plan, Template};
 pub(crate) const INTERNAL: &[&str] = &["%syntax-match", "%syntax-render", "%syntax-splice"];
+
+#[cfg(test)]
+mod conversion_storage_tests {
+    use super::*;
+
+    fn conversion_budget(vm: &mut Vm, bytes: u64) {
+        vm.attach_budget(Some(
+            crate::resources::ResourceBudget::new(crate::ResourceLimits {
+                allocation_bytes: bytes,
+                source_bytes: 0,
+                snapshot_bytes: 0,
+                ..Default::default()
+            })
+            .unwrap(),
+        ));
+    }
+
+    #[test]
+    fn wrapping_a_string_reserves_its_exact_utf8_payload() {
+        let mut vm = Vm::default();
+        let text = "aλ水🦀";
+        let input = vm
+            .heap
+            .alloc(Object::String(text.chars().collect(), false))
+            .unwrap();
+        let template = Wrapped {
+            datum: Datum::Unspecified,
+            context: Arc::new(Context::default()),
+        };
+        let encode = |vm: &mut Vm| wrap(vm, &input, &template, 0, &mut BTreeSet::new());
+        conversion_budget(&mut vm, text.len() as u64 - 1);
+        assert_eq!(encode(&mut vm).unwrap_err().kind, ErrorKind::Resource);
+        assert_eq!(vm.resources().allocation_bytes, 0);
+        conversion_budget(&mut vm, text.len() as u64);
+        let Datum::Literal(crate::Datum::String(copy), _) = encode(&mut vm).unwrap() else {
+            panic!("expected a string")
+        };
+        assert_eq!(copy, text);
+        assert_eq!(vm.resources().allocation_bytes, text.len() as u64);
+    }
+
+    #[test]
+    fn identifier_copy_budget_covers_existing_and_renamed_bindings() {
+        let mut vm = Vm::default();
+        let template = Wrapped {
+            datum: Datum::Identifier(Box::new(Identifier {
+                name: "base".into(),
+                key: "key".into(),
+                binding: IdentifierBinding::Runtime("r".repeat(4096)),
+                source: None,
+                definition: Some(DefinitionReference {
+                    key: "old".into(),
+                    regions: vec![1; 1024],
+                }),
+                reference: None,
+            })),
+            context: Arc::new(Context {
+                bindings: [("other".into(), IdentifierBinding::Runtime("s".repeat(4096)))]
+                    .into_iter()
+                    .collect(),
+                definition_references: [(
+                    "other".into(),
+                    DefinitionReference {
+                        key: "from-definition".into(),
+                        regions: vec![3; 1024],
+                    },
+                )]
+                .into_iter()
+                .collect(),
+                definition_regions: vec![5; 1024],
+                ..Default::default()
+            }),
+        };
+        for name in ["base", "other", "new"] {
+            let input = Value::Symbol(name.into());
+            let convert = |vm: &mut Vm| wrap(vm, &input, &template, 0, &mut BTreeSet::new());
+            conversion_budget(&mut vm, 512);
+            assert!(matches!(convert(&mut vm), Err(e) if e.kind == ErrorKind::Resource));
+            conversion_budget(&mut vm, 32768);
+            let Datum::Identifier(id) = convert(&mut vm).unwrap() else {
+                panic!("expected identifier")
+            };
+            assert_eq!(id.name, name);
+            assert_eq!(
+                id.key,
+                if name == "base" {
+                    "key".into()
+                } else {
+                    format!("key/{name}")
+                }
+            );
+            let (binding, def_key, region) = match name {
+                "base" => (IdentifierBinding::Runtime("r".repeat(4096)), "old", 1),
+                "other" => (
+                    IdentifierBinding::Runtime("s".repeat(4096)),
+                    "from-definition",
+                    3,
+                ),
+                _ => (IdentifierBinding::Unbound(name.into()), name, 5),
+            };
+            assert_eq!(id.binding, binding);
+            let definition = id.definition.unwrap();
+            assert_eq!(definition.key, def_key);
+            assert_eq!(definition.regions, vec![region; 1024]);
+        }
+    }
+
+    #[test]
+    fn symbol_export_budget_covers_the_owned_utf8_spelling() {
+        let mut vm = Vm::default();
+        let name = "λ".repeat(4096);
+        let datum = Datum::Symbol(name.clone(), None);
+        conversion_budget(&mut vm, 128);
+        assert!(
+            matches!(strip_datum(&mut vm, &datum, 0, &mut BTreeSet::new()), Err(e) if e.kind == ErrorKind::Resource)
+        );
+        conversion_budget(&mut vm, 16384);
+        assert_eq!(
+            strip_datum(&mut vm, &datum, 0, &mut BTreeSet::new()).unwrap(),
+            Value::Symbol(name.as_str().into())
+        );
+    }
+
+    fn check_stripped_children(vector: bool, dotted: bool) {
+        let mut vm = Vm::default();
+        let width = 64usize;
+        let children = (0..width)
+            .map(|_| Datum::Literal(crate::Datum::String("abc".into()), None))
+            .collect();
+        let datum = if vector {
+            Datum::Vector(children, None)
+        } else {
+            Datum::List(
+                children,
+                dotted.then(|| Box::new(Datum::Boolean(false, None))),
+                None,
+            )
+        };
+        let input = vm
+            .heap
+            .alloc(Object::Syntax(Arc::new(Wrapped {
+                datum,
+                context: Arc::new(Context::default()),
+            })))
+            .unwrap();
+        let live = vm.heap.live;
+        let convert = |vm: &mut Vm| call(vm, "syntax->datum", vec![input.clone()]);
+        conversion_budget(&mut vm, (width * core::mem::size_of::<Value>()) as u64 - 1);
+        assert!(matches!(convert(&mut vm), Err(e) if e.kind == ErrorKind::Resource));
+        assert_eq!(vm.heap.live, live);
+        assert_eq!(vm.resources().allocation_bytes, 0);
+        conversion_budget(&mut vm, 131072);
+        let Action::Return(values) = convert(&mut vm).unwrap() else {
+            unreachable!()
+        };
+        let exported = vm.export(&values[0]).unwrap();
+        let expected = vec![crate::Datum::String("abc".into()); width];
+        assert_eq!(
+            exported,
+            if vector {
+                crate::Datum::Vector(expected)
+            } else {
+                crate::Datum::List(
+                    expected,
+                    dotted.then(|| Box::new(crate::Datum::Boolean(false))),
+                )
+            }
+        );
+    }
+
+    #[test]
+    fn syntax_list_reserves_children_before_converting_the_first_element() {
+        check_stripped_children(false, false);
+        check_stripped_children(false, true);
+    }
+
+    #[test]
+    fn syntax_vector_reserves_children_before_converting_the_first_element() {
+        check_stripped_children(true, false);
+    }
+
+    #[test]
+    fn stripping_a_vector_rejects_its_workspace_before_building_elements() {
+        let mut vm = Vm::default();
+        let items = vec![Value::Character('x'); 8];
+        let input = vm.heap.alloc(Object::Vector(items.clone(), false)).unwrap();
+        let live = vm.heap.live;
+        conversion_budget(
+            &mut vm,
+            (items.len() * core::mem::size_of::<Value>()) as u64 - 1,
+        );
+        let convert = |vm: &mut Vm| strip(vm, &input, 0, &mut BTreeSet::new());
+        assert_eq!(convert(&mut vm).unwrap_err().kind, ErrorKind::Resource);
+        assert_eq!(vm.heap.live, live);
+        assert_eq!(vm.resources().allocation_bytes, 0);
+        conversion_budget(&mut vm, 8192);
+        let output = convert(&mut vm).unwrap();
+        assert_ne!(output, input);
+        for v in [&input, &output] {
+            let Object::Vector(values, _) = vm.heap.get(v).unwrap() else {
+                panic!("expected a vector")
+            };
+            assert_eq!(values, &items);
+        }
+    }
+}
 
 #[cfg(all(test, feature = "std"))]
 mod tests {
@@ -112,21 +494,24 @@ mod tests {
                 name: name.into(),
                 key: slot.into(),
                 binding: IdentifierBinding::Runtime(slot.into()),
+                reference: None,
+                definition: None,
+                source: None,
             })),
-            context: Context {
+            context: Arc::new(Context {
                 local_slots: [slot.into()].into_iter().collect(),
                 epoch: 1,
                 ..Default::default()
-            },
+            }),
         };
         let embedded = vm
             .heap
-            .alloc(Object::Syntax(Box::new(make_id("x", "inner/x"))))
+            .alloc(Object::Syntax(Arc::new(make_id("x", "inner/x"))))
             .unwrap();
-        let _embedded_root = vm.roots.keep(embedded.clone());
+        let _embedded_root = vm.roots.keep(embedded.clone()).unwrap();
         let template = vm
             .heap
-            .alloc(Object::Syntax(Box::new(make_id("k", "outer/k"))))
+            .alloc(Object::Syntax(Arc::new(make_id("k", "outer/k"))))
             .unwrap();
         let input = vm
             .list(core::slice::from_ref(&embedded), Value::Nil, true)
@@ -135,52 +520,398 @@ mod tests {
         let items = list_elements(&mut vm, &mixed).unwrap();
         assert_eq!(items, [embedded]);
         let stripped = returned(call(&mut vm, "syntax->datum", vec![mixed]).unwrap());
+        assert_eq!(vm.export(&stripped).unwrap().write(), "(x)");
+    }
+    #[test]
+    fn generated_temporary_identities_and_context_roundtrips_remain_hygienic() {
+        let mut vm = Vm::default();
+        for count in [1, 2, 8, 32] {
+            let input = vec!["x"; count].join(" ");
+            let source = format!(
+                "(import (rnrs)) (let ((ts (generate-temporaries '({input})))) \
+                 (for-all (lambda (t) \
+                   (let ((copy (datum->syntax t (syntax->datum t))) \
+                         (user (datum->syntax #'anchor (syntax->datum t)))) \
+                     (and (identifier? t) (bound-identifier=? t t) (free-identifier=? t t) \
+                          (bound-identifier=? t copy) (free-identifier=? t copy) \
+                          (not (bound-identifier=? t user)) \
+                          (not (free-identifier=? t user))))) ts))"
+            );
+            assert_eq!(vm.eval(&source).unwrap().values, ["#t"]);
+        }
+        let source = "(import (rnrs)) \
+            (define temporary-2 42) \
+            (define-syntax twice (lambda (s) (syntax-case s () ((_ e) \
+              (with-syntax (((t) (generate-temporaries #'(e)))) \
+                #'(let ((t e)) (+ t t temporary-2))))))) \
+            (let ((n 0)) (list (twice (begin (set! n (+ n 1)) n)) n))";
+        assert_eq!(vm.eval(source).unwrap().values, ["(44 1)"]);
+        assert_eq!(vm.eval("(import (rnrs)) (+ 20 22)").unwrap().values, ["42"]);
+    }
+    #[test]
+    fn default_environment_keeps_all_public_syntax_procedures_after_bootstrap() {
+        let mut vm = Vm::default();
+        let names = NAMES.join(" ");
         assert_eq!(
-            vm.export(&stripped, 0, &mut BTreeSet::new())
+            vm.eval(&format!("(map procedure? (list {names}))"))
                 .unwrap()
-                .write(),
-            "(x)"
+                .values,
+            ["(#t #t #t #t #t #t #t #t)"]
         );
+        assert_eq!(
+            vm.eval(
+                "(let ((t (car (generate-temporaries '(x))))) \
+                (list (identifier? t) (bound-identifier=? t #'temporary-1) \
+                  (free-identifier=? t #'temporary-1)))"
+            )
+            .unwrap()
+            .values,
+            ["(#t #f #f)"]
+        );
+        assert_eq!(
+            vm.eval(
+                "(let ((id identifier?)) \
+                (let-syntax ((check (lambda (s) \
+                  (if (free-identifier=? #'identifier? (datum->syntax #'anchor 'identifier?)) \
+                    #'(id #'x) #'#f)))) (check)))"
+            )
+            .unwrap()
+            .values,
+            ["#t"]
+        );
+        assert!(
+            vm.eval("(syntax-violation 'macro \"bad syntax\" '(macro))")
+                .is_err()
+        );
+        assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
     }
 }
 fn assertion(message: &str) -> Error {
     Error::new(ErrorKind::Assertion, message)
 }
-fn identifier(vm: &Vm, value: &Value) -> Result<Wrapped> {
-    match vm.heap.get(value) {
-        Ok(Object::Syntax(s)) if matches!(s.datum, Datum::Identifier(_)) => Ok((**s).clone()),
+#[cfg(test)]
+mod syntax_list_workspace_tests {
+    use super::*;
+
+    fn limit(vm: &mut Vm, bytes: u64) {
+        vm.attach_budget(Some(
+            crate::resources::ResourceBudget::new(crate::ResourceLimits {
+                allocation_bytes: bytes,
+                source_bytes: 0,
+                snapshot_bytes: 0,
+                ..Default::default()
+            })
+            .unwrap(),
+        ));
+    }
+
+    #[test]
+    fn temporary_generation_depends_only_on_list_length() {
+        let mut vm = Vm::default();
+        let object = Wrapped {
+            datum: Datum::List(vec![Datum::Symbol("x".repeat(65536), None)], None, None),
+            context: Arc::new(Context::default()),
+        };
+        let list = vm.heap.alloc(Object::Syntax(Arc::new(object))).unwrap();
+        limit(&mut vm, 4096);
+        let Action::Return(value) = call(&mut vm, "generate-temporaries", vec![list]).unwrap()
+        else {
+            panic!("expected a list")
+        };
+        let pair = vm.heap.get(&value[0]).unwrap();
+        assert!(matches!(pair, Object::Pair(car, Value::Nil, _) if identifier(&vm, car).is_ok()));
+    }
+
+    #[test]
+    fn spine_workspace_is_charged_before_collecting_pairs() {
+        let mut vm = Vm::default();
+        let list = vm
+            .heap
+            .alloc(Object::Pair(Value::Boolean(true), Value::Nil, true))
+            .unwrap();
+        limit(&mut vm, 1);
+        assert!(matches!(list_elements(&mut vm,&list), Err(e) if e.kind == ErrorKind::Resource));
+        assert_eq!(vm.resources().allocation_bytes, 0);
+    }
+
+    #[test]
+    fn failing_temporary_batch_preserves_identity_counter() {
+        let mut vm = Vm::default();
+        let list = vm
+            .list(&[Value::Nil, Value::Nil], Value::Nil, true)
+            .unwrap();
+        vm.syntax_temporary = u64::MAX - 1;
+        assert!(
+            matches!(call(&mut vm, "generate-temporaries", vec![list]), Err(e) if e.kind == ErrorKind::Resource)
+        );
+        assert_eq!(vm.syntax_temporary, u64::MAX - 1);
+    }
+}
+#[cfg(test)]
+mod identifier_comparison_tests {
+    use super::*;
+
+    fn input(vm: &mut Vm, width: usize, regions: usize) -> Value {
+        let name = "x".repeat(width);
+        let datum = Datum::Identifier(Box::new(Identifier {
+            key: name.clone(),
+            binding: IdentifierBinding::Unbound(name.clone()),
+            name,
+            source: None,
+            reference: None,
+            definition: Some(DefinitionReference {
+                key: "x".into(),
+                regions: vec![usize::MAX; regions],
+            }),
+        }));
+        vm.heap
+            .alloc(Object::Syntax(Arc::new(Wrapped {
+                datum,
+                context: Arc::new(Context::default()),
+            })))
+            .unwrap()
+    }
+
+    fn limit(vm: &mut Vm, work: u64, bytes: u64) {
+        vm.attach_budget(Some(
+            crate::resources::ResourceBudget::new(crate::ResourceLimits {
+                work_units: work,
+                allocation_bytes: bytes,
+                source_bytes: 0,
+                snapshot_bytes: 0,
+            })
+            .unwrap(),
+        ));
+    }
+
+    #[test]
+    fn runtime_comparisons_leave_no_expansion_records() {
+        let mut vm = Vm::default();
+        let id = input(&mut vm, 256, 1);
+        for _ in 0..64 {
+            assert!(
+                matches!(call(&mut vm, "free-identifier=?", vec![id.clone(), id.clone()]),
+                             Ok(Action::Return(values)) if values == [Value::Boolean(true)])
+            );
+        }
+        assert!(vm.expansion_binding_uses.is_none());
+    }
+
+    #[test]
+    fn bound_comparison_meters_long_names() {
+        let mut vm = Vm::default();
+        let id = input(&mut vm, 8192, 0);
+        limit(&mut vm, 10, 1024);
+        assert!(
+            matches!(call(&mut vm, "bound-identifier=?", vec![id.clone(), id]),
+                         Err(e) if e.kind == ErrorKind::Resource)
+        );
+    }
+
+    #[test]
+    fn free_comparison_meters_visits_to_missing_definition_regions() {
+        let mut vm = Vm::default();
+        let id = input(&mut vm, 1, 256);
+        limit(&mut vm, 10, 1024);
+        assert!(
+            matches!(call(&mut vm, "free-identifier=?", vec![id.clone(), id]),
+                         Err(e) if e.kind == ErrorKind::Resource)
+        );
+    }
+
+    #[test]
+    fn inferred_syntax_who_charges_the_identifier_before_building_a_condition() {
+        let mut vm = Vm::default();
+        let id = input(&mut vm, 8192, 0);
+        let msg = vm.heap.alloc(Object::String(vec!['x'], false)).unwrap();
+        let raise = |vm: &mut Vm| {
+            call(
+                vm,
+                "syntax-violation",
+                vec![Value::Boolean(false), msg.clone(), id.clone()],
+            )
+        };
+        let live = vm.heap.live;
+        limit(&mut vm, 512, 1 << 20);
+        assert!(matches!(raise(&mut vm), Err(e) if e.kind == ErrorKind::Resource));
+        assert_eq!(vm.heap.live, live);
+        limit(&mut vm, 100000, 1 << 20);
+        assert!(matches!(
+            raise(&mut vm),
+            Ok(Action::RaiseCoded(_, ErrorKind::Syntax))
+        ));
+    }
+
+    #[test]
+    fn inferred_syntax_who_skips_the_payload_of_a_nonidentifier_head() {
+        let mut vm = Vm::default();
+        let wrapped = Wrapped {
+            datum: Datum::List(
+                vec![Datum::Literal(
+                    crate::Datum::Bytevector(vec![42; 65536]),
+                    None,
+                )],
+                None,
+                None,
+            ),
+            context: Arc::new(Context::default()),
+        };
+        let form = vm.heap.alloc(Object::Syntax(Arc::new(wrapped))).unwrap();
+        let msg = vm.heap.alloc(Object::String(vec!['x'], false)).unwrap();
+        limit(&mut vm, 4096, 8192);
+        assert!(matches!(
+            call(
+                &mut vm,
+                "syntax-violation",
+                vec![Value::Boolean(false), msg, form]
+            ),
+            Ok(Action::RaiseCoded(_, ErrorKind::Syntax))
+        ));
+    }
+
+    #[test]
+    fn expansion_records_reserve_both_slots_before_retaining_identifiers() {
+        let mut vm = Vm::default();
+        let id = input(&mut vm, 8192, 0);
+        let original = identifier(&vm, &id).unwrap();
+        let slot = core::mem::size_of::<Arc<Wrapped>>() as u64;
+        vm.expansion_binding_uses = Some(Vec::new());
+        let compare = |vm: &mut Vm| call(vm, "free-identifier=?", vec![id.clone(), id.clone()]);
+        limit(&mut vm, 10000, 2 * slot - 1);
+        assert!(matches!(compare(&mut vm), Err(e) if e.kind == ErrorKind::Resource));
+        assert!(vm.expansion_binding_uses.as_ref().unwrap().is_empty());
+        assert_eq!(vm.resources().allocation_bytes, 0);
+        limit(&mut vm, 10000, 2 * slot);
+        assert!(
+            matches!(compare(&mut vm), Ok(Action::Return(values)) if values == [Value::Boolean(true)])
+        );
+        let uses = vm.expansion_binding_uses.take().unwrap();
+        assert_eq!(uses.len(), 2);
+        assert!(uses.iter().all(|entry| Arc::ptr_eq(entry, &original)));
+        assert_eq!(vm.resources().allocation_bytes, 2 * slot);
+    }
+}
+fn identifier(vm: &Vm, value: &Value) -> Result<Arc<Wrapped>> {
+    match vm.heap.get_optional(value) {
+        Some(Object::Syntax(s)) if matches!(s.datum, Datum::Identifier(_)) => Ok(Arc::clone(s)),
         _ => Err(assertion("Expected syntax identifier")),
     }
 }
-fn enter(active: &mut BTreeSet<usize>, v: &Value) -> Result<usize> {
+fn lookup_work(entries: usize, key: &str) -> u64 {
+    let levels = usize::BITS - entries.leading_zeros();
+    1 + u64::from(levels) * (1 + (key.len() as u64).div_ceil(32))
+}
+
+fn free_identifiers_equal(vm: &Vm, left: &Wrapped, right: &Wrapped) -> Result<bool> {
+    let (Datum::Identifier(x), Datum::Identifier(y)) = (&left.datum, &right.datum) else {
+        return Ok(false);
+    };
+    fn resolve<'a>(vm: &'a Vm, id: &'a Identifier) -> Result<&'a IdentifierBinding> {
+        for (key, region) in vm.realm.identifier_regions(id) {
+            vm.charge_work(lookup_work(region.map_or(0, BTreeMap::len), key))?;
+            if let Some(found) = region.and_then(|map| map.get(key)) {
+                return Ok(found);
+            }
+        }
+        Ok(&id.binding)
+    }
+    let xb = resolve(vm, x)?;
+    let yb = resolve(vm, y)?;
+    vm.charge_work(1 + (xb.text_len().min(yb.text_len()) as u64).div_ceil(32))?;
+    if xb != yb {
+        return Ok(false);
+    }
+    if left.context.epoch == right.context.epoch {
+        return Ok(true);
+    }
+    if let IdentifierBinding::Runtime(slot) = xb {
+        for context in [&left.context, &right.context] {
+            vm.charge_work(lookup_work(context.local_slots.len(), slot))?;
+            if context.local_slots.contains(slot) {
+                return Ok(false);
+            }
+        }
+    }
+    Ok(true)
+}
+
+fn record_binding_uses(vm: &mut Vm, operands: [&Arc<Wrapped>; 2]) -> Result<()> {
+    let Some(uses) = &vm.expansion_binding_uses else {
+        return Ok(());
+    };
+    let tracked = operands.into_iter().filter(|operand| {
+        matches!(&operand.datum, Datum::Identifier(id) if matches!(id.binding,
+            IdentifierBinding::Standard(_) | IdentifierBinding::Syntax(_) | IdentifierBinding::Unbound(_)))
+    });
+    let count = tracked.clone().count();
+    let extra = if count > uses.capacity() - uses.len() {
+        uses.len().max(count)
+    } else {
+        0
+    };
+    if extra > 0 {
+        let bytes = extra.saturating_mul(core::mem::size_of::<Arc<Wrapped>>());
+        crate::runtime_costs::reserve(vm, extra as u64, bytes as u64)?;
+    }
+    let uses = vm.expansion_binding_uses.as_mut().unwrap();
+    if extra > 0 {
+        uses.try_reserve_exact(extra)
+            .map_err(|_| Error::allocation_failed("Expansion binding storage exhausted"))?;
+    }
+    uses.extend(tracked.cloned());
+    Ok(())
+}
+fn enter(vm: &Vm, active: &mut BTreeSet<usize>, v: &Value) -> Result<usize> {
     let Value::Object(id) = v else {
         return Err(assertion("Expected aggregate syntax"));
     };
-    if !active.insert(*id) {
+    if active.contains(id) {
         return Err(assertion("Cyclic syntax object"));
     }
+    crate::runtime_costs::reserve(vm, 1, (core::mem::size_of::<usize>() + 32) as u64)?;
+    active.insert(*id);
     Ok(*id)
+}
+fn vector_workspace<T>(
+    vm: &Vm,
+    active: &mut BTreeSet<usize>,
+    v: &Value,
+    count: usize,
+) -> Result<(usize, Vec<T>)> {
+    if let Some(budget) = &vm.heap.budget {
+        let bytes = count
+            .saturating_mul(core::mem::size_of::<T>())
+            .saturating_add(core::mem::size_of::<usize>() + 32);
+        budget.check_allocation(bytes as u64)?;
+    }
+    Ok((enter(vm, active, v)?, matching::workspace(vm, count)?))
 }
 fn tick(vm: &mut Vm, depth: usize) -> Result<()> {
     if depth > vm.limits.syntax_depth {
         return Err(Error::new(
-            ErrorKind::Resource,
-            "Syntax object depth exceeded",
+            ErrorKind::Restriction,
+            "Syntax object exceeds structural limit",
         ));
     }
     vm.charge(1)
 }
 fn strip(vm: &mut Vm, v: &Value, depth: usize, active: &mut BTreeSet<usize>) -> Result<Value> {
     tick(vm, depth)?;
-    match vm.heap.get(v).cloned() {
-        Ok(Object::Syntax(s)) => strip_datum(vm, &s.datum, depth, active),
+    match vm.heap.get(v) {
+        Ok(Object::Syntax(s)) => {
+            let syntax = Arc::clone(s);
+            strip_datum(vm, &syntax.datum, depth, active)
+        }
         Ok(Object::Pair(..)) => {
             let mut spine = Vec::new();
             let mut items = Vec::new();
             let mut tail = v.clone();
-            while let Ok(Object::Pair(car, cdr, _)) = vm.heap.get(&tail).cloned() {
+            while let Ok(Object::Pair(car, cdr, _)) = vm.heap.get(&tail) {
+                let (car, cdr) = (car.clone(), cdr.clone());
                 tick(vm, depth)?;
-                spine.push(enter(active, &tail)?);
+                matching::reserve_next_slot(vm, &mut spine)?;
+                matching::reserve_next_slot(vm, &mut items)?;
+                spine.push(enter(vm, active, &tail)?);
                 items.push(strip(vm, &car, depth + 1, active)?);
                 tail = cdr;
             }
@@ -190,12 +921,16 @@ fn strip(vm: &mut Vm, v: &Value, depth: usize, active: &mut BTreeSet<usize>) -> 
             }
             vm.list(&items, tail, true)
         }
-        Ok(Object::Vector(items, _)) => {
-            let id = enter(active, v)?;
-            let items = items
-                .iter()
-                .map(|v| strip(vm, v, depth + 1, active))
-                .collect::<Result<Vec<_>>>()?;
+        Ok(Object::Vector(input, _)) => {
+            let count = input.len();
+            let (id, mut items) = vector_workspace(vm, active, v, count)?;
+            for index in 0..count {
+                let Object::Vector(input, _) = vm.heap.get(v)? else {
+                    unreachable!()
+                };
+                let element = input[index].clone();
+                items.push(strip(vm, &element, depth + 1, active)?);
+            }
             active.remove(&id);
             vm.heap.alloc(Object::Vector(items, true))
         }
@@ -211,27 +946,25 @@ fn strip_datum(
     tick(vm, depth)?;
     match d {
         Datum::Embedded(v) => strip(vm, v, depth + 1, active),
-        Datum::Identifier(id) => Ok(Value::Symbol(id.name.clone())),
-        Datum::Symbol(name) => Ok(Value::Symbol(name.clone())),
-        Datum::List(items, tail) => {
-            let items = items
-                .iter()
-                .map(|d| strip_datum(vm, d, depth + 1, active))
-                .collect::<Result<Vec<_>>>()?;
-            let tail = tail
-                .as_deref()
-                .map(|d| strip_datum(vm, d, depth + 1, active))
-                .transpose()?
-                .unwrap_or(Value::Nil);
-            vm.list(&items, tail, true)
+        Datum::Identifier(id) => vm.import_symbol(&id.name),
+        Datum::Symbol(name, _) => vm.import_symbol(name),
+        Datum::List(children, _, _) | Datum::Vector(children, _) => {
+            let mut items = matching::workspace(vm, children.len())?;
+            for child in children {
+                items.push(strip_datum(vm, child, depth + 1, active)?);
+            }
+            if let Datum::List(_, tail, _) = d {
+                let tail = tail
+                    .as_deref()
+                    .map(|d| strip_datum(vm, d, depth + 1, active))
+                    .transpose()?
+                    .unwrap_or(Value::Nil);
+                vm.list(&items, tail, true)
+            } else {
+                vm.heap.alloc(Object::Vector(items, true))
+            }
         }
-        Datum::Vector(items) => {
-            let items = items
-                .iter()
-                .map(|d| strip_datum(vm, d, depth + 1, active))
-                .collect::<Result<Vec<_>>>()?;
-            vm.heap.alloc(Object::Vector(items, true))
-        }
+        Datum::Literal(value, _) | Datum::Constant(value) => vm.import(value, false, depth),
         _ => vm.import(&d.runtime()?, false, depth),
     }
 }
@@ -247,31 +980,69 @@ fn wrap(
         let Datum::Identifier(original) = &template.datum else {
             unreachable!()
         };
-        let key = if original.key == original.name {
-            name.clone()
+        if name.as_ref() == original.name {
+            let bytes = template.bytes() as u64;
+            crate::runtime_costs::reserve(vm, bytes, bytes)?;
+            return Ok(Datum::Identifier(original.clone()));
+        }
+        let qualified = original.key != original.name;
+        let key_len = if qualified {
+            original
+                .key
+                .len()
+                .saturating_add(1)
+                .saturating_add(name.len())
         } else {
-            format!("{}/{name}", original.key)
+            name.len()
         };
+        let binding = template.context.binding(name);
+        let definition = template.context.definition_references.get(name.as_ref());
+        let (def_key, regions) = definition.map_or(
+            (
+                name.as_ref(),
+                template.context.definition_regions.as_slice(),
+            ),
+            |r| (r.key.as_str(), r.regions.as_slice()),
+        );
+        let bytes = core::mem::size_of::<Identifier>()
+            .saturating_add(name.len())
+            .saturating_add(key_len)
+            .saturating_add(binding.text_len())
+            .saturating_add(def_key.len())
+            .saturating_add(core::mem::size_of_val(regions));
+        crate::runtime_costs::reserve(vm, bytes as u64, bytes as u64)?;
+        let mut key = String::new();
+        key.try_reserve_exact(key_len)
+            .map_err(|_| Error::allocation_failed("Syntax identifier key allocation failed"))?;
+        if qualified {
+            key.push_str(&original.key);
+            key.push('/');
+        }
+        key.push_str(name);
         return Ok(Datum::Identifier(Box::new(Identifier {
-            name: name.clone(),
+            name: name.to_string(),
             key,
-            binding: template
-                .context
-                .bindings
-                .get(name)
-                .cloned()
-                .unwrap_or_else(|| IdentifierBinding::Unbound(name.clone())),
+            binding: binding.map_name(|s| (*s).into()),
+            reference: original.reference.clone(),
+            definition: Some(DefinitionReference {
+                key: def_key.into(),
+                regions: regions.to_vec(),
+            }),
+            source: original.source.clone(),
         })));
     }
-    Ok(match vm.heap.get(v).cloned() {
-        Ok(Object::Syntax(_)) => Datum::Embedded(v.clone()),
-        Ok(Object::Pair(..)) => {
+    Ok(match vm.heap.get_optional(v) {
+        Some(Object::Syntax(_)) => Datum::Embedded(v.clone()),
+        Some(Object::Pair(..)) => {
             let mut spine = Vec::new();
             let mut items = Vec::new();
             let mut tail = v.clone();
-            while let Ok(Object::Pair(car, cdr, _)) = vm.heap.get(&tail).cloned() {
+            while let Some(Object::Pair(car, cdr, _)) = vm.heap.get_optional(&tail) {
+                let (car, cdr) = (car.clone(), cdr.clone());
                 tick(vm, depth)?;
-                spine.push(enter(active, &tail)?);
+                matching::reserve_next_slot(vm, &mut spine)?;
+                matching::reserve_next_slot(vm, &mut items)?;
+                spine.push(enter(vm, active, &tail)?);
                 items.push(wrap(vm, &car, template, depth + 1, active)?);
                 tail = cdr;
             }
@@ -283,20 +1054,37 @@ fn wrap(
             for id in spine {
                 active.remove(&id);
             }
-            Datum::List(items, tail)
+            Datum::List(items, tail, template.datum.source().cloned())
         }
-        Ok(Object::Vector(items, _)) => {
-            let id = enter(active, v)?;
-            let items = items
-                .iter()
-                .map(|v| wrap(vm, v, template, depth + 1, active))
-                .collect::<Result<Vec<_>>>()?;
+        Some(Object::Vector(input, _)) => {
+            let count = input.len();
+            let (id, mut items) = vector_workspace(vm, active, v, count)?;
+            for index in 0..count {
+                let Object::Vector(input, _) = vm.heap.get(v)? else {
+                    unreachable!()
+                };
+                let element = input[index].clone();
+                items.push(wrap(vm, &element, template, depth + 1, active)?);
+            }
             active.remove(&id);
-            Datum::Vector(items)
+            Datum::Vector(items, template.datum.source().cloned())
         }
-        Ok(Object::String(s, _)) => Datum::Literal(crate::Datum::String(s.iter().collect())),
-        Ok(Object::Bytevector(b, _)) => Datum::Literal(crate::Datum::Bytevector(b)),
-        _ if *v == Value::Nil => Datum::List(Vec::new(), None),
+        Some(Object::String(chars, _)) => {
+            vm.charge_work(chars.len() as u64)?;
+            let bytes = chars.iter().map(|c| c.len_utf8()).sum::<usize>();
+            crate::runtime_costs::reserve(vm, chars.len() as u64, bytes as u64)?;
+            let mut text = String::new();
+            text.try_reserve_exact(bytes)
+                .map_err(|_| Error::allocation_failed("Syntax string allocation failed"))?;
+            text.extend(chars);
+            Datum::Literal(crate::Datum::String(text), None)
+        }
+        Some(Object::Bytevector(input, _)) => {
+            let mut copy = matching::workspace(vm, input.len())?;
+            copy.extend_from_slice(input);
+            Datum::Literal(crate::Datum::Bytevector(copy), None)
+        }
+        _ if *v == Value::Nil => Datum::List(Vec::new(), None, None),
         _ => Datum::Embedded(v.clone()),
     })
 }
@@ -304,55 +1092,104 @@ fn child(vm: &mut Vm, d: &Datum, parent: &Wrapped) -> Result<Value> {
     if let Datum::Embedded(v) = d {
         return Ok(v.clone());
     }
-    vm.heap.alloc(Object::Syntax(Box::new(Wrapped {
+    vm.reserve_syntax_children(core::slice::from_ref(d), None)?;
+    let context = match d {
+        Datum::Identifier(id) => id
+            .reference
+            .as_ref()
+            .map(|r| Arc::clone(&r.context))
+            .unwrap_or_else(|| parent.context.clone()),
+        _ => parent.context.clone(),
+    };
+    vm.heap.alloc(Object::Syntax(Arc::new(Wrapped {
         datum: d.clone(),
-        context: parent.context.clone(),
+        context,
     })))
 }
 pub(crate) fn list_elements(vm: &mut Vm, v: &Value) -> Result<Vec<Value>> {
     let mut out = Vec::new();
+    scan_list(vm, v, Some(&mut out))?;
+    Ok(out)
+}
+
+fn scan_list(vm: &mut Vm, v: &Value, mut output: Option<&mut Vec<Value>>) -> Result<usize> {
+    let mut count = 0usize;
     let mut tail = v.clone();
     let mut active = BTreeSet::new();
     loop {
         tick(vm, 0)?;
         if tail == Value::Nil {
-            return Ok(out);
+            return Ok(count);
         }
-        match vm.heap.get(&tail).cloned() {
-            Ok(Object::Syntax(s)) => {
-                enter(&mut active, &tail)?;
-                let Datum::List(items, end) = &s.datum else {
-                    return Err(assertion("Expected list syntax"));
-                };
-                for item in items {
-                    out.push(child(vm, item, &s)?);
+        match vm.heap.get_optional(&tail) {
+            Some(Object::Syntax(s)) => {
+                let s = s.clone();
+                enter(vm, &mut active, &tail)?;
+                let mut node = &s.datum;
+                loop {
+                    let Datum::List(items, end, _) = node else {
+                        return Err(assertion("Expected list syntax"));
+                    };
+                    count = count
+                        .checked_add(items.len())
+                        .ok_or_else(|| Error::new(ErrorKind::Resource, "Syntax list too long"))?;
+                    if let Some(out) = output.as_deref_mut() {
+                        for item in items {
+                            vm.charge_work(1)?;
+                            matching::reserve_next_slot(vm, out)?;
+                            out.push(child(vm, item, &s)?);
+                        }
+                    }
+                    match end.as_deref() {
+                        None => return Ok(count),
+                        Some(Datum::Embedded(next)) => {
+                            tail = next.clone();
+                            break;
+                        }
+                        Some(next) => {
+                            tick(vm, 0)?;
+                            node = next;
+                        }
+                    }
                 }
-                tail = match end {
-                    Some(d) => child(vm, d, &s)?,
-                    None => return Ok(out),
-                };
             }
-            Ok(Object::Pair(car, cdr, _)) => {
-                enter(&mut active, &tail)?;
-                out.push(car);
-                tail = cdr;
+            Some(Object::Pair(car, cdr, _)) => {
+                enter(vm, &mut active, &tail)?;
+                count = count
+                    .checked_add(1)
+                    .ok_or_else(|| Error::new(ErrorKind::Resource, "Syntax list too long"))?;
+                if let Some(out) = output.as_deref_mut() {
+                    matching::reserve_next_slot(vm, out)?;
+                    out.push(car.clone());
+                }
+                tail = cdr.clone();
             }
             _ => return Err(assertion("Expected proper syntax list")),
         }
     }
 }
-fn first(vm: &mut Vm, v: &Value) -> Result<Value> {
-    match vm.heap.get(v).cloned() {
-        Ok(Object::Syntax(s)) => match &s.datum {
-            Datum::List(items, _) => items
-                .first()
-                .map(|d| child(vm, d, &s))
-                .unwrap_or(Ok(Value::Boolean(false))),
-            _ => Ok(v.clone()),
+fn inferred_who(vm: &Vm, form: &Value) -> Result<Value> {
+    let identifier_name = |value: &Value| match vm.heap.get_optional(value) {
+        Some(Object::Syntax(s)) => match &s.datum {
+            Datum::Identifier(id) => Some(id.name.as_str()),
+            _ => None,
         },
-        Ok(Object::Pair(car, _, _)) => Ok(car),
-        _ => Ok(v.clone()),
-    }
+        _ => None,
+    };
+    let name = match vm.heap.get_optional(form) {
+        Some(Object::Pair(car, _, _)) => identifier_name(car),
+        Some(Object::Syntax(s)) => match &s.datum {
+            Datum::Identifier(id) => Some(id.name.as_str()),
+            Datum::List(items, _, _) => match items.first() {
+                Some(Datum::Identifier(id)) => Some(id.name.as_str()),
+                Some(Datum::Embedded(value)) => identifier_name(value),
+                _ => None,
+            },
+            _ => None,
+        },
+        _ => None,
+    };
+    name.map_or(Ok(Value::Boolean(false)), |name| vm.import_symbol(name))
 }
 pub(crate) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
     if name == "%syntax-splice" {
@@ -368,7 +1205,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
             }
             e
         })?;
-        return Ok(Action::Return(vec![vm.list(&items, Value::Nil, true)?]));
+        return Action::return_values([vm.list(&items, Value::Nil, true)?]);
     }
     if INTERNAL.contains(&name) {
         return matching::call(vm, name, a);
@@ -393,15 +1230,21 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
                 unreachable!()
             };
             Value::Boolean(if name == "bound-identifier=?" {
+                let bytes = x
+                    .name
+                    .len()
+                    .min(y.name.len())
+                    .saturating_add(x.key.len().min(y.key.len()))
+                    .saturating_add(x.key.len().min(x.name.len()));
+                vm.charge_work(1 + (bytes as u64).div_ceil(32))?;
                 x.name == y.name
                     && left.context.input == right.context.input
                     && x.key == y.key
                     && (x.key == x.name || left.context.epoch == right.context.epoch)
             } else {
-                let local = |context: &Context, binding: &IdentifierBinding| matches!(binding,IdentifierBinding::Runtime(slot) if context.local_slots.contains(slot));
-                x.binding == y.binding
-                    && (!local(&left.context, &x.binding) && !local(&right.context, &y.binding)
-                        || left.context.epoch == right.context.epoch)
+                let equal = free_identifiers_equal(vm, &left, &right)?;
+                record_binding_uses(vm, [&left, &right])?;
+                equal
             })
         }
         "syntax->datum" => strip(vm, &a[0], 0, &mut BTreeSet::new())?,
@@ -411,31 +1254,44 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
                 a[1].clone()
             } else {
                 let datum = wrap(vm, &a[1], &template, 0, &mut BTreeSet::new())?;
-                vm.heap.alloc(Object::Syntax(Box::new(Wrapped {
+                vm.heap.alloc(Object::Syntax(Arc::new(Wrapped {
                     datum,
-                    context: template.context,
+                    context: Arc::clone(&template.context),
                 })))?
             }
         }
         "generate-temporaries" => {
-            let items = list_elements(vm, &a[0])?;
-            let mut result = Vec::new();
-            for _ in items {
-                vm.syntax_temporary = vm
-                    .syntax_temporary
-                    .checked_add(1)
-                    .ok_or_else(|| Error::new(ErrorKind::Resource, "Syntax identity exhausted"))?;
-                let name = format!("temporary-{}", vm.syntax_temporary);
-                result.push(vm.heap.alloc(Object::Syntax(Box::new(Wrapped {
+            let count = scan_list(vm, &a[0], None)?;
+            let last = vm
+                .syntax_temporary
+                .checked_add(count as u64)
+                .ok_or_else(|| Error::new(ErrorKind::Resource, "Syntax identity exhausted"))?;
+            let mut result = matching::workspace(vm, count)?;
+            if count == 0 {
+                return Action::return_values([Value::Nil]);
+            }
+            let context = Context::default().shared(vm.heap.budget.as_ref())?;
+            for serial in vm.syntax_temporary + 1..=last {
+                vm.charge_work(1)?;
+                // 临时标识符的显示名可以稳定，但其词法身份必须带VM所有者和计数器，
+                // 否则会与用户写出的 temporary-1 等未绑定标识符合并。
+                let name = format!("temporary-{serial}");
+                let key = format!("\0temporary/{}/{}", vm.roots.identity(), serial);
+                result.push(vm.heap.alloc(Object::Syntax(Arc::new(Wrapped {
                     datum: Datum::Identifier(Box::new(Identifier {
-                        name: name.clone(),
-                        key: name.clone(),
-                        binding: IdentifierBinding::Unbound(name),
+                        name,
+                        key: key.clone(),
+                        binding: IdentifierBinding::Unbound(key),
+                        reference: None,
+                        definition: None,
+                        source: None,
                     })),
-                    context: Context::default(),
+                    context: Arc::clone(&context),
                 })))?);
             }
-            vm.list(&result, Value::Nil, true)?
+            let list = vm.list(&result, Value::Nil, true)?;
+            vm.syntax_temporary = last;
+            list
         }
         "make-variable-transformer" => {
             crate::primitives::check_procedure(vm, &a[0])?;
@@ -451,12 +1307,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
                 return Err(assertion("Invalid syntax-violation who or message"));
             }
             if who == Value::Boolean(false) {
-                let candidate = first(vm, &a[2])?;
-                if let Ok(s) = identifier(vm, &candidate) {
-                    if let Datum::Identifier(id) = s.datum {
-                        who = Value::Symbol(id.name);
-                    }
-                }
+                who = inferred_who(vm, &a[2])?;
             }
             let syntax = vm.condition(
                 "&syntax",
@@ -475,5 +1326,5 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
         }
         _ => return Err(Error::new(ErrorKind::State, "Unknown syntax procedure")),
     };
-    Ok(Action::Return(vec![v]))
+    Action::return_values([v])
 }

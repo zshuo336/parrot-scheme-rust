@@ -1,0 +1,262 @@
+--- a/core/src/main/java/parrot/lang/scheme/Engine.java
++++ b/core/src/main/java/parrot/lang/scheme/Engine.java
+@@ -147,6 +147,7 @@
+         final Compiler.Code code; final Env env;
+         final List<Bundle> stack = new ArrayList<>();
+         int pc;
++        boolean shared;
+         Frame(Compiler.Code code, Env env) { ResourceBudget.allocate(64); this.code = code; this.env = env; }
+         Frame(Frame frame) { this(frame.code, frame.env); ResourceBudget.array(frame.stack.size(),8); pc = frame.pc; stack.addAll(frame.stack); }
+         Bundle pop() { return stack.remove(stack.size() - 1); }
+@@ -264,8 +265,12 @@
+         for(Target target:source)if(target instanceof Caller)bytes+=96L+8L*((Caller)target).frame.stack.size();
+         ResourceBudget.snapshot(bytes);
+         Targets result = new Targets();
+-        for (Target target : source)
+-            result.addLast(target instanceof Caller ? new Caller(new Frame(((Caller) target).frame)) : target);
++        // Dormant callers are immutable until restored. A snapshot pins their
++        // operand stacks; only the resumed branch needs a writable frame copy.
++        for (Target target : source) {
++            if (target instanceof Caller) ((Caller) target).frame.shared = true;
++            result.addLast(target);
++        }
+         return result;
+     }
+     private static final class Continuation extends Value.Procedure {
+@@ -670,7 +675,6 @@
+         private final Deque<Expansion.Activation> expansionActivations=new ArrayDeque<>();
+         private final java.util.Set<Compiler.Code> knownUnits=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+         private final Map<Compiler.Code,Boolean> invocations=new java.util.IdentityHashMap<>();
+-        private final java.util.concurrent.ArrayBlockingQueue<PendingToken> inbox=new java.util.concurrent.ArrayBlockingQueue<>(8);
+         private final List<Throwable> cleanupFailures=new ArrayList<>();
+         private Targets targets=new Targets();
+         private Frame current;
+@@ -954,7 +958,6 @@
+             while (true) {
+                 if (cancelled.get()) throw new Source.Error("cancelled", "Execution cancelled", span);
+                 if (steps >= budget) throw new Source.Error("resource", "Instruction budget exhausted", span);
+-                while(inbox.poll()!=null) { /* Completion state remains on the token; the bounded inbox only wakes the owner. */ }
+                 if(pending!=null) {
+                     pending.expire();
+                     if(pending.completion()==null) { state=FiberState.WAITING; return state; }
+@@ -962,7 +965,7 @@
+                 if(sliceSteps>=maximumInstructions) { state=FiberState.READY; return state; }
+                 if(debugger!=null && debugger.before(this)) { state=FiberState.READY; return state; }
+                 steps++; sliceSteps++;
+-                ResourceBudget.work(1);
++                resources.consumeWork(1);
+                 try {
+                 if(pending!=null) {
+                     PendingToken completed=pending; pending=null;
+@@ -997,7 +1000,9 @@
+                         List<Value> results=delivered.values;
+                         scheduled=new NativeSteps.Procedure(0,0,(a,s)->returned.resume.apply(results)); args=List.of();
+                     } else if (target instanceof Caller) {
+-                        current = ((Caller) target).frame; current.stack.add(delivered);
++                        Frame frame = ((Caller) target).frame;
++                        current = frame.shared ? new Frame(frame) : frame;
++                        current.stack.add(delivered);
+                     } else if (target instanceof Receiver) {
+                         scheduled = ((Receiver) target).procedure; args = delivered.values;
+                     } else if (target instanceof WindStart) {
+@@ -1322,7 +1327,8 @@
+         }
+ 
+         private void publish(PendingToken token) {
+-            inbox.offer(token);
++            // The token's atomic completion is the authoritative wake predicate.
++            // awaitWork/awaitCompletion check it under the same wake monitor.
+             signalWork();
+         }
+         private Throwable retire(PendingToken token,PendingToken.State reason) {
+@@ -1362,7 +1368,7 @@
+             state=error==null ? FiberState.SUCCEEDED
+                 : error instanceof Source.Error&&((Source.Error)error).code.equals("cancelled") ? FiberState.CANCELLED : FiberState.FAILED;
+             targets.clear(); current=null; scheduled=null; args=List.of(); delivered=null; wind=null; handlers=null;
+-            if(!retainExpansionResources && !interactive) { knownUnits.clear(); invocations.clear(); } inbox.clear();
++            if(!retainExpansionResources && !interactive) { knownUnits.clear(); invocations.clear(); }
+             fibers.remove(this);
+             if(error instanceof Error)throw (Error)error;
+         }
+--- a/core/src/main/java/parrot/lang/scheme/ResourceBudget.java
++++ b/core/src/main/java/parrot/lang/scheme/ResourceBudget.java
+@@ -57,9 +57,13 @@
+         if (units < 0) throw new IllegalArgumentException("Negative work");
+         ResourceBudget budget = current();
+         if (budget == null) return;
+-        budget.checkOwner();
+-        if (units > budget.limits.workUnits - budget.work) throw budget.exhausted("Work");
+-        budget.work += units;
++        budget.consumeWork(units);
++    }
++    void consumeWork(long units) {
++        if (units < 0) throw new IllegalArgumentException("Negative work");
++        checkOwner();
++        if (units > limits.workUnits - work) throw exhausted("Work");
++        work += units;
+     }
+     static final class Scope implements AutoCloseable {
+         final ResourceBudget budget;
+--- /dev/null
++++ b/core/src/test/java/parrot/lang/scheme/ContinuationStackIsolationTest.java
+@@ -0,0 +1,58 @@
++package parrot.lang.scheme;
++
++import org.junit.jupiter.api.Test;
++import static org.junit.jupiter.api.Assertions.*;
++
++class ContinuationStackIsolationTest {
++    private static String result(String source) {
++        try (Engine engine = new Engine()) { return engine.evaluate("continuation-stack.ss", source).value.toString(); }
++    }
++    @Test void repeatedReentryRetainsEveryPendingOperandAndProgramCounter() {
++        assertEquals("(131 132 133)", result("(define saved #f) (define phase 0) (define results '()) "
++            + "(let ((value (+ 100 (call/cc (lambda (k) (set! saved k) 1)) 30))) "
++            + "(set! results (cons value results))) (set! phase (+ phase 1)) "
++            + "(cond ((= phase 1) (saved 2)) ((= phase 2) (saved 3))) (reverse results)"));
++    }
++    @Test void siblingSnapshotsRetainTheirOwnPartiallyEvaluatedArgumentLists() {
++        assertEquals("(103 112 121)", result("(define first #f) (define second #f) "
++            + "(define phase 0) (define results '()) "
++            + "(let ((value (+ 100 (call/cc (lambda (k) (set! first k) 1)) "
++            + "(call/cc (lambda (k) (unless second (set! second k)) 2))))) "
++            + "(set! results (cons value results))) (set! phase (+ phase 1)) "
++            + "(cond ((= phase 1) (first 10)) ((= phase 2) (second 20))) (reverse results)"));
++    }
++    @Test void operandIsolationPreservesIdentityAndMutationOfSchemeValues() {
++        assertEquals("((1 2 3) #t)", result("(define saved #f) (define box (vector 0)) "
++            + "(define phase 0) (define results '()) (define same #t) "
++            + "(let ((pair (cons box (call/cc (lambda (k) (set! saved k) 'initial))))) "
++            + "(set! same (and same (eq? (car pair) box))) "
++            + "(vector-set! box 0 (+ 1 (vector-ref box 0))) "
++            + "(set! results (cons (vector-ref (car pair) 0) results))) "
++            + "(set! phase (+ phase 1)) (when (< phase 3) (saved 'again)) "
++            + "(list (reverse results) same)"));
++    }
++    @Test void unusedLaterCapturesCannotOverwriteAnOlderSavedStack() {
++        assertEquals("((501 700) 1000)", result("(define saved #f) (define phase 0) "
++            + "(define captures 0) (define results '()) "
++            + "(let ((value (+ 500 (call/cc (lambda (k) (set! saved k) 1))))) "
++            + "(do ((i 0 (+ i 1))) ((= i 500)) "
++            + "(call/cc (lambda (ignored) (set! captures (+ captures 1))))) "
++            + "(set! results (cons value results))) "
++            + "(set! phase (+ phase 1)) (when (= phase 1) (saved 200)) "
++            + "(list (reverse results) captures)"));
++    }
++    @Test void multiValueReceiversStayIndependentAcrossReentry() {
++        assertEquals("((1 2) (3 4) (5 6))", result("(define saved #f) (define phase 0) (define results '()) "
++            + "(call-with-values (lambda () (call/cc (lambda (k) (set! saved k) (values 1 2)))) "
++            + "(lambda (a b) (set! results (cons (list a b) results)))) "
++            + "(set! phase (+ phase 1)) (cond ((= phase 1) (saved 3 4)) ((= phase 2) (saved 5 6))) "
++            + "(reverse results)"));
++    }
++    @Test void guardNormalPathCapturesCannotCorruptASavedCaller() {
++        assertEquals("(11 12 13)", result("(define saved #f) (define phase 0) (define results '()) "
++            + "(let ((value (+ 10 (call/cc (lambda (k) (set! saved k) 1))))) "
++            + "(do ((i 0 (+ i 1))) ((= i 100)) (guard (e (else 'caught)) (+ i 1))) "
++            + "(set! results (cons value results))) (set! phase (+ phase 1)) "
++            + "(cond ((= phase 1) (saved 2)) ((= phase 2) (saved 3))) (reverse results)"));
++    }
++}
+--- a/core/src/test/java/parrot/lang/scheme/FiberTest.java
++++ b/core/src/test/java/parrot/lang/scheme/FiberTest.java
+@@ -104,6 +104,20 @@
+             return HostOutcome.pending(token);
+         }); Engine.Fiber fiber=start(engine,IMPORT+"(wait-value)")) {
+             assertEquals("42",finish(fiber).value.toString()); assertEquals(1,closes.get()); assertEquals(0,cancels.get());
++        }
++    }
++    @Test void repeatedImmediateCompletionsKeepOneShotResultsAndRetirement() {
++        AtomicInteger operations = new AtomicInteger();
++        try (Engine engine = engine((context,args) -> {
++            int number = operations.incrementAndGet();
++            PendingToken token = context.pending(Duration.ofSeconds(2), cancels::incrementAndGet, closes::incrementAndGet);
++            assertTrue(token.succeed(List.of(new Value.Int(number))));
++            assertFalse(token.succeed(List.of(new Value.Int(-1))));
++            return HostOutcome.pending(token);
++        }); Engine.Fiber fiber = start(engine, IMPORT + "(let loop ((n 1000) (sum 0)) "
++            + "(if (= n 0) sum (loop (- n 1) (+ sum (wait-value)))))")) {
++            assertEquals("500500", finish(fiber).value.toString());
++            assertEquals(1000, operations.get()); assertEquals(1000, closes.get()); assertEquals(0, cancels.get());
+         }
+     }
+ 
+--- /dev/null
++++ b/testkit/r6rs/assert-contract.json
+@@ -0,0 +1,31 @@
++{
++  "schema_version": 1,
++  "standard": "R6RS",
++  "scope": "R6RS 11.14 assert 成功返回原值、对象身份、单次求值及卫生绑定回归。",
++  "cases": [
++    {
++      "id": "assert-true-values",
++      "program": "#!r6rs\n(import (rnrs))\n(write (list (assert 42) (assert 0) (assert #t) (assert '()) (assert 'ok) (assert \"value\") (+ 1 (assert 42)) ((lambda () (assert 42))))) (newline)\n",
++      "stdout": "(42 0 #t () ok \"value\" 43 42)\n",
++      "sections": ["https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.14"]
++    },
++    {
++      "id": "assert-object-identity-and-once",
++      "program": "#!r6rs\n(import (rnrs))\n(let ((object (vector 42)) (count 0))\n (let ((result (assert (begin (set! count (+ count 1)) object))))\n  (write (list (eq? object result) count)) (newline)))\n",
++      "stdout": "(#t 1)\n",
++      "sections": ["https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.14"]
++    },
++    {
++      "id": "assert-false-once-and-condition",
++      "program": "#!r6rs\n(import (rnrs))\n(let ((count 0))\n (write (guard (c ((assertion-violation? c) (list (message-condition? c) count)))\n  (assert (begin (set! count (+ count 1)) #f)))) (newline))\n",
++      "stdout": "(#t 1)\n",
++      "sections": ["https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.14"]
++    },
++    {
++      "id": "assert-hygiene-macro-and-eval",
++      "program": "#!r6rs\n(import (rnrs) (rnrs eval))\n(define-syntax checked (syntax-rules () ((_ x) (assert x))))\n(write (list\n (let ((if #f) (or #f) (temporary #f) (assertion-violation #f)) (assert 42))\n (let ((if #f) (or #f) (assertion-violation #f))\n  (guard (c ((assertion-violation? c) (message-condition? c))) (assert #f)))\n (checked 42) (eval '(assert 42) (environment '(rnrs))))) (newline)\n",
++      "stdout": "(42 #t 42 42)\n",
++      "sections": ["https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.14"]
++    }
++  ]
++}
+--- /dev/null
++++ b/testkit/r6rs/continuation-stack.json
+@@ -0,0 +1,42 @@
++{
++  "schema_version": 1,
++  "standard": "R6RS",
++  "cases": [
++    {
++      "id": "stack-repeated-operands",
++      "sections": ["report 11.15"],
++      "program": "(import (rnrs)) (define saved #f) (define phase 0) (define results '()) (let ((value (+ 100 (call/cc (lambda (k) (set! saved k) 1)) 30))) (set! results (cons value results))) (set! phase (+ phase 1)) (cond ((= phase 1) (saved 2)) ((= phase 2) (saved 3))) (write (reverse results)) (newline)",
++      "stdout": "(131 132 133)\n"
++    },
++    {
++      "id": "stack-sibling-snapshots",
++      "sections": ["report 11.15"],
++      "program": "(import (rnrs)) (define first #f) (define second #f) (define phase 0) (define results '()) (let ((value (+ 100 (call/cc (lambda (k) (set! first k) 1)) (call/cc (lambda (k) (unless second (set! second k)) 2))))) (set! results (cons value results))) (set! phase (+ phase 1)) (cond ((= phase 1) (first 10)) ((= phase 2) (second 20))) (write (reverse results)) (newline)",
++      "stdout": "(103 112 121)\n"
++    },
++    {
++      "id": "stack-shared-mutable-value",
++      "sections": ["report 11.15", "report 11.13"],
++      "program": "(import (rnrs)) (define saved #f) (define box (vector 0)) (define phase 0) (define results '()) (define same #t) (let ((pair (cons box (call/cc (lambda (k) (set! saved k) 'initial))))) (set! same (and same (eq? (car pair) box))) (vector-set! box 0 (+ 1 (vector-ref box 0))) (set! results (cons (vector-ref (car pair) 0) results))) (set! phase (+ phase 1)) (when (< phase 3) (saved 'again)) (write (list (reverse results) same)) (newline)",
++      "stdout": "((1 2 3) #t)\n"
++    },
++    {
++      "id": "stack-later-unused-captures",
++      "sections": ["report 11.15"],
++      "program": "(import (rnrs)) (define saved #f) (define phase 0) (define captures 0) (define results '()) (let ((value (+ 500 (call/cc (lambda (k) (set! saved k) 1))))) (do ((i 0 (+ i 1))) ((= i 500)) (call/cc (lambda (ignored) (set! captures (+ captures 1))))) (set! results (cons value results))) (set! phase (+ phase 1)) (when (= phase 1) (saved 200)) (write (list (reverse results) captures)) (newline)",
++      "stdout": "((501 700) 1000)\n"
++    },
++    {
++      "id": "stack-multi-value-reentry",
++      "sections": ["report 11.15"],
++      "program": "(import (rnrs)) (define saved #f) (define phase 0) (define results '()) (call-with-values (lambda () (call/cc (lambda (k) (set! saved k) (values 1 2)))) (lambda (a b) (set! results (cons (list a b) results)))) (set! phase (+ phase 1)) (cond ((= phase 1) (saved 3 4)) ((= phase 2) (saved 5 6))) (write (reverse results)) (newline)",
++      "stdout": "((1 2) (3 4) (5 6))\n"
++    },
++    {
++      "id": "stack-guard-normal-path",
++      "sections": ["report 11.15", "libraries 7.1"],
++      "program": "(import (rnrs)) (define saved #f) (define phase 0) (define results '()) (let ((value (+ 10 (call/cc (lambda (k) (set! saved k) 1))))) (do ((i 0 (+ i 1))) ((= i 100)) (guard (e (else 'caught)) (+ i 1))) (set! results (cons value results))) (set! phase (+ phase 1)) (cond ((= phase 1) (saved 2)) ((= phase 2) (saved 3))) (write (reverse results)) (newline)",
++      "stdout": "(11 12 13)\n"
++    }
++  ]
++}

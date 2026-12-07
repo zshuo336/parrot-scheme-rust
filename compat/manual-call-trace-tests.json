@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {"method":"CallTraceTest#capturesRealCallsAndConsumedCallSitesWithoutADebugger","assertions":[2,3,4,5,6,7],"rust_test":"java_call_trace::captures_real_calls_and_consumed_sites_without_debugger_state"},
+    {"method":"CallTraceTest#capturesRealCallsAndConsumedCallSitesWithoutADebugger","assertions":[8],"rust_test":"contract::immutable_call_trace"},
+    {"method":"CallTraceTest#tailRecursionDoesNotInventDiscardedCallHistory","assertions":[2,3],"rust_test":"java_call_trace::tail_recursion_discards_history_and_non_tail_trace_is_bounded"},
+    {"method":"CallTraceTest#nonTailRecursionIsBoundedAndExplicitlyTruncated","assertions":[2,3],"rust_test":"java_call_trace::tail_recursion_discards_history_and_non_tail_trace_is_bounded"},
+    {"method":"CallTraceTest#sourceVersionsSurviveRedefinitionAndEngineClose","assertions":[1,2,3,4,5],"rust_test":"java_call_trace::source_revisions_survive_redefinition_and_engine_close"},
+    {"method":"CallTraceTest#instructionExhaustionStillProducesDiagnosticFrames","assertions":[1,2,3,4,5],"rust_test":"java_call_trace::instruction_and_work_exhaustion_keep_emergency_traces_and_allow_recovery"},
+    {"method":"CallTraceTest#workExhaustionDoesNotChargeTheEmergencyDiagnostic","assertions":[1,2,3,4,5],"rust_test":"java_call_trace::instruction_and_work_exhaustion_keep_emergency_traces_and_allow_recovery"},
+    {"method":"CallTraceTest#cancelledFibersRetainLocationsAndReleaseTheLedger","assertions":[1,2,3,4,5,6,7],"rust_test":"java_call_trace::cancelled_fibers_preserve_source_without_leaking_pending_cleanup"},
+    {"method":"CallTraceTest#lexicalAndStaticErrorsHaveNoInventedRuntimeFrames","assertions":[2,3,4],"rust_test":"java_call_trace::lexical_and_static_failures_have_no_invented_runtime_frames"}
+  ]
+}

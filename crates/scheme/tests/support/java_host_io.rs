@@ -20,6 +20,36 @@ pub struct Streams {
     flushes: AtomicUsize,
     cancel: Option<Cancellation>,
 }
+
+#[test]
+fn temporary_eof_on_host_input_is_consumed_by_read() {
+    struct Segments(Mutex<VecDeque<Option<u8>>>);
+    impl HostIo for Segments {
+        fn read(&self, buffer: &mut [u8]) -> HostIoResult<usize> {
+            match self.0.lock().unwrap().pop_front().flatten() {
+                Some(byte) => {
+                    buffer[0] = byte;
+                    Ok(1)
+                }
+                None => Ok(0),
+            }
+        }
+        fn write(&self, _: HostStream, _: &[u8]) -> HostIoResult<()> {
+            Ok(())
+        }
+        fn flush(&self, _: HostStream) -> HostIoResult<()> {
+            Ok(())
+        }
+    }
+    let input = Segments(Mutex::new(
+        [None, Some(b'('), Some(b')'), None, Some(b'Z')].into(),
+    ));
+    let mut vm = Vm::default();
+    vm.set_host_io(Some(Arc::new(input))).unwrap();
+    let value = vm.eval("(import (rnrs)) (let* ((peek (port-eof? (current-input-port))) (x (read))
+        (y (read)) (z (read-char)) (v (read-char))) (list peek (eof-object? x) y (eof-object? z) (char->integer v)))").unwrap();
+    assert_eq!(value.values, ["(#t #t () #t 90)"]);
+}
 impl Streams {
     fn input(text: &str) -> Self {
         Self {
@@ -81,6 +111,79 @@ fn shared_streams_and_error_separation() {
     assert_eq!(vm.eval(program).unwrap().values, ["(#\\x41 66 #t #t #f)"]);
     assert_eq!(streams.output(), "中文!");
     assert_eq!(*streams.error.lock().unwrap(), "错!".as_bytes());
+}
+
+#[cfg(feature = "std")]
+#[test]
+fn binary_host_streams_and_macro_expansion_use_the_requested_working_directory() {
+    use parrot_scheme_rust::{Engine, EngineConfig};
+    let directory = super::java_files::directory_suffix_fixture("binary-macro-streams");
+    let expected = [0, 255, 13, 10, 128];
+    std::fs::write(directory.root.join("payload"), expected).unwrap();
+    std::fs::write(directory.root.join("name"), r#""payload""#).unwrap();
+    let streams = Arc::new(Streams::input("U"));
+    let config = EngineConfig {
+        host_io: Some(streams.clone()),
+        ..EngineConfig::default()
+    }
+    .with_working_directory(&directory.root)
+    .unwrap();
+    let program = r#"(import (for (rnrs) run expand))
+        (define-syntax filename (lambda (s) (syntax-case s () [(k)
+          (datum->syntax #'k (call-with-input-file "name" read))])))
+        (call-with-port (standard-output-port) (lambda (out)
+          (put-bytevector out (call-with-port (open-file-input-port (filename)) get-bytevector-all))))
+        (put-u8 (standard-error-port) (get-u8 (standard-input-port)))"#;
+    Engine::new(config)
+        .evaluate_named("binary-host.ss", program)
+        .unwrap();
+    assert_eq!(streams.output.lock().unwrap().as_slice(), expected);
+    assert_eq!(streams.error.lock().unwrap().as_slice(), [85]);
+}
+#[test]
+fn expansion_session_flushes_once_after_all_transformer_applications() {
+    let streams = Arc::new(Streams::default());
+    let mut vm = engine(streams.clone());
+    assert_eq!(
+        vm.eval(
+            "(import (for (rnrs) run expand)) (define-syntax m (lambda (s) #'42)) (list (m) (m))"
+        )
+        .unwrap()
+        .values,
+        ["(42 42)"]
+    );
+    assert_eq!(streams.flushes.load(Ordering::SeqCst), 4);
+}
+#[test]
+fn expansion_applications_preserve_pending_utf8_octets() {
+    let mut vm = Vm::default();
+    let result = vm.eval("(import (for (rnrs) run expand)) (define-syntax m (lambda (s) (syntax-case s () ((_ n) (begin (put-u8 (standard-output-port) (syntax->datum #'n)) #'0))))) (m 228) (m 184) (m 173) 42").unwrap();
+    assert_eq!(result.values, ["42"]);
+    assert_eq!(result.output, "\u{4e2d}");
+}
+#[test]
+fn expansion_finalization_preserves_trailing_incomplete_utf8() {
+    let source = "(import (for (rnrs) run expand)) (define-syntax m (lambda (s) (put-u8 (standard-output-port) 228) #'0)) (m) (display \"runtime;\") 42";
+    let mut vm = Vm::default();
+    let result = vm.eval(source).unwrap();
+    assert_eq!(result.values, ["42"]);
+    assert_eq!(result.output, "runtime;\u{fffd}");
+    assert_eq!(vm.eval("42").unwrap().output, "");
+    for (tail, kind, output) in [
+        (
+            "(display \"runtime;\") (car 1)",
+            ErrorKind::Type,
+            "runtime;\u{fffd}",
+        ),
+        ("(if)", ErrorKind::Compile, "\u{fffd}"),
+    ] {
+        let source = format!(
+            "(import (for (rnrs) run expand)) (define-syntax m (lambda (s) (put-u8 (standard-output-port) 228) #'0)) (m) {tail}"
+        );
+        assert_eq!(vm.eval(&source).unwrap_err().kind, kind);
+        assert_eq!(vm.captured_output(), output);
+        assert_eq!(vm.eval("42").unwrap().output, "");
+    }
 }
 #[test]
 fn input_normalization_and_datums() {
@@ -151,6 +254,27 @@ fn binary_utf8_capture() {
     );
 }
 #[test]
+fn binary_utf8_capture_replaces_malformed_sequences_like_jdk() {
+    for (bytes, expected) in [
+        ("255", "\u{fffd}"),
+        ("237 160 128", "\u{fffd}"),
+        ("237 160", "\u{fffd}"),
+        ("224 128 128", "\u{fffd}\u{fffd}\u{fffd}"),
+        ("226 130 65", "\u{fffd}A"),
+        ("240 159 152 128", "\u{1f600}"),
+        ("244 144 128 128", "\u{fffd}\u{fffd}\u{fffd}\u{fffd}"),
+        ("237 160 65", "\u{fffd}A"),
+    ] {
+        let result = Vm::default()
+            .eval(&format!(
+                "(import (rnrs)) (put-bytevector (standard-output-port) #vu8({bytes})) 42"
+            ))
+            .unwrap();
+        assert_eq!(result.values, ["42"]);
+        assert_eq!(result.output, expected, "{bytes}");
+    }
+}
+#[test]
 fn read_failure_condition_and_cause() {
     let mut vm = engine(Arc::new(Streams {
         fail_read: true,
@@ -197,6 +321,98 @@ fn both_flush_failures_are_reported() {
     assert_eq!(failure.kind, ErrorKind::Io);
     assert_eq!(streams.flushes.load(Ordering::SeqCst), 2);
     assert_eq!(failure.suppressed.len(), 1);
+}
+
+#[derive(Default)]
+struct FlushEvents {
+    events: Mutex<Vec<String>>,
+    failures: AtomicUsize,
+}
+impl HostIo for FlushEvents {
+    fn read(&self, _: &mut [u8]) -> HostIoResult<usize> {
+        Ok(0)
+    }
+    fn write(&self, stream: HostStream, bytes: &[u8]) -> HostIoResult<()> {
+        self.events
+            .lock()
+            .unwrap()
+            .push(format!("write:{stream:?}:{bytes:?}"));
+        Ok(())
+    }
+    fn flush(&self, stream: HostStream) -> HostIoResult<()> {
+        self.events
+            .lock()
+            .unwrap()
+            .push(format!("flush:{stream:?}"));
+        if self
+            .failures
+            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
+            .is_ok()
+        {
+            Err(std::io::Error::other("flush failed").into())
+        } else {
+            Ok(())
+        }
+    }
+}
+fn flush_vm(host: Arc<FlushEvents>) -> Vm {
+    let mut vm = Vm::default();
+    vm.set_host_io(Some(host)).unwrap();
+    vm
+}
+#[test]
+fn borrowed_output_flushes_after_every_octet_in_program_order() {
+    let host = Arc::new(FlushEvents::default());
+    let result = flush_vm(host.clone())
+        .eval("(import (rnrs)) (display \"中\") (put-u8 (standard-error-port) 66) 42")
+        .unwrap();
+    assert_eq!(result.values, ["42"]);
+    assert_eq!(
+        *host.events.lock().unwrap(),
+        [
+            "write:Output:[228]",
+            "flush:Output",
+            "write:Output:[184]",
+            "flush:Output",
+            "write:Output:[173]",
+            "flush:Output",
+            "write:Error:[66]",
+            "flush:Error",
+            "flush:Output",
+            "flush:Error"
+        ]
+    );
+}
+#[test]
+fn a_write_flush_failure_is_catchable_at_the_requested_port_before_later_bytes() {
+    let host = Arc::new(FlushEvents {
+        failures: AtomicUsize::new(1),
+        ..Default::default()
+    });
+    let result = flush_vm(host.clone()).eval("(import (rnrs)) (define p (current-output-port)) (guard (c ((i/o-write-error? c) (eq? (i/o-error-port c) p))) (display \"ab\" p))").unwrap();
+    assert_eq!(result.values, ["#t"]);
+    assert_eq!(
+        *host.events.lock().unwrap(),
+        [
+            "write:Output:[97]",
+            "flush:Output",
+            "flush:Output",
+            "flush:Error"
+        ]
+    );
+}
+#[test]
+fn borrowed_output_close_flushes_once_and_remains_closed_after_failure() {
+    let host = Arc::new(FlushEvents {
+        failures: AtomicUsize::new(1),
+        ..Default::default()
+    });
+    let result = flush_vm(host.clone()).eval("(import (rnrs)) (define p (standard-output-port)) (define failed (guard (c ((i/o-write-error? c) (eq? (i/o-error-port c) p))) (close-port p))) (close-port p) (list failed (guard (c ((assertion-violation? c) #t)) (put-u8 p 65)))").unwrap();
+    assert_eq!(result.values, ["(#t #t)"]);
+    assert_eq!(
+        *host.events.lock().unwrap(),
+        ["flush:Output", "flush:Output", "flush:Error"]
+    );
 }
 #[test]
 fn read_some_does_not_wait_for_more() {

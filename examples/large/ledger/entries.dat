@@ -1,0 +1,7 @@
+(sale-1 cash 1250)
+(sale-2 reserve 75)
+(return-1 cash -300)
+(sale-1 reserve 500)
+(cost-1 cash 2.5)
+(cost-1 reserve -25)
+(broken)

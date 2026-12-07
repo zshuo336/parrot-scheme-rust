@@ -1,0 +1,20 @@
+{
+  "parent": "compat/jvm-scalar-ports-20261202.json",
+  "patch": "patches/jvm/power-parity-20261202.patch",
+  "patch_sha256": "1894ec68bb857ca1f8cb7a65c34ee3419922b77b1e26bc071d046d5fbdd11f53",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/NumericLibrary.java": [
+      "afba4f55315021c0de48355f65da825e44ebbfad42f3eb95d5613765dfa2b47a",
+      "511a843d5880ce7477cdf959cc2f58217f191817b1ce9a0306e0f214fc9dd90d"
+    ],
+    "core/src/test/java/parrot/lang/scheme/ComplexNumberTest.java": [
+      "77cf42d87c35e3b4a90246890d8a5dcc54cc73bbdbb51503deb0535144d328a9",
+      "c4532206800f8ccfef32fdf9b62bfcd3b6b80940c01d39e506d2716404ee24a7"
+    ]
+  },
+  "additional_junit_methods": 2,
+  "rust_methods": {
+    "ComplexNumberTest#inexactRealPowersUseTheParityOfTheExactIntegerExponent": "java_numeric::inexact_real_powers_use_the_parity_of_the_exact_integer_exponent",
+    "ComplexNumberTest#unitMagnitudePowersSurviveExponentsOutsideBinary64": "java_numeric::unit_magnitude_powers_survive_exponents_outside_binary64"
+  }
+}

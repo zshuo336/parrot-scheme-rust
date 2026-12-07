@@ -1,0 +1,175 @@
+{
+  "commit": "b6aed900c0e5ee1ca5f5ee3bfbd7f72272ff048e",
+  "reviews": [
+    {
+      "file": "core/src/main/java/parrot/lang/scheme/Compiler.java",
+      "sha256": "0a9948d0491b27c7347805d11b94c505074716e554db53c890e8806c3c7d359a",
+      "entry_points": "expression / assert",
+      "rust_sources": [
+        "crates/scheme/src/compiler.rs"
+      ],
+      "tests": [
+        "java_core_control::assert_preserves_the_original_true_value_once_and_matches_jvm_conditions"
+      ],
+      "assessment": "成功分支保留实际操作数并只计算一次，失败分支保留原表达式。原版与历史冻结版的改动和数学参考补丁分别追踪。"
+    },
+    {
+      "file": "core/src/main/java/parrot/lang/scheme/Engine.java",
+      "sha256": "4a29ac33b5f79b2611ecd38a4c2723adba8794a3695d005394802668ebc993db",
+      "entry_points": "Frame、runSlice、publish、retire",
+      "rust_sources": [
+        "crates/scheme/src/vm.rs",
+        "crates/scheme/src/pending.rs"
+      ],
+      "tests": [
+        "repeated_reentry_retains_every_pending_operand_and_program_counter",
+        "java_fiber::repeated_immediate_completions_keep_one_shot_results_and_retirement"
+      ],
+      "assessment": "对部分已求值的操作数栈与多次续延恢复核对快照隔离。立即完成以 token 的完成状态为准，唤醒后只取回一次结果并退役相应资源。"
+    },
+    {
+      "file": "core/src/main/java/parrot/lang/scheme/ResourceBudget.java",
+      "sha256": "f6031d9d4a22137235a28e60e5c751e0f66915d195905755e8a542fdda755800",
+      "entry_points": "work、consumeWork",
+      "rust_sources": [
+        "crates/scheme/src/resources.rs"
+      ],
+      "tests": [
+        "resources::tests::work_reservations_are_atomic_overflow_safe_and_independent",
+        "resources::tests::explicit_owners_are_independent_and_do_not_propagate_to_threads"
+      ],
+      "assessment": "工作额度由执行所有者直接计费，比较剩余额度后才增加计数。宏模板中的调用点是否使用账本由 T02-02 继续验证。"
+    },
+    {
+      "file": "core/src/main/java/parrot/lang/scheme/Reader.java",
+      "sha256": "d99d14163f206ec4b90ff81bbf536929ca9b8d5578a9415c0f6481679feb09e8",
+      "entry_points": "读取向量及字节向量的点尾分支",
+      "rust_sources": [
+        "crates/scheme/src/reader.rs"
+      ],
+      "tests": [
+        "reject_explicit_vector_dots_across_reader_and_ports",
+        "preserve_dots_in_nested_lists_and_numeric_tokens"
+      ],
+      "assessment": "点和分隔符组合出现时检查容器种类。普通列表的点尾和带点数字仍走各自语法。"
+    },
+    {
+      "file": "core/src/main/java/parrot/lang/scheme/CallbackDatumReader.java",
+      "sha256": "fe83c591fb6c997259e62429e6ab511e2551669ebb2d5723e826de90bd4c2bbf",
+      "entry_points": "容器读取的 peek / take 顺序",
+      "rust_sources": [
+        "crates/scheme/src/port_reader.ss"
+      ],
+      "tests": [
+        "callback_port_preserves_dot_for_error_recovery"
+      ],
+      "assessment": "向量中的独立点在 take 前报错，捕获异常后仍可从同一端口读取该字符。"
+    },
+    {
+      "file": "host-api/src/main/java/parrot/lang/scheme/platform/HostBindings.java",
+      "sha256": "7db7b232ea30ce6b1dd105e7981d0d069de7f216a93a145f95c5701d3af506ff",
+      "entry_points": "open、Scope.revoke、Scope.close",
+      "rust_sources": [
+        "crates/scheme/src/host_bindings.rs"
+      ],
+      "tests": [
+        "cancellation_after_last_open_rolls_back_and_fatal_cleanup_keeps_setup_error"
+      ],
+      "assessment": "逐个登记工厂，核对 Fiber 身份与代数。最后一次打开后仍须检查取消，已登记绑定逆序退役，保留注册及清理错误。"
+    },
+    {
+      "file": "host-api/src/main/java/parrot/lang/scheme/platform/HostExecution.java",
+      "sha256": "c769ea506a0498890c8a4d4ba3e37daf5d83e0df06b1fa3f583ca9841c35a82d",
+      "entry_points": "open、cancel、retire",
+      "rust_sources": [
+        "crates/scheme/src/host_execution.rs"
+      ],
+      "tests": [
+        "off_owner_cancel_revokes_before_returning_and_owner_retires_once",
+        "enrollment_reentry_is_rejected_without_deadlock"
+      ],
+      "assessment": "登记、撤销与结束共享状态。离开所有者线程的取消在返回前撤销权限，所有者结束时清理一次。"
+    },
+    {
+      "file": "host-api/src/main/java/parrot/lang/scheme/platform/HostFunctionSpec.java",
+      "sha256": "c1c554fd196c78c637fc423615ae82f57d5da0ddc15bdc3cae4247cece1588db",
+      "entry_points": "Schema、声明构造器和参数范围",
+      "rust_sources": [
+        "crates/scheme/src/host_contract.rs"
+      ],
+      "tests": [
+        "host_contract::tests::immutable_signatures_optional_suffixes_and_result_counts",
+        "host_contract::tests::unicode_and_collection_schemas_bound_actual_elements"
+      ],
+      "assessment": "按签名检查必需与可选后缀、结果个数、标量及集合长度，声明在注册后不可变。"
+    },
+    {
+      "file": "host-api/src/main/java/parrot/lang/scheme/platform/HostMetadata.java",
+      "sha256": "994f6caa0068e2144a7dafea55a607b11d14633a0e56745c2939b4aed6ebd2e9",
+      "entry_points": "document、schemas",
+      "rust_sources": [
+        "crates/host-metadata/src/lib.rs"
+      ],
+      "tests": [
+        "tests::metadata_orders_exports_by_java_utf16_and_keeps_version_components_exact",
+        "tests::metadata_reflects_registration_without_invoking_or_disclosing_host_bodies"
+      ],
+      "assessment": "导出顺序使用 Java 字符串排序，版本分量保留十进制文本，生成元数据时不执行宿主函数或暴露授权对象。"
+    },
+    {
+      "file": "host-api/src/main/java/parrot/lang/scheme/platform/HostRegistry.java",
+      "sha256": "b37c363586d0ab724dd73568bdc3e3c76078f2e85831516b2f34a8f012349bcd",
+      "entry_points": "Authority、Binding、ScopedEnrollment、Suspension",
+      "rust_sources": [
+        "crates/scheme/src/host_registry.rs",
+        "crates/scheme/src/host_registry/scoped.rs",
+        "crates/scheme/src/host_registry/suspension.rs"
+      ],
+      "tests": [
+        "one_fiber_switches_commands_without_sharing_identity_or_budget",
+        "guard_can_revoke_reentrantly_before_any_charge"
+      ],
+      "assessment": "实际 Fiber、命令身份及预算共同决定准入。待完成结果归原绑定，换命令不转移预算或完成权。UI 目标和租约成员属于设备扩展。"
+    },
+    {
+      "file": "host-api/src/main/java/parrot/lang/scheme/platform/PlatformText.java",
+      "sha256": "0c8f161afc8c1a3d8a47456372d5b9027d390c32f73f699f10573e6c04c71024",
+      "entry_points": "scalar 以及 Authority 对 traceId 的约束",
+      "rust_sources": [
+        "crates/scheme/src/host_registry.rs"
+      ],
+      "tests": [],
+      "host_identity_field": "trace",
+      "assessment": "Java 先验证 UTF-16 长度及标量，再检查空串和 ISO 控制字符。Rust String 在类型层保证有效标量，检查同一 UTF-16 边界。"
+    },
+    {
+      "file": "host-api/src/main/java/parrot/lang/scheme/platform/UiLeaseCoordinator.java",
+      "sha256": "ca19f01c4a087ca933e2f8ad50200e145bca5cfd3645af4145d699412ccc93ee",
+      "entry_points": "Identity 构造器和 identifier",
+      "rust_sources": [
+        "crates/scheme/src/host_registry.rs"
+      ],
+      "tests": [],
+      "host_identity_field": "task",
+      "assessment": "通用注册表持有任务、重试、引擎和执行代数。Rust 的引擎身份直接绑定实际 Engine，引擎文本标识不作为可伪造的输入。设备窗口、节点句柄、调度及租约属于设备扩展。"
+    }
+  ],
+  "device_only": [
+    "host-api/src/main/java/parrot/lang/scheme/platform/Selector.java",
+    "host-api/src/main/java/parrot/lang/scheme/platform/UiAction.java",
+    "host-api/src/main/java/parrot/lang/scheme/platform/UiActionCompletion.java",
+    "host-api/src/main/java/parrot/lang/scheme/platform/UiActionDriver.java",
+    "host-api/src/main/java/parrot/lang/scheme/platform/UiActionExecution.java",
+    "host-api/src/main/java/parrot/lang/scheme/platform/UiActionJournal.java",
+    "host-api/src/main/java/parrot/lang/scheme/platform/UiActionPayload.java",
+    "host-api/src/main/java/parrot/lang/scheme/platform/UiBounds.java",
+    "host-api/src/main/java/parrot/lang/scheme/platform/UiEnvironmentTracker.java",
+    "host-api/src/main/java/parrot/lang/scheme/platform/UiPixels.java",
+    "host-api/src/main/java/parrot/lang/scheme/platform/UiQueryDriver.java",
+    "host-api/src/main/java/parrot/lang/scheme/platform/UiQueryLibrary.java",
+    "host-api/src/main/java/parrot/lang/scheme/platform/UiRegex.java",
+    "host-api/src/main/java/parrot/lang/scheme/platform/UiSelectors.java",
+    "host-api/src/main/java/parrot/lang/scheme/platform/UiTarget.java",
+    "host-api/src/main/java/parrot/lang/scheme/platform/UiTargetPolicy.java"
+  ]
+}

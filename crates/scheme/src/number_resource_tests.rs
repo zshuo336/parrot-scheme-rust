@@ -1,0 +1,267 @@
+use crate::{Cancellation, ErrorKind, Number, ResourceLimits, Vm, resources::ResourceBudget};
+use alloc::string::String;
+
+fn ledger(allocation: u64, work: u64) -> ResourceBudget {
+    ResourceBudget::new(ResourceLimits {
+        allocation_bytes: allocation,
+        source_bytes: 0,
+        snapshot_bytes: 0,
+        work_units: work,
+    })
+    .unwrap()
+}
+#[test]
+fn numeric_syntax_rejects_library_extensions_before_width_restrictions() {
+    for text in [
+        "1_0",
+        "#xA_B",
+        "1/2_0",
+        "1/2|3",
+        "+inf.0|3",
+        "+nan.0|0",
+        "1_0+2i",
+        "1/2|3+2i",
+        "1/2|1048576",
+        "1a|1048576",
+        "1e|1048576",
+    ] {
+        assert_eq!(
+            Number::parse(text, 65536).unwrap_err().kind,
+            ErrorKind::Reader,
+            "{text}"
+        );
+        let literal = crate::Datum::String(text.into()).write();
+        let mut vm = Vm::default();
+        assert_eq!(
+            vm.eval(&alloc::format!("(string->number {literal})"))
+                .unwrap()
+                .values,
+            ["#f"]
+        );
+        assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
+    }
+}
+
+#[test]
+fn numeric_token_limit_applies_after_candidate_detection() {
+    let within = alloc::format!("{}1", "0".repeat(65535));
+    assert_eq!(
+        Number::parse(&within, 65536).unwrap().unwrap(),
+        Number::integer(1)
+    );
+    let over = alloc::format!("0{within}");
+    assert_eq!(
+        Number::parse(&over, 65536).unwrap_err().kind,
+        ErrorKind::Restriction
+    );
+    assert!(Number::parse(&"a".repeat(65537), 65536).unwrap().is_none());
+    let unknown_prefix = alloc::format!("#e#q{}", "0".repeat(65536));
+    assert_eq!(
+        Number::parse(&unknown_prefix, 65536).unwrap_err().kind,
+        ErrorKind::Restriction
+    );
+}
+
+#[test]
+fn polar_components_cannot_restart_the_numeric_prefix_grammar() {
+    for text in ["1@#x1", "1@#e1", "1@#i2", "1@#d+inf.0"] {
+        assert_eq!(
+            Number::parse(text, 65536).unwrap_err().kind,
+            ErrorKind::Reader
+        );
+    }
+    assert!(Number::parse("#x#i1@0", 65536).unwrap().is_some());
+}
+
+#[test]
+fn real_components_inherit_radix_and_exactness_without_restarting_complex_syntax() {
+    let mut vm = Vm::default();
+    for text in ["1+0i@0", "1@2+0i", "#d1+0i+2i", "#x1@#x0"] {
+        assert_eq!(
+            Number::parse(text, 65536).unwrap_err().kind,
+            ErrorKind::Reader
+        );
+        assert_eq!(
+            vm.eval(&alloc::format!("(string->number \"{text}\")"))
+                .unwrap()
+                .values,
+            ["#f"]
+        );
+    }
+    for (text, radix, expected) in [
+        ("a+bi", 16, "10+11i"),
+        ("#x#eA-Fi", 10, "10-15i"),
+        ("#e1e-2+3e+1i", 10, "1/100+30i"),
+        ("#e0@1.5", 10, "0"),
+        ("+i", 10, "0+1i"),
+    ] {
+        let number = Number::parse_radix(text, 65536, radix).unwrap().unwrap();
+        assert_eq!(number, Number::parse(expected, 65536).unwrap().unwrap());
+    }
+}
+
+#[test]
+fn long_numeric_scans_can_cancel_before_the_invalid_trailing_digit() {
+    for suffix in ["x", "x+2i"] {
+        let text = alloc::format!("{}{suffix}", "0".repeat(1024));
+        let cancelled = Cancellation::after_polls(3).0;
+        let result = Number::parse_radix_with_resources(&text, 65536, 10, None, Some(&cancelled));
+        assert_eq!(result.unwrap_err().kind, ErrorKind::Cancelled);
+        assert_eq!(
+            Number::parse(&text, 65536).unwrap_err().kind,
+            ErrorKind::Reader
+        );
+    }
+}
+
+#[test]
+fn callback_numeric_restrictions_keep_their_condition_class() {
+    for text in ["#e1|1048576", "#e1e30000"] {
+        let literal = crate::Datum::String(text.into()).write();
+        let mut vm = Vm::default();
+        let result = vm.eval(&alloc::format!("(import (rnrs) (rnrs mutable-strings)) (let* ((text {literal}) (at 0) (p (make-custom-textual-input-port \"number\" (lambda (b start count) (if (= at (string-length text)) 0 (begin (string-set! b start (string-ref text at)) (set! at (+ at 1)) 1))) #f #f #f))) (guard (c ((implementation-restriction-violation? c) 'restriction) ((lexical-violation? c) 'reader)) (get-datum p)))")).unwrap();
+        assert_eq!(result.values, ["restriction"]);
+        assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+    }
+}
+
+#[test]
+fn number_parsing_reserves_superlinear_work_and_decimal_workspace() {
+    for (text, allocation, work, domain) in [
+        ("7".repeat(10000), 32 << 20, 100000, "Work"),
+        (String::from("#e1e18000"), 8192, 1_000_000_000, "Allocation"),
+        (
+            alloc::format!("#e{}.5", "7".repeat(10000)),
+            32 << 20,
+            100000,
+            "Work",
+        ),
+        (String::from("#e1e18000"), 32 << 20, 100000, "Work"),
+    ] {
+        let budget = ledger(allocation, work);
+        let error = Number::parse_radix_with_resources(
+            &text,
+            65536,
+            10,
+            Some(&budget),
+            Some(&Cancellation::default()),
+        )
+        .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(error.message.contains(domain), "{error:?}");
+    }
+}
+
+#[test]
+fn explicit_significand_workspace_is_reserved_only_when_rounding_is_needed() {
+    for text in ["#e1.5|65536", "#e-1.5|65536"] {
+        for (allocation, work, domain) in
+            [(8192, 100000000, "Allocation"), (32 << 20, 150000, "Work")]
+        {
+            let budget = ledger(allocation, work);
+            let error = Number::parse_radix_with_resources(text, 65536, 10, Some(&budget), None)
+                .unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Resource);
+            assert!(error.message.contains(domain), "{text}: {error:?}");
+        }
+    }
+    for text in ["#e1.5|2", "1.5|65536", "#e1.5|0", "#e0.0|65536"] {
+        assert!(
+            Number::parse_radix_with_resources(text, 65536, 10, Some(&ledger(8192, 150000)), None)
+                .unwrap()
+                .is_some()
+        );
+    }
+}
+#[test]
+fn formatting_reserves_before_entering_the_foreign_conversion() {
+    let value = Number::Exact(num_rational::BigRational::from_integer(
+        (num_bigint::BigInt::from(1) << 10000) - 1,
+    ));
+    let mut vm = Vm::default();
+    vm.attach_budget(Some(ledger(32 << 20, 100)));
+    let mut calls = 0;
+    let error = crate::runtime_costs::integers(&vm, &[&value], || {
+        calls += 1;
+        value.write_radix(10)
+    })
+    .unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Resource);
+    assert!(error.message.contains("Work"));
+    assert_eq!(calls, 0);
+}
+#[test]
+fn numeric_parsing_checks_cancellation_before_conversion() {
+    let cancellation = Cancellation::default();
+    cancellation.cancel();
+    let budget = ledger(8 << 20, 1_000_000);
+    let error = Number::parse_radix_with_resources(
+        "123456789",
+        65536,
+        10,
+        Some(&budget),
+        Some(&cancellation),
+    )
+    .unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Cancelled);
+    assert_eq!(budget.usage(), Default::default());
+}
+#[test]
+fn ordinary_numeric_conversions_keep_the_same_values_under_a_budget() {
+    let budget = ledger(8 << 20, 1_000_000);
+    for text in ["42", "#x1234", "#e1.25", "3/7", "1+2i", "5e-324", "-0.0"] {
+        let value = Number::parse_radix_with_resources(text, 65536, 10, Some(&budget), None)
+            .unwrap()
+            .unwrap();
+        let printed = value.write();
+        let reparsed = Number::parse_radix_with_resources(&printed, 65536, 10, Some(&budget), None)
+            .unwrap()
+            .unwrap();
+        assert_eq!(printed, reparsed.write(), "{text}");
+    }
+}
+#[test]
+fn tool_reader_enforces_allocation_and_work_outside_an_engine() {
+    use crate::{DatumReader, Limits};
+    for (text, resources) in [
+        (
+            String::from("(a b c)"),
+            ResourceLimits {
+                allocation_bytes: 128,
+                source_bytes: 128,
+                snapshot_bytes: 0,
+                ..Default::default()
+            },
+        ),
+        (
+            alloc::format!(";{}", " ".repeat(1000)),
+            ResourceLimits {
+                allocation_bytes: 1 << 20,
+                source_bytes: 1 << 20,
+                snapshot_bytes: 0,
+                work_units: 100,
+            },
+        ),
+    ] {
+        let result = DatumReader::with_resources(
+            "x",
+            &text,
+            Limits {
+                resources,
+                ..Default::default()
+            },
+            Cancellation::default(),
+        )
+        .and_then(|mut reader| reader.read_all());
+        assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+    }
+    assert_eq!(
+        DatumReader::with_resources("next", "42", Limits::default(), Cancellation::default())
+            .unwrap()
+            .read_all()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(Vm::default().resources(), Default::default());
+}

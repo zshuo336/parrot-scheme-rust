@@ -1,0 +1,82 @@
+--- a/core/src/main/resources/parrot/lang/scheme/bootstrap.scm
++++ b/core/src/main/resources/parrot/lang/scheme/bootstrap.scm
+@@ -174,10 +174,23 @@
+   (if (null? rest) first (cons first (apply cons* rest))))
+ (define (vector-map proc . vectors)
+   (list->vector (apply map proc (map vector->list vectors))))
+-(define (vector-for-each proc . vectors)
+-  (apply for-each proc (map vector->list vectors)))
+-(define (string-for-each proc . strings)
+-  (apply for-each proc (map string->list strings)))
++(define (%indexed-for-each who proc size ref first rest)
++  (unless (procedure? proc) (assertion-violation who "Expected procedure" proc))
++  (let ((n (size first)))
++    (for-each (lambda (seq)
++                (unless (= n (size seq))
++                  (assertion-violation who "Inputs must have equal lengths")))
++              rest)
++    (let loop ((i 0))
++      (unless (= i n)
++        (if (null? rest)
++            (proc (ref first i))
++            (apply proc (ref first i) (map (lambda (seq) (ref seq i)) rest)))
++        (loop (+ i 1))))))
++(define (vector-for-each proc first . rest)
++  (%indexed-for-each 'vector-for-each proc vector-length vector-ref first rest))
++(define (string-for-each proc first . rest)
++  (%indexed-for-each 'string-for-each proc string-length string-ref first rest))
+ (define (call-with-port port proc)
+   (unless (port? port) (assertion-violation 'call-with-port "Expected port" port))
+   (unless (procedure? proc) (assertion-violation 'call-with-port "Expected procedure" proc))
+--- a/core/src/test/java/parrot/lang/scheme/ListUtilityContractTest.java
++++ b/core/src/test/java/parrot/lang/scheme/ListUtilityContractTest.java
+@@ -61,6 +61,23 @@
+             rejected("("+name+" 'missing '((a . 1) bad))");
+         }
+     }
++    @Test void orderedCallbacksReadEachPositionWhenTheyReachIt() {
++        yes("(let ((v (vector 1 2)) (seen '())) "
++            + "(vector-for-each (lambda (x y) (set! seen (cons (list x y) seen)) "
++            + "(vector-set! v 1 7)) v v) (equal? seen '((7 7) (1 1))))");
++        String program = "(import (rnrs) (rnrs mutable-strings)) "
++            + "(let ((s (string #\\a #\\b)) (seen '())) "
++            + "(string-for-each (lambda (c) (set! seen (cons (char->integer c) seen)) "
++            + "(string-set! s 1 (integer->char #x1f600))) s) (reverse seen))";
++        assertEquals("(97 128512)", new Engine().evaluate("traversal.ss", program).value.toString());
++    }
++    @Test void reenteringOrderedTraversalReadsSubsequentPositionsAgain() {
++        yes("(let ((v (vector 1 2)) (resume #f) (seen '())) "
++            + "(vector-for-each (lambda (x) (set! seen (cons x seen)) "
++            + "(when (= x 1) (call/cc (lambda (k) (set! resume k))))) v) "
++            + "(when resume (let ((k resume)) (set! resume #f) (vector-set! v 1 7) (k #t))) "
++            + "(equal? seen '(7 2 1)))");
++    }
+     @Test void vectorAndStringTraversalsRespectOrderScalarLengthAndCallbackDynamicContext() {
+         yes("(and (equal? (vector-map + '#(1 2) '#(10 20)) '#(11 22)) "
+             +"(let ((xs '())) (vector-for-each (lambda (x y) (set! xs (cons (+ x y) xs))) '#(1 2) '#(10 20)) "
+--- a/testkit/r6rs/list-utility-contract.json
++++ b/testkit/r6rs/list-utility-contract.json
+@@ -91,6 +91,23 @@
+       ]
+     },
+     {
++      "id": "ordered-traversal-shared-inputs",
++      "program": "(import (rnrs) (rnrs mutable-strings))\n(let ((v (vector 1 2)) (w (vector 3 4)) (s (string #\\a #\\b)))\n  (vector-for-each (lambda (x y) (write (list x y)) (vector-set! v 1 7) (vector-set! w 1 9)) v w)\n  (newline)\n  (string-for-each (lambda (x y) (write (list (char->integer x) (char->integer y))) (string-set! s 1 (integer->char #x1f600))) s s)\n  (newline))\n",
++      "stdout": "(1 3)(7 9)\n(97 97)(128512 128512)\n",
++      "sections": [
++        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.12",
++        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.13"
++      ]
++    },
++    {
++      "id": "ordered-traversal-continuation-reentry",
++      "program": "(import (rnrs))\n(let ((v (vector 1 2)) (resume #f) (seen '()))\n  (vector-for-each (lambda (x) (set! seen (cons x seen))\n                     (when (= x 1) (call/cc (lambda (k) (set! resume k))))) v)\n  (when resume (let ((k resume)) (set! resume #f) (vector-set! v 1 7) (k #t)))\n  (write (reverse seen)) (newline))\n",
++      "stdout": "(1 2 7)\n",
++      "sections": [
++        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.13"
++      ]
++    },
++    {
+       "id": "list-utility-contract-vector-map-reentry",
+       "program": "#!r6rs\n(import (rnrs) (rnrs mutable-pairs) (rnrs mutable-strings))\n(define saved #f) (define first #f) (define phase 0) (define result #f)\n(define (proc x) (if (= x 1) (call/cc (lambda (k) (set! saved k) #t)) #t))\n(set! result (vector-map proc '#(1 2)))\n(if (= phase 0) (begin (set! first result) (set! phase 1) (saved #f)) (begin (write (list first result)) (newline)))\n",
+       "stdout": "(#(#t #t) #(#f #t))\n",

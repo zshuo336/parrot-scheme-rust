@@ -1,0 +1,63 @@
+--- a/core/src/main/java/parrot/lang/scheme/FilePorts.java
++++ b/core/src/main/java/parrot/lang/scheme/FilePorts.java
+@@ -116,6 +116,26 @@
+     private static boolean requiresDirectory(String name) {
+         return name.endsWith("/") || name.endsWith(java.io.File.separator);
+     }
++    private static boolean fileExists(String name) throws IOException {
++        Path path=path(name);
++        try {
++            BasicFileAttributes info=Files.readAttributes(path,BasicFileAttributes.class);
++            return !requiresDirectory(name)||info.isDirectory();
++        } catch(FileSystemException failure) {
++            if(failure instanceof NoSuchFileException)return false;
++            if(failure instanceof AccessDeniedException)throw failure;
++            // Some providers report ENOTDIR as a generic FileSystemException.
++            // Use the original prefixes: normalizing ".." can skip the blocking file.
++            for(Path parent=path.getParent();parent!=null;parent=parent.getParent()) {
++                BasicFileAttributes prefix;
++                try { prefix=Files.readAttributes(parent,BasicFileAttributes.class); }
++                catch(FileSystemException unavailable) { continue; }
++                if(!prefix.isDirectory())return false;
++                break;
++            }
++            throw failure;
++        }
++    }
+     private static void delete(String name) throws IOException {
+         Path path=path(name);
+         if(!requiresDirectory(name)) {
+@@ -145,8 +165,7 @@
+         bindings.put("file-exists?",new Primitives.Native(1,1,(a,s)-> {
+             String name=filename(a.get(0),s);
+             try {
+-                BasicFileAttributes info=Files.readAttributes(path(name),BasicFileAttributes.class);
+-                return Value.bool(!requiresDirectory(name)||info.isDirectory());
++                return Value.bool(fileExists(name));
+             }
+             catch(NoSuchFileException absent) { return Value.FALSE; }
+             catch(IOException|InvalidPathException|SecurityException cause) { throw error(name,cause,s); }
+--- a/core/src/test/java/parrot/lang/scheme/FileProgramContractTest.java
++++ b/core/src/test/java/parrot/lang/scheme/FileProgramContractTest.java
+@@ -43,6 +43,21 @@
+         assertEquals("keep", Files.readString(file));
+         assertFalse(Files.exists(directory.resolve("new")));
+     }
++    @Test void aNonDirectoryPrefixMakesTheWholeNameAbsent() throws Exception {
++        Path file = Files.writeString(directory.resolve("regular"), "kept");
++        Path alias = Files.createSymbolicLink(directory.resolve("alias"), file);
++        for (Path prefix : List.of(file, alias)) {
++            for (String suffix : List.of("/child", "/child/grandchild", "/.", "/../", "/../regular")) {
++                String name = new Value.Str(prefix + suffix, false).toString();
++                assertEquals("#f", eval("(file-exists? " + name + ")"), name);
++            }
++        }
++        Path child = Files.createDirectory(directory.resolve("dir"));
++        Path link = Files.createSymbolicLink(directory.resolve("dirlink"), child);
++        String valid = new Value.Str(link + "/../regular", false).toString();
++        assertEquals("#t", eval("(file-exists? " + valid + ")"));
++        assertEquals("kept", Files.readString(file));
++    }
+     @Test void aDirectorySuffixFollowsLinksForLookupAndPreservesThemDuringDeletion() throws Exception {
+         Path target = Files.createDirectory(directory.resolve("target"));
+         Path link = Files.createSymbolicLink(directory.resolve("link"), target);

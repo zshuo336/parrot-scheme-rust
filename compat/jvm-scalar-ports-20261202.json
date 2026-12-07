@@ -1,0 +1,80 @@
+{
+  "upstream_head": "b6aed900c0e5ee1ca5f5ee3bfbd7f72272ff048e",
+  "parent": "compat/jvm-exact-division-20261202.json",
+  "patch": "patches/jvm/scalar-ports-20261202.patch",
+  "patch_sha256": "b5ba85938d2d041fb786e5f23df6e454ca65b1a79df0a26082cabc8b940354a9",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/AsyncStreamPorts.java": [
+      "e63036bba3e73d59cbd243edadaecde7243da04f10b95023197c740e5f7620f8",
+      "9fd5183d8f49838d281a3babbae2a70b3ef0cbe41b2cd6b0795fdb28be299e1a"
+    ],
+    "core/src/main/java/parrot/lang/scheme/Bootstrap.java": [
+      "920ea99f703a00d42df68b76f420229cc3d84e40ddd6cc8275bcc4740cd5572b",
+      "461680c1b47dc97c66d0d4ce170233fb2b9404a70db11f6244669e48aefa33cf"
+    ],
+    "core/src/main/java/parrot/lang/scheme/BytevectorLibrary.java": [
+      "5dc0d25794dfd915b2d2bb20de1476bd67a82544ad52dccb2c50b1e1c7ccc00f",
+      "b8f1f66858d07304cf09b3ed55c55cf7bca111b75c70f40bc56c11717db71fe4"
+    ],
+    "core/src/main/java/parrot/lang/scheme/CallbackDatumReader.java": [
+      "d113a9d8bb21259669bc500f3abd9203f05ee7dfa85d532514f7e894396896ee",
+      "500ecb9e37896d73b762439f8a8509342bc345a7c53e81bca55186b6bd40c43e"
+    ],
+    "core/src/main/java/parrot/lang/scheme/CallbackTranscoded.java": [
+      "151f154e46a89056a9a0250cfbcb5795235f160d5e8b0a07d651e28eb6ce0f1a",
+      "eb2605c03d7d9b9a28396828340d0c77ec2e9409fda11e7391be696f88af8c23"
+    ],
+    "core/src/main/java/parrot/lang/scheme/HostIO.java": [
+      "dc7a85d2dc7651e0dfe7ab84af6c5c4017bbab6bdcbe10d6f28692a5cbab5ef3",
+      "61b3191ccf6be31a1c1b53f3f13db48f84097ef4e9253564c956a176f5ddb0f5"
+    ],
+    "core/src/main/java/parrot/lang/scheme/PortOperations.java": [
+      "441c76253a96d77dc6b04a6f634d8d793fd4f1893982329b6f03d1807f1d4185",
+      "59a5933e601b9312b3d2e5b2dbb775c9309b7dd4024c60221b2f711e58d23605"
+    ],
+    "core/src/main/java/parrot/lang/scheme/Ports.java": [
+      "f1a59220a45a521a5fc315bc91a9c55a6647692df024fc7485881e64e13c6197",
+      "7fcb95d49530fee49fd63792ca3f7b01a1715898a8014a1e4adb70667e5e1381"
+    ],
+    "core/src/main/java/parrot/lang/scheme/Primitives.java": [
+      "158b0d1327895209e28f358bbc3ddb06f183be3b4222d325b64d713c43447b8a",
+      "17a54e81c4e175cab535129c4d8671a69fff29523da4e3b894b96e4e9c3df524"
+    ],
+    "core/src/main/java/parrot/lang/scheme/Printer.java": [
+      "f7c49d31e45fe11d9714c5a6491a870908a3d9f5b40cb969e967ccb249b2167a",
+      "9853f1fb06a3db78d37ccb37028dcf1fe533ccff3c91d6b3a6bcecd7260a856d"
+    ],
+    "core/src/main/java/parrot/lang/scheme/TextCodecs.java": [
+      "5c90e9bb308de024219d4cf4387b7e4bca9f29bf3abab582f34bb0213fd426c4",
+      "62d70655c98686055e514f290218d452b26d974a367e7ec46f978248c2574a55"
+    ],
+    "core/src/main/java/parrot/lang/scheme/Value.java": [
+      "11c486cd3f88033c101b5bf3796935d63757e1440e5c6186d15d834adc6e703e",
+      "2cd76f8bf18bbb0ba759b41b48adee6a6786c001724839b1990f86d7ed47a5b4"
+    ]
+  },
+  "host_api": {
+    "host-api/src/main/java/parrot/lang/scheme/platform/HostRegistry.java": [
+      "b37c363586d0ab724dd73568bdc3e3c76078f2e85831516b2f34a8f012349bcd",
+      "25d2444e3ed51e41cf9467c9f6c4fe121f45ba1b77a4669c35f1054730ddbaf1"
+    ],
+    "host-api/src/main/java/parrot/lang/scheme/platform/PlatformText.java": [
+      "0c8f161afc8c1a3d8a47456372d5b9027d390c32f73f699f10573e6c04c71024",
+      "3c5bc87b5e2afd034ccd5e98161ffbecefec181e1d72820042c78add6a5e8bde"
+    ],
+    "host-api/src/main/java/parrot/lang/scheme/platform/UiLeaseCoordinator.java": [
+      "ca19f01c4a087ca933e2f8ad50200e145bca5cfd3645af4145d699412ccc93ee",
+      "ff3eee60c519564efc49f13ccb3843d73a492ccd3f6e2121b92c3342ed2fbf1b"
+    ],
+    "host-api/src/main/java/parrot/lang/scheme/platform/UiQueryDriver.java": [
+      "0d81f212c83cd207fbda3ffdb5db8af875d18a29bc36638e3df52e40de23ef58",
+      "719d6b145c7562a8f4d17cee147fbaf26ec28b4d54e66c6c238f0541044f0c93"
+    ],
+    "host-api/src/main/java/parrot/lang/scheme/platform/UiQueryLibrary.java": [
+      "15e1b718463c7b71fe25f9ce446adc4a2e2d466a7d60230cbbe9bbe68de5b8e3",
+      "8def56c71dcd77fa215bb932fac670753181b4688039cea32c27b1b440fb792b"
+    ]
+  },
+  "additional_junit_methods": 0,
+  "scope": "字符串快照分配、Unicode 标量比较与编解码、宿主输出端口、整数边界和启动资源。"
+}

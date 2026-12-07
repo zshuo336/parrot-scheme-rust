@@ -53,6 +53,64 @@ pub(crate) const NAMES: &[&str] = &[
 fn assertion(message: &str) -> Error {
     Error::new(ErrorKind::Assertion, message)
 }
+
+fn operand(vm: &Vm, value: &Value) -> Result<f64> {
+    match vm.number_optional(value) {
+        Some(Number::Inexact(n)) => Ok(*n),
+        _ => Err(assertion("Expected flonum")),
+    }
+}
+
+fn variadic(vm: &mut Vm, op: &str, args: &[Value]) -> Result<Action> {
+    let mut previous = None;
+    let mut result = if op == "*" { 1.0 } else { 0.0 };
+    let mut matches = true;
+    for block in args.chunks(16) {
+        vm.charge_work((block.len() / 16) as u64)?;
+        for value in block {
+            let n = operand(vm, value)?;
+            if let Some(last) = previous {
+                match op {
+                    "=?" => matches &= last == n,
+                    "<?" => matches &= last < n,
+                    ">?" => matches &= last > n,
+                    "<=?" => matches &= last <= n,
+                    ">=?" => matches &= last >= n,
+                    "+" => result += n,
+                    "-" => result -= n,
+                    "*" => result *= n,
+                    "/" => result /= n,
+                    "min" | "max" => {
+                        if result.is_nan() || n.is_nan() {
+                            result = f64::NAN;
+                        } else if (op == "min" && n.total_cmp(&result).is_lt())
+                            || (op == "max" && n.total_cmp(&result).is_gt())
+                        {
+                            result = n;
+                        }
+                    }
+                    _ => unreachable!("validated variadic flonum operation"),
+                }
+            } else {
+                result = n;
+            }
+            previous = Some(n);
+        }
+    }
+    if op.ends_with('?') {
+        return Action::return_values([Value::Boolean(matches)]);
+    }
+    if args.len() == 1 {
+        result = match op {
+            "-" => -result,
+            "/" => 1.0 / result,
+            "min" | "max" if result.is_nan() => f64::NAN,
+            _ => result,
+        };
+    }
+    Action::return_values([vm.num(Number::Inexact(result))?])
+}
+
 pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> {
     let (min, max) = match name {
         "fl+" | "fl*" => (0, usize::MAX),
@@ -70,43 +128,34 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         ));
     }
     if name == "flonum?" {
-        return Ok(Action::Return(vec![Value::Boolean(matches!(
-            vm.number(&args[0]),
-            Ok(Number::Inexact(_))
-        ))]));
+        return Action::return_values([Value::Boolean(matches!(
+            vm.number_optional(&args[0]),
+            Some(Number::Inexact(_))
+        ))]);
     }
     if name == "real->flonum" || name == "fixnum->flonum" {
         let n = vm
-            .number(&args[0])
+            .number_ref(&args[0])
             .map_err(|_| assertion("Expected real number"))?;
         n.real()?;
         if name == "fixnum->flonum"
-            && !n
-                .as_integer()
-                .ok()
-                .and_then(|n| n.to_i128())
-                .is_some_and(|n| (-(1i128 << 60)..(1i128 << 60)).contains(&n))
+            && !matches!(n, Number::Exact(r) if r.is_integer() && r.numer().to_i128().is_some_and(|n| (-(1i128 << 60)..(1i128 << 60)).contains(&n)))
         {
             return Err(assertion("Expected fixnum"));
         }
-        return Ok(Action::Return(vec![vm.num(Number::Inexact(n.as_f64()))?]));
+        let value = crate::runtime_costs::integers(vm, &[n], || Ok(n.as_f64()))?;
+        return Action::return_values([vm.num(Number::Inexact(value))?]);
     }
-    let ns = args
-        .iter()
-        .map(|v| match vm.number(v) {
-            Ok(Number::Inexact(n)) => Ok(n),
-            _ => Err(assertion("Expected flonum")),
-        })
-        .collect::<Result<Vec<_>>>()?;
     let op = &name[2..];
+    if max == usize::MAX {
+        return variadic(vm, op, &args);
+    }
+    let mut operands = [0.0; 2];
+    let ns = &mut operands[..args.len()];
+    for (slot, value) in ns.iter_mut().zip(&args) {
+        *slot = operand(vm, value)?;
+    }
     let boolean = match op {
-        "=?" | "<?" | ">?" | "<=?" | ">=?" => Some(ns.windows(2).all(|p| match op {
-            "=?" => p[0] == p[1],
-            "<?" => p[0] < p[1],
-            ">?" => p[0] > p[1],
-            "<=?" => p[0] <= p[1],
-            _ => p[0] >= p[1],
-        })),
         "integer?" => Some(ns[0].is_finite() && ns[0] % 1.0 == 0.0),
         "zero?" => Some(ns[0] == 0.0),
         "positive?" => Some(ns[0] > 0.0),
@@ -123,47 +172,10 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         _ => None,
     };
     if let Some(b) = boolean {
-        return Ok(Action::Return(vec![Value::Boolean(b)]));
+        return Action::return_values([Value::Boolean(b)]);
     }
     let value = match op {
-        "+" | "-" | "*" | "/" => {
-            if ns.is_empty() {
-                if op == "+" { 0.0 } else { 1.0 }
-            } else if ns.len() == 1 && op == "-" {
-                -ns[0]
-            } else if ns.len() == 1 && op == "/" {
-                1.0 / ns[0]
-            } else {
-                ns[1..].iter().fold(ns[0], |a, b| match op {
-                    "+" => a + b,
-                    "-" => a - b,
-                    "*" => a * b,
-                    _ => a / b,
-                })
-            }
-        }
         "abs" => ns[0].abs(),
-        "min" | "max" => {
-            if ns.iter().any(|n| n.is_nan()) {
-                f64::NAN
-            } else {
-                ns[1..].iter().fold(ns[0], |a, b| {
-                    if a == 0.0 && *b == 0.0 {
-                        if op == "min" && (a.is_sign_negative() || b.is_sign_negative()) {
-                            -0.0
-                        } else if op == "max" && (!a.is_sign_negative() || !b.is_sign_negative()) {
-                            0.0
-                        } else {
-                            a
-                        }
-                    } else if (op == "min" && *b < a) || (op == "max" && *b > a) {
-                        *b
-                    } else {
-                        a
-                    }
-                })
-            }
-        }
         "numerator" if ns[0] == 0.0 || !ns[0].is_finite() => ns[0],
         "denominator" if ns[0] == 0.0 || ns[0].is_infinite() => 1.0,
         "denominator" if ns[0].is_nan() => f64::NAN,
@@ -176,8 +188,8 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
                 libm::log(ns[0])
             }
         }
-        "sin" => libm::sin(ns[0]),
-        "cos" => libm::cos(ns[0]),
+        "sin" => crate::strict_math::sin(ns[0]),
+        "cos" => crate::strict_math::cos(ns[0]),
         "tan" => libm::tan(ns[0]),
         "asin" => libm::asin(ns[0]),
         "acos" => libm::acos(ns[0]),
@@ -202,5 +214,5 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         "numerator" | "denominator" => return crate::primitives::call(vm, op, args),
         _ => return crate::numeric::call(vm, op, args),
     };
-    Ok(Action::Return(vec![vm.num(Number::Inexact(value))?]))
+    Action::return_values([vm.num(Number::Inexact(value))?])
 }

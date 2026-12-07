@@ -1,0 +1,371 @@
+--- a/core/src/main/java/parrot/lang/scheme/CallbackTranscoded.java
++++ b/core/src/main/java/parrot/lang/scheme/CallbackTranscoded.java
+@@ -13,21 +13,23 @@
+     private final Ports.Port binary;
+     private final TextCodecs.Decoder decoder;
+     private final TextCodecs.Encoder encoder;
++    private final boolean sharedPosition;
+     private final Deque<Integer> bytes=new ArrayDeque<>();
+-    private boolean eof;
++    private boolean eof, reading=true;
+     private BigInteger revision=BigInteger.ZERO;
+     CallbackTranscoded(Ports.Port binary,TextCodecs.Transcoder transcoder) {
+         super(binary.input,binary.output,true,transcoder); this.binary=binary;
++        sharedPosition=input&&output&&binary.positioned()&&binary.setPositioned();
+         decoder=input ? new TextCodecs.Decoder(span-> {
+             if(!bytes.isEmpty())return bytes.removeFirst();
+             if(eof)return -1; throw new NeedByte();
+-        },transcoder) : null;
++        },transcoder,sharedPosition) : null;
+         encoder=output ? new TextCodecs.Encoder(transcoder) : null;
+     }
+     boolean callbacks() { return true; }
+     private void changed() { revision=revision.add(BigInteger.ONE); }
+     Step peekStep(int ahead,Source.Span span) {
+-        open(span);
++        open(span); reading=true;
+         try { return done(new Value.Int(decoder.peek(ahead,this,span))); }
+         catch(NeedByte missing) {
+             BigInteger expected=revision;
+@@ -44,7 +46,27 @@
+         return peekStep(0,span).then(value-> { open(span); decoder.take(this,span); changed(); return done(value); });
+     }
+     Step putStep(int unit,Source.Span span) {
+-        open(span); changed(); return write(encoder.encode(unit,this,span),0,span);
++        open(span); changed();
++        if(!sharedPosition||!reading)return write(encoder.encode(unit,this,span),0,span);
++        BigInteger expected=revision;
++        return binary.positionStep(span).then(cookie-> {
++            checkRevision(expected,span);
++            long unread=decoder.unreadBytes()+bytes.size();
++            BigInteger position=Primitives.integer(cookie,span).subtract(BigInteger.valueOf(unread));
++            encoder.atPosition(position.signum()==0,decoder.littleEndian());
++            byte[] encoded=encoder.encode(unit,this,span);
++            if(encoded.length==0)return done(Value.UNSPECIFIED);
++            Step seek=unread==0 ? done(Value.UNSPECIFIED) : binary.positionStep(new Value.Int(position),span);
++            return seek.then(ignored-> {
++                checkRevision(expected,span);
++                bytes.clear(); eof=false; decoder.afterWrite(encoder.littleEndian()); reading=false;
++                return write(encoded,0,span);
++            });
++        });
++    }
++    private void checkRevision(BigInteger expected,Source.Span span) {
++        open(span);
++        if(!expected.equals(revision))throw Ports.assertion("Transcoded port changed during callback",span);
+     }
+     private Step write(byte[] encoded,int offset,Source.Span span) {
+         open(span);
+--- a/core/src/main/java/parrot/lang/scheme/CustomPorts.java
++++ b/core/src/main/java/parrot/lang/scheme/CustomPorts.java
+@@ -1,6 +1,7 @@
+ package parrot.lang.scheme;
+ 
+ import java.math.BigInteger;
++import java.util.ArrayDeque;
+ import java.util.ArrayList;
+ import java.util.List;
+ import java.util.Map;
+@@ -9,12 +10,14 @@
+ final class CustomPorts extends Ports.Port {
+     private static final class State {
+         final List<Integer> ahead=new ArrayList<>();
++        final ArrayDeque<Value> textPositions=new ArrayDeque<>();
+         int head;
+         BigInteger revision=BigInteger.ZERO;
+         int remaining() { return ahead.size()-head; }
+         List<Integer> snapshot() { return List.copyOf(ahead.subList(head,ahead.size())); }
+-        void clear() { ahead.clear(); head=0; }
++        void clear() { ahead.clear(); head=0; textPositions.clear(); }
+         void consume() {
++            if(!textPositions.isEmpty())textPositions.removeFirst();
+             head++;
+             if(head>=4096&&head>=ahead.size()/2) { ahead.subList(0,head).clear(); head=0; }
+         }
+@@ -23,7 +26,7 @@
+         final CustomPorts owner;
+         final Value cookie;
+         final List<Integer> ahead;
+-        Position(CustomPorts owner,Value cookie) { this.owner=owner; this.cookie=cookie; ahead=owner.state.snapshot(); }
++        Position(CustomPorts owner,Value cookie,List<Integer> ahead) { this.owner=owner; this.cookie=cookie; this.ahead=ahead; }
+     }
+     private final String id;
+     private final Value.Procedure read,write,getPosition,setPosition,close;
+@@ -66,10 +69,16 @@
+         open(span);
+         if(offset>=Ports.LIMIT)throw new Source.Error("restriction","Custom port lookahead exceeds limit",span);
+         if(state.remaining()>offset)return NativeSteps.done(new Value.Int(state.ahead.get(state.head+offset)));
++        if(textual&&output&&getPosition!=null&&setPosition!=null)
++            return request(getPosition,List.of(),values->readAhead(offset,NativeSteps.single(values),span),span);
++        return readAhead(offset,null,span);
++    }
++    private NativeSteps.Step readAhead(int offset,Value position,Source.Span span) {
+         Value buffer=textual ? new Value.Str("\u0000",true) : new Value.Bytes(new byte[1],true);
+         return request(read,List.of(buffer,new Value.Int(0),new Value.Int(1)),values-> {
+             open(span);
+             if(count(values,1,span)==0)return NativeSteps.done(new Value.Int(-1));
++            if(position!=null)state.textPositions.addLast(position);
+             state.ahead.add(textual ? ((Value.Str)buffer).ref(0) : ((Value.Bytes)buffer).ref(0));
+             return NativeSteps.defer(()->peekStep(offset,span));
+         },span);
+@@ -82,6 +91,7 @@
+     }
+     NativeSteps.Step putStep(int unit,Source.Span span) {
+         open(span);
++        if(needsRewind())return rewindForWrite(span).then(ignored->putStep(unit,span));
+         Value buffer=textual ? new Value.Str(new String(Character.toChars(unit)),true) : new Value.Bytes(new byte[]{(byte)unit},true);
+         return request(write,List.of(buffer,new Value.Int(0),new Value.Int(1)),values-> {
+             open(span); int count=count(values,1,span);
+@@ -91,6 +101,7 @@
+     NativeSteps.Step writeBuffer(Value buffer,int start,int count,Source.Span span) {
+         open(span);
+         if(count==0)return NativeSteps.done(Value.UNSPECIFIED);
++        if(needsRewind())return rewindForWrite(span).then(ignored->writeBuffer(buffer,start,count,span));
+         int requested=Math.min(count,1024);
+         return request(write,List.of(buffer,new Value.Int(start),new Value.Int(requested)),values-> {
+             open(span); int written=count(values,requested,span);
+@@ -125,11 +136,17 @@
+     boolean positioned() { return getPosition!=null; }
+     boolean callbacks() { return true; }
+     boolean setPositioned() { return setPosition!=null; }
++    private boolean needsRewind() { return state.remaining()>0&&getPosition!=null&&setPosition!=null; }
++    private NativeSteps.Step rewindForWrite(Source.Span span) {
++        return positionStep(span).then(position->positionStep(position,span));
++    }
+     NativeSteps.Step positionStep(Source.Span span) {
+         open(span);
++        if(!state.textPositions.isEmpty())
++            return NativeSteps.done(new Position(this,state.textPositions.getFirst(),List.of()));
+         return request(getPosition,List.of(),values-> {
+             open(span); Value cookie=NativeSteps.single(values);
+-            if(textual)return NativeSteps.done(new Position(this,cookie));
++            if(textual)return NativeSteps.done(new Position(this,cookie,state.snapshot()));
+             BigInteger position=Primitives.integer(cookie,span).subtract(BigInteger.valueOf(state.remaining()));
+             if(position.signum()<0)throw Ports.assertion("Custom port returned an invalid position: "+id,span);
+             return NativeSteps.done(new Value.Int(position));
+--- a/core/src/main/java/parrot/lang/scheme/Ports.java
++++ b/core/src/main/java/parrot/lang/scheme/Ports.java
+@@ -118,19 +118,37 @@
+         private final Port binary;
+         private final TextCodecs.Decoder decoder;
+         private final TextCodecs.Encoder encoder;
++        private final boolean sharedPosition;
++        private boolean reading=true;
+         Transcoded(Port binary,TextCodecs.Transcoder transcoder) {
+             super(binary.input,binary.output,true,transcoder); this.binary=binary;
++            sharedPosition=input&&output&&binary.positioned()&&binary.setPositioned();
+             decoder=input ? new TextCodecs.Decoder(span-> {
+                 try { return binary.take(span); }
+                 catch(Source.Error failure) { throw retarget(failure,"&i/o-read",span); }
+-            },transcoder) : null;
++            },transcoder,sharedPosition) : null;
+             encoder=output ? new TextCodecs.Encoder(transcoder) : null;
+         }
+-        int peek(int ahead,Source.Span span) { open(span); return decoder.peek(ahead,this,span); }
+-        int take(Source.Span span) { open(span); return decoder.take(this,span); }
++        int peek(int ahead,Source.Span span) { open(span); reading=true; return decoder.peek(ahead,this,span); }
++        int take(Source.Span span) { open(span); reading=true; return decoder.take(this,span); }
+         void put(int cp,Source.Span span) {
+-            open(span); byte[] data=encoder.encode(cp,this,span);
+-            try { for(byte octet:data)binary.put(octet&255,span); }
++            open(span);
++            long unread=0, position=0;
++            if(sharedPosition&&reading) {
++                unread=decoder.unreadBytes();
++                try { position=binary.position()-unread; }
++                catch(Source.Error failure) { throw retarget(failure,"&i/o-write",span); }
++                encoder.atPosition(position==0,decoder.littleEndian());
++            }
++            byte[] data=encoder.encode(cp,this,span);
++            if(data.length==0)return;
++            try {
++                if(sharedPosition&&reading) {
++                    if(unread>0)binary.position(new Value.Int(position),span);
++                    decoder.afterWrite(encoder.littleEndian()); reading=false;
++                }
++                for(byte octet:data)binary.put(octet&255,span);
++            }
+             catch(Source.Error failure) { throw retarget(failure,"&i/o-write",span); }
+         }
+         void close() { super.close(); binary.close(); }
+--- a/core/src/main/java/parrot/lang/scheme/TextCodecs.java
++++ b/core/src/main/java/parrot/lang/scheme/TextCodecs.java
+@@ -79,6 +79,8 @@
+         private final int[] bytes=new int[4];
+         private final Transcoder transcoder;
+         private final Deque<Integer> decoded = new ArrayDeque<>(), normalized = new ArrayDeque<>();
++        private final Deque<Long> characterEnds;
++        private long consumedBytes, deliveredBytes, crEnd;
+         private Source.Error pendingFailure;
+         private int buffered;
+         private boolean done, end, first=true, pendingCr, little;
+@@ -86,10 +88,18 @@
+             this(new ByteSource() {
+                 private int position;
+                 public int take(Source.Span span) { return position<bytes.length ? bytes[position++]&255 : -1; }
+-            },transcoder);
+-        }
+-        Decoder(ByteSource source,Transcoder transcoder) {
++            },transcoder,false);
++        }
++        Decoder(ByteSource source,Transcoder transcoder,boolean seekableDuplex) {
+             this.source=source; this.transcoder=transcoder;
++            characterEnds=seekableDuplex ? new ArrayDeque<>() : null;
++        }
++        long unreadBytes() { return consumedBytes+buffered-deliveredBytes; }
++        boolean littleEndian() { return little; }
++        void afterWrite(boolean littleEndian) {
++            buffered=0; decoded.clear(); normalized.clear(); characterEnds.clear();
++            consumedBytes=0; deliveredBytes=0; pendingFailure=null;
++            first=false; little=littleEndian; pendingCr=false; done=false; end=false;
+         }
+         private int octet(int index,Source.Span span) {
+             while(buffered<=index && !end) {
+@@ -100,6 +110,7 @@
+             return index<buffered ? bytes[index] : -1;
+         }
+         private void consume(int count) {
++            if(characterEnds!=null)consumedBytes+=count;
+             buffered-=count;
+             System.arraycopy(bytes,count,bytes,0,buffered);
+         }
+@@ -160,12 +171,27 @@
+         int peek(int ahead,Value port,Source.Span span) {
+             while(normalized.size()<=ahead) {
+                 RuntimeChecks.check();
+-                if(pendingFailure!=null) { Source.Error failure=pendingFailure; pendingFailure=null; throw failure; }
+-                int cp=pendingCr ? '\r' : raw(port,span,true); if(cp<0) return -1;
++                if(pendingFailure!=null) {
++                    Source.Error failure=pendingFailure; pendingFailure=null;
++                    if(characterEnds!=null&&normalized.isEmpty())deliveredBytes=consumedBytes;
++                    throw failure;
++                }
++                int cp;
++                try { cp=pendingCr ? '\r' : raw(port,span,true); }
++                catch(Source.Error failure) {
++                    if(characterEnds!=null&&normalized.isEmpty()&&failure.code.equals("i/o"))deliveredBytes=consumedBytes;
++                    throw failure;
++                }
++                if(cp<0)return -1;
++                long charEnd=consumedBytes;
+                 if(!transcoder.eol.equals("none")) {
+                     if(cp=='\r') {
+-                        pendingCr=true;
+-                        try { int next=raw(port,span,false); if(next=='\n'||next==0x85)raw(port,span,true); }
++                        if(!pendingCr)crEnd=charEnd;
++                        pendingCr=true; charEnd=crEnd;
++                        try {
++                            int next=raw(port,span,false);
++                            if(next=='\n'||next==0x85) { raw(port,span,true); charEnd=consumedBytes; }
++                        }
+                         catch(Source.Error failure) { if(!failure.code.equals("i/o"))throw failure; pendingFailure=failure; }
+                         pendingCr=false;
+                         cp='\n';
+@@ -173,16 +199,26 @@
+                     else if(cp==0x85||cp==0x2028)cp='\n';
+                 }
+                 normalized.add(cp);
++                if(characterEnds!=null)characterEnds.addLast(charEnd);
+             }
+             int i=0; for(int cp:normalized) if(i++==ahead)return cp;
+             throw new IllegalStateException("Missing decoded scalar");
+         }
+-        int take(Value port,Source.Span span) { int cp=peek(0,port,span); if(cp>=0)normalized.removeFirst(); return cp; }
++        int take(Value port,Source.Span span) {
++            int cp=peek(0,port,span);
++            if(cp>=0) {
++                normalized.removeFirst();
++                if(characterEnds!=null)deliveredBytes=characterEnds.removeFirst();
++            } else if(characterEnds!=null)deliveredBytes=consumedBytes;
++            return cp;
++        }
+     }
+     static final class Encoder {
+         private final Transcoder transcoder;
+-        private boolean first=true;
++        private boolean first=true, little;
+         Encoder(Transcoder transcoder) { this.transcoder=transcoder; }
++        void atPosition(boolean atStart,boolean littleEndian) { first=atStart; little=littleEndian; }
++        boolean littleEndian() { return little; }
+         byte[] encode(int cp,Value port,Source.Span span) {
+             String text=new String(Character.toChars(cp));
+             if(cp=='\n') switch(transcoder.eol) {
+@@ -197,7 +233,7 @@
+             }
+             if(transcoder.codec==UTF16) {
+                 if(first)text="\ufeff"+text;
+-                first=false; return text.getBytes(StandardCharsets.UTF_16BE);
++                first=false; return text.getBytes(little ? StandardCharsets.UTF_16LE : StandardCharsets.UTF_16BE);
+             }
+             first=false; return text.getBytes(transcoder.codec.charset);
+         }
+--- /dev/null
++++ b/core/src/test/java/parrot/lang/scheme/DuplexPortTest.java
+@@ -0,0 +1,67 @@
++package parrot.lang.scheme;
++
++import java.nio.file.Files;
++import java.nio.file.Path;
++import org.junit.jupiter.api.Test;
++import org.junit.jupiter.api.io.TempDir;
++import static org.junit.jupiter.api.Assertions.*;
++
++class DuplexPortTest {
++    @TempDir Path directory;
++
++    private String evaluate(String program) {
++        try(Engine engine=new Engine()) {
++            return engine.evaluate("duplex.ss","(import (rnrs) (rnrs mutable-strings)) "+program).value.toString();
++        }
++    }
++
++    private void checkFile(byte[] input,String codec,String actions,String result,byte[] expected) throws Exception {
++        Path file=directory.resolve("data");
++        for(boolean callback:new boolean[]{false,true}) {
++            Files.write(file,input);
++            String path=new Value.Str(file.toString(),false).toString();
++            String binary=callback ? "(make-custom-binary-input/output-port \"duplex\" "
++                +"(lambda (b s n) (let ((k (get-bytevector-n! raw b s n))) (if (eof-object? k) 0 k))) "
++                +"(lambda (b s n) (put-bytevector raw b s n) n) "
++                +"(lambda () (port-position raw)) (lambda (i) (set-port-position! raw i)) (lambda () (close-port raw)))" : "raw";
++            String setup="(define raw (open-file-input/output-port "+path+" (file-options no-create no-truncate) 'none #f)) "
++                +"(define p (transcoded-port "+binary+" (make-transcoder ("+codec+"-codec) 'lf 'raise))) ";
++            assertEquals(result,evaluate(setup+actions),"callback="+callback);
++            assertArrayEquals(expected,Files.readAllBytes(file),"callback="+callback);
++        }
++    }
++
++    @Test void rewritingAtPeekOverwritesTheFirstCharacterAndInvalidatesCachedInput() throws Exception {
++        checkFile(new byte[]{65,66,67},"utf-8","(lookahead-char p) (lookahead-char p) (put-string p \"XY\") (char->integer (get-char p))",
++            "67",new byte[]{88,89,67});
++    }
++    @Test void loneCrAndCombinedNewlineHaveDifferentByteBoundaries() throws Exception {
++        String action="(get-char p) (put-char p #\\X) (char->integer (get-char p))";
++        checkFile(new byte[]{13,65,66},"utf-8",action,"66",new byte[]{13,88,66});
++        checkFile(new byte[]{13,10,65,66},"utf-8",action,"66",new byte[]{13,10,88,66});
++    }
++    @Test void multibytePeekAndUtf16DirectionChangesPreserveByteOrder() throws Exception {
++        checkFile("😀AB".getBytes(java.nio.charset.StandardCharsets.UTF_8),"utf-8",
++            "(lookahead-char p) (put-char p #\\x1f601) (char->integer (get-char p))","65",
++            "😁AB".getBytes(java.nio.charset.StandardCharsets.UTF_8));
++        checkFile(new byte[]{-1,-2,65,0,66,0,67,0},"utf-16",
++            "(get-char p) (lookahead-char p) (put-char p #\\X) (char->integer (get-char p))",
++            "67",new byte[]{-1,-2,65,0,88,0,67,0});
++    }
++    @Test void aFailedEncodeDoesNotMoveTheReadPosition() throws Exception {
++        checkFile(new byte[]{65,66},"latin-1",
++            "(lookahead-char p) (guard (c ((i/o-encoding-error? c) #t)) (put-char p #\\x1f600)) "
++                +"(char->integer (get-char p))","65",new byte[]{65,66});
++    }
++    @Test void aSavedTextCookieRestoresThePositionAfterAnOverwrite() {
++        String script="(define data (string-copy \"abc\")) (define cursor 0) "
++            +"(define p (make-custom-textual-input/output-port \"text\" "
++            +"(lambda (b s n) (if (= cursor 3) 0 (begin (string-set! b s (string-ref data cursor)) "
++            +"(set! cursor (+ cursor 1)) 1))) "
++            +"(lambda (b s n) (string-set! data cursor (string-ref b s)) (set! cursor (+ cursor 1)) 1) "
++            +"(lambda () (vector cursor)) (lambda (v) (set! cursor (vector-ref v 0))) #f)) "
++            +"(lookahead-char p) (let ((mark (port-position p))) (put-string p \"XY\") "
++            +"(set-port-position! p mark) (list data (get-string-n p 3)))";
++        assertEquals("(\"XYc\" \"XYc\")",evaluate(script));
++    }
++}

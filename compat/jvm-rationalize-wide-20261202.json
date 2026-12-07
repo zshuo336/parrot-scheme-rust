@@ -1,0 +1,19 @@
+{
+  "parent": "compat/jvm-duplex-ports-20261202.json",
+  "patch": "patches/jvm/rationalize-wide-20261202.patch",
+  "patch_sha256": "f5eff8e87617cec4c6862af539703b05961e605b26122d4c537a194d0a39414b",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/NumericLibrary.java": [
+      "511a843d5880ce7477cdf959cc2f58217f191817b1ce9a0306e0f214fc9dd90d",
+      "bc10a8d31e360327f1184a7ed3e1973f9138149029a7b57f77b6e32267125d33"
+    ],
+    "core/src/test/java/parrot/lang/scheme/NumericLibraryTest.java": [
+      "57fe39f8c7653060a3a5476f88193dfaa298c8032ccb95eda69abaa75cf32a87",
+      "0d1535b7b6929c2df8db74615b9e9c10647eae3cd16a49dae08eaff12f0f0bdd"
+    ]
+  },
+  "additional_junit_methods": 1,
+  "rust_methods": {
+    "NumericLibraryTest#rationalizeKeepsWideIntervalEndpointsPrivate": "java_numeric::rationalize_keeps_wide_interval_endpoints_private"
+  }
+}

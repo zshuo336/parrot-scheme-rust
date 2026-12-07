@@ -1,0 +1,11 @@
+--- a/core/src/main/java/parrot/lang/scheme/NumericLibrary.java
++++ b/core/src/main/java/parrot/lang/scheme/NumericLibrary.java
+@@ -121,7 +121,7 @@
+                     return new Value.Real(Math.scalb(StrictMath.sqrt(Primitives.real(scaled)), shift / 2));
+                 }
+                 return new Value.Real(mode.equals("exp") ? Math.exp(x) : mode.equals("log") ? logPositive(a.get(0))
+-                    : mode.equals("sin") ? Math.sin(x) : mode.equals("cos") ? Math.cos(x) : mode.equals("tan") ? Math.tan(x)
++                    : mode.equals("sin") ? StrictMath.sin(x) : mode.equals("cos") ? StrictMath.cos(x) : mode.equals("tan") ? Math.tan(x)
+                     : mode.equals("asin") ? Math.asin(x) : mode.equals("acos") ? Math.acos(x) : mode.equals("atan") ? Math.atan(x) : Math.sqrt(x));
+             }));
+         bitwise(bindings);

@@ -1,0 +1,1189 @@
+use super::*;
+
+#[derive(Default, Debug, PartialEq, Eq, Clone)]
+pub(super) struct FreeCodeSlots {
+    words: Vec<u64>,
+    count: usize,
+}
+
+impl FreeCodeSlots {
+    pub(super) fn prepare(&mut self, slots: usize) -> Result<()> {
+        let words = slots.div_ceil(64);
+        self.words
+            .try_reserve(words.saturating_sub(self.words.len()))
+            .map_err(|_| Error::allocation_failed("GC code free slots allocation failed"))?;
+        self.words.resize(words, 0);
+        Ok(())
+    }
+
+    fn contains(&self, slot: usize) -> bool {
+        self.words
+            .get(slot / 64)
+            .is_some_and(|w| w & (1 << (slot % 64)) != 0)
+    }
+
+    fn release(&mut self, slot: usize) {
+        let word = &mut self.words[slot / 64];
+        let mask = 1 << (slot % 64);
+        if *word & mask == 0 {
+            *word |= mask;
+            self.count += 1;
+        }
+    }
+
+    fn remove(&mut self, slot: usize) {
+        if self.contains(slot) {
+            self.words[slot / 64] &= !(1 << (slot % 64));
+            self.count -= 1;
+        }
+    }
+}
+
+// An interrupted sweep owns at most one detached function. Its slot can be
+// reused immediately, including by compilation before the next collection.
+pub(super) struct RetiredFunction {
+    code: alloc::vec::IntoIter<Op>,
+    locations: alloc::vec::IntoIter<Option<crate::SourceSpan>>,
+    params: alloc::vec::IntoIter<String>,
+    locals: alloc::collections::btree_map::IntoIter<String, String>,
+}
+
+impl From<Function> for RetiredFunction {
+    fn from(function: Function) -> Self {
+        Self {
+            code: function.code.into_unique_ops().into_iter(),
+            locations: function.locations.into_iter(),
+            params: function.params.into_iter(),
+            locals: function.locals.into_iter(),
+        }
+    }
+}
+
+impl RetiredFunction {
+    const BATCH: usize = 64;
+
+    fn release(&mut self, token: &crate::Cancellation, remaining: &mut usize) -> Result<()> {
+        fn release_items<I: ExactSizeIterator>(
+            items: &mut I,
+            token: &crate::Cancellation,
+            remaining: &mut usize,
+        ) -> Result<()> {
+            while items.len() > *remaining {
+                items.by_ref().take(*remaining).for_each(drop);
+                token.check()?;
+                *remaining = RetiredFunction::BATCH;
+            }
+            *remaining -= items.len();
+            items.by_ref().for_each(drop);
+            Ok(())
+        }
+        release_items(&mut self.code, token, remaining)?;
+        release_items(&mut self.locations, token, remaining)?;
+        release_items(&mut self.params, token, remaining)?;
+        release_items(&mut self.locals, token, remaining)
+    }
+}
+
+impl Vm {
+    pub(super) fn code_base(&self, count: usize) -> Result<usize> {
+        if self.free_functions.count < count || self.free_functions.count == 0 {
+            return Ok(self.functions.len());
+        }
+        let mut start = 0;
+        let mut length = 0;
+        for (index, &word) in self.free_functions.words.iter().enumerate() {
+            self.cancellation.check()?;
+            let mut bits = word;
+            while bits != 0 {
+                let slot = index * 64 + bits.trailing_zeros() as usize;
+                bits &= bits - 1;
+                if length == 0 || slot != start + length {
+                    start = slot;
+                    length = 0;
+                }
+                length += 1;
+                if length >= count {
+                    return Ok(start);
+                }
+            }
+        }
+        Ok(self.functions.len())
+    }
+
+    pub(super) fn next_code_epoch(&mut self) -> Result<usize> {
+        let epoch = self.code_epoch;
+        self.code_epoch = epoch
+            .checked_add(1)
+            .ok_or_else(|| Error::new(ErrorKind::Resource, "Compiled syntax identity exhausted"))?;
+        Ok(epoch)
+    }
+
+    pub(super) fn insert_code(&mut self, base: usize, functions: Vec<Function>) {
+        for (offset, function) in functions.into_iter().enumerate() {
+            let id = base + offset;
+            self.installed_instructions += function.code.len();
+            if id < self.functions.len() {
+                self.free_functions.remove(id);
+                self.functions[id] = function;
+            } else {
+                self.functions.push(function);
+            }
+        }
+    }
+
+    pub(super) fn sweep_code(
+        &mut self,
+        live: &[bool],
+        token: Option<&crate::Cancellation>,
+    ) -> Result<()> {
+        let result = self.release_dead_functions(live, token);
+        self.stats.code_slots = self.functions.len();
+        self.stats.code_functions = self.functions.len() - self.free_functions.count;
+        self.stats.code_instructions = self.installed_instructions;
+        result
+    }
+
+    fn release_dead_functions(
+        &mut self,
+        live: &[bool],
+        token: Option<&crate::Cancellation>,
+    ) -> Result<()> {
+        if let (Some(pending), Some(token)) = (&mut self.retiring_function, token) {
+            token.check()?;
+            let mut remaining = RetiredFunction::BATCH;
+            pending.release(token, &mut remaining)?;
+        }
+        self.retiring_function = None;
+        // Descending order lets us remove a dead suffix as we visit it. Interior
+        // holes become reusable immediately, even if the next block is cancelled.
+        for (block, slots) in live.chunks(64).enumerate().rev() {
+            let mut remaining = RetiredFunction::BATCH;
+            if let Some(token) = token {
+                token.check()?;
+            }
+            for (offset, &reachable) in slots.iter().enumerate().rev() {
+                if !reachable {
+                    let id = block * 64 + offset;
+                    let function = if id + 1 == self.functions.len() {
+                        self.free_functions.remove(id);
+                        self.functions.pop().expect("existing suffix slot")
+                    } else if !self.free_functions.contains(id) {
+                        self.free_functions.release(id);
+                        core::mem::take(&mut self.functions[id])
+                    } else {
+                        continue;
+                    };
+                    self.installed_instructions -= function.code.len();
+                    if let Some(token) = token {
+                        let mut retired = RetiredFunction::from(function);
+                        if let Err(error) = retired.release(token, &mut remaining) {
+                            self.retiring_function = Some(retired);
+                            return Err(error);
+                        }
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cancelled_initializer_root_scan_preserves_heap_and_callable_code() {
+        let mut vm = Vm::default();
+        let handle = vm.eval("(lambda () 42)").unwrap().objects.remove(0);
+        let procedure = vm.roots.get(&handle).unwrap();
+        vm.eval("0").unwrap();
+        drop(handle);
+        let mut chain = procedure.clone();
+        let mut graph = Vec::with_capacity(32768);
+        let start = vm
+            .library_initializers
+            .keys()
+            .next_back()
+            .map_or(0, |id| id + 1);
+        for offset in 0..32768 {
+            chain = vm
+                .heap
+                .alloc(Object::Pair(Value::Nil, chain, false))
+                .unwrap();
+            graph.push(chain.clone());
+            vm.library_initializers
+                .insert(start + offset, chain.clone());
+        }
+        let garbage = vm
+            .heap
+            .alloc(Object::Pair(Value::Nil, Value::Nil, false))
+            .unwrap();
+        let before = (
+            vm.heap.live,
+            vm.heap.bytes,
+            vm.heap.collections,
+            vm.installed_instructions,
+        );
+        let token = crate::Cancellation::after_polls(12).0;
+        let error = vm.collect_with_cancellation(Some(&token)).unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Cancelled);
+        assert_eq!(
+            before,
+            (
+                vm.heap.live,
+                vm.heap.bytes,
+                vm.heap.collections,
+                vm.installed_instructions
+            )
+        );
+        assert!(vm.heap.get(&garbage).is_ok());
+        vm.try_collect_garbage().unwrap();
+        assert!(vm.heap.get(&garbage).is_err());
+        let mut previous = &procedure;
+        for node in &graph {
+            assert!(
+                matches!(vm.heap.get(node).unwrap(), Object::Pair(Value::Nil, next, false) if next == previous)
+            );
+            previous = node;
+        }
+        let handle = vm.roots.keep(procedure).unwrap();
+        assert_eq!(vm.call_value(&handle, &[]).unwrap().values, ["42"]);
+    }
+
+    #[test]
+    fn large_dead_function_releases_operands_in_cancellable_batches() {
+        use alloc::sync::Arc;
+        for interior in [false, true] {
+            let mut vm = Vm::default();
+            let survivor = vm.eval("(lambda () 42)").unwrap().objects.remove(0);
+            let marker = Arc::new(Vec::new());
+            let op = Op::BindValues {
+                function: 0,
+                groups: marker.clone(),
+                tail: false,
+            };
+            let function = Function {
+                code: vec![op; 4096].into(),
+                ..Default::default()
+            };
+            let slot = vm.functions.len();
+            let prior = vm.installed_instructions;
+            vm.insert_code(slot, vec![function]);
+            if interior {
+                vm.insert_code(slot + 1, vec![Function::default()]);
+            }
+            vm.free_functions.prepare(vm.functions.len()).unwrap();
+            let mut live = vec![true; vm.functions.len()];
+            live[slot] = false;
+            let token = crate::Cancellation::after_polls(2).0;
+            assert_eq!(
+                vm.sweep_code(&live, Some(&token)).unwrap_err().kind,
+                ErrorKind::Cancelled
+            );
+            assert_eq!(
+                Arc::strong_count(&marker),
+                1 + 4096 - 64,
+                "unreleased operands"
+            );
+            assert_eq!(vm.installed_instructions, prior);
+            assert_eq!(vm.stats.code_instructions, prior);
+            assert_eq!(vm.stats.code_slots, vm.functions.len());
+            assert_eq!(
+                vm.stats.code_functions,
+                vm.functions.len() - vm.free_functions.count
+            );
+            assert_eq!(vm.free_functions.contains(slot), interior);
+            vm.insert_code(
+                slot,
+                vec![Function {
+                    code: vec![Op::Return].into(),
+                    ..Default::default()
+                }],
+            );
+            let retry_live = vec![true; vm.functions.len()];
+            assert_eq!(
+                vm.sweep_code(&retry_live, Some(&token)).unwrap_err().kind,
+                ErrorKind::Cancelled
+            );
+            assert_eq!(Arc::strong_count(&marker), 1 + 4096 - 64);
+            vm.try_collect_garbage().unwrap();
+            assert_eq!(Arc::strong_count(&marker), 1);
+            assert_eq!(vm.call_value(&survivor, &[]).unwrap().values, ["42"]);
+        }
+    }
+
+    #[test]
+    fn retirement_budget_spans_fields_and_short_functions() {
+        use alloc::sync::Arc;
+        let mut vm = Vm::default();
+        let span = crate::SourceText::new("retire.ss", "x").span(0, 1);
+        let identity = span.source.clone().unwrap();
+        let before = Arc::strong_count(&identity);
+        let base = vm.functions.len();
+        let end = base.next_multiple_of(64) + 64;
+        vm.insert_code(base, vec![Function::default(); end - base - 2]);
+        for _ in 0..2 {
+            let slot = vm.functions.len();
+            vm.insert_code(
+                slot,
+                vec![Function {
+                    code: vec![Op::Return; 30].into(),
+                    locations: vec![Some(span.clone()); 25],
+                    ..Default::default()
+                }],
+            );
+        }
+        vm.free_functions.prepare(end).unwrap();
+        let mut live = vec![true; end];
+        live[end - 2..].fill(false);
+        let token = crate::Cancellation::after_polls(2).0;
+        assert_eq!(
+            vm.sweep_code(&live, Some(&token)).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
+        let pending = vm.retiring_function.as_ref().unwrap();
+        assert_eq!(pending.code.len(), 21);
+        assert_eq!(Arc::strong_count(&identity), before + 25);
+        live.truncate(vm.functions.len());
+        vm.sweep_code(&live, None).unwrap();
+        assert_eq!(Arc::strong_count(&identity), before);
+    }
+
+    #[test]
+    fn shared_instruction_owner_survives_interrupted_metadata_retirement() {
+        use alloc::sync::Arc;
+        let mut vm = Vm::default();
+        let marker = Arc::new(Vec::new());
+        let operations = crate::compiler::Instructions::from(vec![
+            Op::BindValues {
+                function: 0,
+                groups: marker.clone(),
+                tail: false
+            };
+            1024
+        ]);
+        let span = crate::SourceText::new("retire.ss", "x").span(0, 1);
+        let identity = span.source.clone().unwrap();
+        let baseline = Arc::strong_count(&identity);
+        let slots = vm.functions.len();
+        vm.insert_code(
+            slots,
+            vec![
+                Function {
+                    code: operations.clone(),
+                    ..Default::default()
+                },
+                Function {
+                    code: operations,
+                    locations: vec![Some(span.clone()); 1024],
+                    params: vec![String::from("x"); 256],
+                    locals: (0..256)
+                        .map(|i| (format!("x{i}"), String::from("x")))
+                        .collect(),
+                    ..Default::default()
+                },
+            ],
+        );
+        vm.free_functions.prepare(vm.functions.len()).unwrap();
+        let mut live = vec![true; vm.functions.len()];
+        live[slots + 1] = false;
+        let token = crate::Cancellation::after_polls(2).0;
+        assert_eq!(
+            vm.sweep_code(&live, Some(&token)).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
+        assert_eq!(Arc::strong_count(&marker), 1025);
+        assert_eq!(Arc::strong_count(&identity), baseline + 960);
+        live.pop();
+        let token = crate::Cancellation::after_polls(17).0;
+        assert_eq!(
+            vm.sweep_code(&live, Some(&token)).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
+        let pending = vm.retiring_function.as_ref().unwrap();
+        assert_eq!(
+            (
+                pending.locations.len(),
+                pending.params.len(),
+                pending.locals.len()
+            ),
+            (0, 192, 256)
+        );
+        let token = crate::Cancellation::after_polls(5).0;
+        assert_eq!(
+            vm.sweep_code(&live, Some(&token)).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
+        let pending = vm.retiring_function.as_ref().unwrap();
+        assert_eq!((pending.params.len(), pending.locals.len()), (0, 192));
+        vm.sweep_code(&live, None).unwrap();
+        assert_eq!(Arc::strong_count(&identity), baseline);
+        assert_eq!(vm.functions[slots].code.len(), 1024);
+        live[slots] = false;
+        vm.sweep_code(&live, None).unwrap();
+        assert_eq!(Arc::strong_count(&marker), 1);
+    }
+
+    #[test]
+    fn transformer_install_preserves_transitive_backward_and_forward_references() {
+        let mut vm = Vm::default();
+        let function = |ops: Vec<Op>| Function {
+            code: ops.into(),
+            ..Default::default()
+        };
+        let program = [
+            function(vec![Op::Return; 1024]),
+            function(vec![Op::Closure(4), Op::Return]),
+            function(vec![Op::Closure(1), Op::Return]),
+            function(vec![Op::Closure(2), Op::Return]),
+            function(vec![Op::Return]),
+        ];
+        let installed = vm.installed_instructions;
+        let entry = vm
+            .install_compiler_entry(&program, &BTreeMap::new(), 3)
+            .unwrap();
+        assert_eq!(vm.installed_instructions - installed, 7);
+        assert!(matches!(vm.functions[entry].code[0], Op::Closure(id) if id == entry - 1));
+        assert!(matches!(vm.functions[entry-1].code[0], Op::Closure(id) if id == entry - 2));
+        assert!(matches!(vm.functions[entry-2].code[0], Op::Closure(id) if id == entry + 1));
+    }
+
+    #[test]
+    fn transformer_install_includes_missing_initializers_and_reuses_installed_ones() {
+        let mut vm = Vm::default();
+        let function = |n| Function {
+            code: vec![Op::Return; n].into(),
+            ..Default::default()
+        };
+        let program = [function(1024), function(2), function(3), function(4)];
+        let libraries = BTreeMap::from([(usize::MAX, 1)]);
+        let installed = vm.installed_instructions;
+        let entry = vm.install_compiler_entry(&program, &libraries, 3).unwrap();
+        let initializer = vm.library_initializers[&usize::MAX].clone();
+        assert!(
+            matches!(vm.heap.get(&initializer).unwrap(), Object::Closure {function,..} if *function == entry-2)
+        );
+        assert_eq!(vm.installed_instructions - installed, 9);
+        vm.install_compiler_entry(&program, &libraries, 3).unwrap();
+        assert_eq!(vm.installed_instructions - installed, 13);
+        assert_eq!(vm.library_initializers[&usize::MAX], initializer);
+    }
+
+    #[test]
+    fn instruction_count_tracks_admission_holes_reuse_and_empty_sweep() {
+        let mut vm = Vm::default();
+        let oracle = |vm: &Vm| vm.functions.iter().map(|f| f.code.len()).sum::<usize>();
+        assert_eq!(vm.installed_instructions, oracle(&vm));
+        let initial = vm.installed_instructions;
+        let initial_slots = vm.functions.len();
+        let new = |n| Function {
+            code: vec![Op::Return; n].into(),
+            ..Default::default()
+        };
+        let empty = BTreeMap::new();
+        vm.free_functions = FreeCodeSlots::default();
+        let base = vm
+            .install_compiler_code(&[new(3), new(5), new(7), new(2)], &empty)
+            .unwrap();
+        assert_eq!(base, initial_slots);
+        assert_eq!(vm.installed_instructions, initial + 17);
+        let mut live = vec![true; vm.functions.len()];
+        live[base + 1] = false;
+        live[base + 3] = false;
+        vm.free_functions.prepare(live.len()).unwrap();
+        vm.sweep_code(&live, None).unwrap();
+        assert_eq!(vm.free_functions.count, 1);
+        assert!(vm.free_functions.contains(base + 1));
+        assert_eq!(vm.functions.len(), base + 3);
+        assert_eq!(vm.installed_instructions, initial + 10);
+        vm.limits.code_instructions = initial + 14;
+        let error = vm.install_compiler_code(&[new(5)], &empty).unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert_eq!(vm.code_base(1).unwrap(), base + 1);
+        assert_eq!(
+            vm.install_compiler_code(&[new(4)], &empty).unwrap(),
+            base + 1
+        );
+        assert_eq!(vm.free_functions.count, 0);
+        assert_eq!(vm.installed_instructions, oracle(&vm));
+        assert_eq!(vm.installed_instructions, vm.limits.code_instructions);
+        vm.sweep_code(&vec![false; vm.functions.len()], None)
+            .unwrap();
+        assert_eq!(vm.free_functions.count, 0);
+        assert!(vm.functions.is_empty());
+        assert_eq!(vm.installed_instructions, 0);
+        assert_eq!(vm.stats.code_instructions, 0);
+    }
+
+    #[test]
+    fn fragmented_code_search_stops_before_a_late_fit_when_cancelled() {
+        let mut vm = Vm::default();
+        let base = vm.functions.len();
+        vm.functions.resize_with(base + 8195, Function::default);
+        vm.free_functions = FreeCodeSlots::default();
+        vm.free_functions.prepare(vm.functions.len()).unwrap();
+        for slot in (base..base + 8192)
+            .step_by(2)
+            .chain(base + 8192..base + 8195)
+        {
+            vm.free_functions.release(slot);
+        }
+        let free = vm.free_functions.clone();
+        let (token, polls) = crate::Cancellation::after_polls(3);
+        vm.set_cancellation(token).unwrap();
+        assert_eq!(vm.code_base(3).unwrap_err().kind, ErrorKind::Cancelled);
+        assert!(
+            vm.cancellation.is_cancelled(),
+            "scanned {} slots without reaching the cancellation check",
+            free.count
+        );
+        assert_eq!(polls.0.load(core::sync::atomic::Ordering::SeqCst), 3);
+        assert_eq!(vm.free_functions, free);
+        vm.set_cancellation(crate::Cancellation::default()).unwrap();
+        assert_eq!(vm.code_base(3).unwrap(), base + 8192);
+        assert_eq!(vm.code_base(4).unwrap(), base + 8195);
+    }
+
+    fn churn(vm: &mut Vm, count: usize) {
+        for i in 0..count {
+            assert_eq!(
+                vm.eval_named("replacement.ss", &format!("((lambda (x) (+ x 1)) {i})"))
+                    .unwrap()
+                    .values,
+                vec![format!("{}", i + 1)],
+            );
+        }
+        vm.collect_garbage();
+    }
+
+    #[test]
+    fn interrupted_code_retirement_keeps_partial_index_counts_and_old_closure() {
+        let mut vm = Vm::default();
+        let closure = vm
+            .eval("(let ((x 40)) (lambda () (+ x 2)))")
+            .unwrap()
+            .objects
+            .remove(0);
+        let base = vm.functions.len();
+        let end = base.next_multiple_of(64) + 256;
+        let body = Function {
+            code: vec![Op::Return].into(),
+            ..Default::default()
+        };
+        vm.insert_code(base, vec![body.clone(); end - base]);
+        vm.free_functions.prepare(end).unwrap();
+        let mut live = vec![true; end];
+        // One old hole outside the block that will be visited before cancellation.
+        live[base + 1] = false;
+        vm.sweep_code(&live, None).unwrap();
+        let before = vm.installed_instructions;
+        live[base..].fill(false);
+        live[end - 10] = true;
+        let token = crate::Cancellation::after_polls(2).0;
+        assert_eq!(
+            vm.sweep_code(&live, Some(&token)).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
+        assert_eq!(vm.functions.len(), end - 9);
+        assert_eq!(vm.installed_instructions, before - 63);
+        assert!(vm.free_functions.contains(base + 1));
+        assert!(!vm.free_functions.contains(end - 65));
+        assert!(!vm.free_functions.contains(end - 10));
+        assert!(!vm.free_functions.contains(end - 1));
+        assert_eq!(vm.code_base(50).unwrap(), end - 64);
+        assert_eq!(
+            vm.stats.code_functions,
+            vm.functions.len() - vm.free_functions.count
+        );
+        assert_eq!(
+            vm.stats.code_instructions,
+            vm.functions.iter().map(|f| f.code.len()).sum::<usize>()
+        );
+        let dst = vm
+            .install_compiler_code(&vec![body; 50], &BTreeMap::new())
+            .unwrap();
+        assert_eq!(dst, end - 64);
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.call_value(&closure, &[]).unwrap().values, ["42"]);
+    }
+
+    #[test]
+    fn consecutive_code_holes_across_word_boundary_preserve_first_fit() {
+        let mut vm = Vm::default();
+        let base = vm.functions.len();
+        let boundary = base.next_multiple_of(64) + 64;
+        let end = boundary + 70;
+        vm.insert_code(base, vec![Function::default(); end - base]);
+        vm.free_functions.prepare(end).unwrap();
+        let mut live = vec![true; end];
+        live[boundary - 2..boundary + 2].fill(false);
+        live[boundary + 60..end - 1].fill(false);
+        vm.sweep_code(&live, None).unwrap();
+        assert_eq!(vm.code_base(4).unwrap(), boundary - 2);
+        assert_eq!(vm.code_base(5).unwrap(), boundary + 60);
+        vm.insert_code(boundary - 2, vec![Function::default(); 3]);
+        assert_eq!(vm.code_base(4).unwrap(), boundary + 60);
+    }
+
+    #[test]
+    fn interrupted_operand_scan_preserves_heap_and_callable_code_on_retry() {
+        let mut vm = Vm::default();
+        let saved = vm.eval("(lambda () 42)").unwrap().objects.remove(0);
+        let value = vm.roots.get(&saved).unwrap();
+        vm.frames.push(Frame::Preserve(vec![value; 8192]));
+        let before = (
+            vm.heap.live,
+            vm.heap.bytes,
+            vm.heap.collections,
+            vm.free_functions.clone(),
+        );
+        let token = crate::Cancellation::after_polls(4).0;
+        let error = vm.collect_with_cancellation(Some(&token)).unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Cancelled);
+        assert_eq!(
+            (
+                vm.heap.live,
+                vm.heap.bytes,
+                vm.heap.collections,
+                vm.free_functions.clone()
+            ),
+            before
+        );
+        assert!(matches!(vm.frames.pop(), Some(Frame::Preserve(v)) if v.len()==8192));
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.call_value(&saved, &[]).unwrap().values, ["42"]);
+    }
+
+    #[test]
+    fn automatic_marking_observes_cancellation_before_the_next_instruction() {
+        let mut vm = Vm::default();
+        let root = vm.eval("(make-vector 8192 42)").unwrap().objects.remove(0);
+        vm.start("(+ 20 22)").unwrap();
+        vm.limits.gc_interval = 0;
+        vm.cancellation = crate::Cancellation::after_polls(12).0;
+        let error = vm
+            .run_slice(1)
+            .expect_err("automatic GC ignored cancellation");
+        assert_eq!(error.kind, ErrorKind::Cancelled);
+        assert!(!vm.is_running());
+        vm.set_cancellation(crate::Cancellation::default()).unwrap();
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(
+            vm.export_value(&root).unwrap(),
+            crate::Datum::Vector(vec![crate::Datum::Number(crate::Number::integer(42)); 8192])
+        );
+        assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
+    }
+
+    #[test]
+    fn repeated_compilation_reclaims_instructions_and_reuses_slots() {
+        let mut vm = Vm::default();
+        let slots = vm.functions.len();
+        let instructions: usize = vm.functions.iter().map(|f| f.code.len()).sum();
+        vm.limits.code_instructions = instructions + 256;
+        churn(&mut vm, 1024);
+        assert!(
+            vm.stats.code_slots <= slots + 16,
+            "{} -> {}",
+            slots,
+            vm.stats.code_slots
+        );
+        assert!(vm.stats.code_instructions <= instructions + 128);
+        let after = vm.stats.code_slots;
+        churn(&mut vm, 1024);
+        assert!(vm.stats.code_slots <= after + 4);
+    }
+
+    #[test]
+    fn rooted_old_closure_and_its_uncreated_children_survive_slot_reuse() {
+        let mut vm = Vm::default();
+        let factory = vm
+            .eval_named(
+                "factory.ss",
+                "(let ((n 40)) (lambda () (lambda () (+ n 2))))",
+            )
+            .unwrap()
+            .objects
+            .remove(0);
+        churn(&mut vm, 128);
+        let child = vm.call_value(&factory, &[]).unwrap().objects.remove(0);
+        drop(factory);
+        churn(&mut vm, 128);
+        assert_eq!(vm.call_value(&child, &[]).unwrap().values, ["42"]);
+        drop(child);
+        churn(&mut vm, 2);
+        assert!(
+            vm.functions
+                .iter()
+                .flat_map(|f| &f.locations)
+                .flatten()
+                .all(|span| span.name != "factory.ss")
+        );
+    }
+
+    #[test]
+    fn host_rooted_multishot_continuation_preserves_old_code_and_locations() {
+        let mut vm = Vm::default();
+        let continuation = vm
+            .eval_named("saved-continuation.ss", "(call/cc (lambda (k) k))")
+            .unwrap()
+            .objects
+            .remove(0);
+        churn(&mut vm, 128);
+        for expected in [7, 9] {
+            let argument = vm
+                .import_value(&Datum::Number(Number::integer(expected)), false)
+                .unwrap();
+            assert_eq!(
+                vm.call_value(&continuation, &[argument]).unwrap().values,
+                [format!("{expected}")]
+            );
+        }
+        let old = vm
+            .eval_named("old-error.ss", "(lambda () (car 1))")
+            .unwrap()
+            .objects
+            .remove(0);
+        churn(&mut vm, 128);
+        assert_eq!(
+            vm.call_value(&old, &[]).unwrap_err().span.unwrap().name,
+            "old-error.ss"
+        );
+    }
+
+    #[test]
+    fn retained_templates_and_closures_are_traced_to_a_joint_fixed_point() {
+        use crate::syntax::{Context, Plan, Template, Wrapped};
+        use alloc::sync::Arc;
+        let mut vm = Vm::default();
+        let base = vm.functions.len();
+        let object = vm
+            .heap
+            .alloc(Object::Pair(Value::Boolean(true), Value::Nil, false))
+            .unwrap();
+        let closure = vm
+            .heap
+            .alloc(Object::Closure {
+                function: base + 1,
+                env: vm.global.clone(),
+            })
+            .unwrap();
+        let make = |value| Function {
+            code: vec![
+                Op::SyntaxPlan(Box::new(Plan::Template(Template::Constant(Box::new(
+                    Wrapped {
+                        datum: compiler::Datum::Embedded(value),
+                        context: Arc::new(Context::default()),
+                    },
+                ))))),
+                Op::Return,
+            ]
+            .into(),
+            ..Default::default()
+        };
+        vm.insert_code(base, vec![make(closure), make(object.clone())]);
+        vm.last_code = Some(base);
+        vm.collect_garbage();
+        assert!(matches!(vm.heap.get(&object), Ok(Object::Pair(..))));
+        assert!(!vm.free_functions.contains(base + 1));
+        vm.last_code = None;
+        vm.collect_garbage();
+        assert!(vm.heap.get(&object).is_err());
+        assert!(vm.functions.len() <= base);
+    }
+
+    #[test]
+    fn compiler_install_checks_owned_metadata_before_publishing() {
+        let long = "v".repeat(4096);
+        let functions = [
+            Function {
+                name: long.clone(),
+                ..Default::default()
+            },
+            Function {
+                params: vec![long.clone()],
+                ..Default::default()
+            },
+            Function {
+                rest: Some(long.clone()),
+                ..Default::default()
+            },
+            Function {
+                locals: BTreeMap::from([("x".into(), long)]),
+                ..Default::default()
+            },
+            Function {
+                locations: vec![None; 1024],
+                ..Default::default()
+            },
+            Function {
+                lexical_depths: vec![None; 1024],
+                ..Default::default()
+            },
+        ];
+        let mut accepted = Vec::new();
+        for (index, function) in functions.into_iter().enumerate() {
+            let mut vm = Vm::default();
+            let start = vm.functions.len();
+            set_install_limits(&mut vm, 2048, 1_000_000);
+            match vm.install_compiler_code(core::slice::from_ref(&function), &BTreeMap::new()) {
+                Ok(_) => accepted.push(index),
+                Err(error) => {
+                    assert_eq!(error.kind, ErrorKind::Resource);
+                    assert_eq!(start, vm.functions.len());
+                }
+            }
+        }
+        assert!(accepted.is_empty(), "metadata accepted: {accepted:?}");
+    }
+
+    #[test]
+    fn compiler_install_charges_detached_instruction_payloads() {
+        let code = [
+            Op::Load("v".repeat(4096)),
+            Op::CaseMatch(vec![Datum::String("x".repeat(4096))]),
+            Op::Constant(Datum::Bytevector(vec![0; 4096])),
+            Op::SyntaxPlan(Box::new(crate::syntax::Plan::Pattern {
+                pattern: crate::syntax::Pattern::Any,
+                variables: vec!["p".repeat(4096)],
+            })),
+        ];
+        let mut accepted = Vec::new();
+        for (index, op) in code.into_iter().enumerate() {
+            let mut vm = Vm::default();
+            let start = vm.functions.len();
+            let function = Function {
+                code: vec![op, Op::Closure(0), Op::Return].into(),
+                ..Default::default()
+            };
+            let functions = [function, Function::default()];
+            assert_ne!(vm.code_base(functions.len()).unwrap(), 0);
+            set_install_limits(&mut vm, 2048, 1_000_000);
+            match vm.install_compiler_code(&functions, &BTreeMap::new()) {
+                Ok(_) => accepted.push(index),
+                Err(error) => {
+                    assert_eq!(error.kind, ErrorKind::Resource);
+                    assert_eq!(start, vm.functions.len());
+                    assert!(matches!(&functions[0].code[1], Op::Closure(0)));
+                }
+            }
+        }
+        assert!(
+            accepted.is_empty(),
+            "instruction payloads accepted: {accepted:?}"
+        );
+    }
+
+    fn set_install_limits(vm: &mut Vm, allocation_bytes: u64, work_units: u64) {
+        vm.attach_budget(Some(
+            crate::resources::ResourceBudget::new(crate::ResourceLimits {
+                allocation_bytes,
+                work_units,
+                source_bytes: 0,
+                snapshot_bytes: 0,
+            })
+            .unwrap(),
+        ));
+    }
+
+    #[test]
+    fn relocation_scan_accounts_for_long_shared_and_owned_code() {
+        let vm = &mut Vm::default();
+        for closure_at in [None, Some(0), Some(127), Some(4095)] {
+            for shared in [false, true] {
+                let mut ops = vec![Op::Return; 4096];
+                if let Some(index) = closure_at {
+                    ops[index] = Op::Closure(7);
+                }
+                let mut function = Function {
+                    code: ops.into(),
+                    ..Default::default()
+                };
+                let original = shared.then(|| function.code.clone());
+                set_install_limits(vm, 1_000_000, 32);
+                let result = vm.relocate_functions(core::slice::from_mut(&mut function), 3, 1, 0);
+                assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+                if let (Some(code), Some(index)) = (&original, closure_at) {
+                    assert!(matches!(code[index], Op::Closure(7)));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn relocation_scan_recognizes_late_addresses_and_stops_on_cancellation() {
+        let mut vm = Vm::default();
+        let mut ops = vec![Op::Return; 257];
+        ops[193] = Op::Closure(4);
+        let mut function = Function {
+            code: ops.into(),
+            ..Default::default()
+        };
+        let original = function.code.clone();
+        vm.cancelled = true;
+        assert_eq!(
+            vm.relocate_functions(core::slice::from_mut(&mut function), 0, 1, 0)
+                .unwrap_err()
+                .kind,
+            ErrorKind::Cancelled
+        );
+        vm.cancelled = false;
+        vm.relocate_functions(core::slice::from_mut(&mut function), 0, 1, 0)
+            .unwrap();
+        assert_eq!(original.as_ptr(), function.code.as_ptr());
+        vm.relocate_functions(core::slice::from_mut(&mut function), 3, 2, 0)
+            .unwrap();
+        assert!(matches!(original[193], Op::Closure(4)));
+        assert!(matches!(function.code[193], Op::Closure(7)));
+    }
+
+    #[test]
+    fn cancelled_submission_restarts_only_with_a_live_token() {
+        for interactive in [false, true] {
+            let mut vm = Vm::default();
+            if interactive {
+                vm.enable_interaction().unwrap();
+            }
+            vm.start("42").unwrap();
+            vm.cancel();
+            assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+            assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+            let token = crate::Cancellation::default();
+            vm.set_cancellation(token.clone()).unwrap();
+            vm.start("43").unwrap();
+            token.cancel();
+            assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+            assert_eq!(vm.eval("43").unwrap_err().kind, ErrorKind::Cancelled);
+            vm.set_cancellation(crate::Cancellation::default()).unwrap();
+            assert_eq!(vm.eval("43").unwrap().values, ["43"]);
+        }
+    }
+
+    #[test]
+    fn library_admission_frame_failure_allows_retry_before_initializer_runs() {
+        let mut vm = Vm::default();
+        let library = usize::MAX;
+        vm.install_library_initializers(&BTreeMap::from([(library, 0)]), 0, 0)
+            .unwrap();
+        let frames = vm.frames.len();
+        let limit = vm.limits.frames;
+        vm.limits.frames = frames;
+        assert_eq!(
+            vm.invoke_library(library, None).unwrap_err().kind,
+            ErrorKind::Resource
+        );
+        assert_eq!(vm.frames.len(), frames);
+        assert!(vm.pending.is_none());
+        assert!(
+            !vm.library_states.contains_key(&library),
+            "library marked before frame admission"
+        );
+        vm.limits.frames = limit;
+        assert!(vm.invoke_library(library, None).unwrap());
+        assert!(matches!(vm.frames.last(), Some(Frame::LibraryInitialized(id)) if *id == library));
+        assert!(vm.pending.is_some());
+        assert_eq!(
+            vm.invoke_library(library, None).unwrap_err().kind,
+            ErrorKind::Assertion
+        );
+    }
+
+    #[test]
+    fn library_admission_keeps_old_entries_and_discards_partial_batches() {
+        let mut vm = Vm::default();
+        let first = usize::MAX - 2;
+        vm.install_library_initializers(&BTreeMap::from([(first, 0)]), 0, 0)
+            .unwrap();
+        let original = vm.library_initializers[&first].clone();
+        let count = vm.library_initializers.len();
+        let items = BTreeMap::from([(first, 0), (first + 1, 0), (first + 2, 0)]);
+        let mut errors = 0;
+        for allowance in (1..=513).step_by(16) {
+            set_install_limits(&mut vm, allowance, 1_000_000);
+            match vm.install_library_initializers(&items, 0, 0) {
+                Ok(()) => break,
+                Err(error) => {
+                    assert_eq!(error.kind, ErrorKind::Resource);
+                    assert_eq!(
+                        vm.library_initializers.len(),
+                        count,
+                        "partial batch at {allowance}"
+                    );
+                    errors += 1;
+                }
+            }
+        }
+        assert!(errors > 1);
+        assert_eq!(vm.library_initializers.len(), count + 2);
+        assert!(matches!((&vm.library_initializers[&first], original),
+            (Value::Object(current), Value::Object(old)) if *current == old));
+    }
+
+    #[test]
+    fn library_admission_failed_program_does_not_publish_code_or_debug_units() {
+        let mut vm = Vm::default();
+        let program = || {
+            let mut expansion = compiler::Expansion::default();
+            let mut program =
+                compiler::compile_libraries(&Limits::default(), &[], &mut expansion, &[]).unwrap();
+            program.initializers.insert(usize::MAX, 0);
+            program
+        };
+        let previous = (vm.functions.len(), vm.last_code, vm.debugger.units);
+        set_install_limits(&mut vm, 1, 1_000_000);
+        assert_eq!(
+            vm.retain_program(program(), true).unwrap_err().kind,
+            ErrorKind::Resource
+        );
+        assert_eq!(
+            (vm.functions.len(), vm.last_code, vm.debugger.units),
+            previous,
+            "code published before library admission"
+        );
+        assert!(!vm.library_initializers.contains_key(&usize::MAX));
+        vm.attach_budget(None);
+        let base = vm.retain_program(program(), true).unwrap();
+        assert!(
+            matches!(vm.heap.get(&vm.library_initializers[&usize::MAX]), Ok(Object::Closure { function, .. }) if *function == base)
+        );
+    }
+
+    #[test]
+    fn compiler_install_shares_position_independent_code_and_relocates_references() {
+        let mut vm = Vm::default();
+        let literal = Function {
+            code: vec![Op::Constant(Datum::String("x".repeat(16_381))), Op::Return].into(),
+            ..Default::default()
+        };
+        let references = Function {
+            code: vec![
+                Op::Closure(0),
+                Op::InvokeLibrary {
+                    library: 0,
+                    function: Some(0),
+                },
+                Op::Return,
+            ]
+            .into(),
+            ..Default::default()
+        };
+        let original = [literal, references];
+        let base = vm
+            .install_compiler_code(&original, &BTreeMap::new())
+            .unwrap();
+        assert_ne!(base, 0);
+        assert_eq!(vm.functions[base].code.as_ptr(), original[0].code.as_ptr());
+        assert!(matches!(&vm.functions[base + 1].code[..],
+            [Op::Closure(a), Op::InvokeLibrary { function: Some(b), .. }, Op::Return] if *a == base && *b == base));
+        assert!(matches!(
+            &original[1].code[..],
+            [
+                Op::Closure(0),
+                Op::InvokeLibrary {
+                    function: Some(0),
+                    ..
+                },
+                Op::Return
+            ]
+        ));
+    }
+
+    #[test]
+    fn reused_code_slots_never_reuse_hygiene_epochs() {
+        use crate::syntax::{Context, Plan, Template, Wrapped};
+        use alloc::sync::Arc;
+        let mut vm = Vm::default();
+        let function = Function {
+            code: vec![
+                Op::SyntaxPlan(Box::new(Plan::Template(Template::Constant(Box::new(
+                    Wrapped {
+                        datum: compiler::Datum::Symbol("x".into(), None),
+                        context: Arc::new(Context::default()),
+                    },
+                ))))),
+                Op::Return,
+            ]
+            .into(),
+            ..Default::default()
+        };
+        let mut previous = None;
+        let mut old_slot = None;
+        for _ in 0..64 {
+            let base = vm
+                .install_compiler_code(core::slice::from_ref(&function), &BTreeMap::new())
+                .unwrap();
+            if let Some(old) = old_slot {
+                assert_eq!(base, old);
+            }
+            old_slot = Some(base);
+            let Op::SyntaxPlan(plan) = &vm.functions[base].code[0] else {
+                panic!("missing plan")
+            };
+            let Plan::Template(Template::Constant(wrapped)) = &**plan else {
+                panic!("missing template")
+            };
+            if let Some(old) = previous {
+                assert!(wrapped.context.epoch > old);
+            }
+            previous = Some(wrapped.context.epoch);
+            vm.collect_garbage();
+        }
+    }
+
+    #[test]
+    fn eval_loop_can_reclaim_code_while_outer_program_is_running() {
+        let mut vm = Vm::default();
+        let baseline: usize = vm.functions.iter().map(|f| f.code.len()).sum();
+        vm.limits.code_instructions = baseline + 1024;
+        vm.limits.gc_interval = 1;
+        assert_eq!(vm.eval("(import (rnrs) (rnrs eval)) (define e (environment '(rnrs))) (let loop ((n 500)) (if (= n 0) 42 (begin (eval '(+ 1 2) e) (loop (- n 1)))))")
+            .unwrap().values, ["42"]);
+        assert!(vm.stats.code_instructions <= baseline + 512);
+    }
+
+    #[test]
+    fn failed_interaction_keeps_inspectable_locals_until_submit_or_drop() {
+        use alloc::sync::Arc;
+        for submit in [true, false] {
+            let mut vm = Vm::default();
+            vm.enable_interaction().unwrap();
+            vm.eval("(define probe #f)").unwrap();
+            let payload = Arc::new(());
+            let weak = Arc::downgrade(&payload);
+            let reference = crate::HostType::new("diagnostic").unwrap().wrap(payload);
+            let object = vm.heap.alloc(Object::HostReference(reference)).unwrap();
+            vm.heap
+                .set_binding(&vm.global, "probe", Some(object))
+                .unwrap();
+            let failure = vm
+                .eval("(let ((saved probe)) (set! probe #f) (car 1))")
+                .unwrap_err();
+            let snapshot = vm.debugger.failure_snapshot().unwrap().clone();
+            vm.collect_garbage();
+            assert!(weak.upgrade().is_some());
+            assert!(
+                vm.inspect("saved", 0)
+                    .unwrap()
+                    .contains("#<host:diagnostic>")
+            );
+            assert!(vm.eval("(if)").is_err());
+            vm.collect_garbage();
+            assert!(weak.upgrade().is_some());
+            assert!(
+                vm.inspect("saved", 0)
+                    .unwrap()
+                    .contains("#<host:diagnostic>")
+            );
+            if submit {
+                assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+                vm.collect_garbage();
+                assert!(weak.upgrade().is_none());
+            }
+            drop(vm);
+            assert!(weak.upgrade().is_none());
+            assert_eq!(failure.kind, ErrorKind::Type);
+            assert!(snapshot.failure.contains("Expected pair"));
+        }
+    }
+}

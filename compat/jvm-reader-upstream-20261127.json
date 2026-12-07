@@ -1,0 +1,10 @@
+{
+  "patch": "patches/jvm/reader-dot-20261127.patch",
+  "patch_sha256": "2bea54d9934a9a0f26fe0f45900bf3d7935c343a896f7804e3af0d368b42994d",
+  "additional_junit_methods": 1,
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/CallbackDatumReader.java": ["5526693360f7a0fada120ba99b72a49c319c20ed9185ff0be844e056fc2049bc", "fe83c591fb6c997259e62429e6ab511e2551669ebb2d5723e826de90bd4c2bbf"],
+    "core/src/main/java/parrot/lang/scheme/Reader.java": ["73902541dc5b5a06b1bcd34342853969fb07ff758cd51a96d980054247566661", "d99d14163f206ec4b90ff81bbf536929ca9b8d5578a9415c0f6481679feb09e8"],
+    "core/src/test/java/parrot/lang/scheme/R6rsReaderGrammarTest.java": ["221adf276ffdc3ba67bfead691be6a2d1829ac0d94e2a6c470d648aa66424c03", "7bee2061595c2a09a7e0004006d18b9fa9e22f32d6eabff49ae7ebc170823915"]
+  }
+}

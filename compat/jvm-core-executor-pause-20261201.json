@@ -1,0 +1,10 @@
+{
+  "patch": "patches/jvm/core-executor-pause-20261201.patch",
+  "patch_sha256": "9e67d2f773920f936e74cba0a106b69f7a7f7d6bbdad97b8febc391865d59219",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/Engine.java": ["4a29ac33b5f79b2611ecd38a4c2723adba8794a3695d005394802668ebc993db", "fdc540e1b1e2b811c392da5f99fa529b968da7efa603a2a3a2e9cc8792e7d84a"],
+    "core/src/main/java/parrot/lang/scheme/SchemeExecutor.java": ["3bb65dbbf1a23613159daf949a5680e922b6994e3d3918ba36e2e4857da6688a", "a7f8053c0d586aa08404c1e747ee46ccddeb9c9fe079a834c4273c962d5ebe60"],
+    "core/src/test/java/parrot/lang/scheme/SchemeExecutorTest.java": ["04d58bd32384cbd3a70bfb2f68d497814cb6036a22c1f646b68f2a37a1b52b6f", "a5e04238810eba84526102601e7d4ab8bef53a126f4b24d2c6158f6735f049ea"]
+  },
+  "additional_junit_methods": 5
+}

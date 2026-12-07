@@ -1,0 +1,16 @@
+{
+ "schema_version":1,
+ "groups":[
+  {"method":"CompilationInspectorTest#recordsRealNestedExpansionsWithoutRunningProgramBody","assertions":[1,2,3,4,5,6],"rust_test":"java_compilation_inspector::records_real_nested_expansions_without_running_program_body"},
+  {"method":"CompilationInspectorTest#preservesIntroductionIdentityAndSourceRevision","assertions":[1,2,3,4],"rust_test":"java_compilation_inspector::preserves_introduction_identity_and_source_revision"},
+  {"method":"CompilationInspectorTest#procedureTransformersAreExecutedOnlyInExplicitCompilation","assertions":[1,2],"rust_test":"java_compilation_inspector::procedure_transformers_execute_only_in_explicit_compilation"},
+  {"method":"CompilationInspectorTest#explicitLibrariesAndIdentifierAssignmentUseTheSameExpander","assertions":[1,2],"rust_test":"java_compilation_inspector::explicit_libraries_and_identifier_assignment_use_same_expander"},
+  {"method":"CompilationInspectorTest#malformedAndCancelledCompilationDoNotPoisonFollowingInspections","assertions":[1,2,3,4],"rust_test":"java_compilation_inspector::malformed_and_cancelled_compilation_do_not_poison_following_inspections"},
+  {"method":"CompilationInspectorTest#immutableResultDoesNotExposeCompilerOrMutableDatumObjects","assertions":[1],"rust_test":"contract::immutable_inspection_steps"},
+  {"method":"CompilationInspectorTest#immutableResultDoesNotExposeCompilerOrMutableDatumObjects","assertions":[2],"rust_test":"contract::immutable_inspection_identifiers"},
+  {"method":"CompilationInspectorTest#truncatedTransformerOutputIsBoundedWithoutRunningTheProgramBody","assertions":[1,2,3],"rust_test":"java_compilation_inspector::truncated_transformer_output_is_bounded_without_running_body"},
+  {"method":"CompilationInspectorTest#resourceFailureDuringInspectionIsNotSwallowedAndTheThreadIsReusable","assertions":[1,2,3],"rust_test":"java_compilation_inspector::resource_failure_is_not_swallowed_and_owner_is_reusable"},
+  {"method":"CompilationInspectorTest#disassemblyVisitsNestedClosuresAndLibrariesWithoutRunningInitializers","assertions":[1,2,3,4,5,7],"rust_test":"java_compilation_inspector::disassembly_visits_nested_closures_and_libraries_without_initializers"},
+  {"method":"CompilationInspectorTest#disassemblyVisitsNestedClosuresAndLibrariesWithoutRunningInitializers","assertions":[6],"rust_test":"contract::immutable_inspection_bytecode"}
+ ]
+}

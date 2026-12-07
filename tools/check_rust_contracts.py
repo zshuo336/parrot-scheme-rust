@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """验证 Rust 静态边界；正例必须成功，反例必须返回预期诊断码，不能以任意编译失败充数。"""
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -10,6 +11,14 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--report", type=Path, help="将本批结果保存至新的证据文件")
+    args = parser.parse_args()
+    destination = args.report or ROOT / "docs/evidence/rust-contracts.json"
+    if args.report:
+        destination.resolve().relative_to((ROOT / "docs/evidence").resolve())
+        if destination.exists():
+            parser.error("证据文件已存在")
     build = subprocess.run(['cargo', 'build', '--offline', '--locked', '-p', 'parrot-scheme-rust',
                             '--message-format=json'], cwd=ROOT, capture_output=True, text=True, timeout=300)
     if build.returncode:
@@ -31,14 +40,14 @@ def main():
         source = ROOT / 'compat/contracts' / (case['id'] + '.rs')
         compiled_source = source
         internal_sha256 = None
-        if case.get('internal_op'):
+        if case.get('internal_op') or case.get('internal_function'):
             compiler = (ROOT / 'crates/scheme/src/compiler.rs').read_text()
-            start = compiler.index('pub(crate) enum Op {')
-            end = compiler.index('\n#[derive(Clone, Debug, Default)]\npub(crate) struct Function', start)
-            declaration = '#[derive(Clone, Debug)]\n' + compiler[start:end]
+            start = compiler.index('type ValueBindingGroup = ')
+            end = compiler.index('\npub(crate) struct Program', start) if case.get('internal_function') else compiler.index('\n#[derive(Clone, Debug, Default)]\npub(crate) struct Function', start)
+            declaration = compiler[start:end]
             internal_sha256 = hashlib.sha256(declaration.encode()).hexdigest()
             # 使用实现里的确切指令声明；不构造或执行宏计划，仅检查操作数字段类型。
-            prelude = 'use parrot_scheme_rust::Datum as RuntimeDatum;\nmod syntax { #[derive(Clone, Debug)] pub enum Plan {} }\n'
+            prelude = 'use parrot_scheme_rust::{Datum as RuntimeDatum, SourceSpan};\nuse std::{collections::BTreeMap, sync::Arc};\nmod syntax { #[derive(Clone, Debug)] pub enum Plan {} }\n'
             compiled_source = output / (case['id'] + '.rs')
             compiled_source.write_text(prelude + declaration + '\n' + source.read_text())
         command = ['rustc', '--edition=2024', '--crate-name', 'contract_' + case['id'], '--emit=metadata',
@@ -62,7 +71,9 @@ def main():
         print(case['id'] + ': ' + ('通过' if passed else '失败'), flush=True)
     report = {'schema_version': 1, 'execution': context(), 'cases': cases,
               'passed': all(case['passed'] for case in cases)}
-    (ROOT / 'docs/evidence/rust-contracts.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    with destination.open("x" if args.report else "w", encoding="utf-8") as output:
+        json.dump(report, output, ensure_ascii=False, indent=2)
+        output.write("\n")
     return 0 if report['passed'] else 1
 
 

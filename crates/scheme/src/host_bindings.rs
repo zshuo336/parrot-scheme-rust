@@ -1,0 +1,176 @@
+//! 一次宿主执行的绑定计划。控制线程可撤销权限，所有者线程逆序回收资源。
+use crate::error::merge_cleanup;
+use crate::host_execution::ManagedScope;
+use crate::host_registry::Binding;
+use crate::{Error, ErrorKind, Fiber, FiberState, Result};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::thread::{ThreadId, current};
+
+pub trait BindingFactory: Send + Sync {
+    fn open(&self, fiber: &Fiber) -> Result<Arc<Binding>>;
+    fn retire(&self, _binding: &Binding) -> Result<()> {
+        Ok(())
+    }
+}
+
+pub struct HostBindings {
+    factories: Vec<Arc<dyn BindingFactory>>,
+}
+
+struct Entry {
+    factory: Arc<dyn BindingFactory>,
+    binding: Arc<Binding>,
+}
+
+fn protected<T>(operation: impl FnOnce() -> Result<T>) -> Result<T> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(operation))
+        .unwrap_or_else(|panic| Err(crate::pending::fatal_panic(panic)))
+}
+
+fn revoke_all(entries: &[Entry]) -> Result<()> {
+    let mut result = Ok(());
+    for entry in entries.iter().rev() {
+        result = merge_cleanup(
+            result,
+            protected(|| {
+                entry.binding.close();
+                Ok(())
+            }),
+        );
+    }
+    result
+}
+
+fn retire_all(entries: &[Entry], mut result: Result<()>) -> Result<()> {
+    for entry in entries.iter().rev() {
+        result = merge_cleanup(result, protected(|| entry.factory.retire(&entry.binding)));
+    }
+    result
+}
+
+impl HostBindings {
+    pub fn new(factories: Vec<Arc<dyn BindingFactory>>) -> Result<Self> {
+        if !(1..=64).contains(&factories.len()) {
+            return Err(Error::new(
+                ErrorKind::Range,
+                "Host enrollment requires 1..64 binding factories",
+            ));
+        }
+        Ok(Self { factories })
+    }
+
+    pub fn open(&self, fiber: &Fiber, cancelled: impl Fn() -> bool) -> Result<BindingScope> {
+        if fiber.state() != FiberState::Ready {
+            return Err(Error::new(
+                ErrorKind::State,
+                "Host enrollment requires a ready Fiber",
+            ));
+        }
+        let execution = fiber.execution_identity()?;
+        let mut accepted: Vec<Entry> = Vec::new();
+        accepted
+            .try_reserve_exact(self.factories.len())
+            .map_err(|_| Error::allocation_failed("Cannot reserve host bindings"))?;
+        let check = || {
+            if cancelled() {
+                Err(crate::host_execution::enrollment_cancelled(
+                    "Host enrollment cancelled",
+                ))
+            } else {
+                Ok(())
+            }
+        };
+        let enrollment = protected(|| {
+            for factory in &self.factories {
+                check()?;
+                let binding = factory.open(fiber)?;
+                if binding.execution_identity() != &execution {
+                    return Err(Error::new(ErrorKind::Range, "Foreign Fiber binding"));
+                }
+                if accepted
+                    .iter()
+                    .any(|entry| Arc::ptr_eq(&entry.binding, &binding))
+                {
+                    return Err(Error::new(ErrorKind::Range, "Duplicate Fiber binding"));
+                }
+                accepted.push(Entry {
+                    factory: factory.clone(),
+                    binding,
+                });
+            }
+            check()
+        });
+        if let Err(failure) = enrollment {
+            return merge_cleanup(Err(failure), retire_all(&accepted, revoke_all(&accepted)));
+        }
+        Ok(BindingScope {
+            owner: current().id(),
+            state: Mutex::new(ScopeState {
+                entries: Some(Arc::new(accepted)),
+                revoking: None,
+                revoked: false,
+            }),
+            changed: Condvar::new(),
+        })
+    }
+}
+
+struct ScopeState {
+    entries: Option<Arc<Vec<Entry>>>,
+    revoking: Option<ThreadId>,
+    revoked: bool,
+}
+
+pub struct BindingScope {
+    owner: ThreadId,
+    state: Mutex<ScopeState>,
+    changed: Condvar,
+}
+
+impl BindingScope {
+    fn state(&self) -> MutexGuard<'_, ScopeState> {
+        self.state.lock().unwrap_or_else(|p| p.into_inner())
+    }
+
+    pub fn revoke(&self) -> Result<()> {
+        let caller = current().id();
+        let mut state = self.state();
+        while state.revoking.is_some() && state.revoking != Some(caller) {
+            state = self.changed.wait(state).unwrap_or_else(|p| p.into_inner());
+        }
+        if state.revoked {
+            return Ok(());
+        }
+        state.revoked = true;
+        state.revoking = Some(caller);
+        let entries = state.entries.clone();
+        drop(state);
+        let result = entries
+            .as_ref()
+            .map_or(Ok(()), |entries| revoke_all(entries));
+        self.state().revoking = None;
+        self.changed.notify_all();
+        result
+    }
+
+    pub fn close(&self) -> Result<()> {
+        if current().id() != self.owner {
+            return Err(Error::new(
+                ErrorKind::State,
+                "Host resources must retire on their owner",
+            ));
+        }
+        let result = self.revoke();
+        let entries = self.state().entries.take();
+        match entries {
+            Some(entries) => retire_all(&entries, result),
+            None => result,
+        }
+    }
+
+    pub fn into_managed(self) -> ManagedScope {
+        let owner = Arc::new(self);
+        let control = owner.clone();
+        ManagedScope::new(move || control.revoke(), move |_| owner.close())
+    }
+}

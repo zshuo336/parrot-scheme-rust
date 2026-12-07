@@ -1,13 +1,70 @@
 use crate::{
     Error, ErrorKind, Number, Result,
+    container_fill::ContainerFill,
     heap::{Object, Value},
     vm::{Bundle, Vm},
 };
-use alloc::{collections::BTreeSet, string::ToString, vec, vec::Vec};
+use alloc::{
+    string::{String, ToString},
+    vec::Vec,
+};
 use core::cmp::Ordering;
 use num_bigint::BigInt;
 use num_rational::BigRational;
 use num_traits::{Signed, ToPrimitive, Zero};
+
+pub(crate) mod bytevector_copy;
+#[cfg(test)]
+mod bytevector_copy_tests;
+pub(crate) mod character_comparison;
+#[cfg(test)]
+mod character_comparison_tests;
+pub(crate) mod extrema;
+#[cfg(test)]
+mod extrema_tests;
+pub(crate) mod list_append;
+#[cfg(test)]
+mod list_append_tests;
+pub(crate) mod list_apply;
+#[cfg(test)]
+mod list_apply_tests;
+pub(crate) mod list_conversion;
+#[cfg(test)]
+mod list_conversion_tests;
+pub(crate) mod list_copy;
+#[cfg(test)]
+mod list_copy_tests;
+pub(crate) mod list_index;
+#[cfg(test)]
+mod list_index_tests;
+pub(crate) mod list_shape;
+#[cfg(test)]
+mod list_shape_tests;
+pub(crate) mod numeric_comparison;
+#[cfg(test)]
+mod numeric_comparison_tests;
+pub(crate) mod scalar_equality;
+#[cfg(test)]
+mod scalar_equality_tests;
+pub(crate) mod sequence_list;
+#[cfg(test)]
+mod sequence_list_tests;
+pub(crate) mod string_append;
+#[cfg(test)]
+mod string_append_tests;
+pub(crate) mod string_comparison;
+#[cfg(test)]
+mod string_comparison_tests;
+pub(crate) mod string_constructor;
+#[cfg(test)]
+mod string_constructor_tests;
+pub(crate) mod string_copy;
+#[cfg(test)]
+mod string_copy_tests;
+pub(crate) mod structural_equality;
+#[cfg(test)]
+mod structural_equality_tests;
+pub(crate) mod symbol_text;
 
 pub(crate) const NAMES: &[&str] = &[
     "+",
@@ -159,6 +216,9 @@ pub(crate) const NAMES: &[&str] = &[
     "raise-continuable",
 ];
 pub(crate) enum Action {
+    Work(crate::native_work::PendingWork),
+    #[cfg(feature = "std")]
+    Suspend,
     Return(Bundle),
     Apply(Value, Bundle),
     Initialize(Value, Value),
@@ -169,6 +229,11 @@ pub(crate) enum Action {
     Raise(Value, bool),
     RaiseCoded(Value, ErrorKind),
     Exit(i32),
+}
+impl Action {
+    pub(crate) fn return_values<const N: usize>(values: [Value; N]) -> Result<Self> {
+        Ok(Self::Return(crate::vm::return_bundle(values)?))
+    }
 }
 fn err(kind: ErrorKind, msg: &str) -> Error {
     Error::new(kind, msg)
@@ -184,13 +249,37 @@ fn exact_int(vm: &Vm, v: &Value) -> Result<BigInt> {
     vm.number(v)?.as_integer()
 }
 fn index(vm: &Vm, v: &Value, max: usize) -> Result<usize> {
-    vm.number(v)?.as_index(max)
+    vm.number_ref(v)?.as_index(max.min(i32::MAX as usize))
 }
-fn string(vm: &Vm, v: &Value) -> Result<Vec<char>> {
+pub(crate) fn collection_index(vm: &Vm, value: &Value) -> Result<usize> {
+    index(vm, value, i32::MAX as usize)
+}
+pub(crate) fn bounded_length(vm: &Vm, v: &Value) -> Result<usize> {
+    let n = vm.number_ref(v)?.integer_ref()?;
+    if n.is_negative() {
+        return Err(err(ErrorKind::Assertion, "Expected nonnegative length"));
+    }
+    n.to_usize().filter(|n| *n < 1_048_576).ok_or_else(|| {
+        err(
+            ErrorKind::Unsupported,
+            "Length exceeds implementation limit 1048575",
+        )
+    })
+}
+fn string<'a>(vm: &'a Vm, v: &Value) -> Result<&'a [char]> {
     match vm.heap.get(v)? {
-        Object::String(s, _) => Ok(s.clone()),
+        Object::String(s, _) => Ok(s),
         _ => Err(err(ErrorKind::Type, "Expected string")),
     }
+}
+fn sequence_buffer<T>(vm: &Vm, length: usize) -> Result<Vec<T>> {
+    vm.charge_work(length as u64)?;
+    vm.check_allocation(length, core::mem::size_of::<T>())?;
+    let mut result = Vec::new();
+    result
+        .try_reserve_exact(length)
+        .map_err(|_| Error::allocation_failed("Sequence buffer allocation failed"))?;
+    Ok(result)
 }
 fn character(v: &Value) -> Result<char> {
     if let Value::Character(c) = v {
@@ -205,15 +294,15 @@ fn pair(vm: &Vm, v: &Value) -> Result<(Value, Value, bool)> {
         _ => Err(err(ErrorKind::Type, "Expected pair")),
     }
 }
-fn vector(vm: &Vm, v: &Value) -> Result<(Vec<Value>, bool)> {
+fn vector<'a>(vm: &'a Vm, v: &Value) -> Result<&'a [Value]> {
     match vm.heap.get(v)? {
-        Object::Vector(xs, m) => Ok((xs.clone(), *m)),
+        Object::Vector(xs, _) => Ok(xs),
         _ => Err(err(ErrorKind::Type, "Expected vector")),
     }
 }
-fn bytevector(vm: &Vm, v: &Value) -> Result<(Vec<u8>, bool)> {
+fn bytevector<'a>(vm: &'a Vm, v: &Value) -> Result<&'a [u8]> {
     match vm.heap.get(v)? {
-        Object::Bytevector(xs, m) => Ok((xs.clone(), *m)),
+        Object::Bytevector(xs, _) => Ok(xs),
         _ => Err(err(ErrorKind::Type, "Expected bytevector")),
     }
 }
@@ -224,55 +313,46 @@ fn mutable(m: bool) -> Result<()> {
         Err(err(ErrorKind::Assertion, "Mutation of immutable literal"))
     }
 }
-pub(crate) fn eqv(vm: &Vm, a: &Value, b: &Value) -> bool {
-    match (vm.heap.get(a), vm.heap.get(b)) {
-        (Ok(Object::Number(x)), Ok(Object::Number(y))) => x.equivalent(y),
-        (Ok(Object::HostReference(x)), Ok(Object::HostReference(y))) => x == y,
-        _ => a == b,
+pub(crate) fn eqv(vm: &Vm, a: &Value, b: &Value) -> Result<bool> {
+    if identity(vm, a, b)? {
+        return Ok(true);
     }
+    Ok(match (vm.heap.get_optional(a), vm.heap.get_optional(b)) {
+        (Some(Object::Number(x)), Some(Object::Number(y))) => {
+            crate::runtime_costs::equivalent(vm, x, y)?
+        }
+        _ => false,
+    })
 }
-fn equal(vm: &Vm, a: &Value, b: &Value) -> Result<bool> {
-    let mut todo = vec![(a.clone(), b.clone())];
-    let mut seen = BTreeSet::new();
-    let mut fuel = 0;
-    while let Some((a, b)) = todo.pop() {
-        fuel += 1;
-        if fuel > vm.limits.stack_values {
-            return Err(err(
-                ErrorKind::Resource,
-                "Equality traversal limit exceeded",
-            ));
-        }
-        if eqv(vm, &a, &b) {
-            continue;
-        }
-        let (Value::Object(ai), Value::Object(bi)) = (&a, &b) else {
-            return Ok(false);
-        };
-        if !seen.insert((*ai, *bi)) {
-            continue;
-        }
-        match (vm.heap.get(&a)?, vm.heap.get(&b)?) {
-            (Object::String(a, _), Object::String(b, _)) if a == b => {}
-            (Object::Bytevector(a, _), Object::Bytevector(b, _)) if a == b => {}
-            (Object::Pair(a, b, _), Object::Pair(c, d, _)) => {
-                todo.push((a.clone(), c.clone()));
-                todo.push((b.clone(), d.clone()));
+fn identity(vm: &Vm, a: &Value, b: &Value) -> Result<bool> {
+    if let (Value::Symbol(x), Value::Symbol(y)) = (a, b) {
+        let mut offset = 0;
+        loop {
+            if let Some(result) = scalar_equality::symbol_step(vm, x, y, &mut offset)? {
+                return Ok(result);
             }
-            (Object::Vector(a, _), Object::Vector(b, _)) if a.len() == b.len() => {
-                todo.extend(a.iter().cloned().zip(b.iter().cloned()))
-            }
-            _ => return Ok(false),
         }
     }
-    Ok(true)
+    vm.charge_work(1)?;
+    Ok(match (vm.heap.get_optional(a), vm.heap.get_optional(b)) {
+        (Some(Object::HostReference(x)), Some(Object::HostReference(y))) => x == y,
+        _ => a == b,
+    })
+}
+#[cfg(test)]
+pub(crate) fn equal(vm: &Vm, a: &Value, b: &Value) -> Result<bool> {
+    structural_equality::StructuralEquality::direct(vm, a, b)
 }
 fn relation(name: &str, order: Option<Ordering>) -> bool {
     match name {
-        "=" | "string=?" | "char=?" => order == Some(Ordering::Equal),
-        "<" | "string<?" | "char<?" => order == Some(Ordering::Less),
-        ">" | "string>?" | "char>?" => order == Some(Ordering::Greater),
-        "<=" | "string<=?" | "char<=?" => matches!(order, Some(Ordering::Less | Ordering::Equal)),
+        "=" | "string=?" | "string-ci=?" | "char=?" | "char-ci=?" => order == Some(Ordering::Equal),
+        "<" | "string<?" | "string-ci<?" | "char<?" | "char-ci<?" => order == Some(Ordering::Less),
+        ">" | "string>?" | "string-ci>?" | "char>?" | "char-ci>?" => {
+            order == Some(Ordering::Greater)
+        }
+        "<=" | "string<=?" | "string-ci<=?" | "char<=?" | "char-ci<=?" => {
+            matches!(order, Some(Ordering::Less | Ordering::Equal))
+        }
         _ => matches!(order, Some(Ordering::Greater | Ordering::Equal)),
     }
 }
@@ -286,10 +366,13 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 usize::MAX,
             )?;
             let op = name.chars().next().unwrap();
-            let mut ns = a.iter().map(|v| vm.number(v)).collect::<Result<Vec<_>>>()?;
+            let mut ns = crate::numeric::collect_operands(&a, |v| vm.number(v))?;
+            if ns.len() == 1 && matches!(name, "+" | "*") {
+                return Action::return_values([a[0].clone()]);
+            }
             if name == "-" && ns.len() == 1 {
                 let n = ns.remove(0);
-                return Ok(Action::Return(vec![vm.num(n.negated())?]));
+                return Action::return_values([vm.num(n.negated())?]);
             }
             let mut result = if name == "+" && ns.is_empty() {
                 Number::integer(0)
@@ -304,43 +387,47 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             } else {
                 ns.remove(0)
             };
+            let wide_division = op == '/'
+                && crate::native_work::ArithmeticFold::wide_integer(&result)
+                && ns
+                    .iter()
+                    .any(crate::native_work::ArithmeticFold::wide_integer);
+            if (ns.len() > 64 || wide_division) && vm.is_running() {
+                return crate::numeric::run_work(
+                    vm,
+                    crate::native_work::NativeWork::ArithmeticFold(
+                        crate::native_work::ArithmeticFold::new(result, ns, op),
+                    ),
+                );
+            }
             for n in ns {
-                result = result.calculate(&n, op, vm.limits.number_bits)?;
+                result = crate::runtime_costs::integers(vm, &[&result, &n], || {
+                    result.calculate(&n, op, vm.limits.number_bits)
+                })?;
             }
             vm.num(result)?
         }
-        "=" | "<" | ">" | "<=" | ">=" => {
-            arity(&a, 2, usize::MAX)?;
-            let ns = a.iter().map(|v| vm.number(v)).collect::<Result<Vec<_>>>()?;
-            if name != "=" {
-                for n in &ns {
-                    n.real()?;
-                }
-            }
-            Value::Boolean(ns.windows(2).all(|w| {
-                if name == "=" {
-                    w[0].numeric_equal(&w[1])
-                } else {
-                    relation(name, w[0].compare(&w[1]))
-                }
-            }))
-        }
+        "=" => return numeric_comparison::start(vm, "=", a),
+        "<" => return numeric_comparison::start(vm, "<", a),
+        ">" => return numeric_comparison::start(vm, ">", a),
+        "<=" => return numeric_comparison::start(vm, "<=", a),
+        ">=" => return numeric_comparison::start(vm, ">=", a),
         "number?" | "complex?" | "real?" | "rational?" | "integer?" | "exact?" | "inexact?" => {
             arity(&a, 1, 1)?;
-            let n = vm.number(&a[0]);
+            let n = vm.number_optional(&a[0]);
             let yes = match name {
-                "number?" | "complex?" => n.is_ok(),
-                "real?" => n.as_ref().is_ok_and(|n| n.real().is_ok()),
-                "rational?" => n
-                    .as_ref()
-                    .is_ok_and(|n| n.real().is_ok() && (n.is_exact() || n.as_f64().is_finite())),
-                "integer?" => n.as_ref().is_ok_and(|n| match n {
+                "number?" | "complex?" => n.is_some(),
+                "real?" => n.is_some_and(|n| !matches!(n, Number::Complex(_))),
+                "rational?" => n.is_some_and(|n| {
+                    !matches!(n, Number::Complex(_)) && (n.is_exact() || n.as_f64().is_finite())
+                }),
+                "integer?" => n.is_some_and(|n| match n {
                     Number::Exact(v) => v.is_integer(),
                     Number::Inexact(v) => v.is_finite() && *v % 1.0 == 0.0,
                     Number::Complex(_) => false,
                 }),
-                "exact?" => n?.is_exact(),
-                _ => !n?.is_exact(),
+                "exact?" => vm.number_ref(&a[0])?.is_exact(),
+                _ => !vm.number_ref(&a[0])?.is_exact(),
             };
             Value::Boolean(yes)
         }
@@ -352,8 +439,14 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             }
             Value::Boolean(match name {
                 "zero?" => n.is_zero(),
-                "positive?" => n.compare(&Number::integer(0)) == Some(Ordering::Greater),
-                "negative?" => n.compare(&Number::integer(0)) == Some(Ordering::Less),
+                "positive?" => {
+                    crate::runtime_costs::compare(vm, &n, &Number::integer(0))?
+                        == Some(Ordering::Greater)
+                }
+                "negative?" => {
+                    crate::runtime_costs::compare(vm, &n, &Number::integer(0))?
+                        == Some(Ordering::Less)
+                }
                 _ => {
                     let n = match n {
                         Number::Inexact(v) if v.is_finite() && v % 1.0 == 0.0 => {
@@ -370,41 +463,14 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             arity(&a, 1, 1)?;
             let n = vm.number(&a[0])?;
             n.real()?;
-            vm.num(match n {
-                Number::Exact(n) => Number::Exact(n.abs()),
-                Number::Inexact(n) => Number::Inexact(n.abs()),
-                Number::Complex(_) => unreachable!(),
-            })?
+            if crate::runtime_costs::compare(vm, &n, &Number::integer(0))? == Some(Ordering::Less) {
+                vm.num(n.negated())?
+            } else {
+                a[0].clone()
+            }
         }
-        "min" | "max" => {
-            arity(&a, 1, usize::MAX)?;
-            let ns = a.iter().map(|v| vm.number(v)).collect::<Result<Vec<_>>>()?;
-            for n in &ns {
-                n.real()?;
-            }
-            let inexact = ns.iter().any(|n| matches!(n, Number::Inexact(_)));
-            let mut best = ns[0].clone();
-            for n in &ns[1..] {
-                let order = n.compare(&best);
-                if order.is_none() {
-                    best = Number::Inexact(f64::NAN);
-                    break;
-                }
-                if order
-                    == Some(if name == "min" {
-                        Ordering::Less
-                    } else {
-                        Ordering::Greater
-                    })
-                {
-                    best = n.clone();
-                }
-            }
-            if inexact {
-                best = Number::Inexact(best.as_f64());
-            }
-            vm.num(best)?
-        }
+        "min" => return extrema::start(vm, "min", a),
+        "max" => return extrema::start(vm, "max", a),
         "exact" | "inexact->exact" | "inexact" | "exact->inexact" => {
             arity(&a, 1, 1)?;
             let n = vm.number(&a[0])?;
@@ -435,7 +501,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         }
         "quotient" | "remainder" | "modulo" => {
             arity(&a, 2, 2)?;
-            let ns = a.iter().map(|v| vm.number(v)).collect::<Result<Vec<_>>>()?;
+            let ns = [vm.number(&a[0])?, vm.number(&a[1])?];
             let inexact = ns.iter().any(|n| matches!(n, Number::Inexact(_)));
             let integer = |n: &Number| match n {
                 Number::Inexact(v) if v.is_finite() && v % 1.0 == 0.0 => {
@@ -448,6 +514,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             if y.is_zero() {
                 return Err(err(ErrorKind::Assertion, "Integer division by zero"));
             }
+            crate::runtime_costs::bigints(vm, &[&x, &y], || Ok(()))?;
             let result = if name == "quotient" {
                 x / y
             } else {
@@ -459,6 +526,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 }
             };
             let n = Number::Exact(BigRational::from_integer(result));
+            if inexact && !n.as_f64().is_finite() {
+                return Err(err(
+                    ErrorKind::Unsupported,
+                    "Result exceeds finite inexact integer range",
+                ));
+            }
             vm.num(if inexact {
                 Number::Inexact(n.as_f64())
             } else {
@@ -467,39 +540,75 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         }
         "number->string" => {
             arity(&a, 1, 3)?;
-            let n = vm.number(&a[0])?;
+            let n = vm.number_ref(&a[0])?;
             let radix = numeric_radix(vm, &a)?;
-            if a.len() == 3 {
-                exact_int(vm, &a[2])?
-                    .to_u32()
-                    .filter(|n| *n > 0)
-                    .ok_or_else(|| err(ErrorKind::Assertion, "Invalid precision"))?;
+            crate::runtime_costs::integers(vm, &[n], || Ok(()))?;
+            let precision = if a.len() == 3 {
+                if radix != 10 || n.is_exact() {
+                    return Err(err(
+                        ErrorKind::Assertion,
+                        "Precision requires an inexact number and decimal radix",
+                    ));
+                }
+                let precision = bounded_length(vm, &a[2])? as u32;
+                if precision == 0 {
+                    return Err(err(ErrorKind::Assertion, "Invalid precision"));
+                }
+                Some(precision)
+            } else {
+                None
+            };
+            if radix == 10 && vm.is_running() {
+                if let Number::Exact(number) = n {
+                    if number.numer().bits().max(number.denom().bits()) > 4096 {
+                        let work = crate::number_text::DecimalText::new(vm, number, &a[0])?;
+                        return Ok(Action::Work(crate::native_work::PendingWork::DecimalText(
+                            work,
+                        )));
+                    }
+                }
             }
-            vm.heap.alloc(Object::String(
-                n.write_radix(radix)?.chars().collect(),
-                true,
-            ))?
+            let text = n.write_checked(radix, precision, &mut |work, allocation| {
+                crate::runtime_costs::reserve(vm, work, allocation)
+            })?;
+            let mut chars = Vec::new();
+            chars
+                .try_reserve_exact(text.len())
+                .map_err(|_| Error::allocation_failed("Number string allocation failed"))?;
+            chars.extend(text.bytes().map(char::from));
+            vm.heap.alloc(Object::String(chars, true))?
         }
         "string->number" => {
             arity(&a, 1, 2)?;
             let radix = numeric_radix(vm, &a)?;
-            let mut s: alloc::string::String = string(vm, &a[0])?.iter().collect();
-            if a.len() > 1 && !s.starts_with('#') {
-                s = alloc::format!(
-                    "{}{}",
-                    match radix {
-                        2 => "#b",
-                        8 => "#o",
-                        16 => "#x",
-                        _ => "#d",
-                    },
-                    s
-                );
+            let Object::String(chars, _) = vm.heap.get(&a[0])? else {
+                return Err(err(ErrorKind::Type, "Expected string"));
+            };
+            let mut bytes = 0usize;
+            for block in chars.chunks(256) {
+                vm.charge_work(block.len() as u64)?;
+                bytes += block.iter().map(|c| c.len_utf8()).sum::<usize>();
             }
-            match Number::parse(&s, vm.limits.number_bits) {
+            crate::runtime_costs::reserve(vm, chars.len() as u64, 16 + bytes as u64)?;
+            let mut s = String::new();
+            s.try_reserve_exact(bytes)
+                .map_err(|_| Error::allocation_failed("Numeric input buffer allocation failed"))?;
+            for block in chars.chunks(256) {
+                vm.charge_work(0)?;
+                s.extend(block);
+            }
+            match Number::parse_radix_with_resources(
+                &s,
+                vm.limits.number_bits,
+                radix,
+                vm.heap.budget.as_ref(),
+                Some(&vm.cancellation),
+            ) {
                 Ok(Some(n)) => vm.num(n)?,
                 Ok(None) => Value::Boolean(false),
-                Err(e) if e.kind == ErrorKind::Reader => Value::Boolean(false),
+                Err(e) if matches!(e.kind, ErrorKind::Reader | ErrorKind::Restriction) => {
+                    Value::Boolean(false)
+                }
                 Err(e) => return Err(e),
             }
         }
@@ -508,7 +617,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             Value::Boolean(!a[0].truth())
         }
         "boolean?" | "symbol?" | "char?" | "string?" | "pair?" | "vector?" | "bytevector?"
-        | "procedure?" | "null?" | "list?" => {
+        | "procedure?" | "null?" => {
             arity(&a, 1, 1)?;
             let v = &a[0];
             Value::Boolean(match name {
@@ -516,7 +625,6 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 "symbol?" => matches!(v, Value::Symbol(_)),
                 "char?" => matches!(v, Value::Character(_)),
                 "null?" => *v == Value::Nil,
-                "list?" => vm.elements(v).is_ok(),
                 "string?" => matches!(vm.heap.get(v), Ok(Object::String(..))),
                 "pair?" => matches!(vm.heap.get(v), Ok(Object::Pair(..))),
                 "vector?" => matches!(vm.heap.get(v), Ok(Object::Vector(..))),
@@ -537,38 +645,45 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         }
         "eq?" | "eqv?" | "equal?" => {
             arity(&a, 2, 2)?;
-            Value::Boolean(if name == "equal?" {
-                equal(vm, &a[0], &a[1])?
+            if name == "equal?" {
+                return structural_equality::StructuralEquality::start(
+                    vm,
+                    a[0].clone(),
+                    a[1].clone(),
+                );
+            }
+            Value::Boolean(if name == "eq?" {
+                identity(vm, &a[0], &a[1])?
             } else {
-                eqv(vm, &a[0], &a[1])
+                eqv(vm, &a[0], &a[1])?
             })
         }
-        "boolean=?" | "symbol=?" => {
-            arity(&a, 2, usize::MAX)?;
-            for v in &a {
-                if !(if name == "boolean=?" {
-                    matches!(v, Value::Boolean(_))
-                } else {
-                    matches!(v, Value::Symbol(_))
-                }) {
-                    return Err(err(
-                        ErrorKind::Type,
-                        "Expected uniform boolean/symbol arguments",
-                    ));
-                }
-            }
-            Value::Boolean(a.windows(2).all(|w| w[0] == w[1]))
-        }
+        "boolean=?" => return scalar_equality::start(vm, "boolean=?", a),
+        "symbol=?" => return scalar_equality::start(vm, "symbol=?", a),
         "symbol->string" => {
             arity(&a, 1, 1)?;
             let Value::Symbol(s) = &a[0] else {
                 return Err(err(ErrorKind::Type, "Expected symbol"));
             };
-            vm.heap.alloc(Object::String(s.chars().collect(), false))?
+            return symbol_text::SymbolText::start(vm, s.clone());
         }
         "string->symbol" => {
             arity(&a, 1, 1)?;
-            Value::Symbol(string(vm, &a[0])?.iter().collect())
+            let Object::String(chars, _) = vm.heap.get(&a[0])? else {
+                return Err(err(ErrorKind::Type, "Expected string"));
+            };
+            vm.charge_work(chars.len() as u64)?;
+            let (mut bytes, mut utf16_units) = (0usize, 0usize);
+            for c in chars {
+                bytes += c.len_utf8();
+                utf16_units += c.len_utf16();
+            }
+            vm.reserve_symbol_storage(utf16_units, bytes)?;
+            let mut name = String::new();
+            name.try_reserve_exact(bytes)
+                .map_err(|_| Error::allocation_failed("Symbol spelling allocation failed"))?;
+            name.extend(chars);
+            Value::Symbol(name.as_str().into())
         }
         "cons" => {
             arity(&a, 2, 2)?;
@@ -608,195 +723,173 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             Value::Unspecified
         }
         "list" => vm.list(&a, Value::Nil, true)?,
-        "length" => {
+        "length" | "list?" => {
             arity(&a, 1, 1)?;
-            let size = vm.elements(&a[0])?.len();
-            vm.num(Number::integer(size as i64))?
+            return list_shape::ListShape::start(vm, a[0].clone(), name == "list?");
         }
-        "append" => {
-            if a.is_empty() {
-                Value::Nil
-            } else {
-                let mut xs = Vec::new();
-                for list in &a[..a.len() - 1] {
-                    xs.extend(vm.elements(list)?);
-                }
-                vm.list(&xs, a.last().unwrap().clone(), true)?
-            }
-        }
+        "append" => return list_append::ListAppend::start(vm, a),
         "reverse" => {
             arity(&a, 1, 1)?;
-            let mut xs = vm.elements(&a[0])?;
-            xs.reverse();
-            vm.list(&xs, Value::Nil, true)?
+            return list_copy::ListCopy::reverse(vm, a[0].clone());
         }
         "list-tail" | "list-ref" => {
             arity(&a, 2, 2)?;
-            let n = index(vm, &a[1], vm.limits.stack_values)?;
-            let mut v = a[0].clone();
-            for _ in 0..n {
-                v = pair(vm, &v)?.1;
-            }
-            if name == "list-ref" {
-                pair(vm, &v)?.0
-            } else {
-                v
-            }
+            let n = collection_index(vm, &a[1])?;
+            return list_index::ListIndex::start(vm, a[0].clone(), n, name == "list-ref");
         }
         "vector" => vm.heap.alloc(Object::Vector(a, true))?,
         "make-vector" => {
             arity(&a, 1, 2)?;
-            let n = index(
-                vm,
-                &a[0],
-                vm.limits.heap_bytes / core::mem::size_of::<Value>(),
-            )?;
-            vm.heap.alloc(Object::Vector(
-                vec![a.get(1).cloned().unwrap_or(Value::Unspecified); n],
-                true,
-            ))?
+            let n = bounded_length(vm, &a[0])?;
+            return ContainerFill::vector(vm, n, a.get(1).cloned().unwrap_or(Value::Unspecified));
         }
         "vector-length" => {
             arity(&a, 1, 1)?;
-            let n = vector(vm, &a[0])?.0.len();
+            let Object::Vector(xs, _) = vm.heap.get(&a[0])? else {
+                return Err(err(ErrorKind::Type, "Expected vector"));
+            };
+            let n = xs.len();
             vm.num(Number::integer(n as i64))?
         }
         "vector-ref" => {
             arity(&a, 2, 2)?;
-            let (xs, _) = vector(vm, &a[0])?;
+            let Object::Vector(xs, _) = vm.heap.get(&a[0])? else {
+                return Err(err(ErrorKind::Type, "Expected vector"));
+            };
             let n = index(vm, &a[1], xs.len())?;
             xs.get(n)
                 .cloned()
                 .ok_or_else(|| err(ErrorKind::Range, "Vector index out of range"))?
         }
-        "vector-set!" | "vector-fill!" => {
-            arity(
-                &a,
-                if name == "vector-set!" { 3 } else { 2 },
-                if name == "vector-set!" { 3 } else { 2 },
-            )?;
-            let (mut xs, m) = vector(vm, &a[0])?;
-            mutable(m)?;
-            if name == "vector-set!" {
-                let n = index(vm, &a[1], xs.len())?;
-                *xs.get_mut(n)
-                    .ok_or_else(|| err(ErrorKind::Range, "Vector index out of range"))? =
-                    a[2].clone();
-            } else {
-                xs.fill(a[1].clone());
+        "vector-set!" => {
+            arity(&a, 3, 3)?;
+            let Object::Vector(values, m) = vm.heap.get(&a[0])? else {
+                return Err(err(ErrorKind::Type, "Expected vector"));
+            };
+            mutable(*m)?;
+            let n = index(vm, &a[1], values.len())?;
+            if n == values.len() {
+                return Err(err(ErrorKind::Range, "Vector index out of range"));
             }
-            vm.heap.replace(&a[0], Object::Vector(xs, m))?;
+            vm.heap.set_vector_element(&a[0], n, a[2].clone())?;
+            Value::Unspecified
+        }
+        "vector-fill!" => {
+            arity(&a, 2, 2)?;
+            let Object::Vector(xs, m) = vm.heap.get(&a[0])? else {
+                return Err(err(ErrorKind::Type, "Expected vector"));
+            };
+            mutable(*m)?;
+            for _ in 0..xs.len() {
+                vm.charge_work(1)?;
+            }
+            vm.heap.writable_vector(&a[0])?.fill(a[1].clone());
             Value::Unspecified
         }
         "vector->list" => {
             arity(&a, 1, 1)?;
-            let (xs, _) = vector(vm, &a[0])?;
-            vm.list(&xs, Value::Nil, true)?
+            return sequence_list::SequenceList::start(
+                vm,
+                sequence_list::Source::Vector,
+                a[0].clone(),
+            );
         }
         "list->vector" => {
             arity(&a, 1, 1)?;
-            let xs = vm.elements(&a[0])?;
-            vm.heap.alloc(Object::Vector(xs, true))?
+            return list_copy::ListCopy::vector(vm, a[0].clone());
         }
-        "string" => {
-            let s = a.iter().map(character).collect::<Result<Vec<_>>>()?;
-            vm.heap.alloc(Object::String(s, true))?
-        }
+        "string" => return string_constructor::StringConstructor::start(vm, a),
         "make-string" => {
             arity(&a, 1, 2)?;
-            let n = index(vm, &a[0], vm.limits.heap_bytes / 4)?;
+            let n = bounded_length(vm, &a[0])?;
             let c = a.get(1).map(character).transpose()?.unwrap_or('\0');
-            vm.heap.alloc(Object::String(vec![c; n], true))?
+            return ContainerFill::string(vm, n, c);
         }
         "string-length" => {
             arity(&a, 1, 1)?;
-            let n = string(vm, &a[0])?.len();
+            let Object::String(s, _) = vm.heap.get(&a[0])? else {
+                return Err(err(ErrorKind::Type, "Expected string"));
+            };
+            let n = s.len();
             vm.num(Number::integer(n as i64))?
         }
         "string-ref" => {
             arity(&a, 2, 2)?;
-            let s = string(vm, &a[0])?;
+            let Object::String(s, _) = vm.heap.get(&a[0])? else {
+                return Err(err(ErrorKind::Type, "Expected string"));
+            };
             let n = index(vm, &a[1], s.len())?;
             Value::Character(
                 *s.get(n)
                     .ok_or_else(|| err(ErrorKind::Range, "String index out of range"))?,
             )
         }
-        "string-set!" | "string-fill!" => {
-            arity(
-                &a,
-                if name == "string-set!" { 3 } else { 2 },
-                if name == "string-set!" { 3 } else { 2 },
-            )?;
-            let Object::String(mut s, m) = vm.heap.get(&a[0])?.clone() else {
+        "string-set!" => {
+            arity(&a, 3, 3)?;
+            let Object::String(chars, m) = vm.heap.get(&a[0])? else {
                 return Err(err(ErrorKind::Type, "Expected string"));
             };
-            mutable(m)?;
-            if name == "string-set!" {
-                let n = index(vm, &a[1], s.len())?;
-                *s.get_mut(n)
-                    .ok_or_else(|| err(ErrorKind::Range, "String index out of range"))? =
-                    character(&a[2])?;
-            } else {
-                s.fill(character(&a[1])?);
-            }
-            vm.heap.replace(&a[0], Object::String(s, m))?;
+            mutable(*m)?;
+            let n = index(vm, &a[1], chars.len())?;
+            vm.heap.set_string_character(&a[0], n, character(&a[2])?)?;
             Value::Unspecified
         }
-        "substring" => {
-            arity(&a, 3, 3)?;
-            let s = string(vm, &a[0])?;
-            let start = index(vm, &a[1], s.len())?;
-            let end = index(vm, &a[2], s.len())?;
-            let s = s
-                .get(start..end)
-                .ok_or_else(|| err(ErrorKind::Range, "Reversed substring range"))?
-                .to_vec();
-            vm.heap.alloc(Object::String(s, true))?
-        }
-        "string-append" => {
-            let mut s = Vec::new();
-            for v in &a {
-                let t = string(vm, v)?;
-                if s.len() + t.len() > vm.limits.heap_bytes / 4 {
-                    return Err(err(ErrorKind::Resource, "String size limit exceeded"));
-                }
-                s.extend(t);
+        "string-fill!" => {
+            arity(&a, 2, 2)?;
+            let Object::String(s, m) = vm.heap.get(&a[0])? else {
+                return Err(err(ErrorKind::Type, "Expected string"));
+            };
+            mutable(*m)?;
+            let fill = character(&a[1])?;
+            for _ in 0..s.len() {
+                vm.charge_work(1)?;
             }
-            vm.heap.alloc(Object::String(s, true))?
+            vm.heap.writable_chars(&a[0])?.fill(fill);
+            Value::Unspecified
         }
-        "string-copy" => {
-            arity(&a, 1, 1)?;
-            let s = string(vm, &a[0])?;
-            vm.heap.alloc(Object::String(s, true))?
+        "substring" | "string-copy" => {
+            let count = if name == "substring" { 3 } else { 1 };
+            arity(&a, count, count)?;
+            let length = string(vm, &a[0])?.len();
+            let (primitive, range) = if name == "substring" {
+                let start = index(vm, &a[1], length)?;
+                let end = index(vm, &a[2], length)?;
+                if start > end {
+                    return Err(err(ErrorKind::Range, "Reversed substring range"));
+                }
+                ("substring", start..end)
+            } else {
+                ("string-copy", 0..length)
+            };
+            return string_copy::StringCopy::start(vm, a[0].clone(), primitive, range);
         }
+        "string-append" => return string_append::StringAppend::start(vm, a),
         "string->list" => {
             arity(&a, 1, 1)?;
-            let xs = string(vm, &a[0])?
-                .into_iter()
-                .map(Value::Character)
-                .collect::<Vec<_>>();
-            vm.list(&xs, Value::Nil, true)?
+            return sequence_list::SequenceList::start(
+                vm,
+                sequence_list::Source::String,
+                a[0].clone(),
+            );
         }
         "list->string" => {
             arity(&a, 1, 1)?;
-            let xs = vm.elements(&a[0])?;
-            let s = xs.iter().map(character).collect::<Result<Vec<_>>>()?;
-            vm.heap.alloc(Object::String(s, true))?
+            return list_conversion::ListConversion::start(
+                vm,
+                a[0].clone(),
+                list_conversion::Output::String(Vec::new()),
+            );
         }
-        "string=?" | "string<?" | "string>?" | "string<=?" | "string>=?" => {
-            arity(&a, 2, usize::MAX)?;
-            let ss = a
-                .iter()
-                .map(|v| string(vm, v))
-                .collect::<Result<Vec<_>>>()?;
-            Value::Boolean(ss.windows(2).all(|w| relation(name, Some(w[0].cmp(&w[1])))))
-        }
-        "char=?" | "char<?" | "char>?" | "char<=?" | "char>=?" => {
-            arity(&a, 2, usize::MAX)?;
-            let cs = a.iter().map(character).collect::<Result<Vec<_>>>()?;
-            Value::Boolean(cs.windows(2).all(|w| relation(name, Some(w[0].cmp(&w[1])))))
-        }
+        "string=?" => return string_comparison::start(vm, "string=?", a),
+        "string<?" => return string_comparison::start(vm, "string<?", a),
+        "string>?" => return string_comparison::start(vm, "string>?", a),
+        "string<=?" => return string_comparison::start(vm, "string<=?", a),
+        "string>=?" => return string_comparison::start(vm, "string>=?", a),
+        "char=?" => return character_comparison::start(vm, "char=?", a),
+        "char<?" => return character_comparison::start(vm, "char<?", a),
+        "char>?" => return character_comparison::start(vm, "char>?", a),
+        "char<=?" => return character_comparison::start(vm, "char<=?", a),
+        "char>=?" => return character_comparison::start(vm, "char>=?", a),
         "char->integer" => {
             arity(&a, 1, 1)?;
             vm.num(Number::integer(character(&a[0])? as i64))?
@@ -811,7 +904,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         }
         "make-bytevector" => {
             arity(&a, 1, 2)?;
-            let n = index(vm, &a[0], vm.limits.heap_bytes)?;
+            let n = bounded_length(vm, &a[0])?;
             let fill = if let Some(v) = a.get(1) {
                 let n = exact_int(vm, v)?
                     .to_i16()
@@ -821,74 +914,84 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             } else {
                 0
             };
-            vm.heap.alloc(Object::Bytevector(vec![fill; n], true))?
+            return ContainerFill::bytevector(vm, n, fill);
         }
         "bytevector-length" => {
             arity(&a, 1, 1)?;
-            let n = bytevector(vm, &a[0])?.0.len();
+            let Object::Bytevector(xs, _) = vm.heap.get(&a[0])? else {
+                return Err(err(ErrorKind::Type, "Expected bytevector"));
+            };
+            let n = xs.len();
             vm.num(Number::integer(n as i64))?
         }
         "bytevector-u8-ref" => {
             arity(&a, 2, 2)?;
-            let (xs, _) = bytevector(vm, &a[0])?;
-            let n = index(vm, &a[1], xs.len())?;
+            let Object::Bytevector(xs, _) = vm.heap.get(&a[0])? else {
+                return Err(err(ErrorKind::Type, "Expected bytevector"));
+            };
+            let n = collection_index(vm, &a[1])?;
             let byte = *xs
                 .get(n)
                 .ok_or_else(|| err(ErrorKind::Range, "Bytevector index out of range"))?;
             vm.num(Number::integer(byte.into()))?
         }
-        "bytevector-u8-set!" | "bytevector-fill!" => {
-            arity(
-                &a,
-                if name == "bytevector-u8-set!" { 3 } else { 2 },
-                if name == "bytevector-u8-set!" { 3 } else { 2 },
-            )?;
-            let (mut xs, m) = bytevector(vm, &a[0])?;
+        "bytevector-u8-set!" => {
+            arity(&a, 3, 3)?;
+            let Object::Bytevector(_, m) = vm.heap.get(&a[0])? else {
+                return Err(err(ErrorKind::Type, "Expected bytevector"));
+            };
+            let m = *m;
+            let n = collection_index(vm, &a[1])?;
+            let value = exact_int(vm, &a[2])?
+                .to_i32()
+                .ok_or_else(|| err(ErrorKind::Numeric, "Integer outside 32-bit range"))?;
             mutable(m)?;
-            if name == "bytevector-u8-set!" {
-                let n = index(vm, &a[1], xs.len())?;
-                let b = index(vm, &a[2], 255)? as u8;
-                *xs.get_mut(n)
-                    .ok_or_else(|| err(ErrorKind::Range, "Bytevector index out of range"))? = b;
-            } else {
-                let b = exact_int(vm, &a[1])?
-                    .to_i16()
-                    .filter(|n| (-128..=255).contains(n))
-                    .ok_or_else(|| err(ErrorKind::Range, "Invalid byte fill"))?;
-                xs.fill(b as u8);
+            let byte =
+                u8::try_from(value).map_err(|_| err(ErrorKind::Assertion, "Expected octet"))?;
+            vm.heap.set_bytevector_octet(&a[0], n, byte)?;
+            Value::Unspecified
+        }
+        "bytevector-fill!" => {
+            arity(&a, 2, 2)?;
+            let Object::Bytevector(xs, m) = vm.heap.get(&a[0])? else {
+                return Err(err(ErrorKind::Type, "Expected bytevector"));
+            };
+            let b = exact_int(vm, &a[1])?
+                .to_i16()
+                .filter(|n| (-128..=255).contains(n))
+                .ok_or_else(|| err(ErrorKind::Assertion, "Invalid byte fill"))?;
+            mutable(*m)?;
+            for _ in 0..xs.len() {
+                vm.charge_work(1)?;
             }
-            vm.heap.replace(&a[0], Object::Bytevector(xs, m))?;
+            vm.heap.writable_bytes(&a[0])?.fill(b as u8);
             Value::Unspecified
         }
         "bytevector-copy" => {
             arity(&a, 1, 1)?;
-            let (xs, _) = bytevector(vm, &a[0])?;
-            vm.heap.alloc(Object::Bytevector(xs, true))?
+            return bytevector_copy::BytevectorCopy::start(vm, a[0].clone());
         }
         "u8-list->bytevector" => {
             arity(&a, 1, 1)?;
-            let xs = vm.elements(&a[0])?;
-            let bytes = xs
-                .iter()
-                .map(|v| index(vm, v, 255).map(|n| n as u8))
-                .collect::<Result<Vec<_>>>()?;
-            vm.heap.alloc(Object::Bytevector(bytes, true))?
+            return list_conversion::ListConversion::start(
+                vm,
+                a[0].clone(),
+                list_conversion::Output::Bytes(Vec::new()),
+            );
         }
         "bytevector->u8-list" => {
             arity(&a, 1, 1)?;
-            let (xs, _) = bytevector(vm, &a[0])?;
-            let values = xs
-                .into_iter()
-                .map(|b| vm.num(Number::integer(b.into())))
-                .collect::<Result<Vec<_>>>()?;
-            vm.list(&values, Value::Nil, true)?
+            return sequence_list::SequenceList::start(
+                vm,
+                sequence_list::Source::Bytevector,
+                a[0].clone(),
+            );
         }
         "values" => return Ok(Action::Return(a)),
         "apply" => {
             arity(&a, 2, usize::MAX)?;
-            let mut args = a[1..a.len() - 1].to_vec();
-            args.extend(vm.elements(a.last().unwrap())?);
-            return Ok(Action::Apply(a[0].clone(), args));
+            vm.charge_work((a.len() - 2) as u64)?;
+            return list_apply::ListApply::start(vm, a);
         }
         "call-with-values" => {
             arity(&a, 2, 2)?;
@@ -915,7 +1018,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         }
         "display" | "write" => {
             arity(&a, 1, 2)?;
-            let text = vm.render(&a[0], name == "display")?;
+            let text = vm.render_for_port(&a[0], name == "display")?;
             return crate::ports::write_text(vm, a.get(1).cloned(), &text);
         }
         "newline" => {
@@ -931,9 +1034,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             let code = match a.first() {
                 None | Some(Value::Boolean(true)) => 0,
                 Some(Value::Boolean(false)) => 1,
-                Some(v) => exact_int(vm, v)?
-                    .to_i32()
-                    .ok_or_else(|| err(ErrorKind::Range, "Exit code out of range"))?,
+                Some(v) if matches!(vm.heap.get(v), Ok(Object::Number(Number::Exact(n))) if n.is_integer()) => {
+                    exact_int(vm, v)?
+                        .to_i32()
+                        .ok_or_else(|| err(ErrorKind::Range, "Exit code out of range"))?
+                }
+                Some(_) => 0,
             };
             return Ok(Action::Exit(code));
         }
@@ -976,15 +1082,17 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         _ if crate::custom_ports::INTERNAL.contains(&name) => {
             return crate::custom_ports::call(vm, name, a);
         }
+        #[cfg(feature = "std")]
+        "%owned-read" | "%owned-write" => return vm.owned_call(name, a),
         _ if crate::ports::NAMES.contains(&name) || crate::ports::INTERNAL.contains(&name) => {
             return crate::ports::call(vm, name, a);
         }
         _ if crate::hashtables::NAMES.contains(&name)
             || crate::hashtables::INTERNAL.contains(&name) =>
         {
-            crate::hashtables::call(vm, name, a)?
+            return crate::hashtables::dispatch(vm, name, a);
         }
-        _ if crate::unicode::NAMES.contains(&name) => crate::unicode::call(vm, name, a)?,
+        _ if crate::unicode::NAMES.contains(&name) => return crate::unicode::call(vm, name, a),
         _ if crate::files::NAMES.contains(&name) || crate::files::INTERNAL.contains(&name) => {
             return crate::files::call(vm, name, a);
         }
@@ -1002,7 +1110,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         {
             crate::enumerations::call(vm, name, a)?
         }
-        _ if crate::bytevectors::NAMES.contains(&name) => crate::bytevectors::call(vm, name, a)?,
+        _ if crate::bytevectors::NAMES.contains(&name) => {
+            return crate::bytevectors::call(vm, name, a);
+        }
         _ if crate::conditions::names().any(|n| n == name) => {
             crate::conditions::call(vm, name, &a)?
         }
@@ -1014,7 +1124,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         }
         _ => return Err(err(ErrorKind::Unsupported, "Primitive not implemented")),
     };
-    Ok(Action::Return(vec![value]))
+    Action::return_values([value])
 }
 
 fn numeric_radix(vm: &Vm, a: &[Value]) -> Result<u32> {

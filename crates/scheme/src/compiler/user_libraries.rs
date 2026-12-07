@@ -4,16 +4,21 @@ use num_bigint::BigInt;
 
 #[derive(Clone)]
 pub(super) struct Library {
+    declaration: Arc<Declaration>,
+    body_syntax: Option<Arc<[Datum]>>,
+    loaded: Option<Arc<Imports>>,
+}
+struct Declaration {
     native: bool,
     name: Vec<String>,
     version: Vec<BigInt>,
     exports: Vec<(String, String)>,
     body: Vec<RuntimeDatum>,
-    loaded: Option<Imports>,
 }
 fn library_error(message: &str) -> Error {
     Error::new(ErrorKind::Library, message)
 }
+
 fn proper(d: &RuntimeDatum) -> Result<&[RuntimeDatum]> {
     if let RuntimeDatum::List(xs, None) = d {
         Ok(xs)
@@ -43,16 +48,98 @@ fn parts(d: &RuntimeDatum) -> Result<(Vec<String>, Option<&RuntimeDatum>)> {
     Ok((xs.iter().map(name).collect::<Result<Vec<_>>>()?, version))
 }
 impl Realm {
-    pub(super) fn add_native_libraries(&mut self, native: &[crate::NativeLibrary]) {
+    fn select_library(&self, name: &[String], version: Option<&RuntimeDatum>) -> Option<usize> {
+        self.libraries
+            .iter()
+            .enumerate()
+            .filter(|(_, lib)| {
+                lib.declaration.name == name
+                    && version.is_none_or(|v| {
+                        libraries::version_matches(v, &lib.declaration.version, 0).unwrap_or(false)
+                    })
+            })
+            .max_by(|(_, a), (_, b)| a.declaration.version.cmp(&b.declaration.version))
+            .map(|(index, _)| index)
+    }
+
+    pub(crate) fn initialized_environment(
+        &self,
+        specs: &[RuntimeDatum],
+        vm: &crate::Vm,
+    ) -> Result<Option<Imports>> {
+        let [RuntimeDatum::List(items, None)] = specs else {
+            return Ok(None);
+        };
+        let Some(RuntimeDatum::Symbol(head)) = items.first() else {
+            return Ok(None);
+        };
+        if matches!(
+            head.as_str(),
+            "rnrs" | "library" | "for" | "only" | "except" | "rename" | "prefix"
+        ) || !items
+            .iter()
+            .all(|item| matches!(item, RuntimeDatum::Symbol(_)))
+        {
+            return Ok(None);
+        }
+        let (name, version) = parts(&specs[0])?;
+        vm.charge_work(1)?;
+        let Some(index) = self.select_library(&name, version) else {
+            return Ok(None);
+        };
+        if !vm.library_initialized(index) {
+            return Ok(None);
+        }
+        let Some(exports) = &self.libraries[index].loaded else {
+            return Ok(None);
+        };
+        if exports.len() > vm.limits.syntax_nodes {
+            return Err(Error::new(
+                ErrorKind::Resource,
+                "Import binding limit exceeded",
+            ));
+        }
+        vm.expansion.reserve_import_copy(exports)?;
+        Ok(Some(exports.as_ref().clone()))
+    }
+
+    fn mutable_libraries(&mut self, expansion: &Expansion) -> Result<&mut Vec<Library>> {
+        expansion.cancellation.check()?;
+        if Arc::strong_count(&self.libraries) > 1 {
+            let len = self.libraries.len();
+            if let Some(budget) = &expansion.budget {
+                let bytes = len
+                    .saturating_mul(core::mem::size_of::<Library>())
+                    .saturating_add(
+                        core::mem::size_of::<Vec<Library>>() + 2 * core::mem::size_of::<usize>(),
+                    );
+                budget.reserve(bytes as u64, 0, 0, (len as u64).saturating_add(1))?;
+            }
+            let mut copy = Vec::new();
+            copy.try_reserve_exact(len)
+                .map_err(|_| Error::allocation_failed("Cannot copy library table"))?;
+            for item in self.libraries.iter() {
+                expansion.cancellation.check()?;
+                copy.push(item.clone());
+            }
+            self.libraries = Arc::new(copy);
+        }
+        Ok(Arc::make_mut(&mut self.libraries))
+    }
+    pub(super) fn add_native_libraries(
+        &mut self,
+        native: &[crate::NativeLibrary],
+        expansion: &Expansion,
+    ) -> Result<()> {
         let mut index = 0usize;
         for library in native {
             let mut loaded = Imports::new();
-            for name in library.functions.keys() {
+            for (name, _) in library.declarations() {
                 let canonical = alloc::format!("\0native:{index}");
                 index += 1;
-                self.frozen.insert(canonical.clone());
+                self.freeze_name(&canonical, expansion)?;
                 loaded.insert(
-                    name.clone(),
+                    String::from(name),
                     Binding {
                         canonical,
                         syntax: false,
@@ -60,19 +147,28 @@ impl Realm {
                     },
                 );
             }
-            self.libraries.push(Library {
-                native: true,
-                name: library.name.split(' ').map(String::from).collect(),
-                version: library.version.iter().map(|n| BigInt::from(*n)).collect(),
-                exports: Vec::new(),
-                body: Vec::new(),
-                loaded: Some(loaded),
+            Arc::make_mut(&mut self.libraries).push(Library {
+                declaration: Arc::new(Declaration {
+                    native: true,
+                    name: library.name().split(' ').map(String::from).collect(),
+                    version: library.version().iter().map(|n| BigInt::from(*n)).collect(),
+                    exports: Vec::new(),
+                    body: Vec::new(),
+                }),
+                body_syntax: None,
+                loaded: Some(Arc::new(loaded)),
             });
         }
+        Ok(())
     }
-    pub(super) fn add_libraries(&mut self, forms: &[RuntimeDatum]) -> Result<Vec<RuntimeDatum>> {
+    pub(super) fn add_libraries(
+        &mut self,
+        nodes: &[crate::LocatedDatum],
+        expansion: &Expansion,
+    ) -> Result<Vec<RuntimeDatum>> {
         let mut program = Vec::new();
-        for form in forms {
+        for node in nodes {
+            let form = &node.value;
             let RuntimeDatum::List(xs, None) = form else {
                 program.push(form.clone());
                 continue;
@@ -105,12 +201,11 @@ impl Realm {
             if version.iter().any(|n| n < &BigInt::from(0)) {
                 return Err(library_error("Negative library version"));
             }
-            if self
-                .libraries
-                .iter()
-                .any(|l| l.name == library_name && (l.native || l.version == version))
-            {
-                return Err(library_error("Duplicate library declaration"));
+            if self.libraries.iter().any(|l| {
+                l.declaration.name == library_name
+                    && (l.declaration.native || l.declaration.version == version)
+            }) {
+                return Err(library_error("Duplicate library identity"));
             }
             let exports = proper(&xs[2])?;
             if exports.first().map(name).transpose()?.as_deref() != Some("export") {
@@ -142,39 +237,141 @@ impl Realm {
             if proper(&xs[3])?.first().map(name).transpose()?.as_deref() != Some("import") {
                 return Err(library_error("Missing library import declaration"));
             }
-            self.libraries.push(Library {
-                native: false,
-                name: library_name,
-                version,
-                exports: bindings,
-                body: xs[3..].to_vec(),
+            if self.declaration_count >= 1024 {
+                return Err(library_error("Library declaration limit exceeded"));
+            }
+            let libraries = self.mutable_libraries(expansion)?;
+            libraries
+                .try_reserve(1)
+                .map_err(|_| Error::allocation_failed("Cannot extend library table"))?;
+            libraries.push(Library {
+                declaration: Arc::new(Declaration {
+                    native: false,
+                    name: library_name,
+                    version,
+                    exports: bindings,
+                    body: xs[3..].to_vec(),
+                }),
+                body_syntax: None,
                 loaded: None,
             });
+            self.declaration_count += 1;
         }
         Ok(program)
     }
+    pub(super) fn attach_source_nodes(
+        &mut self,
+        nodes: &[crate::LocatedDatum],
+        expansion: &Expansion,
+    ) -> Result<()> {
+        for node in nodes {
+            let RuntimeDatum::List(items, None) = &node.value else {
+                continue;
+            };
+            if !matches!(items.first(),Some(RuntimeDatum::Symbol(name)) if name=="library") {
+                continue;
+            }
+            let (name, version) = parts(&items[1])?;
+            let version = version
+                .map(|datum| {
+                    proper(datum)?
+                        .iter()
+                        .map(|n| {
+                            if let RuntimeDatum::Number(n) = n {
+                                n.as_integer()
+                            } else {
+                                Err(library_error("Invalid library version"))
+                            }
+                        })
+                        .collect::<Result<Vec<_>>>()
+                })
+                .transpose()?
+                .unwrap_or_default();
+            if let Some(index) = self.libraries.iter().position(|library| {
+                let d = &library.declaration;
+                !d.native && d.name == name && d.version == version
+            }) {
+                self.mutable_libraries(expansion)?[index].body_syntax = Some(
+                    node.children
+                        .iter()
+                        .skip(3)
+                        .map(Datum::from_located)
+                        .collect(),
+                );
+            }
+        }
+        Ok(())
+    }
 }
+
+// Every import-set wrapper places its nested set at index 1. The resolver
+// supplies the actual referenced datum, including for an explicit (library ...).
+fn reference_span<'a>(
+    mut spec: &RuntimeDatum,
+    reference: &RuntimeDatum,
+    mut syntax: &'a Datum,
+) -> Option<&'a crate::SourceSpan> {
+    while !core::ptr::eq(spec, reference) {
+        let (RuntimeDatum::List(values, None), Datum::List(nodes, None, _)) = (spec, syntax) else {
+            return None;
+        };
+        spec = values.get(1)?;
+        syntax = nodes.get(1)?;
+    }
+    syntax.source()
+}
+
 impl Compiler<'_> {
     pub(super) fn resolve_import_forms(
         &mut self,
         forms: &[RuntimeDatum],
+        syntax: &[Datum],
         initializer: usize,
+        work: &libraries::ResolutionWork,
     ) -> Result<Option<Imports>> {
         let mut imports = Imports::new();
         let mut explicit = false;
-        for form in forms {
+        for (form_index, form) in forms.iter().enumerate() {
             if let RuntimeDatum::List(xs, None) = form {
                 if !matches!(xs.first(),Some(RuntimeDatum::Symbol(s)) if s=="import") {
                     continue;
                 }
                 explicit = true;
-                for spec in &xs[1..] {
+                for (index, spec) in xs.iter().enumerate().skip(1) {
                     let mut units = BTreeSet::new();
-                    let next = libraries::import_set_with(spec, 0, &mut |reference| {
-                        let (bindings, unit) = self.resolve_library(reference)?;
-                        units.extend(unit);
-                        Ok(bindings)
-                    })?;
+                    let budget = self.expansion.budget.clone();
+                    let cancellation = self.expansion.cancellation.clone();
+                    let next = libraries::import_set_with_resources(
+                        spec,
+                        0,
+                        &mut |reference| {
+                            let (bindings, unit) =
+                                self.resolve_library(reference, work)
+                                    .map_err(|mut failure| {
+                                        if failure.span.is_none()
+                                            && !failure.diagnostic_allocation_failed
+                                        {
+                                            if let Some(Datum::List(nodes, None, _)) =
+                                                syntax.get(form_index)
+                                            {
+                                                if let Some(span) =
+                                                    nodes.get(index).and_then(|node| {
+                                                        reference_span(spec, reference, node)
+                                                    })
+                                                {
+                                                    failure = failure.with_span(span.clone());
+                                                }
+                                            }
+                                        }
+                                        failure
+                                    })?;
+                            units.extend(unit);
+                            Ok(bindings)
+                        },
+                        budget.as_ref(),
+                        &cancellation,
+                        work,
+                    )?;
                     if libraries::runs(spec)? {
                         for library in units {
                             let function = self.initializers.get(&library).copied();
@@ -182,6 +379,10 @@ impl Compiler<'_> {
                         }
                     }
                     for (name, binding) in next {
+                        self.expansion.cancellation.check()?;
+                        if let Some(budget) = &self.expansion.budget {
+                            budget.work(1)?;
+                        }
                         libraries::insert(&mut imports, name, binding)?;
                     }
                     if imports.len() > self.limits.syntax_nodes {
@@ -195,34 +396,33 @@ impl Compiler<'_> {
         }
         Ok(if explicit { Some(imports) } else { None })
     }
-    fn resolve_library(&mut self, reference: &RuntimeDatum) -> Result<(Imports, Option<usize>)> {
+    fn resolve_library(
+        &mut self,
+        reference: &RuntimeDatum,
+        work: &libraries::ResolutionWork,
+    ) -> Result<(Imports, Option<usize>)> {
         let (library_name, version) = parts(reference)?;
         if library_name.first().is_some_and(|name| name == "rnrs") {
-            return Ok((libraries::reference(reference)?, None));
+            return Ok((self.realm.library_set.reference(reference)?, None));
         }
-        let mut selected = None;
-        for (index, library) in self.realm.libraries.iter().enumerate() {
-            if library.name != library_name
-                || version.is_some_and(|v| {
-                    !libraries::version_matches(v, &library.version, 0).unwrap_or(false)
-                })
-            {
-                continue;
-            }
-            if selected.is_none_or(|previous: usize| {
-                library.version > self.realm.libraries[previous].version
-            }) {
-                selected = Some(index);
-            }
-        }
-        let index = selected.ok_or_else(|| {
-            library_error(&alloc::format!(
-                "Unknown library or unmatched version: {}",
-                reference.write()
-            ))
-        })?;
+        let index = self
+            .realm
+            .select_library(&library_name, version)
+            .ok_or_else(|| {
+                Error::from_message(
+                    ErrorKind::Library,
+                    alloc::format!("No matching library: [{}]", library_name.join(", ")),
+                )
+            })?;
         if let Some(exports) = &self.realm.libraries[index].loaded {
-            return Ok((exports.clone(), Some(index)));
+            self.expansion.reserve_import_copy(exports)?;
+            return Ok((exports.as_ref().clone(), Some(index)));
+        }
+        if self.loading.len() >= 128 {
+            return Err(Error::new(
+                ErrorKind::Restriction,
+                "Library dependency depth limit exceeded",
+            ));
         }
         if !self.loading.insert(index) {
             return Err(library_error("Cyclic library imports"));
@@ -233,64 +433,81 @@ impl Compiler<'_> {
                 "Library dependency depth exceeded",
             ));
         }
-        let declaration = self.realm.libraries[index].clone();
+        let library = self.realm.libraries[index].clone();
+        let declaration = &library.declaration;
         let function = self.functions.len();
         self.functions.push(Function::default());
         let imported = self
-            .resolve_import_forms(&declaration.body, function)?
+            .resolve_import_forms(
+                &declaration.body,
+                library.body_syntax.as_deref().unwrap_or_default(),
+                function,
+                work,
+            )?
             .unwrap_or_default();
-        let saved_imports = self.imports.replace(imported);
+        let saved_imports = self.imports.replace(Arc::new(imported));
         let saved_globals = core::mem::take(&mut self.globals);
         let saved_slots = core::mem::take(&mut self.global_slots);
         let saved_namespace = self.namespace.replace(alloc::format!("\0library:{index}:"));
         let saved_macros = core::mem::replace(&mut self.macro_scopes, vec![SyntaxScope::default()]);
         let saved_records = core::mem::replace(&mut self.record_scopes, vec![BTreeMap::new()]);
         if let Some(imports) = &self.imports {
-            for (local, binding) in imports {
-                if binding.syntax && binding.canonical.starts_with('&') {
-                    self.record_scopes[0]
-                        .insert(local.clone(), (binding.canonical.clone(), String::new()));
-                }
-                if let Some(record) = self.realm.records.get(&binding.canonical) {
-                    self.record_scopes[0].insert(local.clone(), record.clone());
-                }
+            for (local, binding) in imports.iter() {
+                self.realm.import_record(
+                    local,
+                    binding,
+                    &mut self.record_scopes[0],
+                    self.expansion,
+                )?;
             }
         }
-        let body = declaration.body[1..]
-            .iter()
-            .map(Datum::from_runtime)
-            .collect::<Vec<_>>();
-        self.body(function, &body, false)?;
+        let converted;
+        let body = match library.body_syntax.as_deref() {
+            Some(body) => &body[1..],
+            None => {
+                converted = declaration.body[1..]
+                    .iter()
+                    .map(Datum::from_runtime)
+                    .collect::<Vec<_>>();
+                &converted
+            }
+        };
+        // JVM 为每个库单独编译。库与主程序各自限制展开，共用执行域的累计资源账本。
+        let parent_expansions = core::mem::take(&mut self.macro_expansions);
+        let parent_work = core::mem::take(&mut self.expansion_work);
+        let compiled = self.body(function, body, false);
+        self.macro_expansions = parent_expansions;
+        self.expansion_work = parent_work;
+        compiled?;
         self.emit(function, Op::Return)?;
         let mut exported = Imports::new();
-        for (local, external) in declaration.exports {
-            let record = self.record_scopes[0].get(&local).cloned();
-            let binding = if let Some(id) = self.macro_scopes[0].bindings.get(&local) {
+        for (local, external) in &declaration.exports {
+            let record = self.record_scopes[0].get(local);
+            let binding = if let Some(id) = self.macro_scopes[0].bindings.get(local) {
                 Binding {
                     canonical: alloc::format!("\0macro:{id}"),
                     syntax: true,
                     phases: vec![BigInt::from(0)].into_iter().collect(),
                 }
-            } else if self.globals.contains(&local) || record.is_some() {
+            } else if self.globals.contains(local) || record.is_some() {
                 Binding {
-                    canonical: self.slot(&local),
+                    canonical: self.slot(local),
                     syntax: record.is_some(),
                     phases: vec![BigInt::from(0)].into_iter().collect(),
                 }
-            } else if let Some(binding) = self
-                .imports
-                .as_ref()
-                .and_then(|imports| imports.get(&local))
+            } else if let Some(binding) =
+                self.imports.as_ref().and_then(|imports| imports.get(local))
             {
                 binding.clone()
             } else {
                 return Err(library_error("Export refers to missing binding"));
             };
             if let Some(record) = record {
-                self.realm.records.insert(binding.canonical.clone(), record);
+                self.realm
+                    .export_record(&binding.canonical, record, self.expansion)?;
             }
             self.freeze_binding(&binding)?;
-            libraries::insert(&mut exported, external, binding)?;
+            libraries::insert(&mut exported, external.clone(), binding)?;
         }
         self.imports = saved_imports;
         self.globals = saved_globals;
@@ -298,14 +515,16 @@ impl Compiler<'_> {
         self.namespace = saved_namespace;
         self.macro_scopes = saved_macros;
         self.record_scopes = saved_records;
-        self.realm.libraries[index].loaded = Some(exported.clone());
+        self.expansion.reserve_import_copy(&exported)?;
+        self.realm.mutable_libraries(self.expansion)?[index].loaded =
+            Some(Arc::new(exported.clone()));
         self.loading.remove(&index);
         self.initializers.insert(index, function);
         Ok((exported, Some(index)))
     }
     fn freeze_binding(&mut self, binding: &Binding) -> Result<()> {
         if !binding.syntax {
-            self.realm.frozen.insert(binding.canonical.clone());
+            self.realm.freeze_name(&binding.canonical, self.expansion)?;
             return Ok(());
         }
         if let Some(id) = binding
@@ -327,7 +546,7 @@ impl Compiler<'_> {
         for binding in transformer.references() {
             match binding {
                 IdentifierBinding::Runtime(slot) => {
-                    self.realm.frozen.insert(slot.clone());
+                    self.realm.freeze_name(slot, self.expansion)?;
                 }
                 IdentifierBinding::Macro(id) => self.freeze_macro(*id, seen)?,
                 _ => {}
@@ -337,7 +556,7 @@ impl Compiler<'_> {
     }
     pub(super) fn validate_frozen(&self) -> Result<()> {
         for function in &self.functions {
-            for op in &function.code {
+            for op in function.code.iter() {
                 if let Op::Set(slot) = op {
                     if self.realm.frozen.contains(slot) {
                         return Err(error("Cannot assign exported library binding"));
@@ -346,5 +565,172 @@ impl Compiler<'_> {
             }
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod realm_library_snapshot {
+    use super::*;
+    use crate::resources::ResourceBudget;
+
+    fn populated() -> Realm {
+        let src = alloc::format!(
+            "(library (keep) (export x) (import (rnrs)) (define x \"{}\"))",
+            "a".repeat(65_536)
+        );
+        let nodes = crate::DatumReader::new("snapshot.ss", &src, Limits::default())
+            .unwrap()
+            .read_all()
+            .unwrap();
+        let mut realm = Realm::default();
+        let expansion = Expansion::default();
+        realm.add_libraries(&nodes, &expansion).unwrap();
+        realm.attach_source_nodes(&nodes, &expansion).unwrap();
+        realm
+    }
+
+    fn compile_cached_import(exports: Imports, bytes: u64, work: u64) -> Result<Program> {
+        let mut realm = populated();
+        realm.mutable_libraries(&Expansion::default())?[0].loaded = Some(Arc::new(exports));
+        let mut expansion = Expansion::default();
+        expansion.attach_budget(Some(ResourceBudget::new(crate::ResourceLimits {
+            allocation_bytes: bytes,
+            source_bytes: 0,
+            snapshot_bytes: 0,
+            work_units: work,
+        })?));
+        let only_x = RuntimeDatum::list(vec![
+            RuntimeDatum::symbol("only"),
+            RuntimeDatum::list(vec![RuntimeDatum::symbol("keep")]),
+            RuntimeDatum::symbol("x"),
+        ]);
+        compile_environment(
+            vec![only_x],
+            &Limits::default(),
+            realm,
+            &mut expansion,
+            None,
+        )
+    }
+
+    #[test]
+    fn filtered_cached_import_accounts_for_every_copied_export_name_and_canonical_name() {
+        let binding = Binding {
+            canonical: "x".into(),
+            syntax: false,
+            phases: [BigInt::from(0)].into(),
+        };
+        for (key, canonical) in [
+            ("n".repeat(65_536), "y".into()),
+            ("y".into(), "c".repeat(65_536)),
+        ] {
+            let exports = Imports::from([
+                ("x".into(), binding.clone()),
+                (
+                    key,
+                    Binding {
+                        canonical,
+                        ..binding.clone()
+                    },
+                ),
+            ]);
+            assert!(compile_cached_import(exports.clone(), 1_000_000, 1_000_000).is_ok());
+            assert!(
+                matches!(compile_cached_import(exports, 32_768, 1_000_000), Err(e) if e.kind == ErrorKind::Resource)
+            );
+        }
+    }
+
+    #[test]
+    fn filtered_cached_import_accounts_for_unselected_phase_magnitudes() {
+        let small = Binding {
+            canonical: "x".into(),
+            syntax: false,
+            phases: [BigInt::from(0)].into(),
+        };
+        let large = Binding {
+            canonical: "y".into(),
+            phases: [BigInt::from(1) << 524_288usize].into(),
+            ..small.clone()
+        };
+        let exports = Imports::from([("x".into(), small), ("y".into(), large)]);
+        assert!(compile_cached_import(exports.clone(), 1_000_000, 1_000_000).is_ok());
+        assert!(
+            matches!(compile_cached_import(exports, 1_000_000, 32_768), Err(e) if e.kind == ErrorKind::Resource)
+        );
+    }
+
+    #[test]
+    fn reading_and_detaching_preserve_the_library_body_and_locations() {
+        let original = populated();
+        let mut next = original.clone();
+        assert!(Arc::ptr_eq(&next.libraries, &original.libraries));
+        next.mutable_libraries(&Expansion::default()).unwrap()[0].loaded =
+            Some(Arc::new(Imports::new()));
+        assert!(!Arc::ptr_eq(&next.libraries, &original.libraries));
+        let (old, new) = (&original.libraries[0], &next.libraries[0]);
+        assert!(Arc::ptr_eq(&old.declaration, &new.declaration));
+        assert!(Arc::ptr_eq(
+            old.body_syntax.as_ref().unwrap(),
+            new.body_syntax.as_ref().unwrap()
+        ));
+        assert!(old.loaded.is_none());
+        assert!(new.loaded.is_some());
+    }
+
+    #[test]
+    fn copying_library_table_checks_bytes_and_work_before_changing_state() {
+        let original = populated();
+        for (bytes, work) in [(1, 1024), (1024, 1)] {
+            let mut next = original.clone();
+            let mut expansion = Expansion::default();
+            expansion.attach_budget(Some(
+                ResourceBudget::new(crate::ResourceLimits {
+                    allocation_bytes: bytes,
+                    source_bytes: 0,
+                    snapshot_bytes: 0,
+                    work_units: work,
+                })
+                .unwrap(),
+            ));
+            assert!(
+                matches!(next.mutable_libraries(&expansion), Err(e) if e.kind == ErrorKind::Resource)
+            );
+            assert!(Arc::ptr_eq(&next.libraries, &original.libraries));
+            assert!(next.mutable_libraries(&Expansion::default()).is_ok());
+        }
+    }
+
+    #[test]
+    fn read_only_and_failed_interactions_keep_the_previous_library_state() {
+        let limits = Limits::default();
+        let sources = crate::DatumReader::new(
+            "dep.ss",
+            "(library (dependency) (export x) (import (rnrs)) (define x 42))",
+            limits.clone(),
+        )
+        .unwrap()
+        .read_all()
+        .unwrap();
+        let compile = |realm: Realm, source: &str| {
+            let mut expansion = Expansion::default();
+            expansion.locations =
+                crate::DatumReader::new("next.ss", source, limits.clone())?.read_all()?;
+            compile_interaction(&limits, realm, &sources, &[], &mut expansion)
+        };
+        let initial = compile(Realm::default(), "0").unwrap().realm;
+        let read = compile(initial.clone(), "(+ 1 2)").unwrap().realm;
+        assert!(Arc::ptr_eq(&initial.libraries, &read.libraries));
+        assert!(compile(initial.clone(), "(import (dependency)) (if)").is_err());
+        assert!(initial.libraries[0].loaded.is_none());
+        let imported = compile(initial.clone(), "(import (dependency)) x")
+            .unwrap()
+            .realm;
+        assert!(imported.libraries[0].loaded.is_some());
+        assert!(initial.libraries[0].loaded.is_none());
+        assert!(Arc::ptr_eq(
+            &initial.libraries[0].declaration,
+            &imported.libraries[0].declaration
+        ));
     }
 }

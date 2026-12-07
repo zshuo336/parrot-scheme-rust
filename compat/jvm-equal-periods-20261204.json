@@ -1,0 +1,38 @@
+{
+  "parent": "compat/jvm-cons-star-20261204.json",
+  "patch": "patches/jvm/equal-periods-20261204.patch",
+  "patch_sha256": "a2f30ca8ed8c912c762237f02d39ec8dcdb8094b241e50b954d91c4bcbbaa24b",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/Primitives.java": [
+      "c14695d07b2222dbc901636c22ef8873130a4dd2b8083af866cffc38805eea1c",
+      "053072058eeaf85b7bfcc49248c1b3be7463e49b0677d509ffe3f17f5876579f"
+    ],
+    "core/src/test/java/parrot/lang/scheme/BaseObjectContractTest.java": [
+      "b91caa7adfd0323389bf88af9adfc9cece65aef70dc32f19927403b42712b59f",
+      "5352d59419a9bb77c013a8c95a3b43e72480bfd551c2b2c808e6f0ae78952d8c"
+    ]
+  },
+  "additional_junit_methods": 1,
+  "rust_methods": {
+    "BaseObjectContractTest#equalComparesDifferentPeriodsAndObservesMutationsAcrossCalls": "equal_compares_different_periods_and_observes_mutations_across_calls"
+  },
+  "removed_methods": [],
+  "changed_methods": {},
+  "shared_cases": {
+    "equality/different-periods": {
+      "path": "crates/scheme/tests/fixtures/equality/different-periods.ss",
+      "program_sha256": "2ff1c2ea09a2bf24b1d94d4087d59eb847d1f1a0300d6e4ecb280ab422d65315",
+      "expect": {
+        "output": "",
+        "values": [
+          "(#t #f #t found)"
+        ],
+        "error": null,
+        "exit_status": null
+      }
+    }
+  },
+  "previous_manifest_sha256": "23f6c91b54d2b0a23960777d463717ce25070aed8dc81513e7cc07ccea0fc356",
+  "upstream_manifest_sha256": "fe59eaaf3659718db599e062b054f6122699ea0358bd422986efcc9b7c6acc69",
+  "upstream_archive_sha256": "74e2f79e1b64ea87df42ce5e00fd568cc41ab0c10adf95246b4ef72cbafc4a8a"
+}

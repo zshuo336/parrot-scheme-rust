@@ -3,12 +3,18 @@ use alloc::{
     boxed::Box,
     collections::{BTreeMap, BTreeSet},
     string::{String, ToString},
+    sync::Arc,
     vec,
     vec::Vec,
 };
+mod bindings;
 mod expansion;
+#[cfg(test)]
+mod interaction_snapshot_tests;
+mod realm_bindings;
 mod syntax_case;
 pub(crate) use expansion::Expansion;
+mod code_install;
 pub(crate) mod syntax_rules;
 #[cfg(test)]
 mod tests;
@@ -17,19 +23,185 @@ mod verifier;
 
 #[derive(Clone, Default)]
 pub(crate) struct Realm {
-    libraries: Vec<user_libraries::Library>,
-    macros: Vec<Option<Box<syntax_rules::Transformer>>>,
-    records: BTreeMap<String, (String, String)>,
-    frozen: BTreeSet<String>,
-    interaction: Option<InteractionBindings>,
+    pub(crate) library_set: crate::LibrarySet,
+    libraries: Arc<Vec<user_libraries::Library>>,
+    declaration_count: usize,
+    macros: MacroSlots,
+    records: Arc<RecordBindings>,
+    frozen: Arc<BTreeSet<String>>,
+    interaction: Option<Arc<InteractionBindings>>,
+    binding_regions: Arc<Vec<Arc<realm_bindings::BindingRegion>>>,
+}
+
+type RecordBindings = BTreeMap<String, (String, String)>;
+
+type MacroSlot = Option<Arc<syntax_rules::Transformer>>;
+
+#[derive(Clone, Default)]
+struct MacroSlots(Option<Arc<Vec<MacroSlot>>>);
+
+impl core::ops::Deref for MacroSlots {
+    type Target = [MacroSlot];
+
+    fn deref(&self) -> &[MacroSlot] {
+        self.0.as_deref().map_or(&[], Vec::as_slice)
+    }
+}
+
+impl MacroSlots {
+    fn prepare_write(
+        &mut self,
+        additional: usize,
+        expansion: &Expansion,
+    ) -> Result<&mut Vec<MacroSlot>> {
+        expansion.cancellation.check()?;
+        let len = self.len();
+        let required = len
+            .checked_add(additional)
+            .ok_or_else(|| Error::new(ErrorKind::Resource, "Macro slot count overflow"))?;
+        let private = self.0.as_mut().and_then(Arc::get_mut);
+        let shared = private.is_none();
+        let capacity = if shared {
+            required
+        } else if private.as_ref().is_some_and(|v| v.capacity() < required) {
+            required.max(len.saturating_mul(2)).max(4)
+        } else {
+            0
+        };
+        let header = if shared {
+            core::mem::size_of::<Vec<MacroSlot>>() + 2 * core::mem::size_of::<usize>()
+        } else {
+            0
+        };
+        if let Some(budget) = &expansion.budget {
+            let bytes = capacity
+                .saturating_mul(core::mem::size_of::<MacroSlot>())
+                .saturating_add(header);
+            let copied = if shared || capacity != 0 { len } else { 0 };
+            budget.reserve(bytes as u64, 0, 0, (copied as u64).saturating_add(1))?;
+        }
+        let reserve_error = |_| Error::allocation_failed("Cannot reserve macro slots");
+        if let Some(slots) = private {
+            if capacity != 0 {
+                slots
+                    .try_reserve_exact(capacity - len)
+                    .map_err(reserve_error)?;
+            }
+        } else {
+            let mut slots = Vec::new();
+            slots.try_reserve_exact(capacity).map_err(reserve_error)?;
+            for chunk in self.chunks(64) {
+                expansion.cancellation.check()?;
+                slots.extend_from_slice(chunk);
+            }
+            expansion.cancellation.check()?;
+            self.0 = Some(Arc::new(slots));
+        }
+        Ok(self
+            .0
+            .as_mut()
+            .and_then(Arc::get_mut)
+            .expect("private macro slots"))
+    }
 }
 
 #[derive(Clone, Default)]
 struct InteractionBindings {
-    imports: crate::libraries::Imports,
+    imports: Arc<crate::libraries::Imports>,
     globals: BTreeSet<String>,
     syntax: SyntaxScope,
     records: BTreeMap<String, (String, String)>,
+}
+impl Expansion {
+    fn reserve_binding_entry(&self, payload: u64, header: usize) -> Result<()> {
+        self.cancellation.check()?;
+        if let Some(budget) = &self.budget {
+            budget.reserve(
+                payload.saturating_add(header as u64),
+                0,
+                0,
+                payload.saturating_add(1),
+            )?;
+        }
+        Ok(())
+    }
+    fn reserve_frame<T>(&self, frames: &mut Vec<T>) -> Result<()> {
+        self.reserve_binding_entry(0, core::mem::size_of::<T>())?;
+        frames
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Cannot grow compiler scope stack"))
+    }
+    fn reserve_import_copy(&self, imports: &crate::libraries::Imports) -> Result<()> {
+        self.cancellation.check()?;
+        if self.budget.is_some() {
+            for (name, binding) in imports.iter() {
+                let text = (name.len() as u64).saturating_add(binding.canonical.len() as u64);
+                self.reserve_binding_entry(
+                    text,
+                    core::mem::size_of::<(String, crate::libraries::Binding)>(),
+                )?;
+                for phase in &binding.phases {
+                    self.reserve_binding_entry(
+                        phase.bits().div_ceil(8),
+                        core::mem::size_of_val(phase),
+                    )?;
+                }
+            }
+        }
+        self.cancellation.check()
+    }
+}
+impl InteractionBindings {
+    fn mutable_imports<'a>(
+        imports: &'a mut Arc<crate::libraries::Imports>,
+        expansion: &Expansion,
+    ) -> Result<&'a mut crate::libraries::Imports> {
+        expansion.cancellation.check()?;
+        if Arc::strong_count(imports) > 1 {
+            expansion.reserve_import_copy(imports)?;
+        }
+        Ok(Arc::make_mut(imports))
+    }
+    fn publish(self, expansion: &Expansion) -> Result<Arc<Self>> {
+        expansion.cancellation.check()?;
+        if let Some(budget) = &expansion.budget {
+            budget.reserve(
+                (core::mem::size_of::<Self>() + 2 * core::mem::size_of::<usize>()) as u64,
+                0,
+                0,
+                1,
+            )?;
+        }
+        Ok(Arc::new(self))
+    }
+
+    fn resume(snapshot: Arc<Self>, expansion: &Expansion) -> Result<Self> {
+        expansion.cancellation.check()?;
+        let shared = match Arc::try_unwrap(snapshot) {
+            Ok(owned) => return Ok(owned),
+            Err(shared) => shared,
+        };
+        if expansion.budget.is_some() {
+            // 旧会话仍可回滚，完成预检后才复制可变工作表。
+            let entry = |bytes, storage| expansion.reserve_binding_entry(bytes, storage);
+            for name in &shared.globals {
+                entry(name.len() as u64, core::mem::size_of::<String>())?;
+            }
+            for name in shared.syntax.bindings.keys() {
+                entry(name.len() as u64, core::mem::size_of::<(String, usize)>())?;
+            }
+            for (name, (rtd, rcd)) in &shared.records {
+                entry(
+                    (name.len() as u64)
+                        .saturating_add(rtd.len() as u64)
+                        .saturating_add(rcd.len() as u64),
+                    core::mem::size_of::<(String, String, String)>(),
+                )?;
+            }
+        }
+        expansion.cancellation.check()?;
+        Ok((*shared).clone())
+    }
 }
 impl Realm {
     pub(crate) fn interaction_imports(
@@ -46,67 +218,277 @@ impl Realm {
 }
 
 // 内部核心绑定有独立类型，源代码中的任何转义标识符都不能伪造它。
-#[derive(Clone, Debug)]
+#[derive(Debug)]
 pub(crate) enum Datum {
     Unspecified,
-    Boolean(bool),
-    Symbol(String),
+    Boolean(bool, Option<crate::SourceSpan>),
+    Symbol(String, Option<crate::SourceSpan>),
     Identifier(Box<Identifier>),
     Core(&'static str),
     Builtin(&'static str),
     Constant(RuntimeDatum),
     RecordSetup(Box<RecordSetup>),
-    List(Vec<Datum>, Option<Box<Datum>>),
-    Vector(Vec<Datum>),
-    Literal(RuntimeDatum),
+    List(Vec<Datum>, Option<Box<Datum>>, Option<crate::SourceSpan>),
+    Vector(Vec<Datum>, Option<crate::SourceSpan>),
+    Literal(RuntimeDatum, Option<crate::SourceSpan>),
     Embedded(crate::heap::Value),
     SyntaxPlan(Box<crate::syntax::Plan>),
     PatternBody(Box<syntax_case::Body>),
 }
+impl Clone for Datum {
+    fn clone(&self) -> Self {
+        // 合成语法仍包含未编译的源码子树；复制它们不能叠加宿主调用栈。
+        let mut pending = vec![(self, false)];
+        let mut copied = Vec::new();
+        while let Some((datum, complete)) = pending.pop() {
+            match datum {
+                Self::List(items, tail, source) => {
+                    if complete {
+                        let tail = tail.as_ref().map(|_| Box::new(copied.pop().unwrap()));
+                        let items = copied.split_off(copied.len() - items.len());
+                        copied.push(Self::List(items, tail, source.clone()));
+                    } else {
+                        pending.push((datum, true));
+                        if let Some(tail) = tail {
+                            pending.push((tail, false));
+                        }
+                        pending.extend(items.iter().rev().map(|item| (item, false)));
+                    }
+                }
+                Self::Vector(items, source) => {
+                    if complete {
+                        let items = copied.split_off(copied.len() - items.len());
+                        copied.push(Self::Vector(items, source.clone()));
+                    } else {
+                        pending.push((datum, true));
+                        pending.extend(items.iter().rev().map(|item| (item, false)));
+                    }
+                }
+                Self::Unspecified => copied.push(Self::Unspecified),
+                Self::Boolean(value, source) => copied.push(Self::Boolean(*value, source.clone())),
+                Self::Symbol(name, source) => {
+                    copied.push(Self::Symbol(name.clone(), source.clone()))
+                }
+                Self::Identifier(value) => copied.push(Self::Identifier(value.clone())),
+                Self::Core(value) => copied.push(Self::Core(value)),
+                Self::Builtin(value) => copied.push(Self::Builtin(value)),
+                Self::Constant(value) => copied.push(Self::Constant(value.clone())),
+                Self::RecordSetup(value) => copied.push(Self::RecordSetup(value.clone())),
+                Self::Literal(value, source) => {
+                    copied.push(Self::Literal(value.clone(), source.clone()))
+                }
+                Self::Embedded(value) => copied.push(Self::Embedded(value.clone())),
+                Self::SyntaxPlan(value) => copied.push(Self::SyntaxPlan(value.clone())),
+                Self::PatternBody(value) => copied.push(Self::PatternBody(value.clone())),
+            }
+        }
+        copied.pop().unwrap()
+    }
+}
+pub(crate) type IdentifierBinding = ResolvedBinding<String>;
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(crate) enum IdentifierBinding {
-    Runtime(String),
-    Standard(String),
-    Syntax(String),
+pub(crate) enum ResolvedBinding<T> {
+    Runtime(T),
+    Standard(T),
+    Syntax(T),
     Macro(usize),
-    Unbound(String),
+    Unbound(T),
+}
+impl<T> ResolvedBinding<T> {
+    pub(crate) fn map_name<'a, U>(
+        &'a self,
+        convert: impl FnOnce(&'a T) -> U,
+    ) -> ResolvedBinding<U> {
+        match self {
+            Self::Runtime(s) => ResolvedBinding::Runtime(convert(s)),
+            Self::Standard(s) => ResolvedBinding::Standard(convert(s)),
+            Self::Syntax(s) => ResolvedBinding::Syntax(convert(s)),
+            Self::Unbound(s) => ResolvedBinding::Unbound(convert(s)),
+            Self::Macro(id) => ResolvedBinding::Macro(*id),
+        }
+    }
+}
+impl crate::libraries::Binding {
+    pub(crate) fn resolved(&self) -> ResolvedBinding<&str> {
+        if let Some(id) = self.canonical.strip_prefix("\0macro:") {
+            ResolvedBinding::Macro(id.parse().expect("internal macro index"))
+        } else if self.syntax {
+            ResolvedBinding::Syntax(&self.canonical)
+        } else if self.canonical.starts_with('\0') {
+            ResolvedBinding::Runtime(&self.canonical)
+        } else {
+            ResolvedBinding::Standard(&self.canonical)
+        }
+    }
 }
 #[derive(Clone, Debug)]
 pub(crate) struct Identifier {
+    pub source: Option<crate::SourceSpan>,
     pub name: String,
     pub key: String,
     pub binding: IdentifierBinding,
+    pub reference: Option<Arc<ReferenceBoundary>>,
+    pub definition: Option<DefinitionReference>,
+}
+#[derive(Clone, Debug)]
+pub(crate) struct DefinitionReference {
+    pub key: String,
+    pub regions: Vec<usize>,
+}
+impl Realm {
+    pub(crate) fn identifier_regions<'a>(
+        &'a self,
+        id: &'a Identifier,
+    ) -> impl Iterator<Item = (&'a str, Option<&'a BTreeMap<String, IdentifierBinding>>)> {
+        id.definition.iter().flat_map(move |reference| {
+            reference.regions.iter().map(move |index| {
+                (
+                    reference.key.as_str(),
+                    self.binding_regions.get(*index).map(Arc::as_ref),
+                )
+            })
+        })
+    }
+    pub(crate) fn resolve_identifier_ref<'a>(
+        &'a self,
+        id: &'a Identifier,
+    ) -> &'a IdentifierBinding {
+        self.identifier_regions(id)
+            .find_map(|(key, region)| region?.get(key))
+            .unwrap_or(&id.binding)
+    }
+}
+#[derive(Clone, Debug)]
+pub(crate) struct ReferenceBoundary {
+    runtime: BTreeSet<String>,
+    macros: BTreeSet<usize>,
+    records: BTreeSet<(String, String)>,
+    pub context: Arc<crate::syntax::Context>,
 }
 impl Datum {
+    pub(crate) fn trace_roots(
+        &self,
+        out: &mut impl crate::gc_work::TraceSink<crate::heap::Value>,
+        scan: &mut crate::gc_work::RootScan<'_>,
+    ) -> crate::Result<()> {
+        scan.visit()?;
+        match self {
+            Self::Embedded(value) => out.push(value.clone()),
+            Self::SyntaxPlan(plan) => plan.roots(out, scan)?,
+            Self::PatternBody(body) => body.expression.trace_roots(out, scan)?,
+            Self::RecordSetup(record) => {
+                record.type_expression.trace_roots(out, scan)?;
+                record.constructor_expression.trace_roots(out, scan)?;
+            }
+            Self::List(items, tail, _) => {
+                for item in items.iter().chain(tail.as_deref()) {
+                    item.trace_roots(out, scan)?;
+                }
+            }
+            Self::Vector(items, _) => {
+                for item in items {
+                    item.trace_roots(out, scan)?;
+                }
+            }
+            Self::Unspecified
+            | Self::Boolean(..)
+            | Self::Symbol(..)
+            | Self::Identifier(_)
+            | Self::Core(_)
+            | Self::Builtin(_)
+            | Self::Constant(_)
+            | Self::Literal(..) => {}
+        }
+        Ok(())
+    }
+    pub(crate) fn source(&self) -> Option<&crate::SourceSpan> {
+        match self {
+            Self::List(_, _, source)
+            | Self::Vector(_, source)
+            | Self::Symbol(_, source)
+            | Self::Boolean(_, source)
+            | Self::Literal(_, source) => source.as_ref(),
+            Self::Identifier(id) => id.source.as_ref(),
+            Self::RecordSetup(setup) => setup.source.as_ref(),
+            _ => None,
+        }
+    }
+    fn from_located(node: &crate::LocatedDatum) -> Self {
+        let span = Some(node.span.clone());
+        match &node.value {
+            RuntimeDatum::Symbol(name) => Self::Symbol(name.clone(), span),
+            RuntimeDatum::List(items, tail) => {
+                let mut children = node.children.iter();
+                let mut elements: Vec<_> = items
+                    .iter()
+                    .map(|value| {
+                        children
+                            .next()
+                            .map(Self::from_located)
+                            .unwrap_or_else(|| Self::from_runtime(value))
+                    })
+                    .collect();
+                let mut tail = tail.as_ref().map(|value| {
+                    children
+                        .next()
+                        .map(Self::from_located)
+                        .unwrap_or_else(|| Self::from_runtime(value))
+                });
+                while let Some(Self::List(more, next, _)) = tail {
+                    elements.extend(more);
+                    tail = next.map(|value| *value);
+                }
+                Self::List(elements, tail.map(Box::new), span)
+            }
+            RuntimeDatum::Vector(items) => Self::Vector(
+                items
+                    .iter()
+                    .enumerate()
+                    .map(|(i, value)| {
+                        node.children
+                            .get(i)
+                            .map(Self::from_located)
+                            .unwrap_or_else(|| Self::from_runtime(value))
+                    })
+                    .collect(),
+                span,
+            ),
+            RuntimeDatum::Boolean(value) => Self::Boolean(*value, span),
+            RuntimeDatum::Unspecified => Self::Unspecified,
+            value => Self::Literal(value.clone(), span),
+        }
+    }
     pub(crate) fn from_runtime(d: &RuntimeDatum) -> Self {
         match d {
             RuntimeDatum::Unspecified => Self::Unspecified,
-            RuntimeDatum::Boolean(b) => Self::Boolean(*b),
-            RuntimeDatum::Symbol(s) => Self::Symbol(s.clone()),
-            RuntimeDatum::Vector(xs) => Self::Vector(xs.iter().map(Self::from_runtime).collect()),
+            RuntimeDatum::Boolean(b) => Self::Boolean(*b, None),
+            RuntimeDatum::Symbol(s) => Self::Symbol(s.clone(), None),
+            RuntimeDatum::Vector(xs) => {
+                Self::Vector(xs.iter().map(Self::from_runtime).collect(), None)
+            }
             RuntimeDatum::List(xs, tail) => {
                 let mut xs = xs.iter().map(Self::from_runtime).collect::<Vec<_>>();
                 let mut tail = tail.as_deref().map(Self::from_runtime);
-                while let Some(Self::List(more, next)) = tail {
+                while let Some(Self::List(more, next, _)) = tail {
                     xs.extend(more);
                     tail = next.map(|t| *t);
                 }
-                Self::List(xs, tail.map(Box::new))
+                Self::List(xs, tail.map(Box::new), None)
             }
-            _ => Self::Literal(d.clone()),
+            _ => Self::Literal(d.clone(), None),
         }
     }
     pub(crate) fn runtime(&self) -> Result<RuntimeDatum> {
         Ok(match self {
             Self::Unspecified => RuntimeDatum::Unspecified,
-            Self::Boolean(b) => RuntimeDatum::Boolean(*b),
-            Self::Symbol(s) => RuntimeDatum::Symbol(s.clone()),
+            Self::Boolean(b, _) => RuntimeDatum::Boolean(*b),
+            Self::Symbol(s, _) => RuntimeDatum::Symbol(s.clone()),
             Self::Identifier(id) => RuntimeDatum::Symbol(id.name.clone()),
-            Self::Vector(xs) => {
+            Self::Vector(xs, _) => {
                 RuntimeDatum::Vector(xs.iter().map(Self::runtime).collect::<Result<Vec<_>>>()?)
             }
-            Self::Literal(d) | Self::Constant(d) => d.clone(),
-            Self::List(xs, tail) => RuntimeDatum::List(
+            Self::Literal(d, _) | Self::Constant(d) => d.clone(),
+            Self::List(xs, tail, _) => RuntimeDatum::List(
                 xs.iter().map(Self::runtime).collect::<Result<Vec<_>>>()?,
                 tail.as_deref()
                     .map(Self::runtime)
@@ -124,13 +506,13 @@ impl Datum {
         })
     }
     fn symbol(n: &str) -> Self {
-        Self::Symbol(n.into())
+        Self::Symbol(n.into(), None)
     }
     fn list(xs: Vec<Self>) -> Self {
-        Self::List(xs, None)
+        Self::List(xs, None, None)
     }
     fn as_symbol(&self) -> Option<&str> {
-        if let Self::Symbol(s) = self {
+        if let Self::Symbol(s, _) = self {
             Some(s)
         } else if let Self::Identifier(id) = self {
             Some(&id.key)
@@ -138,33 +520,90 @@ impl Datum {
             None
         }
     }
+    fn syntax_error(&self, message: &str) -> Error {
+        let mut failure = error(message);
+        if let Some(source) = self.source() {
+            failure.set_diagnostic_span(source.clone());
+        }
+        failure
+    }
     fn proper(&self) -> Result<&[Self]> {
-        if let Self::List(xs, None) = self {
+        if let Self::List(xs, None, _) = self {
             Ok(xs)
         } else {
-            Err(error("Expected proper syntax list"))
+            Err(self.syntax_error("Expected proper syntax list"))
         }
     }
 }
 #[derive(Clone, Debug)]
 pub(crate) struct RecordSetup {
+    source: Option<crate::SourceSpan>,
     name: String,
     rtd: String,
     rcd: String,
     type_expression: Datum,
     constructor_expression: Datum,
+    initializer_records: Vec<BTreeMap<String, (String, String)>>,
 }
 #[derive(Clone, Default)]
 struct SyntaxScope {
     runtime: Option<usize>,
     bindings: BTreeMap<String, usize>,
+    region: Option<usize>,
 }
+enum StagedForm {
+    Input(usize),
+    Expanded(Datum),
+}
+
 struct BodyExpansion {
-    forms: Vec<(Datum, Vec<SyntaxScope>)>,
+    scope_depth: usize,
+    forms: Vec<(StagedForm, Vec<SyntaxScope>)>,
     declared: BTreeSet<String>,
     definitions: BTreeSet<String>,
+    syntax_definitions: BTreeSet<String>,
     expression: bool,
     local: bool,
+}
+struct ExpansionUses {
+    runtime_depth: usize,
+    macro_depth: usize,
+    names: BTreeMap<String, String>,
+}
+
+type ValueBindingGroup = (Vec<String>, Option<String>);
+
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Instructions(Option<Arc<Vec<Op>>>);
+
+impl core::ops::Deref for Instructions {
+    type Target = [Op];
+
+    fn deref(&self) -> &[Op] {
+        self.0.as_deref().map_or(&[], Vec::as_slice)
+    }
+}
+
+impl From<Vec<Op>> for Instructions {
+    fn from(code: Vec<Op>) -> Self {
+        Self((!code.is_empty()).then(|| Arc::new(code)))
+    }
+}
+
+impl Instructions {
+    pub(crate) fn into_unique_ops(self) -> Vec<Op> {
+        self.0.and_then(Arc::into_inner).unwrap_or_default()
+    }
+
+    fn push(&mut self, op: Op) {
+        Arc::make_mut(self.0.get_or_insert_with(|| Arc::new(Vec::new()))).push(op);
+    }
+
+    pub(crate) fn as_mut_slice(&mut self) -> &mut [Op] {
+        self.0
+            .as_mut()
+            .map_or(&mut [], |code| Arc::make_mut(code).as_mut_slice())
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -190,7 +629,7 @@ pub(crate) enum Op {
     CaseMatch(Vec<RuntimeDatum>),
     BindValues {
         function: usize,
-        groups: Vec<(Vec<String>, Option<String>)>,
+        groups: Arc<Vec<ValueBindingGroup>>,
         tail: bool,
     },
     Jump(usize),
@@ -199,13 +638,22 @@ pub(crate) enum Op {
     Call(usize, bool),
     Return,
 }
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum TraceScope {
+    #[default]
+    Program,
+    Interaction,
+    Body,
+}
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Function {
+    pub trace_scope: TraceScope,
     pub name: String,
     pub params: Vec<String>,
     pub rest: Option<String>,
-    pub code: Vec<Op>,
+    pub code: Instructions,
     pub locations: Vec<Option<crate::SourceSpan>>,
+    pub lexical_depths: Vec<Option<usize>>,
     pub locals: BTreeMap<String, String>,
 }
 pub(crate) struct Program {
@@ -215,35 +663,46 @@ pub(crate) struct Program {
     pub imports: Option<crate::libraries::Imports>,
     pub initializers: BTreeMap<usize, usize>,
     cancellation: crate::Cancellation,
+    verification_budget: Option<crate::resources::ResourceBudget>,
 }
 impl Program {
     pub(crate) fn verify(&self) -> Result<()> {
-        verifier::verify(&self.functions, &self.cancellation)
+        verifier::verify(
+            &self.functions,
+            &self.cancellation,
+            self.verification_budget.as_ref(),
+        )
     }
 }
-struct Compiler<'a> {
+pub(crate) struct Compiler<'a> {
     interactive: bool,
-    locations: BTreeMap<String, Vec<crate::SourceSpan>>,
+    transformer_input: Option<String>,
     location: Option<crate::SourceSpan>,
     epoch: usize,
     functions: Vec<Function>,
     scopes: Vec<BTreeMap<String, String>>,
+    // 当前作用域已登记到哪个函数。作用域栈或内部绑定变化后重新登记。
+    locals_function: Option<usize>,
     limits: &'a Limits,
     count: usize,
     recursion: usize,
+    nesting: usize,
     identifiers: BTreeSet<String>,
-    introductions: BTreeMap<String, (String, String)>,
+    pub(crate) introductions: BTreeMap<String, (String, String)>,
+    introduction_contexts: BTreeMap<String, Arc<crate::syntax::Context>>,
     fresh: usize,
     expansion_work: usize,
+    macro_expansions: usize,
+    binding_uses: Vec<ExpansionUses>,
     record_scopes: Vec<BTreeMap<String, (String, String)>>,
-    imports: Option<crate::libraries::Imports>,
+    imports: Option<Arc<crate::libraries::Imports>>,
     globals: BTreeSet<String>,
     global_slots: BTreeMap<String, String>,
     namespace: Option<String>,
-    realm: Realm,
+    pub(crate) realm: Realm,
     loading: BTreeSet<usize>,
     macro_scopes: Vec<SyntaxScope>,
-    macros: Vec<Option<Box<syntax_rules::Transformer>>>,
+    macros: MacroSlots,
     pattern_scopes: Vec<BTreeMap<String, (String, usize)>>,
     expansion: &'a mut Expansion,
     transformer_depth: usize,
@@ -269,18 +728,135 @@ fn s(name: &str) -> Datum {
 fn core_form(name: &'static str) -> Datum {
     Datum::Core(name)
 }
+fn used_name(datum: &Datum) -> &str {
+    let used = match datum {
+        Datum::List(items, _, _) if items.first().and_then(Datum::as_symbol) == Some("set!") => {
+            items.get(1)
+        }
+        Datum::List(items, _, _) => items.first(),
+        _ => Some(datum),
+    };
+    match used {
+        Some(Datum::Identifier(id)) => &id.name,
+        Some(Datum::Symbol(name, _)) => name,
+        _ => "#<syntax>",
+    }
+}
+
+// 输入被库提取和语法构造复制前，显式遍历并预留拥有数据及临时栈的费用。
+fn reserve_compilation_input(forms: &[RuntimeDatum], expansion: &Expansion) -> Result<()> {
+    reserve_input_values(forms.iter(), expansion)
+}
+fn reserve_input_values<'a>(
+    roots: impl Iterator<Item = &'a RuntimeDatum>,
+    expansion: &Expansion,
+) -> Result<()> {
+    expansion.cancellation.check()?;
+    let Some(budget) = &expansion.budget else {
+        return Ok(());
+    };
+    reserve_input_nodes(roots, budget, &expansion.cancellation)
+}
+fn reserve_input_nodes<'a>(
+    mut roots: impl Iterator<Item = &'a RuntimeDatum>,
+    budget: &crate::resources::ResourceBudget,
+    cancellation: &crate::Cancellation,
+) -> Result<()> {
+    enum InputFrame<'a> {
+        Items(core::slice::Iter<'a, RuntimeDatum>),
+        Item(&'a RuntimeDatum),
+    }
+    let mut pending = Vec::new();
+    let reserve_stack = |pending: &mut Vec<InputFrame<'_>>, count: usize| -> Result<()> {
+        budget.reserve(
+            (count * core::mem::size_of::<InputFrame<'_>>()) as u64,
+            0,
+            0,
+            count as u64,
+        )?;
+        pending
+            .try_reserve(count)
+            .map_err(|_| Error::allocation_failed("Compiler input work allocation failed"))
+    };
+    reserve_stack(&mut pending, 1)?;
+    loop {
+        cancellation.check()?;
+        let datum = match pending.last_mut() {
+            None => match roots.next() {
+                Some(datum) => datum,
+                None => break,
+            },
+            Some(InputFrame::Items(items)) => match items.next() {
+                Some(datum) => datum,
+                None => {
+                    pending.pop();
+                    continue;
+                }
+            },
+            Some(InputFrame::Item(datum)) => {
+                let datum = *datum;
+                pending.pop();
+                datum
+            }
+        };
+        let (bytes, work) = match datum {
+            RuntimeDatum::Number(number) => {
+                let bytes = number.bytes() as u64;
+                (bytes.saturating_mul(4), 1 + bytes.div_ceil(4))
+            }
+            RuntimeDatum::String(text) | RuntimeDatum::Symbol(text) => {
+                ((text.len() as u64).saturating_mul(4), text.len() as u64)
+            }
+            RuntimeDatum::Bytevector(bytes) => {
+                ((bytes.len() as u64).saturating_mul(3), bytes.len() as u64)
+            }
+            RuntimeDatum::List(items, _) | RuntimeDatum::Vector(items) => (
+                (items.len() as u64)
+                    .saturating_mul(core::mem::size_of::<RuntimeDatum>() as u64)
+                    .saturating_mul(3),
+                1,
+            ),
+            _ => (0, 1),
+        };
+        budget.reserve(bytes.saturating_add(128), 0, 0, work.max(1))?;
+        match datum {
+            RuntimeDatum::List(items, tail) => {
+                reserve_stack(&mut pending, 1 + usize::from(tail.is_some()))?;
+                if let Some(tail) = tail {
+                    pending.push(InputFrame::Item(tail));
+                }
+                pending.push(InputFrame::Items(items.iter()));
+            }
+            RuntimeDatum::Vector(items) => {
+                reserve_stack(&mut pending, 1)?;
+                pending.push(InputFrame::Items(items.iter()));
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
 
 pub(crate) fn compile_libraries(
-    forms: &[RuntimeDatum],
     limits: &Limits,
-    sources: &[RuntimeDatum],
+    sources: &[crate::LocatedDatum],
     expansion: &mut Expansion,
     native: &[crate::NativeLibrary],
 ) -> Result<Program> {
-    let mut realm = Realm::default();
-    realm.add_native_libraries(native);
-    realm.add_libraries(sources)?;
-    let forms = realm.add_libraries(forms)?;
+    reserve_input_values(
+        expansion.locations.iter().map(|node| &node.value),
+        expansion,
+    )?;
+    reserve_input_values(sources.iter().map(|node| &node.value), expansion)?;
+    let mut realm = Realm {
+        library_set: expansion.library_set.clone(),
+        ..Realm::default()
+    };
+    realm.add_native_libraries(native, expansion)?;
+    realm.add_libraries(sources, expansion)?;
+    let forms = realm.add_libraries(&expansion.locations, expansion)?;
+    realm.attach_source_nodes(sources, expansion)?;
+    realm.attach_source_nodes(&expansion.locations, expansion)?;
     compile_with_imports(
         &forms,
         limits,
@@ -292,32 +868,41 @@ pub(crate) fn compile_libraries(
     )
 }
 pub(crate) fn compile_interaction(
-    forms: &[RuntimeDatum],
     limits: &Limits,
     mut realm: Realm,
-    sources: &[RuntimeDatum],
+    sources: &[crate::LocatedDatum],
     native: &[crate::NativeLibrary],
     expansion: &mut Expansion,
 ) -> Result<Program> {
+    reserve_input_values(
+        expansion.locations.iter().map(|node| &node.value),
+        expansion,
+    )?;
     if realm.interaction.is_none() {
-        realm.add_native_libraries(native);
-        realm.add_libraries(sources)?;
+        reserve_input_values(sources.iter().map(|node| &node.value), expansion)?;
+        realm.add_native_libraries(native, expansion)?;
+        realm.add_libraries(sources, expansion)?;
+        realm.attach_source_nodes(sources, expansion)?;
         let mut bindings = InteractionBindings::default();
-        for name in [
-            vec!["rnrs"],
-            vec!["rnrs", "r5rs"],
-            vec!["rnrs", "eval"],
-            vec!["rnrs", "mutable-pairs"],
-            vec!["rnrs", "mutable-strings"],
-        ] {
-            let spec = RuntimeDatum::list(name.into_iter().map(RuntimeDatum::symbol).collect());
-            bindings
-                .imports
-                .extend(crate::libraries::import_set(&spec, 0)?);
+        if !realm.library_set.is_full() {
+            bindings.imports = Arc::new(realm.library_set.implicit_imports()?);
+        } else {
+            for name in [
+                vec!["rnrs"],
+                vec!["rnrs", "r5rs"],
+                vec!["rnrs", "eval"],
+                vec!["rnrs", "mutable-pairs"],
+                vec!["rnrs", "mutable-strings"],
+            ] {
+                let spec = RuntimeDatum::list(name.into_iter().map(RuntimeDatum::symbol).collect());
+                Arc::make_mut(&mut bindings.imports)
+                    .extend(crate::libraries::import_set(&spec, 0)?);
+            }
         }
-        realm.interaction = Some(bindings);
+        realm.interaction = Some(bindings.publish(expansion)?);
     }
-    let forms = realm.add_libraries(forms)?;
+    let forms = realm.add_libraries(&expansion.locations, expansion)?;
+    realm.attach_source_nodes(&expansion.locations, expansion)?;
     compile_with_imports(
         &forms,
         limits,
@@ -359,13 +944,14 @@ pub(crate) fn compile_environment(
         &[RuntimeDatum::list(import)],
         limits,
         None,
-        CompileMode::Program,
+        CompileMode::Environment,
         realm,
         expansion,
         executor,
     )
 }
 enum CompileMode {
+    Environment,
     Program,
     Expression,
     Interaction,
@@ -380,6 +966,7 @@ fn compile_with_imports(
     executor: Option<&mut crate::vm::Vm>,
 ) -> Result<Program> {
     expansion.cancellation.check()?;
+    reserve_compilation_input(forms, expansion)?;
     let expression = matches!(mode, CompileMode::Expression);
     let interactive = matches!(mode, CompileMode::Interaction);
     expansion.epoch = expansion
@@ -388,38 +975,41 @@ fn compile_with_imports(
         .ok_or_else(|| Error::new(ErrorKind::Resource, "Expansion identity exhausted"))?;
     let macros = core::mem::take(&mut realm.macros);
     let session = if interactive {
-        realm.interaction.take()
+        realm
+            .interaction
+            .take()
+            .map(|s| InteractionBindings::resume(s, expansion))
+            .transpose()?
     } else {
         None
     };
-    fn index_locations(
-        nodes: &[crate::LocatedDatum],
-        out: &mut BTreeMap<String, Vec<crate::SourceSpan>>,
-    ) {
-        for node in nodes {
-            out.entry(node.value.write())
-                .or_default()
-                .push(node.span.clone());
-            index_locations(&node.children, out);
-        }
-    }
-    let mut locations = BTreeMap::new();
-    index_locations(&expansion.locations, &mut locations);
     let mut c = Compiler {
         interactive,
-        locations,
+        transformer_input: None,
         location: None,
         epoch: expansion.epoch,
-        functions: vec![Function::default()],
+        functions: vec![Function {
+            trace_scope: if interactive {
+                TraceScope::Interaction
+            } else {
+                TraceScope::Program
+            },
+            ..Function::default()
+        }],
         scopes: Vec::new(),
+        locals_function: None,
         limits,
         count: 0,
         recursion: 0,
+        nesting: 0,
         identifiers: BTreeSet::new(),
         introductions: BTreeMap::new(),
+        introduction_contexts: BTreeMap::new(),
         fresh: 0,
         expansion_work: 0,
-        imports,
+        macro_expansions: 0,
+        binding_uses: Vec::new(),
+        imports: imports.map(Arc::new),
         globals: BTreeSet::new(),
         global_slots: BTreeMap::new(),
         namespace: None,
@@ -446,30 +1036,48 @@ fn compile_with_imports(
         c.macro_scopes[0] = session.syntax;
         c.record_scopes[0].extend(session.records);
     }
+    let nodes=c.expansion.locations.iter().filter(|node|!matches!(&node.value,RuntimeDatum::List(xs,None) if matches!(xs.first(),Some(RuntimeDatum::Symbol(name)) if name=="library"))).collect::<Vec<_>>();
+    let syntax =
+        if !expression && !matches!(mode, CompileMode::Environment) && nodes.len() == forms.len() {
+            nodes
+                .into_iter()
+                .map(Datum::from_located)
+                .collect::<Vec<_>>()
+        } else {
+            forms.iter().map(Datum::from_runtime).collect::<Vec<_>>()
+        };
     if !expression {
-        let incoming = c.resolve_import_forms(forms, 0)?;
+        let incoming = c.resolve_import_forms(
+            forms,
+            &syntax,
+            0,
+            &crate::libraries::ResolutionWork::default(),
+        )?;
         if interactive {
-            for (name, binding) in incoming.unwrap_or_default() {
-                crate::libraries::insert(c.imports.as_mut().unwrap(), name, binding)?;
+            if let Some(incoming) = incoming.filter(|entries| !entries.is_empty()) {
+                let imports =
+                    InteractionBindings::mutable_imports(c.imports.as_mut().unwrap(), c.expansion)?;
+                for (name, binding) in incoming {
+                    crate::libraries::insert(imports, name, binding)?;
+                }
             }
         } else {
-            c.imports = incoming;
+            c.imports = incoming.map(Arc::new);
         }
     }
     if let Some(imports) = &c.imports {
         if !interactive {
             c.record_scopes[0].clear();
         }
-        for (name, binding) in imports {
-            if binding.syntax && binding.canonical.starts_with('&') {
-                c.record_scopes[0].insert(name.clone(), (binding.canonical.clone(), String::new()));
+        for (name, binding) in imports.iter() {
+            c.expansion.cancellation.check()?;
+            if let Some(budget) = &c.expansion.budget {
+                budget.work(1)?;
             }
-            if let Some(record) = c.realm.records.get(&binding.canonical) {
-                c.record_scopes[0].insert(name.clone(), record.clone());
-            }
+            c.realm
+                .import_record(name, binding, &mut c.record_scopes[0], c.expansion)?;
         }
     }
-    let syntax = forms.iter().map(Datum::from_runtime).collect::<Vec<_>>();
     fn identifiers(d: &RuntimeDatum, names: &mut BTreeSet<String>) {
         match d {
             RuntimeDatum::Symbol(s) => {
@@ -502,82 +1110,371 @@ fn compile_with_imports(
     c.emit(0, Op::Return)?;
     c.validate_frozen()?;
     if interactive {
-        c.realm.interaction = Some(InteractionBindings {
-            imports: c.imports.clone().unwrap_or_default(),
-            globals: c.globals.clone(),
-            syntax: c.macro_scopes[0].clone(),
-            records: c.record_scopes[0].clone(),
-        });
+        let next = InteractionBindings {
+            imports: c.imports.take().unwrap_or_default(),
+            globals: c.globals,
+            syntax: core::mem::take(&mut c.macro_scopes[0]),
+            records: core::mem::take(&mut c.record_scopes[0]),
+        };
+        c.realm.interaction = Some(next.publish(c.expansion)?);
     }
     c.realm.macros = c.macros;
+    if let Some(shared) = &c.imports {
+        if Arc::strong_count(shared) > 1 {
+            c.expansion.reserve_import_copy(shared)?;
+        }
+    }
     let program = Program {
         functions: c.functions,
         instructions: c.count,
         realm: c.realm,
-        imports: c.imports,
+        imports: c.imports.map(Arc::unwrap_or_clone),
         initializers: c.initializers,
         cancellation: c.expansion.cancellation.clone(),
+        verification_budget: c.expansion.budget.clone(),
     };
     program.verify()?;
     Ok(program)
 }
 impl Compiler<'_> {
-    fn syntax_context_for(&self, datum: &Datum) -> crate::syntax::Context {
-        fn group<'a>(c: &'a Compiler<'_>, d: &Datum) -> Option<&'a str> {
-            match d {
+    fn ensure_binding_region(&mut self) -> Result<()> {
+        let scope = self.macro_scopes.last_mut().unwrap();
+        if scope.region.is_none() {
+            let mut bindings = BTreeMap::new();
+            for (key, id) in &scope.bindings {
+                realm_bindings::reserve_region_entry(self.expansion, key, 0)?;
+                bindings.insert(key.clone(), IdentifierBinding::Macro(*id));
+            }
+            if let Some(index) = scope.runtime {
+                for (key, slot) in &self.scopes[index] {
+                    realm_bindings::reserve_region_entry(self.expansion, key, slot.len())?;
+                    bindings.insert(key.clone(), IdentifierBinding::Runtime(slot.clone()));
+                }
+            }
+            scope.region = Some(self.realm.append_region(bindings, self.expansion)?);
+        }
+        Ok(())
+    }
+    fn definition_reference(&self, datum: &Datum) -> Result<Option<DefinitionReference>> {
+        if let Datum::Identifier(id) = datum {
+            syntax_rules::copy_work::charge(
+                self,
+                0,
+                id.definition.as_ref().map_or(0, |r| r.regions.len()) as u64,
+            )?;
+            let current = self.identifier_binding_ref(datum);
+            let original = self
+                .realm
+                .resolve_identifier_ref(id)
+                .map_name(String::as_str);
+            let same = match (current, original) {
+                (ResolvedBinding::Runtime(a), ResolvedBinding::Runtime(b))
+                | (ResolvedBinding::Standard(a), ResolvedBinding::Standard(b))
+                | (ResolvedBinding::Syntax(a), ResolvedBinding::Syntax(b))
+                | (ResolvedBinding::Unbound(a), ResolvedBinding::Unbound(b)) => {
+                    if core::ptr::eq(a, b) {
+                        true
+                    } else if a.len() != b.len() {
+                        false
+                    } else {
+                        syntax_rules::copy_work::charge(self, 0, a.len() as u64)?;
+                        a == b
+                    }
+                }
+                (ResolvedBinding::Macro(a), ResolvedBinding::Macro(b)) => a == b,
+                _ => false,
+            };
+            if same {
+                if let Some(origin) = &id.definition {
+                    syntax_rules::copy_work::definition(self, origin)?;
+                }
+                return Ok(id.definition.clone());
+            }
+        }
+        datum
+            .as_symbol()
+            .map(|key| self.lexical_definition_reference(key))
+            .transpose()
+    }
+
+    fn lexical_definition_reference(&self, key: &str) -> Result<DefinitionReference> {
+        syntax_rules::copy_work::text(self, key)?;
+        Ok(DefinitionReference {
+            regions: self.active_definition_regions()?,
+            key: key.into(),
+        })
+    }
+
+    fn active_definition_regions(&self) -> Result<Vec<usize>> {
+        syntax_rules::copy_work::charge(
+            self,
+            0,
+            (self.macro_scopes.len() as u64).saturating_mul(2),
+        )?;
+        let active = self
+            .macro_scopes
+            .iter()
+            .rev()
+            .filter_map(|scope| scope.region);
+        let count = active.clone().count();
+        syntax_rules::copy_work::charge(
+            self,
+            count.saturating_mul(core::mem::size_of::<usize>()) as u64,
+            0,
+        )?;
+        let mut regions = Vec::new();
+        regions
+            .try_reserve_exact(count)
+            .map_err(|_| Error::allocation_failed("Cannot reserve definition regions"))?;
+        regions.extend(active);
+        Ok(regions)
+    }
+    fn remember_region_binding(
+        &mut self,
+        key: &str,
+        binding: IdentifierBinding,
+        runtime: bool,
+    ) -> Result<()> {
+        let scope = if runtime {
+            self.macro_scopes
+                .iter()
+                .rev()
+                .find(|scope| scope.runtime == self.scopes.len().checked_sub(1))
+                .unwrap()
+        } else {
+            self.macro_scopes.last().unwrap()
+        };
+        if let Some(region) = scope.region {
+            self.realm
+                .set_region_binding(region, key, binding, self.expansion)?;
+        }
+        Ok(())
+    }
+    fn remember_expansion_use(&mut self, datum: &Datum) -> Result<()> {
+        use syntax_rules::copy_work;
+        let Some(key) = datum.as_symbol() else {
+            return Ok(());
+        };
+        self.expansion.cancellation.check()?;
+        if self.binding_uses.is_empty() {
+            return Ok(());
+        }
+        let name = if let Datum::Identifier(id) = datum {
+            id.name.as_str()
+        } else {
+            key
+        };
+        let binding = self.identifier_binding_ref(datum);
+        let mut additions = Vec::new();
+        for (index, uses) in self.binding_uses.iter().enumerate() {
+            copy_work::charge(self, 0, 1 + key.len() as u64)?;
+            if !uses.names.contains_key(key) && !self.local_expansion_binding(uses, &binding)? {
+                copy_work::entry(self, key)?;
+                copy_work::text(self, name)?;
+                copy_work::reserve_slots(self, &mut additions, 1)?;
+                additions.push(index);
+            }
+        }
+        // Complete reservations across all enclosing bodies before recording any use.
+        for index in additions {
+            self.binding_uses[index]
+                .names
+                .insert(key.into(), name.into());
+        }
+        Ok(())
+    }
+    fn local_expansion_binding(
+        &self,
+        uses: &ExpansionUses,
+        binding: &ResolvedBinding<&str>,
+    ) -> Result<bool> {
+        use syntax_rules::copy_work;
+        match binding {
+            ResolvedBinding::Runtime(slot) => {
+                for scope in self.scopes.iter().skip(uses.runtime_depth) {
+                    copy_work::charge(self, 0, 1)?;
+                    for value in scope.values() {
+                        let compared = if value.len() == slot.len() {
+                            value.len()
+                        } else {
+                            0
+                        };
+                        copy_work::charge(self, 0, 1 + compared as u64)?;
+                        if value == *slot {
+                            return Ok(true);
+                        }
+                    }
+                }
+            }
+            ResolvedBinding::Macro(id) => {
+                for scope in self.macro_scopes.iter().skip(uses.macro_depth) {
+                    copy_work::charge(self, 0, 1)?;
+                    for value in scope.bindings.values() {
+                        copy_work::charge(self, 0, 1)?;
+                        if value == id {
+                            return Ok(true);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+        Ok(false)
+    }
+    fn check_expansion_binding_change(&self, key: &str) -> Result<()> {
+        for uses in &self.binding_uses {
+            if uses.runtime_depth == self.scopes.len() {
+                if let Some(name) = uses.names.get(key) {
+                    return Err(Error::new(
+                        ErrorKind::Syntax,
+                        alloc::format!(
+                            "Definition changes an identifier already used during expansion: {name}"
+                        ),
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+    fn syntax_context_for(&self, datum: &Datum) -> Result<crate::syntax::Context> {
+        self.expansion.cancellation.check()?;
+        if let Datum::Identifier(id) = datum {
+            if let Some(reference) = &id.reference {
+                reference
+                    .context
+                    .reserve_copy(self.expansion.budget.as_ref())?;
+                return Ok((*reference.context).clone());
+            }
+        }
+        fn group<'a>(c: &'a Compiler<'_>, d: &Datum) -> Result<Option<&'a str>> {
+            syntax_rules::copy_work::charge(c, 0, 1)?;
+            Ok(match d {
                 Datum::Identifier(id) => c
                     .introductions
                     .get(&id.key)
                     .map(|(_, group)| group.as_str()),
-                Datum::List(items, tail) => items
-                    .iter()
-                    .find_map(|d| group(c, d))
-                    .or_else(|| tail.as_deref().and_then(|d| group(c, d))),
-                Datum::Vector(items) => items.iter().find_map(|d| group(c, d)),
+                Datum::List(items, _, _) | Datum::Vector(items, _) => {
+                    for child in items {
+                        if let Some(found) = group(c, child)? {
+                            return Ok(Some(found));
+                        }
+                    }
+                    if let Datum::List(_, Some(tail), _) = d {
+                        return group(c, tail);
+                    }
+                    None
+                }
                 _ => None,
-            }
+            })
         }
-        let mut context = self.syntax_context();
-        if let Some(group) = group(self, datum) {
+        let introduction = if self.introductions.is_empty() {
+            None
+        } else {
+            group(self, datum)?
+        };
+        let mut context = if let Some(context) =
+            introduction.and_then(|group| self.introduction_contexts.get(group))
+        {
+            context.reserve_copy(self.expansion.budget.as_ref())?;
+            (**context).clone()
+        } else {
+            self.syntax_context()?
+        };
+        if let Some(group) = introduction {
             for (key, (name, origin)) in &self.introductions {
+                let compared = if origin.len() == group.len() {
+                    group.len()
+                } else {
+                    0
+                };
+                syntax_rules::copy_work::charge(self, 0, 1 + (compared as u64).div_ceil(32))?;
                 if origin == group {
-                    let binding = self.identifier_binding(&Datum::Symbol(key.clone()));
-                    if !matches!(binding, IdentifierBinding::Unbound(_)) {
+                    let binding = self.scoped_binding_ref(key, None);
+                    if !matches!(binding, ResolvedBinding::Unbound(_)) {
+                        let binding = self.owned_resolved_binding(binding)?;
+                        syntax_rules::copy_work::entry(self, name)?;
+                        syntax_rules::copy_work::entry(self, name)?;
                         context.bindings.insert(name.clone(), binding);
+                        context
+                            .definition_references
+                            .insert(name.clone(), self.lexical_definition_reference(key)?);
                     }
                 }
             }
         }
-        context
+        Ok(context)
     }
-    fn syntax_context(&self) -> crate::syntax::Context {
-        let mut names = self.identifiers.clone();
-        names.extend(self.globals.iter().cloned());
-        if let Some(imports) = &self.imports {
-            names.extend(imports.keys().cloned());
+    fn syntax_context(&self) -> Result<crate::syntax::Context> {
+        use syntax_rules::copy_work;
+        self.expansion.cancellation.check()?;
+        // 显式导入时，能解析的名字全部出现在导入表或当前作用域中。
+        let implicit_names = self.imports.is_none().then_some(&self.identifiers);
+        if let Some(budget) = &self.expansion.budget {
+            let entries = implicit_names
+                .map_or(0, BTreeSet::len)
+                .saturating_add(self.globals.len())
+                .saturating_add(self.scopes.iter().map(BTreeMap::len).sum::<usize>())
+                .saturating_add(
+                    self.macro_scopes
+                        .iter()
+                        .map(|s| s.bindings.len())
+                        .sum::<usize>(),
+                );
+            budget.reserve((entries as u64).saturating_mul(128), 0, 0, entries as u64)?;
         }
+        let mut names = BTreeSet::new();
+        if let Some(implicit) = implicit_names {
+            names.extend(implicit);
+        }
+        names.extend(&self.globals);
         let mut local_slots = BTreeSet::new();
         for scope in &self.scopes {
-            names.extend(scope.keys().cloned());
-            local_slots.extend(scope.values().cloned());
+            names.extend(scope.keys());
+            for slot in scope.values() {
+                if !local_slots.contains(slot) {
+                    copy_work::text(self, slot)?;
+                    local_slots.insert(slot.clone());
+                }
+            }
         }
         for scope in &self.macro_scopes {
-            names.extend(scope.bindings.keys().cloned());
+            names.extend(scope.bindings.keys());
         }
-        crate::syntax::Context {
-            bindings: names
-                .into_iter()
-                .map(|name| {
-                    let binding = self.identifier_binding(&Datum::Symbol(name.clone()));
-                    (name, binding)
-                })
-                .collect(),
+        let mut bindings = BTreeMap::new();
+        for name in names {
+            let binding = self.scoped_binding_ref(name, None);
+            if matches!(binding, ResolvedBinding::Unbound(_)) {
+                continue;
+            }
+            copy_work::text(self, name)?;
+            let binding = self.owned_resolved_binding(binding)?;
+            bindings.insert(name.clone(), binding);
+        }
+        let mut records = BTreeMap::new();
+        for scope in &self.record_scopes {
+            copy_work::charge(self, 0, 1)?;
+            for (name, pair) in scope {
+                copy_work::entry(self, name)?;
+                copy_work::text(self, &pair.0)?;
+                copy_work::text(self, &pair.1)?;
+                records.insert(name.clone(), pair.clone());
+            }
+        }
+        Ok(crate::syntax::Context {
+            imports: self.imports.clone(),
+            // 普通名字取自身作 key，共用 definition_regions；有重命名的引入项另存。
+            definition_references: BTreeMap::new(),
+            bindings,
             local_slots,
             epoch: self.epoch,
             input: false,
-        }
+            input_origin: None,
+            records,
+            definition_regions: self.active_definition_regions()?,
+        })
     }
     fn syntax_datum(&mut self, datum: &Datum, depth: usize) -> Result<Datum> {
+        use syntax_rules::copy_work;
         self.expansion_tick()?;
         if depth > self.limits.syntax_depth {
             return Err(Error::new(
@@ -586,52 +1483,109 @@ impl Compiler<'_> {
             ));
         }
         Ok(match datum {
-            Datum::Symbol(name) => Datum::Identifier(Box::new(Identifier {
-                name: name.clone(),
-                key: name.clone(),
-                binding: self.identifier_binding(datum),
-            })),
-            Datum::Identifier(id) => {
-                let mut id = id.clone();
-                id.binding = self.identifier_binding(datum);
-                Datum::Identifier(id)
+            Datum::Symbol(..) | Datum::Identifier(_) => {
+                let (name, key, reference) = match datum {
+                    Datum::Symbol(name, _) => (name, name, None),
+                    Datum::Identifier(id) => (&id.name, &id.key, id.reference.clone()),
+                    _ => unreachable!(),
+                };
+                copy_work::charge(self, core::mem::size_of::<Identifier>() as u64, 1)?;
+                copy_work::text(self, name)?;
+                copy_work::text(self, key)?;
+                let binding = self.owned_syntax_binding(datum)?;
+                let definition = self.definition_reference(datum)?;
+                Datum::Identifier(Box::new(Identifier {
+                    name: name.clone(),
+                    key: key.clone(),
+                    binding,
+                    reference,
+                    definition,
+                    source: datum.source().cloned(),
+                }))
             }
-            Datum::List(items, tail) => Datum::List(
-                items
-                    .iter()
-                    .map(|item| self.syntax_datum(item, depth + 1))
-                    .collect::<Result<_>>()?,
-                tail.as_deref()
-                    .map(|tail| self.syntax_datum(tail, depth + 1))
-                    .transpose()?
-                    .map(Box::new),
-            ),
-            Datum::Vector(items) => Datum::Vector(
-                items
-                    .iter()
-                    .map(|item| self.syntax_datum(item, depth + 1))
-                    .collect::<Result<_>>()?,
-            ),
-            _ => datum.clone(),
+            Datum::List(items, tail, source) => {
+                let items = self.syntax_items(items, depth + 1)?;
+                let tail = if let Some(tail) = tail {
+                    copy_work::charge(self, core::mem::size_of::<Datum>() as u64, 1)?;
+                    Some(Box::new(self.syntax_datum(tail, depth + 1)?))
+                } else {
+                    None
+                };
+                Datum::List(items, tail, source.clone())
+            }
+            Datum::Vector(items, source) => {
+                Datum::Vector(self.syntax_items(items, depth + 1)?, source.clone())
+            }
+            Datum::Unspecified => Datum::Unspecified,
+            Datum::Boolean(value, source) => Datum::Boolean(*value, source.clone()),
+            Datum::Core(name) => Datum::Core(name),
+            Datum::Builtin(name) => Datum::Builtin(name),
+            _ => {
+                copy_work::datum(self, datum)?;
+                datum.clone()
+            }
         })
     }
-    fn push_scope(&mut self, scope: BTreeSet<String>) {
-        let bindings = scope
-            .into_iter()
-            .map(|name| {
-                let slot = self.fresh();
-                (name, slot)
-            })
-            .collect();
+    fn syntax_items(&mut self, items: &[Datum], depth: usize) -> Result<Vec<Datum>> {
+        let mut converted = Vec::new();
+        syntax_rules::copy_work::reserve_slots(self, &mut converted, items.len())?;
+        for item in items {
+            converted.push(self.syntax_datum(item, depth)?);
+        }
+        Ok(converted)
+    }
+    fn owned_syntax_binding(&self, datum: &Datum) -> Result<IdentifierBinding> {
+        self.owned_resolved_binding(self.identifier_binding_ref(datum))
+    }
+    fn owned_resolved_binding(&self, binding: ResolvedBinding<&str>) -> Result<IdentifierBinding> {
+        match binding {
+            ResolvedBinding::Runtime(s)
+            | ResolvedBinding::Standard(s)
+            | ResolvedBinding::Syntax(s)
+            | ResolvedBinding::Unbound(s) => syntax_rules::copy_work::text(self, s)?,
+            ResolvedBinding::Macro(_) => {}
+        }
+        Ok(binding.map_name(|s| String::from(*s)))
+    }
+    fn push_scope(&mut self, scope: impl IntoIterator<Item = String>) -> Result<()> {
+        let mut cursor = self.fresh;
+        let mut bindings = BTreeMap::new();
+        for name in scope {
+            if bindings.contains_key(&name) {
+                return Err(error("Duplicate values binding"));
+            }
+            self.expansion
+                .reserve_binding_entry(0, core::mem::size_of::<(String, String)>())?;
+            bindings.insert(name, self.reserve_generated_key(&mut cursor)?);
+        }
+        self.push_assigned_scope(bindings)?;
+        for slot in self.scopes.last().unwrap().values() {
+            self.identifiers.insert(slot.clone());
+        }
+        self.fresh = cursor;
+        Ok(())
+    }
+    fn push_assigned_scope(&mut self, bindings: BTreeMap<String, String>) -> Result<()> {
+        self.expansion.reserve_frame(&mut self.scopes)?;
+        self.expansion.reserve_frame(&mut self.record_scopes)?;
+        self.expansion.reserve_frame(&mut self.macro_scopes)?;
         self.scopes.push(bindings);
+        self.locals_function = None;
         self.record_scopes.push(BTreeMap::new());
         self.macro_scopes.push(SyntaxScope {
             runtime: Some(self.scopes.len() - 1),
             bindings: BTreeMap::new(),
+            region: None,
         });
+        if let Err(error) = self.ensure_binding_region() {
+            self.pop_scope();
+            return Err(error);
+        }
+        Ok(())
     }
     fn pop_scope(&mut self) {
         self.scopes.pop();
+        self.locals_function = None;
         self.record_scopes.pop();
         self.macro_scopes.pop();
     }
@@ -646,7 +1600,77 @@ impl Compiler<'_> {
         }
         Err(error("Unknown syntactic record name"))
     }
-    fn record_form(&mut self, xs: &[Datum], condition: bool) -> Result<Vec<Datum>> {
+    fn record_reference(&self, datum: &Datum) -> Result<(String, String)> {
+        let name = symbol(datum)?;
+        let reference = match datum {
+            Datum::Identifier(id) => id.reference.as_deref(),
+            _ => None,
+        };
+        let Some(reference) = reference else {
+            return self.record_binding(&name).or_else(|error| {
+                if let Datum::Identifier(id) = datum {
+                    if let IdentifierBinding::Syntax(canonical) = &id.binding {
+                        return self.record_binding(canonical);
+                    }
+                }
+                Err(error)
+            });
+        };
+        for i in (0..self.record_scopes.len()).rev() {
+            if i > 0
+                && self.scopes[i - 1]
+                    .get(&name)
+                    .is_some_and(|s| !reference.runtime.contains(s))
+            {
+                return Err(error("Record name is shadowed by a variable"));
+            }
+            if let Some(binding) = self.record_scopes[i].get(&name) {
+                if !reference.records.contains(binding) {
+                    return Ok(binding.clone());
+                }
+            }
+        }
+        reference
+            .context
+            .records
+            .get(&name)
+            .cloned()
+            .ok_or_else(|| error("Unknown retained record name"))
+    }
+    fn contextual_name(&mut self, template: &Datum, name: &str) -> Result<String> {
+        syntax_rules::copy_work::text(self, name)?;
+        let Datum::Identifier(id) = template else {
+            return Ok(name.into());
+        };
+        let Some((_, group)) = self.introductions.get(&id.key) else {
+            return Ok(name.into());
+        };
+        for (key, (original, origin)) in &self.introductions {
+            syntax_rules::copy_work::charge(self, 0, 1 + name.len().min(original.len()) as u64)?;
+            if original == name {
+                syntax_rules::copy_work::charge(self, 0, 1 + group.len().min(origin.len()) as u64)?;
+                if origin == group {
+                    syntax_rules::copy_work::text(self, key)?;
+                    return Ok(key.clone());
+                }
+            }
+        }
+        syntax_rules::copy_work::text(self, group)?;
+        syntax_rules::copy_work::entry(self, name)?;
+        let group = group.clone();
+        let key = self.fresh_syntax_key()?;
+        self.introductions.insert(key.clone(), (name.into(), group));
+        Ok(key)
+    }
+    fn symbol_name(d: &Datum) -> Result<String> {
+        if let Datum::Identifier(id) = d {
+            Ok(id.name.clone())
+        } else {
+            symbol(d)
+        }
+    }
+    fn record_form(&mut self, form: &Datum, condition: bool) -> Result<Vec<Datum>> {
+        let xs = form.proper()?;
         let bad = |message: &str| Error::new(ErrorKind::Syntax, message);
         let args = &xs[1..];
         if args.is_empty() {
@@ -659,10 +1683,11 @@ impl Compiler<'_> {
             (symbol(&args[0])?, symbol(&args[2])?, symbol(&args[3])?)
         } else if args[0].as_symbol().is_some() {
             let name = symbol(&args[0])?;
+            let text = Self::symbol_name(&args[0])?;
             (
                 name.clone(),
-                alloc::format!("make-{name}"),
-                alloc::format!("{name}?"),
+                self.contextual_name(&args[0], &alloc::format!("make-{text}"))?,
+                self.contextual_name(&args[0], &alloc::format!("{text}?"))?,
             )
         } else {
             let names = args[0].proper()?;
@@ -671,19 +1696,34 @@ impl Compiler<'_> {
             }
             (symbol(&names[0])?, symbol(&names[1])?, symbol(&names[2])?)
         };
-        let rtd = self.fresh();
-        let rcd = self.fresh();
-        let mut parent = Datum::Boolean(false);
-        let mut parent_cd = Datum::Boolean(false);
-        let mut protocol = Datum::Boolean(false);
+        if self.scopes.is_empty() && self.imports.as_ref().is_some_and(|i| i.contains_key(&name)) {
+            return Err(error("Cannot redefine imported binding"));
+        }
+        let type_name = if args[0].as_symbol().is_some() {
+            &args[0]
+        } else {
+            &args[0].proper()?[0]
+        };
+        let type_text = Self::symbol_name(type_name)?;
+        let rtd = self.fresh_syntax_key()?;
+        let rcd = self.fresh_syntax_key()?;
+        let mut parent = Datum::Boolean(false, None);
+        let mut parent_cd = Datum::Boolean(false, None);
+        let mut protocol = Datum::Boolean(false, None);
         let mut uid = RuntimeDatum::Boolean(false);
-        let mut sealed = Datum::Boolean(false);
-        let mut opaque = Datum::Boolean(false);
+        let mut sealed = Datum::Boolean(false, None);
+        let mut opaque = Datum::Boolean(false, None);
         let mut fields = Vec::new();
         let mut accessors = Vec::new();
         let mut seen = BTreeSet::new();
         if condition {
-            parent = list(vec![core_form("record-type-descriptor"), args[1].clone()]);
+            parent = Self::intrinsic(
+                "%condition-type",
+                vec![list(vec![
+                    core_form("record-type-descriptor"),
+                    args[1].clone(),
+                ])],
+            );
             for field in &args[4..] {
                 let parts = field.proper()?;
                 if parts.len() != 2 {
@@ -701,52 +1741,64 @@ impl Compiler<'_> {
                 let Some(key) = parts.first().and_then(|d| self.keyword(d)) else {
                     return Err(bad("Invalid record clause"));
                 };
+                self.remember_expansion_use(&parts[0])?;
                 if !seen.insert(key.to_string()) {
                     return Err(bad("Duplicate record clause"));
                 }
                 match key.as_str() {
                     "fields" => {
                         for field in &parts[1..] {
-                            let (field, mutable, accessor, mutator) =
-                                if let Some(field) = field.as_symbol() {
-                                    (
-                                        field.to_string(),
-                                        false,
-                                        alloc::format!("{name}-{field}"),
-                                        None,
-                                    )
-                                } else {
-                                    let spec = field.proper()?;
-                                    if spec.len() < 2 {
-                                        return Err(bad("Invalid record field"));
-                                    }
-                                    let mutable = match self.keyword(&spec[0]).as_deref() {
-                                        Some("mutable") => true,
-                                        Some("immutable") => false,
-                                        _ => return Err(bad("Unknown record field mutability")),
-                                    };
-                                    if !((mutable && (spec.len() == 2 || spec.len() == 4))
-                                        || (!mutable && (spec.len() == 2 || spec.len() == 3)))
-                                    {
-                                        return Err(bad("Invalid record field accessor names"));
-                                    }
-                                    let field = symbol(&spec[1])?;
-                                    let accessor = if spec.len() > 2 {
-                                        symbol(&spec[2])?
-                                    } else {
-                                        alloc::format!("{name}-{field}")
-                                    };
-                                    let mutator = if mutable {
-                                        Some(if spec.len() == 4 {
-                                            symbol(&spec[3])?
-                                        } else {
-                                            alloc::format!("{name}-{field}-set!")
-                                        })
-                                    } else {
-                                        None
-                                    };
-                                    (field, mutable, accessor, mutator)
+                            let (field, mutable, accessor, mutator) = if field.as_symbol().is_some()
+                            {
+                                let text = Self::symbol_name(field)?;
+                                (
+                                    text.clone(),
+                                    false,
+                                    self.contextual_name(
+                                        type_name,
+                                        &alloc::format!("{type_text}-{text}"),
+                                    )?,
+                                    None,
+                                )
+                            } else {
+                                let spec = field.proper()?;
+                                if spec.len() < 2 {
+                                    return Err(bad("Invalid record field"));
+                                }
+                                let mutable = match self.keyword(&spec[0]).as_deref() {
+                                    Some("mutable") => true,
+                                    Some("immutable") => false,
+                                    _ => return Err(bad("Unknown record field mutability")),
                                 };
+                                self.remember_expansion_use(&spec[0])?;
+                                if !((mutable && (spec.len() == 2 || spec.len() == 4))
+                                    || (!mutable && (spec.len() == 2 || spec.len() == 3)))
+                                {
+                                    return Err(bad("Invalid record field accessor names"));
+                                }
+                                let field = Self::symbol_name(&spec[1])?;
+                                let accessor = if spec.len() > 2 {
+                                    symbol(&spec[2])?
+                                } else {
+                                    self.contextual_name(
+                                        type_name,
+                                        &alloc::format!("{type_text}-{field}"),
+                                    )?
+                                };
+                                let mutator = if mutable {
+                                    Some(if spec.len() == 4 {
+                                        symbol(&spec[3])?
+                                    } else {
+                                        self.contextual_name(
+                                            type_name,
+                                            &alloc::format!("{type_text}-{field}-set!"),
+                                        )?
+                                    })
+                                } else {
+                                    None
+                                };
+                                (field, mutable, accessor, mutator)
+                            };
                             fields.push(RuntimeDatum::list(vec![
                                 RuntimeDatum::symbol(if mutable { "mutable" } else { "immutable" }),
                                 RuntimeDatum::symbol(field),
@@ -783,7 +1835,7 @@ impl Compiler<'_> {
                         protocol = parts[1].clone();
                     }
                     "sealed" | "opaque" => {
-                        if parts.len() != 2 || !matches!(parts[1], Datum::Boolean(_)) {
+                        if parts.len() != 2 || !matches!(parts[1], Datum::Boolean(_, _)) {
                             return Err(bad("Expected literal boolean"));
                         }
                         if key == "sealed" {
@@ -799,17 +1851,21 @@ impl Compiler<'_> {
                         uid = RuntimeDatum::symbol(if parts.len() == 2 {
                             symbol(&parts[1])?
                         } else {
-                            self.fresh()
+                            let declaration = self.fresh_syntax_key()?;
+                            alloc::format!("\0record/{}/{declaration}", self.epoch)
                         });
                     }
                     _ => return Err(bad("Unknown record clause")),
                 }
             }
         }
+        if seen.contains("protocol") {
+            protocol = Self::intrinsic("%record-require-protocol", vec![protocol]);
+        }
         let type_expression = Self::intrinsic(
             "make-record-type-descriptor",
             vec![
-                Datum::Constant(RuntimeDatum::symbol(&name)),
+                Datum::Constant(RuntimeDatum::symbol(&type_text)),
                 parent,
                 Datum::Constant(uid),
                 sealed,
@@ -818,15 +1874,17 @@ impl Compiler<'_> {
             ],
         );
         let constructor_expression = Self::intrinsic(
-            "make-record-constructor-descriptor",
+            "%make-syntactic-constructor-descriptor",
             vec![s(&rtd), parent_cd, protocol],
         );
         let setup = RecordSetup {
+            source: self.datum_location(form),
             name,
             rtd: rtd.clone(),
             rcd: rcd.clone(),
             type_expression,
             constructor_expression,
+            initializer_records: self.record_scopes.clone(),
         };
         let mut out = vec![
             Datum::RecordSetup(Box::new(setup)),
@@ -867,14 +1925,10 @@ impl Compiler<'_> {
         }
         Ok(out)
     }
-    fn fresh(&mut self) -> String {
-        loop {
-            let name = alloc::format!("\0generated/{}", self.fresh);
-            self.fresh += 1;
-            if self.identifiers.insert(name.clone()) {
-                return name;
-            }
-        }
+    fn fresh_candidate(cursor: &mut usize) -> String {
+        let name = alloc::format!("\0generated/{}", *cursor);
+        *cursor += 1;
+        name
     }
     fn intrinsic(name: &'static str, args: Vec<Datum>) -> Datum {
         let mut call = vec![Datum::Builtin(name)];
@@ -898,6 +1952,7 @@ impl Compiler<'_> {
                     "Quasiquote folding work limit exceeded",
                 ));
             }
+            syntax_rules::copy_work::charge(self, 0, cost as u64)?;
             let mut xs = vec![a.clone()];
             let tail = if let RuntimeDatum::List(more, tail) = b {
                 xs.extend_from_slice(more);
@@ -917,7 +1972,7 @@ impl Compiler<'_> {
                 "Quasiquote nesting limit exceeded",
             ));
         }
-        if let Datum::Vector(xs) = datum {
+        if let Datum::Vector(xs, _) = datum {
             let result = self.qq_sequence(xs, None, level, false, nesting + 1)?;
             return Ok(
                 if let Datum::Constant(RuntimeDatum::List(xs, None)) = result {
@@ -927,7 +1982,7 @@ impl Compiler<'_> {
                 },
             );
         }
-        let Datum::List(xs, tail) = datum else {
+        let Datum::List(xs, tail, _) = datum else {
             if self.marker(datum).is_some() {
                 return Err(error("Quasiquote marker requires parentheses"));
             }
@@ -978,7 +2033,7 @@ impl Compiler<'_> {
             for i in 1..xs.len() {
                 if self.marker(&xs[i]).is_some() {
                     result = self.qq(
-                        &Datum::List(xs[i..].to_vec(), tail.cloned().map(Box::new)),
+                        &Datum::List(xs[i..].to_vec(), tail.cloned().map(Box::new), None),
                         level,
                         nesting + 1,
                     )?;
@@ -988,7 +2043,7 @@ impl Compiler<'_> {
             }
         }
         for item in xs[..count].iter().rev() {
-            if let Datum::List(parts, dotted) = item {
+            if let Datum::List(parts, dotted, _) = item {
                 if let Some(marker) = parts
                     .first()
                     .and_then(|x| self.marker(x))
@@ -1023,33 +2078,93 @@ impl Compiler<'_> {
         }
         Ok(result)
     }
+    fn share_value_groups(
+        &self,
+        groups: Vec<ValueBindingGroup>,
+    ) -> Result<Arc<Vec<ValueBindingGroup>>> {
+        if let Some(budget) = &self.expansion.budget {
+            let header =
+                core::mem::size_of::<Vec<ValueBindingGroup>>() + 2 * core::mem::size_of::<usize>();
+            budget.allocate(header as u64)?;
+        }
+        Ok(Arc::new(groups))
+    }
+
+    fn register_visible_locals(&mut self, f: usize) -> Result<()> {
+        if self.locals_function == Some(f) {
+            return Ok(());
+        }
+        let locals = &mut self.functions[f].locals;
+        for scope in &self.scopes {
+            for (i, (name, slot)) in scope.iter().enumerate() {
+                if i % 64 == 0 {
+                    self.expansion.cancellation.check()?;
+                }
+                if locals.get(slot) != Some(name) {
+                    locals.insert(slot.clone(), name.clone());
+                }
+            }
+        }
+        self.locals_function = Some(f);
+        Ok(())
+    }
+
     fn emit(&mut self, f: usize, op: Op) -> Result<usize> {
-        self.count += 1;
-        if self.count > self.limits.code_instructions {
+        self.expansion.cancellation.check()?;
+        if let Some(budget) = &self.expansion.budget {
+            budget.work(1)?;
+            if self.functions[f].code.is_empty() {
+                budget.allocate(
+                    (core::mem::size_of::<Vec<Op>>() + 2 * core::mem::size_of::<usize>()) as u64,
+                )?;
+            }
+            budget.allocate(
+                (core::mem::size_of::<Op>() + core::mem::size_of::<Option<crate::SourceSpan>>())
+                    as u64,
+            )?;
+        }
+        if self.count >= self.limits.code_instructions {
             return Err(Error::new(
                 ErrorKind::Resource,
                 "Bytecode instruction limit exceeded",
             ));
         }
-        let at = self.functions[f].code.len();
-        self.functions[f].code.push(op);
-        self.functions[f].locations.push(self.location.clone());
-        for scope in &self.scopes {
-            for (name, slot) in scope {
-                self.functions[f].locals.insert(slot.clone(), name.clone());
-            }
-        }
+        self.register_visible_locals(f)?;
+        let function = &mut self.functions[f];
+        let at = function.code.len();
+        let lexical_depth = match &op {
+            Op::Load(slot) | Op::Set(slot) => function.locals.get(slot).and_then(|name| {
+                self.scopes
+                    .iter()
+                    .rev()
+                    .position(|scope| scope.get(name) == Some(slot))
+            }),
+            _ => None,
+        };
+        self.count += 1;
+        function.code.push(op);
+        function.locations.push(self.location.clone());
+        function.lexical_depths.push(lexical_depth);
         Ok(at)
     }
     fn patch(&mut self, f: usize, at: usize, target: usize) {
-        match &mut self.functions[f].code[at] {
+        match &mut self.functions[f].code.as_mut_slice()[at] {
             Op::Jump(n) | Op::JumpFalse(n) => *n = target,
             _ => unreachable!(),
         }
     }
     fn keyword(&self, d: &Datum) -> Option<String> {
+        self.keyword_ref(d).map(String::from)
+    }
+    fn keyword_ref<'a>(&'a self, d: &'a Datum) -> Option<&'a str> {
         if let Datum::Core(core) = d {
-            return Some((*core).into());
+            return Some(core);
+        }
+        if matches!(d, Datum::Identifier(_)) {
+            return match self.identifier_binding_ref(d) {
+                ResolvedBinding::Syntax(name) => Some(name),
+                _ => None,
+            };
         }
         let name = d.as_symbol()?;
         if self
@@ -1060,85 +2175,97 @@ impl Compiler<'_> {
         {
             None
         } else {
-            if let Datum::Identifier(id) = d {
-                return if let IdentifierBinding::Syntax(name) = &id.binding {
-                    Some(name.clone())
-                } else {
-                    None
-                };
-            }
             if self.globals.contains(name) {
                 return None;
             }
             if name == "import" {
-                return Some(name.into());
+                return Some(name);
             }
             match &self.imports {
-                None => Some(name.into()),
+                None if self.realm.library_set.syntax_enabled(name) => Some(name),
+                None => None,
                 Some(imports) => imports
                     .get(name)
                     .filter(|binding| binding.syntax)
-                    .map(|binding| binding.canonical.clone()),
+                    .map(|binding| binding.canonical.as_str()),
             }
         }
     }
     fn identifier_binding(&self, d: &Datum) -> IdentifierBinding {
+        self.identifier_binding_ref(d)
+            .map_name(|name| String::from(*name))
+    }
+    fn identifier_binding_ref<'a>(&'a self, d: &'a Datum) -> ResolvedBinding<&'a str> {
         if let Datum::Core(name) = d {
-            return IdentifierBinding::Syntax((*name).into());
+            return ResolvedBinding::Syntax(name);
         }
         let Some(name) = d.as_symbol() else {
-            return IdentifierBinding::Unbound(String::new());
+            return ResolvedBinding::Unbound("");
         };
+        let identifier = if let Datum::Identifier(id) = d {
+            Some(id.as_ref())
+        } else {
+            None
+        };
+        self.scoped_binding_ref(name, identifier)
+    }
+    fn scoped_binding_ref<'a>(
+        &'a self,
+        name: &'a str,
+        identifier: Option<&'a Identifier>,
+    ) -> ResolvedBinding<&'a str> {
+        let reference = identifier.and_then(|id| id.reference.as_deref());
         for scope in self.macro_scopes.iter().rev() {
             if let Some(index) = scope.runtime {
                 if let Some(slot) = self.scopes[index].get(name) {
-                    return IdentifierBinding::Runtime(slot.clone());
+                    if !reference.is_some_and(|r| r.runtime.contains(slot)) {
+                        return ResolvedBinding::Runtime(slot);
+                    }
                 }
             }
             if let Some(id) = scope.bindings.get(name) {
-                return IdentifierBinding::Macro(*id);
+                if !reference.is_some_and(|r| r.macros.contains(id)) {
+                    return ResolvedBinding::Macro(*id);
+                }
             }
         }
-        if let Datum::Identifier(id) = d {
-            return id.binding.clone();
+        if let Some(id) = identifier {
+            if self.globals.contains(&id.key) {
+                return ResolvedBinding::Runtime(self.slot_ref(&id.key));
+            }
+            return self
+                .realm
+                .resolve_identifier_ref(id)
+                .map_name(String::as_str);
         }
         if self.globals.contains(name) {
-            return IdentifierBinding::Runtime(self.slot(name));
+            return ResolvedBinding::Runtime(self.slot_ref(name));
         }
         if let Some(imports) = &self.imports {
-            return match imports.get(name) {
-                Some(binding) if binding.canonical.starts_with("\0macro:") => {
-                    IdentifierBinding::Macro(
-                        binding.canonical[7..]
-                            .parse()
-                            .expect("internal macro index"),
-                    )
-                }
-                Some(binding) if binding.canonical.starts_with('\0') && !binding.syntax => {
-                    IdentifierBinding::Runtime(binding.canonical.clone())
-                }
-                Some(binding) if binding.syntax => {
-                    IdentifierBinding::Syntax(binding.canonical.clone())
-                }
-                Some(binding) => IdentifierBinding::Standard(binding.canonical.clone()),
-                None => IdentifierBinding::Unbound(name.into()),
-            };
+            return imports.get(name).map_or(
+                ResolvedBinding::Unbound(name),
+                crate::libraries::Binding::resolved,
+            );
+        }
+        if !self.realm.library_set.syntax_enabled(name) {
+            return ResolvedBinding::Unbound(name);
         }
         if crate::standard_libraries::STANDARD
             .iter()
             .any(|(_, _, names)| names.contains(&name))
         {
-            return IdentifierBinding::Syntax(name.into());
+            return ResolvedBinding::Syntax(name);
         }
         if crate::primitives::NAMES.contains(&name)
             || crate::stdlib::EXPORTS.contains(&name)
             || crate::records::NAMES.contains(&name)
             || crate::bytevectors::NAMES.contains(&name)
+            || crate::syntax::NAMES.contains(&name)
             || crate::conditions::names().any(|n| n == name)
         {
-            IdentifierBinding::Runtime(name.into())
+            ResolvedBinding::Runtime(name)
         } else {
-            IdentifierBinding::Unbound(name.into())
+            ResolvedBinding::Unbound(name)
         }
     }
     fn macro_id(&self, d: &Datum) -> Option<usize> {
@@ -1157,32 +2284,33 @@ impl Compiler<'_> {
         {
             return Err(error("Cannot redefine imported binding"));
         }
-        let id = self.reserve_macro(name);
+        let id = self.reserve_macro(name)?;
         let transformer = syntax_rules::Transformer::parse(self, source)?;
-        self.macros[id] = Some(Box::new(transformer));
+        self.macros.prepare_write(0, self.expansion)?[id] = Some(Arc::new(transformer));
         Ok(())
     }
-    fn reserve_macro(&mut self, name: String) -> usize {
+    fn reserve_macro(&mut self, name: String) -> Result<usize> {
         if let Some(id) = self.macro_scopes.last().unwrap().bindings.get(&name) {
             if self.macros[*id].is_none() {
-                return *id;
+                return Ok(*id);
             }
         }
         let id = self.macros.len();
-        self.macros.push(None);
+        self.macros.prepare_write(1, self.expansion)?.push(None);
         self.macro_scopes
             .last_mut()
             .unwrap()
             .bindings
-            .insert(name, id);
-        id
+            .insert(name.clone(), id);
+        self.remember_region_binding(&name, IdentifierBinding::Macro(id), false)?;
+        Ok(id)
     }
     fn expand_head(&mut self, datum: &Datum) -> Result<Option<Datum>> {
-        let mut result = datum.clone();
-        let mut changed = false;
+        let mut expanded = None;
         loop {
-            let id = match &result {
-                Datum::List(xs, _)
+            let input = expanded.as_ref().unwrap_or(datum);
+            let id = match input {
+                Datum::List(xs, _, _)
                     if xs.first().and_then(|d| self.keyword(d)).as_deref() == Some("set!") =>
                 {
                     if xs.len() != 3 {
@@ -1190,20 +2318,124 @@ impl Compiler<'_> {
                     }
                     xs.get(1).and_then(|d| self.macro_id(d))
                 }
-                Datum::List(xs, _) => xs.first().and_then(|d| self.macro_id(d)),
-                _ => self.macro_id(&result),
+                Datum::List(xs, _, _) => xs.first().and_then(|d| self.macro_id(d)),
+                _ => self.macro_id(input),
             };
             let Some(id) = id else {
                 break;
             };
+            let used = match input {
+                Datum::List(xs, _, _)
+                    if xs.first().and_then(|d| self.keyword(d)).as_deref() == Some("set!") =>
+                {
+                    &xs[1]
+                }
+                Datum::List(xs, _, _) => &xs[0],
+                _ => input,
+            };
+            self.remember_expansion_use(used)?;
+            if self.macro_expansions >= 4096 {
+                let mut error =
+                    Error::new(ErrorKind::Restriction, "Macro expansion limit exceeded");
+                if let Some(span) = input.source().or(self.location.as_ref()) {
+                    error.set_diagnostic_span(span.clone());
+                }
+                return Err(error);
+            }
+            self.macro_expansions += 1;
             self.expansion_tick()?;
             let transformer = self.macros[id].clone().ok_or_else(|| {
                 Error::new(ErrorKind::Syntax, "Transformer used before initialization")
             })?;
-            result = transformer.expand(self, &result)?;
-            changed = true;
+            let invocation = self.datum_location(input);
+            let event = Arc::new(crate::SourceExpansion {
+                keyword: used_name(input).into(),
+                invocation: invocation
+                    .clone()
+                    .unwrap_or_else(|| crate::SourceSpan::synthetic("<generated>", 0, 0, 1, 1)),
+                definition: transformer
+                    .source
+                    .clone()
+                    .unwrap_or_else(|| crate::SourceSpan::synthetic("<generated>", 0, 0, 1, 1)),
+            });
+            let mut result = transformer.expand(self, input).map_err(|mut failure| {
+                if failure.diagnostic_allocation_failed {
+                    return failure;
+                }
+                let span = failure
+                    .span
+                    .as_deref()
+                    .cloned()
+                    .unwrap_or_else(|| event.invocation.clone());
+                failure.cause = Some(crate::ErrorCause::from_shared(Arc::new(failure.clone())));
+                failure.set_diagnostic_span(span.expanded(event.clone()));
+                failure
+            })?;
+            if let Some(collector) = self.expansion.inspector.clone() {
+                collector.expanded(
+                    self,
+                    used_name(input),
+                    input,
+                    &result,
+                    invocation,
+                    transformer.source.clone(),
+                )?;
+            }
+            self.attach_expansion(&mut result, &event, &mut 0, 0)?;
+            expanded = Some(result);
         }
-        Ok(if changed { Some(result) } else { None })
+        Ok(expanded)
+    }
+    fn datum_location(&self, datum: &Datum) -> Option<crate::SourceSpan> {
+        datum.source().cloned().or_else(|| self.location.clone())
+    }
+    fn attach_expansion(
+        &mut self,
+        datum: &mut Datum,
+        event: &Arc<crate::SourceExpansion>,
+        work: &mut usize,
+        depth: usize,
+    ) -> Result<()> {
+        self.expansion.cancellation.check()?;
+        *work += 1;
+        if *work > 100_000 || depth > 256 {
+            return Err(Error::new(
+                ErrorKind::Restriction,
+                "Expansion source structure limit exceeded",
+            )
+            .with_span(event.invocation.clone()));
+        }
+        if let Some(budget) = &self.expansion.budget {
+            budget.reserve(80, 0, 0, 1)?;
+        }
+        let span = datum
+            .source()
+            .cloned()
+            .unwrap_or_else(|| event.invocation.clone())
+            .expanded(event.clone());
+        match datum {
+            Datum::List(items, tail, source) => {
+                *source = Some(span);
+                for item in items {
+                    self.attach_expansion(item, event, work, depth + 1)?;
+                }
+                if let Some(tail) = tail {
+                    self.attach_expansion(tail, event, work, depth + 1)?;
+                }
+            }
+            Datum::Vector(items, source) => {
+                *source = Some(span);
+                for item in items {
+                    self.attach_expansion(item, event, work, depth + 1)?;
+                }
+            }
+            Datum::Symbol(_, source) | Datum::Boolean(_, source) | Datum::Literal(_, source) => {
+                *source = Some(span)
+            }
+            Datum::Identifier(id) => id.source = Some(span),
+            _ => {}
+        }
+        Ok(())
     }
     fn reference(&self, name: &str) -> Result<Op> {
         if let Some(slot) = self.scopes.iter().rev().find_map(|scope| scope.get(name)) {
@@ -1215,9 +2447,12 @@ impl Compiler<'_> {
         match &self.imports {
             None => Ok(Op::Load(name.into())),
             Some(imports) => {
-                let binding = imports
-                    .get(name)
-                    .ok_or_else(|| error("Unbound identifier in explicit library program"))?;
+                let binding = imports.get(name).ok_or_else(|| {
+                    Error::from_message(
+                        ErrorKind::Compile,
+                        alloc::format!("Unbound identifier: {name}"),
+                    )
+                })?;
                 if binding.syntax && !binding.canonical.starts_with('&') {
                     return Err(error("Identifier is unavailable as a runtime value"));
                 }
@@ -1246,6 +2481,12 @@ impl Compiler<'_> {
             return Err(error("Local syntax requires bindings"));
         }
         let bindings = args[0].proper()?;
+        if bindings.len() > 128 {
+            return Err(Error::new(
+                ErrorKind::Restriction,
+                "Syntax binding count limit exceeded",
+            ));
+        }
         let mut names = BTreeSet::new();
         let mut parsed = Vec::new();
         for binding in bindings {
@@ -1259,34 +2500,44 @@ impl Compiler<'_> {
             }
             if recursive {
                 let id = self.macros.len();
-                self.macros.push(None);
+                self.macros.prepare_write(1, self.expansion)?.push(None);
                 self.macro_scopes
                     .last_mut()
                     .unwrap()
                     .bindings
                     .insert(name.clone(), id);
+                self.remember_region_binding(&name, IdentifierBinding::Macro(id), false)?;
             }
             parsed.push((name, pair[1].clone()));
         }
         let mut transformers = Vec::new();
+        let local_region = if recursive {
+            None
+        } else {
+            self.macro_scopes.last_mut().unwrap().region.take()
+        };
         for (name, source) in parsed {
-            let transformer = Box::new(syntax_rules::Transformer::parse(self, &source)?);
+            let transformer = Arc::new(syntax_rules::Transformer::parse(self, &source)?);
             if recursive {
                 let id = self.macro_scopes.last().unwrap().bindings[&name];
-                self.macros[id] = Some(transformer);
+                self.macros.prepare_write(0, self.expansion)?[id] = Some(transformer);
             } else {
                 transformers.push((name, transformer));
             }
         }
         if !recursive {
+            self.macro_scopes.last_mut().unwrap().region = local_region;
             for (name, transformer) in transformers {
                 let id = self.macros.len();
-                self.macros.push(Some(transformer));
+                self.macros
+                    .prepare_write(1, self.expansion)?
+                    .push(Some(transformer));
                 self.macro_scopes
                     .last_mut()
                     .unwrap()
                     .bindings
-                    .insert(name, id);
+                    .insert(name.clone(), id);
+                self.remember_region_binding(&name, IdentifierBinding::Macro(id), false)?;
             }
         }
         Ok(names)
@@ -1302,26 +2553,36 @@ impl Compiler<'_> {
         if args.len() < 2 {
             return Err(error("Local syntax expression requires a body"));
         }
+        self.with_syntax_scope(|c| {
+            c.install_local_syntax(args, recursive)?;
+            c.compile_begin(f, &args[1..], tail, depth)
+        })?;
+        Ok(())
+    }
+    fn with_syntax_scope<T>(
+        &mut self,
+        body: impl FnOnce(&mut Self) -> Result<T>,
+    ) -> Result<(T, SyntaxScope)> {
+        self.expansion.reserve_frame(&mut self.macro_scopes)?;
         self.macro_scopes.push(SyntaxScope::default());
-        let result = (|| {
-            self.install_local_syntax(args, recursive)?;
-            self.compile_begin(f, &args[1..], tail, depth)
-        })();
-        self.macro_scopes.pop();
-        result
+        let result = self.ensure_binding_region().and_then(|()| body(self));
+        let scope = self.macro_scopes.pop().unwrap();
+        result.map(|value| (value, scope))
     }
     fn slot(&self, name: &str) -> String {
+        self.slot_ref(name).into()
+    }
+    fn slot_ref<'a>(&'a self, name: &'a str) -> &'a str {
         self.scopes
             .iter()
             .rev()
             .find_map(|scope| scope.get(name))
-            .cloned()
-            .or_else(|| self.global_slots.get(name).cloned())
-            .unwrap_or_else(|| name.into())
+            .or_else(|| self.global_slots.get(name))
+            .map_or(name, String::as_str)
     }
     fn body(&mut self, f: usize, forms: &[Datum], local: bool) -> Result<()> {
         if local {
-            self.push_scope(BTreeSet::new());
+            self.push_scope(BTreeSet::new())?;
         }
         let result = self.body_region(f, forms, local);
         if local {
@@ -1330,49 +2591,106 @@ impl Compiler<'_> {
         result
     }
     fn body_region(&mut self, f: usize, forms: &[Datum], local: bool) -> Result<()> {
+        let mut staged = self.prepare_body(f, forms, local)?;
+        let saved = core::mem::take(&mut self.macro_scopes);
+        let result = self.compile_body_forms(f, forms, &mut staged, &saved);
+        self.macro_scopes = saved;
+        result
+    }
+    fn prepare_body(
+        &mut self,
+        f: usize,
+        forms: &[Datum],
+        local: bool,
+    ) -> Result<Vec<(StagedForm, Vec<SyntaxScope>)>> {
+        self.ensure_binding_region()?;
+        let region_depth = self.macro_scopes.len();
         let mut body = BodyExpansion {
+            scope_depth: region_depth,
             forms: Vec::new(),
             declared: BTreeSet::new(),
             definitions: BTreeSet::new(),
+            syntax_definitions: BTreeSet::new(),
             expression: false,
             local,
         };
-        self.reserve_body(forms, &mut body, 0)?;
-        self.expand_body(forms, &mut body, 0)?;
+        self.expansion.reserve_frame(&mut self.binding_uses)?;
+        self.binding_uses.push(ExpansionUses {
+            runtime_depth: self.scopes.len(),
+            macro_depth: self.macro_scopes.len(),
+            names: BTreeMap::new(),
+        });
+        let expanded = self.expand_body(forms, &mut body, 0, Some(0));
+        self.binding_uses.pop();
+        expanded?;
         if local && !body.expression {
             return Err(error("Body requires final expression"));
         }
         if body.forms.is_empty() {
             self.emit(f, Op::Constant(RuntimeDatum::Unspecified))?;
-            return Ok(());
+            return Ok(body.forms);
         }
-        if local {
+        if local || !self.interactive || self.namespace.is_some() {
             for name in &body.definitions {
                 self.emit(f, Op::Declare(self.slot(name)))?;
             }
         }
-        let saved = self.macro_scopes.clone();
-        let n = body.forms.len();
-        for (i, (form, scope)) in body.forms.iter().enumerate() {
-            self.macro_scopes = scope.clone();
+        Ok(body.forms)
+    }
+    fn compile_body_forms(
+        &mut self,
+        f: usize,
+        input: &[Datum],
+        forms: &mut [(StagedForm, Vec<SyntaxScope>)],
+        saved: &[SyntaxScope],
+    ) -> Result<()> {
+        let n = forms.len();
+        for (i, (form, inner)) in forms.iter_mut().enumerate() {
+            let mut scope = self.copy_syntax_scopes(saved, inner.len())?;
+            scope.append(inner);
+            self.macro_scopes = scope;
+            let form = match form {
+                StagedForm::Input(index) => &input[*index],
+                StagedForm::Expanded(form) => form,
+            };
             self.expr_with_definition(f, form, i + 1 == n, 0, true)?;
             if i + 1 < n {
                 self.emit(f, Op::Pop)?;
             }
         }
-        self.macro_scopes = saved;
         Ok(())
+    }
+    fn copy_syntax_scopes(
+        &self,
+        scopes: &[SyntaxScope],
+        additional: usize,
+    ) -> Result<Vec<SyntaxScope>> {
+        let mut result = Vec::new();
+        syntax_rules::copy_work::reserve_slots(
+            self,
+            &mut result,
+            scopes.len().saturating_add(additional),
+        )?;
+        for scope in scopes {
+            for name in scope.bindings.keys() {
+                syntax_rules::copy_work::entry(self, name)?;
+            }
+            result.push(scope.clone());
+        }
+        Ok(result)
     }
     fn reserve_name(&mut self, name: String, body: &mut BodyExpansion) -> Result<()> {
         if !body.declared.insert(name.clone()) {
             return Ok(());
         }
+        self.check_expansion_binding_change(&name)?;
         if body.local {
             if self.scopes.last().unwrap().contains_key(&name) {
                 return Err(error("Duplicate internal binding"));
             }
-            let slot = self.fresh();
-            self.scopes.last_mut().unwrap().insert(name, slot);
+            let slot = self.fresh_syntax_key()?;
+            self.scopes.last_mut().unwrap().insert(name.clone(), slot);
+            self.locals_function = None;
         } else {
             if self
                 .imports
@@ -1385,48 +2703,9 @@ impl Compiler<'_> {
                 self.global_slots
                     .insert(name.clone(), alloc::format!("{namespace}{name}"));
             }
-            self.globals.insert(name);
+            self.globals.insert(name.clone());
         }
-        Ok(())
-    }
-    fn reserve_body(
-        &mut self,
-        forms: &[Datum],
-        body: &mut BodyExpansion,
-        nesting: usize,
-    ) -> Result<()> {
-        self.reserve_body_region(forms, body, nesting, true)
-    }
-    fn reserve_body_region(
-        &mut self,
-        forms: &[Datum],
-        body: &mut BodyExpansion,
-        nesting: usize,
-        syntax: bool,
-    ) -> Result<()> {
-        if nesting > self.limits.syntax_depth {
-            return Err(Error::new(
-                ErrorKind::Resource,
-                "Body nesting limit exceeded",
-            ));
-        }
-        for form in forms {
-            if let Datum::List(xs, None) = form {
-                match xs.first().and_then(|x| self.keyword(x)).as_deref() {
-                    Some("define") => self.reserve_name(self.definition(&xs[1..])?.0, body)?,
-                    Some("define-syntax") if syntax && xs.len() == 3 => {
-                        self.reserve_macro(symbol(&xs[1])?);
-                    }
-                    Some("begin") => {
-                        self.reserve_body_region(&xs[1..], body, nesting + 1, syntax)?
-                    }
-                    Some("let-syntax" | "letrec-syntax") if xs.len() >= 2 => {
-                        self.reserve_body_region(&xs[2..], body, nesting + 1, false)?;
-                    }
-                    _ => {}
-                }
-            }
-        }
+        self.remember_region_binding(&name, IdentifierBinding::Runtime(self.slot(&name)), true)?;
         Ok(())
     }
     fn expand_body(
@@ -1434,6 +2713,60 @@ impl Compiler<'_> {
         forms: &[Datum],
         body: &mut BodyExpansion,
         nesting: usize,
+        input_start: Option<usize>,
+    ) -> Result<()> {
+        // Begin拼接保留声明顺序，使用借用的切片避免每层占用大型展开帧。
+        let mut pending = vec![(forms, nesting, input_start)];
+        while let Some((forms, nesting, input_start)) = pending.pop() {
+            if nesting > self.limits.syntax_depth {
+                return Err(Error::new(
+                    ErrorKind::Resource,
+                    "Body expansion nesting limit exceeded",
+                ));
+            }
+            for (index, form) in forms.iter().enumerate() {
+                let begin = match form {
+                    Datum::List(items, None, _) => items
+                        .first()
+                        .is_some_and(|head| self.keyword(head).as_deref() == Some("begin")),
+                    _ => false,
+                };
+                if begin {
+                    self.expansion_tick()?;
+                    let items = form.proper()?;
+                    self.remember_expansion_use(&items[0])?;
+                    if items.len() == 1 && body.expression && body.local {
+                        return Err(error("Empty begin in expression context"));
+                    }
+                    if let Some(budget) = &self.expansion.budget {
+                        budget.allocate(
+                            (2 * core::mem::size_of::<(&[Datum], usize, Option<usize>)>()) as u64,
+                        )?;
+                    }
+                    pending.push((
+                        &forms[index + 1..],
+                        nesting,
+                        input_start.map(|start| start + index + 1),
+                    ));
+                    pending.push((&items[1..], nesting + 1, None));
+                    break;
+                }
+                self.expand_body_forms(
+                    core::slice::from_ref(form),
+                    body,
+                    nesting,
+                    input_start.map(|start| start + index),
+                )?;
+            }
+        }
+        Ok(())
+    }
+    fn expand_body_forms(
+        &mut self,
+        forms: &[Datum],
+        body: &mut BodyExpansion,
+        nesting: usize,
+        input_start: Option<usize>,
     ) -> Result<()> {
         if nesting > self.limits.syntax_depth {
             return Err(Error::new(
@@ -1441,24 +2774,39 @@ impl Compiler<'_> {
                 "Body expansion nesting limit exceeded",
             ));
         }
-        for form in forms {
+        for (index, form) in forms.iter().enumerate() {
             self.expansion_tick()?;
             if let Some(expanded) = self.expand_head(form)? {
-                self.expand_body(&[expanded], body, nesting + 1)?;
+                self.expand_body(&[expanded], body, nesting + 1, None)?;
                 continue;
             }
-            let kind = if let Datum::List(xs, None) = form {
+            let kind = if let Datum::List(xs, None, _) = form {
                 xs.first().and_then(|x| self.keyword(x))
             } else {
                 None
             };
+            if matches!(
+                kind.as_deref(),
+                Some(
+                    "begin"
+                        | "let-syntax"
+                        | "letrec-syntax"
+                        | "define"
+                        | "define-syntax"
+                        | "define-record-type"
+                        | "define-condition-type"
+                        | "define-enumeration"
+                )
+            ) {
+                self.remember_expansion_use(&form.proper()?[0])?;
+            }
             match kind.as_deref() {
                 Some("begin") => {
                     let xs = form.proper()?;
                     if xs.len() == 1 && body.expression && body.local {
                         return Err(error("Empty begin in expression context"));
                     }
-                    self.expand_body(&xs[1..], body, nesting + 1)?;
+                    self.expand_body(&xs[1..], body, nesting + 1, None)?;
                     continue;
                 }
                 Some("let-syntax" | "letrec-syntax") => {
@@ -1469,17 +2817,27 @@ impl Compiler<'_> {
                     if xs.len() == 2 && body.expression && body.local {
                         return Err(error("Empty local syntax expression"));
                     }
-                    self.macro_scopes.push(SyntaxScope::default());
-                    let names = self
-                        .install_local_syntax(&xs[1..], kind.as_deref() == Some("letrec-syntax"))?;
-                    if body.local && names.iter().any(|name| body.declared.contains(name)) {
-                        return Err(error("Duplicate syntax and runtime binding"));
-                    }
-                    self.reserve_body(&xs[2..], body, nesting + 1)?;
-                    self.expand_body(&xs[2..], body, nesting + 1)?;
-                    let inner = self.macro_scopes.pop().unwrap();
+                    let (names, inner) = self.with_syntax_scope(|c| {
+                        let names = c.install_local_syntax(
+                            &xs[1..],
+                            kind.as_deref() == Some("letrec-syntax"),
+                        )?;
+                        if body.local && names.iter().any(|name| body.declared.contains(name)) {
+                            return Err(error("Duplicate syntax and runtime binding"));
+                        }
+                        c.expand_body(&xs[2..], body, nesting + 1, None)?;
+                        if body.local && names.iter().any(|name| body.declared.contains(name)) {
+                            return Err(error("Duplicate syntax and runtime binding"));
+                        }
+                        Ok(names)
+                    })?;
                     for (name, id) in inner.bindings {
                         if !names.contains(&name) {
+                            self.remember_region_binding(
+                                &name,
+                                IdentifierBinding::Macro(id),
+                                false,
+                            )?;
                             self.macro_scopes
                                 .last_mut()
                                 .unwrap()
@@ -1490,11 +2848,24 @@ impl Compiler<'_> {
                     continue;
                 }
                 Some("define-record-type" | "define-condition-type") => {
-                    let expanded = self.record_form(
-                        form.proper()?,
-                        kind.as_deref() == Some("define-condition-type"),
-                    )?;
-                    self.expand_body(&expanded, body, nesting + 1)?;
+                    let expanded =
+                        self.record_form(form, kind.as_deref() == Some("define-condition-type"))?;
+                    if let Some(Datum::RecordSetup(setup)) = expanded.first() {
+                        self.check_expansion_binding_change(&setup.name)?;
+                        if body.declared.contains(&setup.name)
+                            || !body.syntax_definitions.insert(setup.name.clone())
+                        {
+                            return Err(Error::new(ErrorKind::Syntax, "Duplicate record binding"));
+                        }
+                        self.reserve_name(setup.rtd.clone(), body)?;
+                        self.reserve_name(setup.rcd.clone(), body)?;
+                        let descriptor = (self.slot(&setup.rtd), self.slot(&setup.rcd));
+                        self.record_scopes
+                            .last_mut()
+                            .unwrap()
+                            .insert(setup.name.clone(), descriptor);
+                    }
+                    self.expand_body(&expanded, body, nesting + 1, None)?;
                     continue;
                 }
                 Some("define-enumeration") => {
@@ -1512,14 +2883,28 @@ impl Compiler<'_> {
                     let names = xs[2]
                         .proper()?
                         .iter()
-                        .map(symbol)
+                        .map(|d| match d {
+                            Datum::Identifier(id) => Ok(id.name.clone()),
+                            _ => symbol(d),
+                        })
                         .collect::<Result<Vec<_>>>()?;
-                    if names.iter().collect::<BTreeSet<_>>().len() != names.len() {
-                        return Err(error("Duplicate enumeration member"));
-                    }
-                    let runtime = self.fresh();
+                    let mut seen = BTreeSet::new();
+                    let names = names
+                        .into_iter()
+                        .filter(|n| seen.insert(n.clone()))
+                        .collect::<Vec<_>>();
+                    let runtime = self.fresh_syntax_key()?;
                     self.reserve_name(runtime.clone(), body)?;
                     for (name, slot) in [(name, None), (constructor, Some(self.slot(&runtime)))] {
+                        self.check_expansion_binding_change(&name)?;
+                        if body.declared.contains(&name)
+                            || !body.syntax_definitions.insert(name.clone())
+                        {
+                            return Err(Error::new(
+                                ErrorKind::Syntax,
+                                "Duplicate enumeration binding",
+                            ));
+                        }
                         if self
                             .imports
                             .as_ref()
@@ -1528,16 +2913,18 @@ impl Compiler<'_> {
                             return Err(error("Cannot redefine imported binding"));
                         }
                         let id = self.macros.len();
+                        let mut transformer =
+                            syntax_rules::Transformer::enumeration(names.clone(), slot);
+                        transformer.source = form.source().cloned();
                         self.macros
-                            .push(Some(Box::new(syntax_rules::Transformer::enumeration(
-                                names.clone(),
-                                slot,
-                            ))));
+                            .prepare_write(1, self.expansion)?
+                            .push(Some(Arc::new(transformer)));
                         self.macro_scopes
                             .last_mut()
                             .unwrap()
                             .bindings
-                            .insert(name, id);
+                            .insert(name.clone(), id);
+                        self.remember_region_binding(&name, IdentifierBinding::Macro(id), false)?;
                     }
                     let define = list(vec![
                         core_form("define"),
@@ -1549,12 +2936,14 @@ impl Compiler<'_> {
                             ))],
                         ),
                     ]);
-                    self.expand_body(&[define], body, nesting + 1)?;
+                    self.expand_body(&[define], body, nesting + 1, None)?;
                     continue;
                 }
                 Some("define-syntax") => {
                     if body.expression
-                        && (body.local || self.namespace.is_some())
+                        && (body.local
+                            || self.namespace.is_some()
+                            || !self.interactive && self.imports.is_none())
                     {
                         return Err(error("Syntax definition after expression"));
                     }
@@ -1563,7 +2952,10 @@ impl Compiler<'_> {
                         return Err(error("Syntax definition requires name and transformer"));
                     }
                     let name = symbol(&xs[1])?;
-                    if body.local && body.declared.contains(&name) {
+                    self.check_expansion_binding_change(&name)?;
+                    if body.declared.contains(&name)
+                        || !body.syntax_definitions.insert(name.clone()) && !self.interactive
+                    {
                         return Err(error("Duplicate syntax and runtime binding"));
                     }
                     self.define_macro(name, &xs[2])?;
@@ -1583,18 +2975,33 @@ impl Compiler<'_> {
                     body.expression = true;
                 }
             } else {
-                if body.expression && (body.local || self.namespace.is_some())
+                if body.expression
+                    && (body.local
+                        || self.namespace.is_some()
+                        || !self.interactive && self.imports.is_none())
                 {
                     return Err(error("Definition after expression"));
                 }
                 for name in names {
-                    if !body.definitions.insert(name.clone()) && body.local {
+                    if body.syntax_definitions.contains(&name) {
+                        return Err(error("Duplicate syntax and runtime binding"));
+                    }
+                    if !body.definitions.insert(name.clone()) && !self.interactive {
                         return Err(error("Duplicate internal definition"));
                     }
                     self.reserve_name(name, body)?;
                 }
             }
-            body.forms.push((form.clone(), self.macro_scopes.clone()));
+            if input_start.is_none() {
+                syntax_rules::copy_work::datum(self, form)?;
+            }
+            let inner = self.copy_syntax_scopes(&self.macro_scopes[body.scope_depth..], 0)?;
+            syntax_rules::copy_work::reserve_slots(self, &mut body.forms, 1)?;
+            let staged = match input_start {
+                Some(start) => StagedForm::Input(start + index),
+                None => StagedForm::Expanded(form.clone()),
+            };
+            body.forms.push((staged, inner));
         }
         Ok(())
     }
@@ -1607,9 +3014,9 @@ impl Compiler<'_> {
                 symbol(d)?,
                 args.get(1).cloned().unwrap_or(Datum::Unspecified),
             )),
-            Datum::List(xs, tail) if !xs.is_empty() && args.len() >= 2 => {
+            Datum::List(xs, tail, _) if !xs.is_empty() && args.len() >= 2 => {
                 let name = symbol(&xs[0])?;
-                let params = Datum::List(xs[1..].to_vec(), tail.clone());
+                let params = Datum::List(xs[1..].to_vec(), tail.clone(), None);
                 let mut body = vec![core_form("lambda"), params];
                 body.extend_from_slice(&args[1..]);
                 Ok((name, list(body)))
@@ -1628,44 +3035,45 @@ impl Compiler<'_> {
         depth: usize,
         definition: bool,
     ) -> Result<()> {
-        if self.recursion >= self.limits.syntax_depth {
+        if self.nesting >= 256 {
             return Err(Error::new(
-                ErrorKind::Resource,
+                ErrorKind::Restriction,
+                "Compilation nesting limit exceeded",
+            ));
+        }
+        if self.recursion >= self.limits.syntax_depth.saturating_mul(4) {
+            return Err(Error::new(
+                ErrorKind::Restriction,
                 "Compiler recursion limit exceeded",
             ));
         }
         self.recursion += 1;
+        self.nesting += 1;
         let previous = self.location.clone();
-        if let Ok(datum) = d.runtime() {
-            if let Some(candidates) = self.locations.get(&datum.write()) {
-                self.location = candidates
-                    .iter()
-                    .find(|span| {
-                        previous.as_ref().is_none_or(|parent| {
-                            span.name == parent.name
-                                && span.start_byte >= parent.start_byte
-                                && span.end_byte <= parent.end_byte
-                        })
-                    })
-                    .or_else(|| candidates.first())
-                    .cloned();
+        if let Some(span) = d.source() {
+            self.location = Some(span.clone());
+        }
+        let mut result = self.expr_inner(f, d, tail, depth, definition);
+        if let Err(failure) = &mut result {
+            if failure.span.is_none() && !failure.diagnostic_allocation_failed {
+                if let Some(span) = &self.location {
+                    failure.set_diagnostic_span(span.clone());
+                }
             }
         }
-        let result = self.expr_inner(f, d, tail, depth, definition);
-        let result = result.map_err(|error| {
-            if error.span.is_none() {
-                self.location
-                    .clone()
-                    .map_or(error.clone(), |span| error.with_span(span))
-            } else {
-                error
-            }
-        });
         self.location = previous;
         self.recursion -= 1;
+        self.nesting -= 1;
         result
     }
     fn compile_do(&mut self, f: usize, args: &[Datum], tail: bool, depth: usize) -> Result<()> {
+        let expanded = self.lower_do(args)?;
+        // JVM的do直接生成递归对象；Rust的named-let多一层语法分发。
+        self.at_nesting(self.nesting - 1, |compiler| {
+            compiler.expr(f, &expanded, tail, depth + 1)
+        })
+    }
+    fn lower_do(&mut self, args: &[Datum]) -> Result<Datum> {
         if args.len() < 2 {
             return Err(error("do requires bindings and termination clause"));
         }
@@ -1674,7 +3082,7 @@ impl Compiler<'_> {
         if test.is_empty() {
             return Err(error("do termination clause is empty"));
         }
-        let name = self.fresh();
+        let name = self.fresh_syntax_key()?;
         let mut initial = Vec::new();
         let mut steps = vec![s(&name)];
         let mut names = BTreeSet::new();
@@ -1706,8 +3114,7 @@ impl Compiler<'_> {
             list(repeat),
         ]);
         let expanded = list(vec![core_form("let"), s(&name), list(initial), body]);
-        self.expr(f, &expanded, tail, depth + 1)?;
-        Ok(())
+        Ok(expanded)
     }
     fn compile_lambda(
         &mut self,
@@ -1719,10 +3126,22 @@ impl Compiler<'_> {
         if args.len() < 2 {
             return Err(error("lambda requires formals and body"));
         }
+        self.compile_closure(f, &args[0], &args[1..])
+    }
+    fn compile_closure(&mut self, f: usize, formals: &Datum, body: &[Datum]) -> Result<()> {
+        let id = self.prepare_closure(formals)?;
+        let result = self.body(id, body, true);
+        self.pop_scope();
+        result?;
+        self.emit(id, Op::Return)?;
+        self.emit(f, Op::Closure(id))?;
+        Ok(())
+    }
+    fn prepare_closure(&mut self, formals: &Datum) -> Result<usize> {
         let mut params = Vec::new();
-        let rest = match &args[0] {
+        let rest = match formals {
             d if d.as_symbol().is_some() => Some(symbol(d)?),
-            Datum::List(xs, rest) => {
+            Datum::List(xs, rest, _) => {
                 for x in xs {
                     params.push(symbol(x)?);
                 }
@@ -1738,23 +3157,19 @@ impl Compiler<'_> {
         }
         let id = self.functions.len();
         self.functions.push(Function {
+            trace_scope: TraceScope::Body,
             params,
             rest,
             ..Function::default()
         });
-        self.push_scope(scope);
+        self.push_scope(scope)?;
         self.functions[id].params = self.functions[id]
             .params
             .iter()
             .map(|name| self.slot(name))
             .collect();
         self.functions[id].rest = self.functions[id].rest.as_ref().map(|name| self.slot(name));
-        let result = self.body(id, &args[1..], true);
-        self.pop_scope();
-        result?;
-        self.emit(id, Op::Return)?;
-        self.emit(f, Op::Closure(id))?;
-        Ok(())
+        Ok(id)
     }
     fn compile_values(
         &mut self,
@@ -1768,27 +3183,13 @@ impl Compiler<'_> {
             return Err(error("Values binding requires bindings and body"));
         }
         let bindings = args[0].proper()?;
-        if bindings.len().saturating_add(depth) > self.limits.syntax_depth
-            && keyword.as_deref() == Some("let*-values")
-        {
-            return Err(Error::new(
-                ErrorKind::Resource,
-                "Sequential values binding depth exceeded",
-            ));
-        }
-        if keyword.as_deref() == Some("let*-values") && !bindings.is_empty() {
-            let mut inner = vec![core_form("let*-values"), list(bindings[1..].to_vec())];
-            inner.extend_from_slice(&args[1..]);
-            let outer = list(vec![
-                core_form("let-values"),
-                list(vec![bindings[0].clone()]),
-                list(inner),
-            ]);
-            self.expr(f, &outer, tail, depth + 1)?;
+        if keyword.as_deref() == Some("let*-values") {
+            self.compile_sequential_values(f, bindings, &args[1..], tail, depth)?;
         } else {
+            let nesting = self.nesting;
             let mut scope = BTreeSet::new();
             let mut groups = Vec::new();
-            for binding in bindings {
+            for (index, binding) in bindings.iter().enumerate() {
                 let binding = binding.proper()?;
                 if binding.len() != 2 {
                     return Err(error("Invalid values binding"));
@@ -1796,7 +3197,7 @@ impl Compiler<'_> {
                 let mut names = Vec::new();
                 let rest = match &binding[0] {
                     d if d.as_symbol().is_some() => Some(symbol(d)?),
-                    Datum::List(xs, rest) => {
+                    Datum::List(xs, rest, _) => {
                         for x in xs {
                             names.push(symbol(x)?);
                         }
@@ -1809,12 +3210,17 @@ impl Compiler<'_> {
                         return Err(error("Duplicate values binding"));
                     }
                 }
-                self.expr(f, &binding[1], false, depth + 1)?;
+                self.at_nesting(
+                    nesting
+                        .saturating_add(index.saturating_mul(2))
+                        .saturating_add(2),
+                    |compiler| compiler.expr(f, &binding[1], false, depth + 1),
+                )?;
                 groups.push((names, rest));
             }
             let id = self.functions.len();
             self.functions.push(Function::default());
-            self.push_scope(scope);
+            self.push_scope(scope)?;
             for (names, rest) in &mut groups {
                 for name in names {
                     *name = self.slot(name);
@@ -1823,7 +3229,12 @@ impl Compiler<'_> {
                     *name = self.slot(name);
                 }
             }
-            let result = self.body(id, &args[1..], true);
+            let result = self.at_nesting(
+                nesting
+                    .saturating_add(bindings.len().saturating_mul(2))
+                    .saturating_add(3),
+                |compiler| compiler.body(id, &args[1..], true),
+            );
             self.pop_scope();
             result?;
             self.emit(id, Op::Return)?;
@@ -1831,7 +3242,7 @@ impl Compiler<'_> {
                 f,
                 Op::BindValues {
                     function: id,
-                    groups,
+                    groups: self.share_value_groups(groups)?,
                     tail,
                 },
             )?;
@@ -1844,7 +3255,7 @@ impl Compiler<'_> {
         args: &[Datum],
         tail: bool,
         depth: usize,
-        _keyword: Option<String>,
+        fallback: Option<&Datum>,
     ) -> Result<()> {
         let mut ends = Vec::new();
         let mut has_else = false;
@@ -1881,9 +3292,7 @@ impl Compiler<'_> {
                 if !is_else {
                     self.emit(f, Op::Pop)?;
                 }
-                let mut body = vec![core_form("begin")];
-                body.extend_from_slice(&clause[1..]);
-                self.expr(f, &list(body), tail, depth + 1)?;
+                self.compile_begin(f, &clause[1..], tail, depth)?;
             }
             ends.push(self.emit(f, Op::Jump(0))?);
             if let Some(at) = failed {
@@ -1892,7 +3301,11 @@ impl Compiler<'_> {
             }
         }
         if !has_else {
-            self.emit(f, Op::Constant(RuntimeDatum::Unspecified))?;
+            if let Some(fallback) = fallback {
+                self.expr(f, fallback, tail, depth + 1)?;
+            } else {
+                self.emit(f, Op::Constant(RuntimeDatum::Unspecified))?;
+            }
         }
         for at in ends {
             self.patch(f, at, self.functions[f].code.len());
@@ -1907,38 +3320,72 @@ impl Compiler<'_> {
         depth: usize,
         _keyword: Option<String>,
     ) -> Result<()> {
-        if args.is_empty() {
-            return Err(error("case requires key"));
-        }
-        self.expr(f, &args[0], false, depth + 1)?;
-        let mut ends = Vec::new();
-        let mut has_else = false;
-        for (i, clause) in args[1..].iter().enumerate() {
-            let clause = clause.proper()?;
-            if clause.len() < 2 {
-                return Err(error("case clause requires body"));
-            }
-            let is_else = self.keyword(&clause[0]).as_deref() == Some("else");
-            let failed = if is_else {
-                if i + 2 != args.len() {
-                    return Err(error("case else must be last"));
-                }
-                has_else = true;
+        let Some((key, clauses)) = args.split_first() else {
+            return Err(error("case requires a key"));
+        };
+        // JVM 先检查所有子句的结构，之后才编译表达式。
+        let mut bodies = Vec::new();
+        syntax_rules::copy_work::reserve_slots(self, &mut bodies, clauses.len())?;
+        for clause in clauses {
+            self.expansion.cancellation.check()?;
+            let Some((head, body)) = clause.proper()?.split_first() else {
+                return Err(clause.syntax_error("Empty case clause"));
+            };
+            let datums = if self.keyword_ref(head) == Some("else") {
                 None
             } else {
-                let datums = clause[0]
-                    .proper()?
+                Some(head.proper()?)
+            };
+            if body.is_empty() {
+                return Err(clause.syntax_error("case clause needs a body"));
+            }
+            bodies.push((datums, body));
+        }
+        // case 的键作为一个实参传入。即使只有 else，也必须检查键的值数。
+        let name = self.fresh_syntax_key()?;
+        let dispatch = self.prepare_closure(&list(vec![s(&name)]))?;
+        let result = self.compile_case_dispatch(dispatch, &name, &bodies, depth);
+        self.pop_scope();
+        result?;
+        self.emit(dispatch, Op::Return)?;
+        self.emit(f, Op::Closure(dispatch))?;
+        self.at_nesting(self.nesting + 1, |compiler| {
+            compiler.expr(f, key, false, depth + 1)
+        })?;
+        self.emit(f, Op::Call(1, tail))?;
+        Ok(())
+    }
+    fn compile_case_dispatch(
+        &mut self,
+        f: usize,
+        name: &str,
+        clauses: &[(Option<&[Datum]>, &[Datum])],
+        depth: usize,
+    ) -> Result<()> {
+        self.emit(f, Op::Load(self.slot(name)))?;
+        let nesting = self.nesting;
+        let mut ends = Vec::new();
+        let mut has_else = false;
+        for (i, &(datums, body)) in clauses.iter().enumerate() {
+            let failed = if let Some(datums) = datums {
+                let datums = datums
                     .iter()
                     .map(Datum::runtime)
                     .collect::<Result<Vec<_>>>()?;
                 self.emit(f, Op::Dup)?;
                 self.emit(f, Op::CaseMatch(datums))?;
                 Some(self.emit(f, Op::JumpFalse(0))?)
+            } else {
+                if i + 1 != clauses.len() {
+                    return Err(error("else must be last and have a body"));
+                }
+                has_else = true;
+                None
             };
             self.emit(f, Op::Pop)?;
-            let mut body = vec![core_form("begin")];
-            body.extend_from_slice(&clause[1..]);
-            self.expr(f, &list(body), tail, depth + 1)?;
+            self.at_nesting(nesting + 3, |compiler| {
+                compiler.compile_begin(f, body, true, depth)
+            })?;
             ends.push(self.emit(f, Op::Jump(0))?);
             if let Some(at) = failed {
                 self.patch(f, at, self.functions[f].code.len());
@@ -1965,106 +3412,39 @@ impl Compiler<'_> {
         if args.len() < 2 {
             return Err(error("Binding form requires bindings and body"));
         }
-        if kind == "let" && args[0].as_symbol().is_some() {
-            if args.len() < 3 {
-                return Err(error("Named let requires body"));
+        let bindings = args[0].proper()?;
+        if bindings.len() > 128 {
+            return Err(Error::new(
+                ErrorKind::Restriction,
+                "Binding count limit exceeded",
+            ));
+        }
+        let (mut names, mut vals) = (Vec::new(), Vec::new());
+        let mut unique = BTreeSet::new();
+        for binding in bindings {
+            let pair = binding.proper()?;
+            if pair.len() != 2 {
+                return Err(error("Invalid let binding"));
             }
-            let name = symbol(&args[0])?;
-            let bindings = args[1].proper()?;
-            let (mut names, mut vals) = (Vec::new(), Vec::new());
-            for b in bindings {
-                let b = b.proper()?;
-                if b.len() != 2 {
-                    return Err(error("Invalid let binding"));
-                }
-                names.push(b[0].clone());
-                vals.push(b[1].clone());
+            let name = symbol(&pair[0])?;
+            if kind != "let*" && !unique.insert(name.clone()) {
+                return Err(error("Duplicate binding"));
             }
-            let mut lambda = vec![core_form("lambda"), list(names)];
-            lambda.extend_from_slice(&args[2..]);
-            let mut call = vec![s(&name)];
-            call.extend(vals);
-            // Initializers run outside the recursive name's scope.
-            let thunk = list(vec![
-                core_form("letrec"),
-                list(vec![list(vec![s(&name), list(lambda)])]),
-                s(&name),
-            ]);
-            call[0] = thunk;
-            self.expr(f, &list(call), tail, depth + 1)?;
+            names.push(name);
+            vals.push(pair[1].clone());
+        }
+        if kind == "let*" {
+            self.compile_sequential_bindings(f, &names, &vals, &args[1..], tail, depth)?;
         } else {
-            let bindings = args[0].proper()?;
-            let (mut names, mut vals) = (Vec::new(), Vec::new());
-            let mut unique = BTreeSet::new();
-            for b in bindings {
-                let b = b.proper()?;
-                if b.len() != 2 {
-                    return Err(error("Invalid let binding"));
-                }
-                let name = symbol(&b[0])?;
-                if kind != "let*" && !unique.insert(name.clone()) {
-                    return Err(error("Duplicate binding"));
-                }
-                names.push(name);
-                vals.push(b[1].clone());
-            }
-            if kind == "let" {
-                let mut lambda = vec![
-                    core_form("lambda"),
-                    list(names.iter().map(|n| s(n)).collect()),
-                ];
-                lambda.extend_from_slice(&args[1..]);
-                let mut call = vec![list(lambda)];
-                call.extend(vals);
-                self.expr(f, &list(call), tail, depth + 1)?;
-            } else if kind == "let*" {
-                if names.len().saturating_add(depth) > self.limits.syntax_depth {
-                    return Err(Error::new(
-                        ErrorKind::Resource,
-                        "Sequential binding expansion depth exceeded",
-                    ));
-                }
-                let mut body = list({
-                    let mut b = vec![core_form("let"), list(Vec::new())];
-                    b.extend_from_slice(&args[1..]);
-                    b
-                });
-                for (n, v) in names.into_iter().zip(vals).rev() {
-                    body = list(vec![
-                        core_form("let"),
-                        list(vec![list(vec![s(&n), v])]),
-                        body,
-                    ]);
-                }
-                self.expr(f, &body, tail, depth + 1)?;
-            } else {
-                let id = self.functions.len();
-                self.functions.push(Function::default());
-                self.push_scope(names.iter().cloned().collect());
-                for name in &names {
-                    self.emit(id, Op::Declare(self.slot(name)))?;
-                }
-                if kind == "letrec*" {
-                    for (name, val) in names.iter().zip(&vals) {
-                        self.expr(id, val, false, depth + 1)?;
-                        self.emit(id, Op::Initialize(self.slot(name)))?;
-                        self.emit(id, Op::Pop)?;
-                    }
-                } else {
-                    for val in &vals {
-                        self.expr(id, val, false, depth + 1)?;
-                    }
-                    for name in names.iter().rev() {
-                        self.emit(id, Op::Initialize(self.slot(name)))?;
-                        self.emit(id, Op::Pop)?;
-                    }
-                }
-                self.body(id, &args[1..], true)?;
-                self.emit(id, Op::Return)?;
-                self.pop_scope();
-                self.emit(f, Op::Closure(id))?;
-                self.emit(f, Op::Call(0, tail))?;
-            }
+            self.compile_recursive_bindings(
+                f,
+                &names,
+                &vals,
+                &args[1..],
+                tail,
+                depth,
+                kind == "letrec*",
+            )?;
         }
         Ok(())
     }
@@ -2076,6 +3456,10 @@ impl Compiler<'_> {
         depth: usize,
         _keyword: Option<String>,
     ) -> Result<()> {
+        let expanded = self.lower_guard(args)?;
+        self.expr(f, &expanded, tail, depth + 1)
+    }
+    fn lower_guard(&mut self, args: &[Datum]) -> Result<Datum> {
         if args.len() < 2 {
             return Err(error("guard requires a condition binding and body"));
         }
@@ -2084,10 +3468,10 @@ impl Compiler<'_> {
             return Err(error("guard requires a condition variable"));
         }
         symbol(&spec[0])?;
-        let escape = s(&self.fresh());
-        let resume = s(&self.fresh());
-        let condition = s(&self.fresh());
-        let results = s(&self.fresh());
+        let escape = s(&self.fresh_syntax_key()?);
+        let resume = s(&self.fresh_syntax_key()?);
+        let condition = s(&self.fresh_syntax_key()?);
+        let results = s(&self.fresh_syntax_key()?);
         let lambda = |formals: Datum, body: Vec<Datum>| {
             let mut xs = vec![core_form("lambda"), formals];
             xs.extend(body);
@@ -2096,21 +3480,9 @@ impl Compiler<'_> {
         let thunk = |body: Datum| lambda(list(vec![]), vec![body]);
         let reraise = Self::intrinsic("raise-continuable", vec![condition.clone()]);
         let fallback = list(vec![resume.clone(), thunk(reraise)]);
-        let mut clauses = spec[1..].to_vec();
-        let has_else = clauses
-            .last()
-            .map(|clause| {
-                clause
-                    .proper()
-                    .map(|p| p.first().and_then(|h| self.keyword(h)).as_deref() == Some("else"))
-            })
-            .transpose()?
-            .unwrap_or(false);
-        if !has_else {
-            clauses.push(list(vec![core_form("else"), fallback]));
-        }
-        let mut dispatch = vec![core_form("cond")];
-        dispatch.extend(clauses);
+        // Classify else and => when the handler lambda's parameter is in scope.
+        let mut dispatch = vec![core_form("guard-dispatch"), fallback];
+        dispatch.extend_from_slice(&spec[1..]);
         let dispatch = list(vec![
             lambda(list(vec![spec[0].clone()]), vec![list(dispatch)]),
             condition.clone(),
@@ -2131,8 +3503,7 @@ impl Compiler<'_> {
         );
         let handle = Self::intrinsic("with-exception-handler", vec![handler, thunk(body)]);
         let protect = Self::intrinsic("call/cc", vec![lambda(list(vec![escape]), vec![handle])]);
-        self.expr(f, &list(vec![protect]), tail, depth + 1)?;
-        Ok(())
+        Ok(list(vec![protect]))
     }
     fn expr_inner(
         &mut self,
@@ -2142,7 +3513,17 @@ impl Compiler<'_> {
         depth: usize,
         definition: bool,
     ) -> Result<()> {
-        if depth > self.limits.syntax_depth {
+        if self.transformer_depth > 0 {
+            let used = if let Datum::List(items, _, _) = d {
+                items.first()
+            } else {
+                Some(d)
+            };
+            if let Some(used) = used {
+                self.remember_expansion_use(used)?;
+            }
+        }
+        if depth > self.limits.syntax_depth.saturating_mul(2) {
             return Err(Error::new(
                 ErrorKind::Resource,
                 "Expansion depth limit exceeded",
@@ -2164,26 +3545,47 @@ impl Compiler<'_> {
                 result
             }
             Datum::RecordSetup(setup) => self.compile_record_setup(f, setup, depth, definition),
-            Datum::List(xs, dotted) => {
+            Datum::List(xs, dotted, _) => {
                 if dotted.is_some() || xs.is_empty() {
                     return Err(error("Invalid application"));
+                }
+                if let [Datum::Core("guard-dispatch"), fallback, clauses @ ..] = xs.as_slice() {
+                    return self.compile_cond(f, clauses, tail, depth, Some(fallback));
                 }
                 let keyword = self.keyword(&xs[0]);
                 let args = &xs[1..];
                 match keyword.as_deref() {
+                    None => self.compile_application(f, xs, tail, depth),
                     Some("if") => self.compile_if(f, args, tail, depth),
                     Some("begin") => self.compile_begin(f, args, tail, depth),
                     Some("lambda") => self.compile_lambda(f, args, tail, depth),
                     Some("do") => self.compile_do(f, args, tail, depth),
-                    Some("cond") => self.compile_cond(f, args, tail, depth, keyword),
+                    Some("cond") => self.compile_cond(f, args, tail, depth, None),
                     Some("case") => self.compile_case(f, args, tail, depth, keyword),
                     Some("guard") => self.compile_guard(f, args, tail, depth, keyword),
-                    Some("let" | "let*" | "letrec" | "letrec*") => {
+                    Some("when" | "unless") => {
+                        self.compile_conditional_body(f, args, tail, depth, keyword)
+                    }
+                    Some("let") if args.first().is_some_and(|arg| arg.as_symbol().is_some()) => {
+                        self.compile_named_bindings(f, args, tail, depth)
+                    }
+                    Some("let") => self.compile_parallel_bindings(f, args, tail, depth),
+                    Some("let*" | "letrec" | "letrec*") => {
                         self.compile_bindings(f, args, tail, depth, keyword)
                     }
-                    Some("let-values" | "let*-values") => {
-                        self.compile_values(f, args, tail, depth, keyword)
+                    Some("let*-values") => {
+                        if args.len() < 2 {
+                            return Err(error("Values binding requires bindings and body"));
+                        }
+                        self.compile_sequential_values(
+                            f,
+                            args[0].proper()?,
+                            &args[1..],
+                            tail,
+                            depth,
+                        )
                     }
+                    Some("let-values") => self.compile_values(f, args, tail, depth, keyword),
                     Some("let-syntax" | "letrec-syntax") => self.local_syntax(
                         f,
                         args,
@@ -2207,25 +3609,12 @@ impl Compiler<'_> {
         if !definition {
             return Err(error("Record definition outside body"));
         }
-        self.expr(f, &setup.type_expression, false, depth + 1)?;
-        self.emit(
-            f,
-            if self.scopes.is_empty() {
-                Op::Define(self.slot(&setup.rtd))
-            } else {
-                Op::Initialize(self.slot(&setup.rtd))
-            },
-        )?;
-        self.emit(f, Op::Pop)?;
-        self.expr(f, &setup.constructor_expression, false, depth + 1)?;
-        self.emit(
-            f,
-            if self.scopes.is_empty() {
-                Op::Define(self.slot(&setup.rcd))
-            } else {
-                Op::Initialize(self.slot(&setup.rcd))
-            },
-        )?;
+        // 名称先登记供后续宏引用，初始化表达式仍使用声明前的记录环境。
+        let records =
+            core::mem::replace(&mut self.record_scopes, setup.initializer_records.clone());
+        let result = self.compile_record_initializers(f, setup, depth);
+        self.record_scopes = records;
+        result?;
         let rtd = self.slot(&setup.rtd);
         let rcd = self.slot(&setup.rcd);
         self.record_scopes
@@ -2234,13 +3623,36 @@ impl Compiler<'_> {
             .insert(setup.name.clone(), (rtd, rcd));
         Ok(())
     }
+    fn compile_record_initializers(
+        &mut self,
+        f: usize,
+        setup: &RecordSetup,
+        depth: usize,
+    ) -> Result<()> {
+        self.expr(f, &setup.type_expression, false, depth + 1)?;
+        self.emit(f, self.definition_op(&setup.rtd))?;
+        self.emit(f, Op::Pop)?;
+        self.expr(f, &setup.constructor_expression, false, depth + 1)?;
+        self.emit(f, self.definition_op(&setup.rcd))?;
+        Ok(())
+    }
+    fn definition_op(&self, name: &str) -> Op {
+        if self.scopes.is_empty()
+            && self.namespace.is_none()
+            && (self.interactive || self.imports.is_none())
+        {
+            Op::Define(self.slot(name))
+        } else {
+            Op::Initialize(self.slot(name))
+        }
+    }
     fn compile_atom(&mut self, f: usize, d: &Datum) -> Result<()> {
         if d.as_symbol()
             .is_some_and(|name| self.pattern_binding(name).is_some())
         {
-            return Err(error("Pattern variable used outside syntax template"));
+            return Err(error("Pattern variable outside a syntax template"));
         }
-        if matches!(d, Datum::Vector(_)) {
+        if matches!(d, Datum::Vector(_, _)) {
             return Err(error("Vector datum requires quote in expression context"));
         }
         self.emit(
@@ -2248,33 +3660,22 @@ impl Compiler<'_> {
             match d {
                 Datum::Builtin(name) => Op::Builtin(name),
                 Datum::SyntaxPlan(plan) => Op::SyntaxPlan(plan.clone()),
-                Datum::Symbol(n) => self.reference(n)?,
-                Datum::Identifier(id) => {
-                    if self
-                        .scopes
-                        .iter()
-                        .rev()
-                        .any(|scope| scope.contains_key(&id.key))
-                    {
-                        Op::Load(self.slot(&id.key))
-                    } else {
-                        match &id.binding {
-                            IdentifierBinding::Runtime(slot) if slot.starts_with("\0native:") => {
-                                Op::NativeHost(
-                                    slot[8..]
-                                        .parse()
-                                        .map_err(|_| error("Invalid native binding"))?,
-                                )
-                            }
-                            IdentifierBinding::Runtime(slot) => Op::Load(slot.clone()),
-                            IdentifierBinding::Standard(name) => Op::Standard(name.clone()),
-                            IdentifierBinding::Unbound(name) if self.imports.is_none() => {
-                                Op::Load(name.clone())
-                            }
-                            _ => return Err(error("Identifier is not a runtime binding")),
-                        }
+                Datum::Symbol(n, _) => self.reference(n)?,
+                Datum::Identifier(_) => match &self.identifier_binding(d) {
+                    IdentifierBinding::Runtime(slot) if slot.starts_with("\0native:") => {
+                        Op::NativeHost(
+                            slot[8..]
+                                .parse()
+                                .map_err(|_| error("Invalid native binding"))?,
+                        )
                     }
-                }
+                    IdentifierBinding::Runtime(slot) => Op::Load(slot.clone()),
+                    IdentifierBinding::Standard(name) => Op::Standard(name.clone()),
+                    IdentifierBinding::Unbound(name) if self.imports.is_none() => {
+                        Op::Load(name.clone())
+                    }
+                    _ => return Err(error("Identifier is not a runtime binding")),
+                },
                 _ => Op::Constant(d.runtime()?),
             },
         )?;
@@ -2282,7 +3683,7 @@ impl Compiler<'_> {
     }
     fn compile_if(&mut self, f: usize, args: &[Datum], tail: bool, depth: usize) -> Result<()> {
         if !(2..=3).contains(&args.len()) {
-            return Err(error("if needs two or three operands"));
+            return Err(error("if expects 2 or 3 operands"));
         }
         self.expr(f, &args[0], false, depth + 1)?;
         let jf = self.emit(f, Op::JumpFalse(0))?;
@@ -2370,9 +3771,16 @@ impl Compiler<'_> {
                 if args.len() != 1 {
                     return Err(error("Expected syntactic record name"));
                 }
-                let (rtd, rcd) = self.record_binding(&symbol(&args[0])?)?;
+                let (rtd, rcd) = self.record_reference(&args[0])?;
                 if keyword.as_deref() == Some("record-type-descriptor") {
-                    self.emit(f, Op::Load(rtd))?;
+                    self.emit(
+                        f,
+                        if rtd.starts_with('&') {
+                            Op::Standard(rtd)
+                        } else {
+                            Op::Load(rtd)
+                        },
+                    )?;
                 } else if !rcd.is_empty() {
                     self.emit(f, Op::Load(rcd))?;
                 } else {
@@ -2380,7 +3788,11 @@ impl Compiler<'_> {
                         f,
                         &Self::intrinsic(
                             "make-record-constructor-descriptor",
-                            vec![s(&rtd), Datum::Boolean(false), Datum::Boolean(false)],
+                            vec![
+                                list(vec![core_form("record-type-descriptor"), args[0].clone()]),
+                                Datum::Boolean(false, None),
+                                Datum::Boolean(false, None),
+                            ],
                         ),
                         tail,
                         depth + 1,
@@ -2412,7 +3824,7 @@ impl Compiler<'_> {
                 if args.len() != 1 {
                     return Err(error("quasisyntax requires one template"));
                 }
-                let expanded = self.quasisyntax(&args[0], 1, 0)?;
+                let expanded = self.quasisyntax(&args[0])?;
                 self.expr(f, &expanded, tail, depth + 1)?;
             }
             Some("unsyntax" | "unsyntax-splicing") => {
@@ -2432,20 +3844,22 @@ impl Compiler<'_> {
                 if args.len() != 1 {
                     return Err(error("assert requires one operand"));
                 }
+                self.expr(f, &args[0], false, depth + 1)?;
+                self.emit(f, Op::Dup)?;
+                let failed = self.emit(f, Op::JumpFalse(0))?;
+                let done = self.emit(f, Op::Jump(0))?;
+                self.patch(f, failed, self.functions[f].code.len());
+                self.emit(f, Op::Pop)?;
                 let failure = Self::intrinsic(
                     "assertion-violation",
                     vec![
-                        Datum::Constant(RuntimeDatum::symbol("assert")),
-                        Datum::Literal(RuntimeDatum::String("Assertion failed".into())),
+                        Datum::Constant(RuntimeDatum::Boolean(false)),
+                        Datum::Literal(RuntimeDatum::String("Assertion failed".into()), None),
+                        Datum::Constant(args[0].runtime()?),
                     ],
                 );
-                let expanded = list(vec![
-                    core_form("if"),
-                    args[0].clone(),
-                    Datum::Unspecified,
-                    failure,
-                ]);
-                self.expr(f, &expanded, tail, depth + 1)?;
+                self.expr(f, &failure, tail, depth + 1)?;
+                self.patch(f, done, self.functions[f].code.len());
             }
             Some("define") => {
                 if !definition {
@@ -2453,14 +3867,7 @@ impl Compiler<'_> {
                 }
                 let (name, rhs) = self.definition(args)?;
                 self.expr(f, &rhs, false, depth + 1)?;
-                self.emit(
-                    f,
-                    if self.scopes.is_empty() {
-                        Op::Define(self.slot(&name))
-                    } else {
-                        Op::Initialize(self.slot(&name))
-                    },
-                )?;
+                self.emit(f, self.definition_op(&name))?;
             }
             Some("set!") => {
                 if args.len() != 2 {
@@ -2470,24 +3877,40 @@ impl Compiler<'_> {
                 if self.pattern_binding(&name).is_some() {
                     return Err(error("Cannot assign a pattern variable"));
                 }
-                if !self
-                    .scopes
-                    .iter()
-                    .rev()
-                    .any(|scope| scope.contains_key(&name))
-                    && self
-                        .imports
-                        .as_ref()
-                        .is_some_and(|imports| imports.contains_key(&name))
+                let binding = self.identifier_binding(&args[0]);
+                let imported = match &binding {
+                    IdentifierBinding::Standard(_) | IdentifierBinding::Syntax(_) => true,
+                    IdentifierBinding::Runtime(slot) => {
+                        !self
+                            .scopes
+                            .iter()
+                            .any(|scope| scope.values().any(|s| s == slot))
+                            && self.imports.as_ref().is_some_and(|imports| {
+                                imports.values().any(|entry| &entry.canonical == slot)
+                            })
+                    }
+                    _ => false,
+                };
+                if self.imports.is_some() && matches!(binding, IdentifierBinding::Unbound(_)) {
+                    return Err(error("Cannot assign unbound identifier"));
+                }
+                if imported
+                    || !self
+                        .scopes
+                        .iter()
+                        .rev()
+                        .any(|scope| scope.contains_key(&name))
+                        && self
+                            .imports
+                            .as_ref()
+                            .is_some_and(|imports| imports.contains_key(&name))
                 {
                     return Err(error("Cannot assign imported binding"));
                 }
                 self.expr(f, &args[1], false, depth + 1)?;
-                let slot = if let Datum::Identifier(id) = &args[0] {
-                    if self.scopes.iter().any(|scope| scope.contains_key(&id.key)) {
-                        self.slot(&name)
-                    } else if let IdentifierBinding::Runtime(slot) = &id.binding {
-                        slot.clone()
+                let slot = if let Datum::Identifier(_) = &args[0] {
+                    if let IdentifierBinding::Runtime(slot) = binding {
+                        slot
                     } else {
                         self.slot(&name)
                     }
@@ -2533,34 +3956,6 @@ impl Compiler<'_> {
                     }
                 }
             }
-            Some("when" | "unless") => {
-                if args.is_empty() {
-                    return Err(error("Conditional body missing"));
-                }
-                let mut body = vec![core_form("begin")];
-                body.extend_from_slice(&args[1..]);
-                let body = if args.len() == 1 {
-                    Datum::Unspecified
-                } else {
-                    list(body)
-                };
-                let expanded = if keyword.as_deref() == Some("when") {
-                    list(vec![
-                        core_form("if"),
-                        args[0].clone(),
-                        body,
-                        Datum::Unspecified,
-                    ])
-                } else {
-                    list(vec![
-                        core_form("if"),
-                        args[0].clone(),
-                        Datum::Unspecified,
-                        body,
-                    ])
-                };
-                self.expr(f, &expanded, tail, depth + 1)?;
-            }
             Some("import") => {
                 if f != 0 || !definition {
                     return Err(error("Import declaration outside program body"));
@@ -2582,13 +3977,157 @@ impl Compiler<'_> {
                     "Syntax is tracked but not implemented yet",
                 ));
             }
-            _ => {
-                for x in xs {
-                    self.expr(f, x, false, depth + 1)?;
-                }
-                self.emit(f, Op::Call(args.len(), tail))?;
-            }
+            _ => self.compile_application(f, xs, tail, depth)?,
         }
         Ok(())
     }
+    fn compile_application(
+        &mut self,
+        f: usize,
+        xs: &[Datum],
+        tail: bool,
+        depth: usize,
+    ) -> Result<()> {
+        for x in xs {
+            self.expr(f, x, false, depth + 1)?;
+        }
+        self.emit(f, Op::Call(xs.len() - 1, tail))?;
+        Ok(())
+    }
+    fn compile_conditional_body(
+        &mut self,
+        f: usize,
+        args: &[Datum],
+        tail: bool,
+        depth: usize,
+        keyword: Option<String>,
+    ) -> Result<()> {
+        if args.len() < 2 {
+            return Err(error("Conditional body missing"));
+        }
+        let mut body = vec![core_form("begin")];
+        body.extend_from_slice(&args[1..]);
+        let body = list(body);
+        let expanded = if keyword.as_deref() == Some("when") {
+            list(vec![
+                core_form("if"),
+                args[0].clone(),
+                body,
+                Datum::Unspecified,
+            ])
+        } else {
+            list(vec![
+                core_form("if"),
+                args[0].clone(),
+                Datum::Unspecified,
+                body,
+            ])
+        };
+        self.expr(f, &expanded, tail, depth + 1)
+    }
 }
+
+#[cfg(test)]
+mod expansion_output_boundary_tests {
+    use crate::{ErrorKind, Vm};
+    use alloc::format;
+
+    #[test]
+    fn wrapped_transformer_output_has_a_fresh_fixed_node_budget() {
+        let mut vm = Vm::default();
+        for count in [99995, 99996, 99997, 100001] {
+            let source = format!(
+                "(import (rnrs)) (define-syntax m (lambda (s) \
+                (datum->syntax #'m (list 'quote (make-vector {count} 0))))) (vector-length (m))"
+            );
+            let result = vm.eval(&source);
+            if count <= 99996 {
+                assert_eq!(result.unwrap().values, [format!("{count}")]);
+            } else {
+                assert_eq!(result.unwrap_err().kind, ErrorKind::Restriction);
+            }
+            assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+        }
+    }
+
+    #[test]
+    fn separate_transformer_results_do_not_share_the_fixed_node_counter() {
+        let mut vm = Vm::default();
+        let source = "(import (rnrs)) (define-syntax m (lambda (s) \
+            (datum->syntax #'m (list 'quote (make-vector 60000 0))))) \
+            (let ((a (m)) (b (m))) (+ (vector-length a) (vector-length b)))";
+        assert_eq!(vm.eval(source).unwrap().values, ["120000"]);
+    }
+
+    #[test]
+    fn unwrapped_aggregate_output_uses_the_same_per_conversion_counter() {
+        let mut vm = Vm::default();
+        for count in [99993, 99994, 99995, 99996, 99997] {
+            let source = format!(
+                "(import (rnrs)) (define-syntax m (lambda (s) \
+                (list #'quote (make-vector {count} 0)))) (vector-length (m))"
+            );
+            // value(root), two spine visits, wrapped quote(value+datum), vector(value).
+            if count <= 99994 {
+                assert_eq!(vm.eval(&source).unwrap().values, [format!("{count}")]);
+            } else {
+                assert_eq!(vm.eval(&source).unwrap_err().kind, ErrorKind::Restriction);
+            }
+            assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+        }
+    }
+}
+
+#[cfg(test)]
+mod local_syntax_limit_tests {
+    use crate::{ErrorKind, Vm};
+    use alloc::{format, string::String, vec::Vec};
+
+    #[test]
+    fn local_syntax_binding_counts_match_the_fixed_128_limit() {
+        let mut vm = Vm::default();
+        for form in ["let-syntax", "letrec-syntax"] {
+            for count in [0, 1, 128, 129, 256] {
+                let bindings = (0..count)
+                    .map(|i| format!("(m{i} (syntax-rules () ((_) 1)))"))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                let source = format!("(import (rnrs)) ({form} ({bindings}) (display \"body\") 42)");
+                let result = vm.eval(&source);
+                if count <= 128 {
+                    let result = result.unwrap();
+                    assert_eq!(result.values, ["42"]);
+                    assert_eq!(result.output, "body");
+                } else {
+                    assert_eq!(result.unwrap_err().kind, ErrorKind::Restriction);
+                    assert!(vm.captured_output().is_empty());
+                }
+                assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+            }
+        }
+    }
+
+    #[test]
+    fn oversized_syntax_binding_count_precedes_invalid_element_validation() {
+        let mut vm = Vm::default();
+        for form in ["let-syntax", "letrec-syntax"] {
+            let mut bindings = String::from("1");
+            for i in 0..128 {
+                bindings.push_str(&format!(" (m{i} (syntax-rules () ((_) 1)))"));
+            }
+            let source =
+                format!("(import (rnrs)) ({form} ({bindings}) (display \"must-not-run\") 42)");
+            assert_eq!(vm.eval(&source).unwrap_err().kind, ErrorKind::Restriction);
+            assert!(vm.captured_output().is_empty());
+            assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "compiler_input_budget_tests.rs"]
+mod input_budget_tests;
+
+#[cfg(test)]
+#[path = "transformer_sharing_tests.rs"]
+mod transformer_sharing_tests;

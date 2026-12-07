@@ -1,0 +1,9 @@
+{
+ "schema_version": 1,
+ "groups": [
+  {"method":"BaseObjectContractTest#everyBaseObjectProcedureChecksItsPublicArity","assertions":[1,2],"rust_test":"java_base_objects::every_public_object_arity_is_checked"},
+  {"method":"BaseObjectContractTest#allTwentyEightComposedAccessorsMatchAnIndependentPairTree","assertions":[1,2],"rust_test":"java_base_objects::all_composed_accessors_match_an_independent_tree"},
+  {"method":"BaseObjectContractTest#characterConversionChecksTheEntireScalarDomainAndAllComparands","assertions":[1],"rust_test":"java_base_objects::character_conversion_matches_independent_scalar_values"},
+  {"method":"BaseObjectContractTest#everySubstringMatchesAnIndependentScalarSliceAndIsMutable","assertions":[1],"rust_test":"java_base_objects::every_substring_matches_an_independent_scalar_slice"}
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "schema_version":1,
+ "groups":[
+  {"method":"BaseNumericContractTest#everyBaseNumericCallShapeChecksArityAndEveryArgument","assertions":[1,2,3,4,5],"rust_test":"unit::base_numeric_contract_tests::all_numeric_call_shapes_and_operand_domains"},
+  {"method":"BaseNumericContractTest#comparisonsKeepExactOrderingNaNsAndValidateAfterAnEarlyFalse","assertions":[2,3,4],"rust_test":"unit::base_numeric_contract_tests::domain_errors_and_every_late_comparison_operand"},
+  {"method":"BaseNumericContractTest#exactArithmeticMatchesIndependentReducedFractionEquations","assertions":[1,2,3,5,6],"rust_test":"unit::base_numeric_contract_tests::exact_fraction_arithmetic_matches_independent_equations"},
+  {"method":"BaseNumericContractTest#exactComplexArithmeticMatchesIndependentCartesianFractions","assertions":[1,2,3,4,5,6,7,8,9],"rust_test":"unit::base_numeric_contract_tests::exact_complex_arithmetic_matches_cartesian_equations"},
+  {"method":"BaseNumericContractTest#conversionsAndRationalPartsPreserveExactBinaryValuesAndComplexComponents","assertions":[2],"rust_test":"unit::base_numeric_contract_tests::domain_errors_and_every_late_comparison_operand"},
+  {"method":"BaseNumericContractTest#euclideanAndBalancedRationalDivisionMatchIndependentIntervalModels","assertions":[1,2,3,4,5,6,7,8,9],"rust_test":"unit::base_numeric_contract_tests::rational_division_matches_independent_interval_model"},
+  {"method":"BaseNumericContractTest#divisionAndIntegerOnlyProceduresRaiseTheRequiredAssertionConditions","assertions":[1,2,3,4,5,6,7],"rust_test":"unit::base_numeric_contract_tests::domain_errors_and_every_late_comparison_operand"},
+  {"method":"BaseNumericContractTest#roundingAndRationalPartsMatchIndependentSmallIntegerModels","assertions":[1,2,3,4,5,6],"rust_test":"unit::base_numeric_contract_tests::rounding_and_rational_parts_match_small_integer_models"},
+  {"method":"BaseNumericContractTest#rationalizeMatchesAnIndependentSmallestDenominatorSearch","assertions":[1,2,3,4,5,6],"rust_test":"unit::base_numeric_contract_tests::rationalize_matches_smallest_denominator_search"},
+  {"method":"BaseNumericContractTest#gcdAndLcmMatchIndependentEuclidAndPreserveInexactContagion","assertions":[1,2,3,4,6,7],"rust_test":"unit::base_numeric_contract_tests::gcd_lcm_match_euclid_and_validate_after_short_circuit"},
+  {"method":"BaseNumericContractTest#powersAndIntegerSquareRootsKeepExactResultsAndBothReturnValues","assertions":[1,2,3,4,5,6,7,8,9],"rust_test":"unit::base_numeric_contract_tests::exact_powers_and_integer_roots_retain_both_values"}
+ ]
+}

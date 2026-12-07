@@ -1,0 +1,11 @@
+{
+  "schema_version":1,
+  "groups":[
+    {"method":"DescriptorContractTest#allStandardConditionPredicatesAreTotalAndCheckTheirArity","assertions":[2,3],"rust_test":"java_descriptors::all_standard_condition_predicates_are_total_and_check_arity"},
+    {"method":"DescriptorContractTest#standardConditionFieldsSelectTheFirstSubtypeAndRetainEveryPayload","assertions":[1,2],"rust_test":"java_descriptors::standard_fields_select_first_subtype_and_retain_arbitrary_payloads"},
+    {"method":"DescriptorContractTest#compoundConditionAndGeneratedOperationsCheckAllPublicCallShapes","assertions":[1,2],"rust_test":"java_descriptors::compound_conditions_and_generated_operations_check_all_call_shapes"},
+    {"method":"DescriptorContractTest#everyRecordProcedureChecksPublicArityBeforeItsArgumentDomain","assertions":[1,2],"rust_test":"java_descriptors::every_record_procedure_checks_arity_before_domain"},
+    {"method":"DescriptorContractTest#exceptionAndSortingProceduresCheckEveryPublicArity","assertions":[1,2],"rust_test":"java_descriptors::exceptions_and_sorting_check_all_public_arities"},
+    {"method":"DescriptorContractTest#recordAuxiliariesRejectIndependentUseAndMalformedClauses","assertions":[1],"rust_test":"java_descriptors::record_auxiliaries_reject_independent_use_and_malformed_clauses"}
+  ]
+}

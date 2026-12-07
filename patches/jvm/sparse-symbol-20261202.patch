@@ -1,0 +1,69 @@
+diff --git a/core/src/main/java/parrot/lang/scheme/Printer.java b/core/src/main/java/parrot/lang/scheme/Printer.java
+index 2723f14..b789f59 100644
+--- a/core/src/main/java/parrot/lang/scheme/Printer.java
++++ b/core/src/main/java/parrot/lang/scheme/Printer.java
+@@ -105,12 +105,20 @@ final class Printer {
+     }
+     private static String symbol(String name) {
+         if (name.isEmpty()) throw new IllegalArgumentException("Empty symbol has no R6RS external representation");
+-        int[] scalars = name.codePoints().toArray();
+-        boolean plain = Reader.initial(scalars[0]) || name.equals("+") || name.equals("-") || name.equals("...") || name.startsWith("->");
+-        for (int i = 1; i < scalars.length; i++) { RuntimeChecks.check(); plain &= Reader.subsequent(scalars[i]); }
+-        if (plain) return name;
+-        StringBuilder escaped = new StringBuilder();
+-        for (int cp : scalars) { RuntimeChecks.check(); escaped.append("\\x").append(Integer.toHexString(cp)).append(';'); }
+-        return escaped.toString();
++        if (name.equals("+") || name.equals("-") || name.equals("...")) return name;
++        StringBuilder escaped = null;
++        int start = 0;
++        for (int i = 0; i < name.length();) {
++            RuntimeChecks.check();
++            int cp = name.codePointAt(i);
++            boolean literal = i == 0 ? Reader.initial(cp) || name.startsWith("->") : Reader.subsequent(cp);
++            if (!literal) {
++                if (escaped == null) escaped = new StringBuilder(name.length());
++                escaped.append(name, start, i).append("\\x").append(Integer.toHexString(cp)).append(';');
++                start = i + Character.charCount(cp);
++            }
++            i += Character.charCount(cp);
++        }
++        return escaped == null ? name : escaped.append(name, start, name.length()).toString();
+     }
+ }
+diff --git a/core/src/test/java/parrot/lang/scheme/DatumRoundTripTest.java b/core/src/test/java/parrot/lang/scheme/DatumRoundTripTest.java
+index fcbc4ac..c12ca24 100644
+--- a/core/src/test/java/parrot/lang/scheme/DatumRoundTripTest.java
++++ b/core/src/test/java/parrot/lang/scheme/DatumRoundTripTest.java
+@@ -66,6 +66,32 @@ class DatumRoundTripTest {
+         }
+     }
+ 
++    @Test void symbolsWithSparseEscapesRoundTripAtTheReaderTokenLimit() {
++        // The emoji occupies two UTF-16 units; the space requires five units as an inline escape.
++        String name = "->" + "a".repeat(65527) + " \ud83d\ude00";
++        String spelling = Engine.write(new Value.Sym(name));
++        assertEquals(65536, spelling.length());
++        assertEquals(name, ((Datum.Symbol)new Reader("limit.ss", spelling).readNext().orElseThrow().value).name);
++        Source.Error error = assertThrows(Source.Error.class, () -> new Reader("over.ss", spelling + "a").readNext());
++        assertEquals("restriction", error.code);
++    }
++
++    @Test void portWritersAndReadersPreserveLongSymbolsWithMixedCharacters() {
++        String init = IMPORT + "(define sym (string->symbol (string-append \"1\" (make-string 14000 #\\a) \" b\"))) ";
++        for (boolean custom : List.of(false, true)) {
++            String input = custom ? "(make-custom-textual-input-port \"chunk\" "
++                + "(lambda (buf i n) (let ((k (get-string-n! raw buf i (min n 64)))) "
++                + "(if (eof-object? k) 0 k))) #f #f #f)" : "raw";
++            try (Engine engine = new Engine()) {
++                String program = init + "(let* ((text (call-with-string-output-port (lambda (p) ("
++                    + (custom ? "write sym p" : "put-datum p sym") + ")))) "
++                    + "(raw (open-string-input-port (string-append text \" 42\"))) (p " + input + ")) "
++                    + "(and (eq? sym (" + (custom ? "read" : "get-datum") + " p)) (= 42 (read p)) (eof-object? (read p))))";
++                assertSame(Value.TRUE, engine.evaluate("long-symbol.ss", program).value);
++            }
++        }
++    }
++
+     @Test void writeAndPutDatumEscapeLineSeparatorsWhileDisplayPreservesTheOriginalString() {
+         try(Engine engine=new Engine()) {
+             Value.Vec result=(Value.Vec)engine.evaluate("string-lines.ss",IMPORT

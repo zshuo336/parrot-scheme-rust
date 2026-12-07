@@ -1,0 +1,7 @@
+{
+  "schema_version":1,
+  "groups":[
+    {"method":"MacroTemplateValidationTest#unusedRuleTemplatesAreCheckedInDirectAndProceduralTransformers","assertions":[1,2,3],"rust_test":"java_macro_validation::unused_rule_templates_are_checked_in_direct_and_procedural_transformers"},
+    {"method":"MacroTemplateValidationTest#malformedTemplatesPreventAnyTopLevelOrLibraryExecution","assertions":[1,2,3],"rust_test":"java_macro_validation::malformed_templates_prevent_all_top_level_and_library_execution"}
+  ]
+}
