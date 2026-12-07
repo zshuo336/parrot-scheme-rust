@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T20:28:51.364233+00:00",
-  "scope_change": "新增小步 T06-04.142。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "交付0.2.3 浮点零与复数 Reader 修订版的可复建源码 SDK",
+  "updated": "2026-12-07T20:30:44.746247+00:00",
+  "scope_change": "新增小步 T06-04.110。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "从数值转换与子树分片版 SDK 执行两小时压力验收",
   "current_task_id": "T06-04",
-  "current_detail": "源码 SDK 已双次制包逐字节核对，空缓存重建再次逐名通过 3,370/2,814 项。",
+  "current_detail": "本版本 SDK 完成实足两小时压力测试，共 55945 轮。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-combined-soak",
+      "title": "从数值转换与子树分片版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-combined-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7896e443f05e0227687b9556a9371cd922b0d17a15372c17ab22865db6f9343e"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-rational-rectangular",
+      "title": "长有理数复数的分片、取消和 JVM 语义对照",
+      "detail": "复数实部、虚部、纯虚数中的整数、分子、分母与约分支持分片。四种进制及默认十进制共 545 个正常和异常输入与 0.2.3 JVM 及独立数值期望逐项相符。两种配置分别通过 811/744 项库测试及 63/62 项分配恢复。672 次同核 ABBA 测量，16,000 位分母的虚部最长单片中位数从 459.19 降至 11.78 微秒，完整读入从 0.925 至 1.139 毫秒。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-rational-rectangular/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "638558ba01d7b3f9d3169471f8d7ac127b1d60e726ddf484469b1a32fbbf216f"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-rational-component-recovery",
+      "title": "有理复数读入的逐分配拒绝与同 VM 重试",
+      "detail": "长精确复数读取及分片丢弃，覆盖精确分数实部、双分数、纯虚分数和非精确分数虚部。在每个校准到的分配序号分别注入单次及持续拒绝，验证资源错误、原 VM 回收、旧绑定、重新读取及独立有理数期望。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-rational-component-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "65360c8b0fb6c39d9f9b9e75d6bacfa4c33bc477b7dc1f77485bc822361c57f9"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-combined-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-combined-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "482c8653e0d371cd56bc851123615d3dcc47fa709732cfe5c7fb534116abdd53"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-combined-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 33,280 / 30,180 条 MIR 调用。42 项源码位置检查通过，另对 5 个十进制缩放与舍入入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-combined-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "db1cc9488232eb403a7ccdcbb87d5cb4a7568070abb986ad9c69dbabd5fc9668"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-combined-sdk",
       "title": "交付0.2.3 浮点零与复数 Reader 修订版的可复建源码 SDK",
