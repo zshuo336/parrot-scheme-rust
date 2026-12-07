@@ -19,6 +19,10 @@ pub(crate) struct NumericPrefix<'a> {
     pub(crate) exact: Option<bool>,
     explicit_radix: bool,
 }
+pub(crate) fn decimal_exponent_marker(byte: u8) -> bool {
+    matches!(byte.to_ascii_lowercase(), b'e' | b's' | b'f' | b'd' | b'l')
+}
+
 impl<'a> NumericPrefix<'a> {
     pub(crate) fn parse(token: &'a str, default_radix: u32) -> Option<Self> {
         let mut t = token;
@@ -651,11 +655,7 @@ impl Number {
                     token.check()?;
                 }
                 if matches!(ch, b'+' | b'-')
-                    && !(radix == 10
-                        && matches!(
-                            body.as_bytes()[index - 1],
-                            b'e' | b'E' | b's' | b'S' | b'f' | b'F' | b'd' | b'D' | b'l' | b'L'
-                        ))
+                    && !(radix == 10 && decimal_exponent_marker(body.as_bytes()[index - 1]))
                 {
                     split = Some(index);
                 }
@@ -677,7 +677,7 @@ impl Number {
         component(t).map(Some)
     }
 
-    fn parse_real(
+    pub(crate) fn parse_real(
         mut t: &str,
         radix: u32,
         exact: Option<bool>,

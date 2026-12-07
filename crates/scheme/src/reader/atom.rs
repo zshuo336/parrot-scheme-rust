@@ -1,8 +1,8 @@
-use super::exact_decimal::ExactDecimal;
 use super::{
     Datum, Error, ErrorKind, HexScalar, Number, Reader, Result, delimiter, push_char, reserve_text,
     subsequent, symbol_literal,
 };
+use super::{exact_decimal::ExactDecimal, exact_rectangular::ExactRectangular};
 use crate::integer_input::IntegerDigits;
 use crate::number::{LiteralReduction, Reduction};
 use alloc::boxed::Box;
@@ -18,6 +18,7 @@ enum AtomPhase {
     Diagnostic(usize),
     Number(NumberInput),
     ExactDecimal(ExactDecimal),
+    ExactRectangular(Box<ExactRectangular>),
 }
 
 #[derive(Default)]
@@ -42,6 +43,14 @@ impl Atom {
                 AtomPhase::ExactDecimal(decimal) => {
                     let raw = &reader.source[start..reader.at];
                     return match decimal.read(raw, reader)? {
+                        Poll::Ready(Some(number)) => Ok(Poll::Ready(Datum::Number(number))),
+                        Poll::Ready(None) => self.finish_general(reader, start),
+                        Poll::Pending => Ok(Poll::Pending),
+                    };
+                }
+                AtomPhase::ExactRectangular(rectangular) => {
+                    let raw = &reader.source[start..reader.at];
+                    return match rectangular.read(raw, reader)? {
                         Poll::Ready(Some(number)) => Ok(Poll::Ready(Datum::Number(number))),
                         Poll::Ready(None) => self.finish_general(reader, start),
                         Poll::Pending => Ok(Poll::Pending),
@@ -154,6 +163,10 @@ impl Atom {
             }
         }
         if raw.starts_with('#') {
+            if let Some(rectangular) = ExactRectangular::new(raw)? {
+                self.phase = AtomPhase::ExactRectangular(rectangular);
+                return Ok(Poll::Pending);
+            }
             if let Some(decimal) = ExactDecimal::new(raw) {
                 self.phase = AtomPhase::ExactDecimal(decimal);
                 return Ok(Poll::Pending);

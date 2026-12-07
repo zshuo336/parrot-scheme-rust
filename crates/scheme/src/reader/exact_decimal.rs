@@ -42,7 +42,12 @@ impl ExactDecimal {
             return None;
         }
         let body_start = raw.len() - prefix.body.len();
-        let digits = prefix.body.strip_prefix(['+', '-']).unwrap_or(prefix.body);
+        Self::from_body(raw, body_start)
+    }
+
+    pub(super) fn from_body(raw: &str, body_start: usize) -> Option<Self> {
+        let body = &raw[body_start..];
+        let digits = body.strip_prefix(['+', '-']).unwrap_or(body);
         if !digits.starts_with(|c: char| c.is_ascii_digit() || c == '.') {
             return None;
         }
@@ -113,7 +118,7 @@ impl ExactDecimal {
             self.digits += 1;
         } else if byte == b'.' && self.point.is_none() {
             self.point = Some(self.digits);
-        } else if matches!(byte.to_ascii_lowercase(), b'e' | b's' | b'f' | b'd' | b'l') {
+        } else if crate::number::decimal_exponent_marker(byte) {
             self.exponent_start = Some(self.cursor + 1);
         } else {
             return false;
@@ -142,7 +147,11 @@ impl ExactDecimal {
         {
             return Ok(Poll::Ready(None));
         }
-        Number::charge_parse(raw, reader.budget, reader.cancellation)?;
+        // A prefixed scalar owns the token charge. The enclosing rectangular
+        // reader has already charged its entire token before reading either part.
+        if self.body_start != 0 {
+            Number::charge_parse(raw, reader.budget, reader.cancellation)?;
+        }
         let body_end = if let Some(start) = width_start {
             let width = crate::number::mantissa_width(
                 &raw[start..],

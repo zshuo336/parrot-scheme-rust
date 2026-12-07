@@ -1,6 +1,7 @@
 use crate::{Error, ErrorKind, Limits, Number, Result};
 mod atom;
 mod exact_decimal;
+mod exact_rectangular;
 mod location_copy;
 mod retirement;
 use alloc::{
@@ -1763,6 +1764,48 @@ mod stream_tests {
     }
 
     #[test]
+    fn exact_rectangular_components_can_cancel_after_the_token_is_scanned() {
+        use core::num::NonZeroUsize;
+        let digits = "1279".repeat(700);
+        for literal in [
+            format!("#e0.{digits}+1i"),
+            format!("#e1-0.{digits}i"),
+            format!("#e+0.{digits}I"),
+            format!("#e-0.{digits}e-2+0.{digits}|53i"),
+            String::from("#e1+1e-1900i"),
+        ] {
+            let cancel = crate::Cancellation::default();
+            let mut reader = DatumReader::with_cancellation(
+                "complex.ss",
+                &literal,
+                Limits::default(),
+                cancel.clone(),
+            )
+            .unwrap();
+            while reader.at < literal.len() {
+                assert!(reader.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+            }
+            // Advance beyond both scans so cancellation reaches numeric conversion.
+            for _ in 0..(literal.len().div_ceil(256) * 2 + 8) {
+                assert!(
+                    reader.read_slice(NonZeroUsize::MIN).unwrap().is_pending(),
+                    "{literal}"
+                );
+            }
+            cancel.cancel();
+            let err = reader.read_slice(NonZeroUsize::MIN).unwrap_err();
+            assert_eq!(err.kind, ErrorKind::Cancelled);
+            let expected = Number::parse_radix(&literal, Limits::default().number_bits, 10)
+                .unwrap()
+                .unwrap();
+            let mut retry = DatumReader::new("complex.ss", &literal, Limits::default()).unwrap();
+            let value = retry.read_next().unwrap().unwrap();
+            assert_eq!(value.span.end_byte, literal.len());
+            assert_eq!(value.value, Datum::Number(expected));
+        }
+    }
+
+    #[test]
     fn integer_components_yield_after_scanning_and_preserve_the_numeric_value() {
         use core::num::NonZeroUsize;
         let digits = "1873".repeat(950);
@@ -1829,6 +1872,16 @@ mod stream_tests {
             (&format!("#e0.{zero}e+|3"), 4),
             (&format!("#e0.{zero}|53|1"), 4),
             (&format!("#e0.{zero}|"), 4),
+            (&format!("#e1+0.{zero}271i"), 9000),
+            (&format!("#e-0.{}-2.5i", &negative[1..]), 3000),
+            (&format!("#d#e+0.{}I", &negative[1..]), 3000),
+            (&format!("#e.25+0.{zero}12e-23|13i"), 3000),
+            (&format!("#e-0.{zero}1|0-i"), 2000),
+            (&format!("#e{zero}.25+1/0i"), 2000),
+            (&format!("#e{zero}.25+0.2.3i"), 2000),
+            (&format!("#e{zero}.25+3e-+2i"), 2000),
+            (&format!("#e{zero}.25+1@2i"), 2000),
+            (&String::from("#e1+1e-225i"), 2000),
             (&format!("#e{zero}4|53+3i"), 64),
             (&format!("#e{zero}1L+2i"), 300),
             (&format!("#e{zero}1d-2-4i"), 300),

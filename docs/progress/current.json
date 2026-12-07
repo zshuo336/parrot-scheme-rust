@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T19:58:17.520200+00:00",
-  "scope_change": "新增小步 T06-04.101。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "从十进制舍入版 SDK 执行两小时压力验收",
-  "current_task_id": "T06-04",
-  "current_detail": "本版本 SDK 完成实足两小时压力测试，共 56217 轮。",
+  "updated": "2026-12-07T20:03:22.404398+00:00",
+  "scope_change": "新增小步 T04-03.79。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "精确复数实部及虚部在 Reader 中分片处理",
+  "current_task_id": "T04-03",
+  "current_detail": "16,000 位精确虚部和实部最长切片中位数分别从 9.58、8.30 毫秒降至 11.72、11.29 微秒，完整读取中位数分别从 10.16、8.77 增至 11.58、11.67 毫秒。588 次同核测量。140 个正常、异常及边界用例与正式版 JVM 和独立有理数期望一致。两种配置的库测试 810/743 项、分配恢复 62/61 项均通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-rectangular-reader-checked",
+      "title": "精确复数实部及虚部在 Reader 中分片处理",
+      "detail": "16,000 位精确虚部和实部最长切片中位数分别从 9.58、8.30 毫秒降至 11.72、11.29 微秒，完整读取中位数分别从 10.16、8.77 增至 11.58、11.67 毫秒。588 次同核测量。140 个正常、异常及边界用例与正式版 JVM 和独立有理数期望一致。两种配置的库测试 810/743 项、分配恢复 62/61 项均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-rectangular-reader-checked/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "269c4aa369479a11eacba38dce73ff5ae2f0596daa1a9bee028413c0439d8054"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-precision-soak",
       "title": "从十进制舍入版 SDK 执行两小时压力验收",
