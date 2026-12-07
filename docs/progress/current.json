@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T23:32:21.068982+00:00",
-  "scope_change": "新增小步 T04-01.48。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "更新精确取整修订版 R6RS 双向索引",
-  "current_task_id": "T04-01",
-  "current_detail": "当前公开索引关联 748 个声明、404 项规范义务、1,156 个 Rust 测试入口。",
+  "updated": "2026-12-07T23:33:58.770784+00:00",
+  "scope_change": "新增小步 T06-02.150。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "复验 0.2.2 和 0.2.3 的仓外离线 Maven 工程",
+  "current_task_id": "T06-02",
+  "current_detail": "按正式标签重建 JVM 0.2.3，并用上游新工具分别从 0.2.2、0.2.3 原版介质生成独立 Maven 工程。两版均只用工程内仓库离线 clean package，三个业务示例各自输出符合说明。混合版本拒绝，未留下目标工程。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-e49b54a-r01-offline-consumers",
+      "title": "以工程内缓存离线编译并运行三种 Java 调用方",
+      "detail": "按正式标签重建 JVM 0.2.3，并用上游新工具分别从 0.2.2、0.2.3 原版介质生成独立 Maven 工程。两版均只用工程内仓库离线 clean package，三个业务示例各自输出符合说明。混合版本拒绝，未留下目标工程。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-e49b54a-r01-offline-consumers/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "468de0d2e03fc7d783ee1ad3c1e1d8512560bf5ffa4498afbc9b266e3f5ca605"
+    },
+    {
+      "id": "jvm-release-e49b54a-r01-scope",
+      "title": "核对 e49b54a 的全部工作树和 JVM 实际执行结果",
+      "detail": "最新 JVM e49b54ac 共 569 个文件，565 个与上一快照逐字节相同。三份文档或发行配置发生变更，新增离线 Maven 工具。原版和确定性参考分别执行 1,407 个 JUnit 方法，各自的 264 个 CLI 归档条目、依赖和完整方法名单与上一快照一致。0.2.3 正式标签解引用到发行清单指定的提交。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-e49b54a-r01-scope/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "722e90345bb1de329e9042ce1f4f40526ab7e49577fb33996382f44782f08a96"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "58680ec37f009d8bf3959175e03c858a67b7f765e8fc70d6f74b5191a8c9eb52"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-install",
+      "title": "精确取整修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f817b3741ebe4f526b7836c8b0a77a5b2383e9533072fb833218d2ced63ccf8a"
+    },
     {
       "id": "jvm-nan-ccae001-r01-rounding-index",
       "title": "更新精确取整修订版 R6RS 双向索引",
