@@ -263,7 +263,15 @@ pub(crate) fn atan2(y: &Number, x: &Number) -> f64 {
             }
         })
         .collect::<Vec<_>>();
-    libm::atan2(scaled[0], scaled[1])
+    let (y, x) = (scaled[0], scaled[1]);
+    // StrictMath reconstructs the left quadrant from a split pi. When the
+    // ordinate dominates, this rounds one ULP above pi/2 in magnitude.
+    let high_word = |v: f64| (v.abs().to_bits() >> 32) as i32;
+    if x < 0.0 && (high_word(y) - high_word(x)) >> 20 > 60 {
+        let half_pi = core::f64::consts::FRAC_PI_2;
+        return libm::copysign(f64::from_bits(half_pi.to_bits() + 1), y);
+    }
+    libm::atan2(y, x)
 }
 pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> {
     let (min, max) = match name {

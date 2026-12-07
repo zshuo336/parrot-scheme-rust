@@ -33,7 +33,7 @@
     "core/src/test/java/parrot/lang/scheme/EvalConditionTest.java": "13e95d9ac073b371f7eaa66e224488895cbf37133bc07432ab1355e6722170a7",
     "core/src/test/java/parrot/lang/scheme/EvalTest.java": "2229fdaeb7a6e32962e912e1a20a0efd869e360a6e6152db1e8db233d865edca",
     "core/src/test/java/parrot/lang/scheme/ExactAxisExponentiationTest.java": "21230b1f4e969af342015f0023ee7ff12fada5492cd05ac79a14ff8ca3e27f9b",
-    "core/src/test/java/parrot/lang/scheme/ExactComplexRangeTest.java": "ef900d1f1ec71ccdfd7de27a2fc3b2678b17d2be0f7de3424efe0556d3bb7a33",
+    "core/src/test/java/parrot/lang/scheme/ExactComplexRangeTest.java": "2f43fb58ab5f8c569af1918510dbbb9783534c67b1ba1f67bf490a116faa7977",
     "core/src/test/java/parrot/lang/scheme/ExactExponentiationTest.java": "84f5fabdc86950cd9d4a0a1cbf97c6a6f6884f73cf4d8505a952d6b610363b37",
     "core/src/test/java/parrot/lang/scheme/ExactTranscendentalTest.java": "60f423c386e58c6417b6fc5a0df47748a10baed83736cfcdae0bd506a1d55d38",
     "core/src/test/java/parrot/lang/scheme/ExceptionTest.java": "313534a9656ef3e87cbe3f490135b9d4734580f22e986ad2b9876dbaa90d051c",
@@ -8593,6 +8593,27 @@
       ],
       "rust_tests": [
         "mixed_arithmetic_contract_tests::complex_quotients_retain_small_components_across_scales"
+      ]
+    },
+    {
+      "rust_tests": [
+        "java_numeric_representation::exact_complex_inverse_circular_quadrants_and_height"
+      ],
+      "assertions": [
+        "ExactComplexRangeTest#exactComplexInverseCircularFunctionsKeepTheQuadrantAndFiniteHeight/1",
+        "ExactComplexRangeTest#exactComplexInverseCircularFunctionsKeepTheQuadrantAndFiniteHeight/2",
+        "ExactComplexRangeTest#exactComplexInverseCircularFunctionsKeepTheQuadrantAndFiniteHeight/3",
+        "ExactComplexRangeTest#exactComplexInverseCircularFunctionsKeepTheQuadrantAndFiniteHeight/4"
+      ]
+    },
+    {
+      "rust_tests": [
+        "java_numeric_representation::exact_complex_inverse_circular_branch_displacements"
+      ],
+      "assertions": [
+        "ExactComplexRangeTest#exactComplexInverseCircularFunctionsRetainBranchPointDisplacements/1",
+        "ExactComplexRangeTest#exactComplexInverseCircularFunctionsRetainBranchPointDisplacements/2",
+        "ExactComplexRangeTest#exactComplexInverseCircularFunctionsRetainBranchPointDisplacements/3"
       ]
     }
   ]

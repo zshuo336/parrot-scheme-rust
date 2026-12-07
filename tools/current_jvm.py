@@ -56,12 +56,19 @@ def current_corpus_identity(report):
     return expected
 
 
+def math_recipe_path():
+    config = json.loads(CONFIG.read_bytes())
+    path = (ROOT / config.get('math_recipe', 'compat/current-jvm-math.json')).resolve(strict=True)
+    path.relative_to((ROOT / 'compat').resolve())
+    return path
+
+
 def apply_math_reference(source, manifest):
     source = source.resolve(strict=True)
     if ROOT != (Path.home() / 'parrot/lang/scheme') or not any(
             source.is_relative_to(ROOT / area) for area in ('.env/jvm-review', '.runtime/compat')):
         raise ValueError('正式数学补丁仅能应用于远端独立构建副本')
-    recipe = json.loads((ROOT / 'compat/current-jvm-math.json').read_bytes())
+    recipe = json.loads(math_recipe_path().read_bytes())
     patch = ROOT / recipe['patch']
     def sha(path):
         return hashlib.sha256(path.read_bytes()).hexdigest()

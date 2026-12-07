@@ -328,9 +328,9 @@ def main():
         java_root, source_snapshot = extract_current(runtime)
         effective = source_snapshot['files']
         if args.deterministic_reference:
-            from current_jvm import apply_math_reference
+            from current_jvm import apply_math_reference, math_recipe_path
             current_math, effective = apply_math_reference(java_root, effective)
-            harness_paths.extend([ROOT / 'compat/current-jvm-math.json', ROOT / current_math['patch']])
+            harness_paths.extend([math_recipe_path(), ROOT / current_math['patch']])
         baseline = dict(baseline, java_root=str(java_root), source_files=effective)
         harness_paths.extend([CONFIG, manifest, ROOT / "tools/current_jvm.py"])
     elif args.java_patch or args.runtime_update:

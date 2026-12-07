@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-unicode-manual-63d8808-r01-combined-workspace",
+  "revision": "jvm-inverse-circular-6439c68-r01-adopt",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "2df1adaf1cf41ad5f19c9080cc94681c9271550dc16b24bab40fb93c07492917"
+  "current_jvm_archive_sha256": "275d3662e0f03f48b5ab395e99c40903a10a7a4f0c6a2e5bc8b3377a5c495201"
 }

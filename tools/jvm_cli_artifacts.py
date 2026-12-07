@@ -4,7 +4,7 @@ import json
 import os
 from pathlib import Path
 
-from current_jvm import current_manifest
+from current_jvm import current_manifest, math_recipe_path
 
 
 def current_cli(root, receipt=None):
@@ -24,7 +24,7 @@ def current_cli(root, receipt=None):
     files = dict(snapshot['files'])
     correction = review.get('current_reference_correction')
     if correction is not None:
-        recipe = json.loads((root / 'compat/current-jvm-math.json').read_bytes())
+        recipe = json.loads(math_recipe_path().read_bytes())
         if correction != recipe or hashlib.sha256((root / recipe['patch']).read_bytes()).hexdigest() != recipe['sha256']:
             raise ValueError('JVM 确定性补丁与当前配置不符')
         for name, (before, after) in recipe['files'].items():

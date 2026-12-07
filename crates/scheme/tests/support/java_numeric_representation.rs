@@ -231,6 +231,79 @@ fn inverse_circular_exact_offsets_survive_rounding() {
 }
 
 #[test]
+fn exact_complex_inverse_circular_quadrants_and_height() {
+    let mut vm = Vm::default();
+    let height = 400.0 * libm::log(10.0) + 1.5 * libm::log(2.0);
+    for x in [-1, 1] {
+        for y in [-1, 1] {
+            let z = format!("(let ((u (expt 10 400))) (make-rectangular (* {x} u) (* {y} u)))");
+            for (part, op, expected) in [
+                (
+                    "real-part",
+                    "asin",
+                    f64::from(x) * core::f64::consts::FRAC_PI_4,
+                ),
+                ("imag-part", "asin", f64::from(y) * height),
+                (
+                    "real-part",
+                    "acos",
+                    f64::from(2 - x) * core::f64::consts::FRAC_PI_4,
+                ),
+                ("imag-part", "acos", -f64::from(y) * height),
+            ] {
+                let program = format!("(import (rnrs)) ({part} ({op} {z}))");
+                let actual = inverse_circular_result(&mut vm, &program);
+                assert!(
+                    actual.to_bits().abs_diff(expected.to_bits()) <= 3,
+                    "{program}: {actual}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn exact_complex_inverse_circular_branch_displacements() {
+    let mut vm = Vm::default();
+    for power in [-1200, -2148] {
+        let component = libm::scalbn(1.0, power / 2);
+        for y in [-1, 1] {
+            let z = format!("(make-rectangular 1 (* {y} (expt 2 {power})))");
+            for (part, op, expected) in [
+                ("imag-part", "asin", f64::from(y) * component),
+                ("real-part", "acos", component),
+                ("imag-part", "acos", -f64::from(y) * component),
+            ] {
+                let program = format!("(import (rnrs)) ({part} ({op} {z}))");
+                let actual = inverse_circular_result(&mut vm, &program);
+                let tolerance = if component == f64::from_bits(1) {
+                    0.0
+                } else {
+                    2.0 * (f64::from_bits(component.to_bits() + 1) - component)
+                };
+                assert!(
+                    (actual - expected).abs() <= tolerance,
+                    "{program}: {actual}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn inverse_circular_negative_abscissa_keeps_the_jvm_quadrant_rounding() {
+    let mut vm = Vm::default();
+    // The exact fraction enters the same scaled atan2 path as the inverse cosine.
+    let upper = core::f64::consts::FRAC_PI_2.to_bits() + 1;
+    for sign in [-1, 1] {
+        let program = format!(
+            "(import (rnrs)) (real-part (acos (make-rectangular -1/3 (* {sign} (expt 2 100)))))"
+        );
+        assert_eq!(inverse_circular_result(&mut vm, &program).to_bits(), upper);
+    }
+}
+
+#[test]
 fn inverse_circular_real_and_explicit_zero_branch_sides() {
     value(
         "(and (for-all (lambda (x)

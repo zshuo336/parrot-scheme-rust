@@ -699,19 +699,19 @@ pub(crate) fn polar(
     }
     .number()
 }
+fn loses_component(n: &Number) -> bool {
+    let (a, b) = n.parts();
+    [a, b].iter().any(|v| {
+        let f = v.as_f64();
+        !f.is_finite() || !v.numeric_equal(&Number::Inexact(f))
+    })
+}
 pub(crate) fn calculate(x: &Number, y: &Number, op: char, bits: u64) -> Result<Number> {
     let finite = |n: &Number| {
         let (a, b) = n.parts();
         [a, b]
             .iter()
             .all(|v| v.is_exact() || v.as_f64().is_finite())
-    };
-    let loses_component = |n: &Number| {
-        let (a, b) = n.parts();
-        [a, b].iter().any(|v| {
-            let f = v.as_f64();
-            !f.is_finite() || !v.numeric_equal(&Number::Inexact(f))
-        })
     };
     if matches!(op, '*' | '/') && (!x.is_exact() || !y.is_exact()) {
         let (left, right) = (Approx::from(x), Approx::from(y));
@@ -862,6 +862,82 @@ fn angle_product(y: &Number, x: &Number, multiplier: &BigRational) -> Result<f64
             multiplier,
         ))
     }
+}
+/// Square-root component magnitudes, with the common binary exponent restored
+/// before either component is rounded to binary64. The imaginary input is positive.
+struct RootMagnitudes {
+    real: BigRational,
+    imaginary: BigRational,
+}
+
+impl RootMagnitudes {
+    fn new(x: &BigRational, abs_y: &BigRational) -> Result<Self> {
+        let shift = [x, abs_y]
+            .into_iter()
+            .filter(|n| !n.is_zero())
+            .map(|n| n.numer().bits() as i64 - n.denom().bits() as i64)
+            .max()
+            .unwrap_or(0)
+            & !1;
+        let root = Approx {
+            re: Number::Exact(crate::numeric::scale(x, -shift)).as_f64(),
+            im: Number::Exact(crate::numeric::scale(abs_y, -shift)).as_f64(),
+        }
+        .sqrt();
+        let right = !x.is_negative();
+        let main = if right { root.re } else { root.im };
+        let large = crate::numeric::scale(
+            &BigRational::from_float(main)
+                .ok_or_else(|| Error::new(ErrorKind::Numeric, "Invalid complex root"))?,
+            shift / 2,
+        );
+        let small = abs_y / crate::numeric::scale(&large, 1);
+        Ok(if right {
+            Self {
+                real: large,
+                imaginary: small,
+            }
+        } else {
+            Self {
+                real: small,
+                imaginary: large,
+            }
+        })
+    }
+}
+
+fn exact_inverse_circular(
+    x: &Number,
+    re: &BigRational,
+    im: &BigRational,
+    cosine: bool,
+) -> Result<Approx> {
+    let one = BigRational::one();
+    let abs_y = im.abs();
+    let p = RootMagnitudes::new(&(&one + re), &abs_y)?;
+    let q = RootMagnitudes::new(&(&one - re), &abs_y)?;
+    // These sums have nonnegative terms on both sides of the branch cut.
+    let horizontal = Number::Exact(&p.real * &q.real + &p.imaginary * &q.imaginary);
+    let sinh = Number::Exact(p.real * q.imaginary + p.imaginary * q.real);
+    let re = if cosine {
+        angle_product(&horizontal, x, &one)?
+    } else {
+        angle_product(x, &horizontal, &one)?
+    };
+    let t = sinh.as_f64();
+    let height = if t >= 268_435_456.0 {
+        crate::numeric::log_positive(&sinh) + core::f64::consts::LN_2
+    } else {
+        libm::log1p(t + t * t / (1.0 + libm::hypot(1.0, t)))
+    };
+    Ok(Approx {
+        re,
+        im: if im.is_negative() ^ cosine {
+            -height
+        } else {
+            height
+        },
+    })
 }
 fn exact_complex_atan(x: &BigRational, y: &BigRational) -> Result<Approx> {
     let one = BigRational::one();
@@ -1125,10 +1201,14 @@ fn logarithm(n: &Number) -> Result<Approx> {
 }
 pub(crate) fn transcendental(name: &str, ns: &[Number]) -> Result<Number> {
     let n = &ns[0];
-    if name == "atan" && ns.len() == 1 {
-        if let Number::Complex(parts) = n {
-            if let (Number::Exact(x), Number::Exact(y)) = (&parts.0, &parts.1) {
-                return exact_complex_atan(x, y)?.number();
+    if let Number::Complex(parts) = n {
+        if let (Number::Exact(x), Number::Exact(y)) = (&parts.0, &parts.1) {
+            match name {
+                "atan" if ns.len() == 1 => return exact_complex_atan(x, y)?.number(),
+                "asin" | "acos" if loses_component(n) => {
+                    return exact_inverse_circular(&parts.0, x, y, name == "acos")?.number();
+                }
+                _ => {}
             }
         }
     }
@@ -1142,33 +1222,11 @@ pub(crate) fn transcendental(name: &str, ns: &[Number]) -> Result<Number> {
             return Number::rectangular(Number::integer(0), sqrt_real(&a.try_copy()?.negated())?);
         }
         if let (Number::Exact(a), Number::Exact(b)) = (a, b) {
-            let shift = [a, b]
-                .iter()
-                .filter(|n| !n.is_zero())
-                .map(|n| n.numer().bits() as i64 - n.denom().bits() as i64)
-                .max()
-                .unwrap_or(0)
-                & !1;
-            let scaled = Approx {
-                re: Number::Exact(crate::numeric::scale(a, -shift)).as_f64(),
-                im: Number::Exact(crate::numeric::scale(b, -shift)).as_f64(),
-            }
-            .sqrt();
-            let positive = !a.is_negative();
-            let main = if positive { scaled.re } else { scaled.im.abs() };
-            let denominator = crate::numeric::scale(
-                &BigRational::from_float(2.0 * main)
-                    .ok_or_else(|| Error::new(ErrorKind::Numeric, "Invalid complex root"))?,
-                shift / 2,
-            );
-            let minor = Number::Exact(b.abs() / denominator).as_f64();
-            let large = libm::scalbn(main, (shift / 2) as i32);
+            let root = RootMagnitudes::new(a, &b.abs())?;
+            let im = Number::Exact(root.imaginary).as_f64();
             return Approx {
-                re: if positive { large } else { minor },
-                im: libm::copysign(
-                    if positive { minor } else { large },
-                    if b.is_negative() { -1.0 } else { 1.0 },
-                ),
+                re: Number::Exact(root.real).as_f64(),
+                im: if b.is_negative() { -im } else { im },
             }
             .number();
         }

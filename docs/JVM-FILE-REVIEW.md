@@ -1,5 +1,11 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 上游提交 6439c68，精确复数反三角函数
+
+从指定的 `../languages/parrot-scheme-jvm` 采集 567 个文件。归档 SHA-256 为 `275d3662e0f03f48b5ab395e99c40903a10a7a4f0c6a2e5bc8b3377a5c495201`。与 `63d8808` 相比，`ComplexNumbers.java` 和 `ExactComplexRangeTest.java` 分别修改数值行为和测试，另有九个文件更新 0.2.3-rc.1 的构建、文档及发行信息。原版和独立确定性参考各通过全部 1,406 项 JUnit。[逐文件审查](progress/evidence/jvm-inverse-circular-6439c68-r01-scope/report.json) · [确定性参考](progress/evidence/jvm-inverse-circular-6439c68-r01-reference/report.json)
+
+Rust 在对精确复数求 `asin` 和 `acos` 时保留两个平方根分量的指数，直到计算出象限和虚部的幅值。新增的两条 JVM 方法含七处断言，覆盖四个象限和极接近实轴分支点的输入。独立差分另覆盖 380 组输入，逐位比较反正弦、反余弦及平方根的六个分量。初版有 13 个反余弦实部相差一个 ULP，修复了负横坐标的大纵横比舍入后，2,280 项全部一致。[首版差异](progress/evidence/jvm-inverse-circular-6439c68-r01-inverse-bits/report.json) · [逐位复验](progress/evidence/jvm-inverse-circular-6439c68-r01-inverse-bits-r02/report.json)
+
 ## 2026-12-08 上游提交 63d8808，Unicode 15.1 字符折叠
 
 从指定的 `../languages/parrot-scheme-jvm` 采集 567 个文件。完整快照 SHA-256 为 `2df1adaf1cf41ad5f19c9080cc94681c9271550dc16b24bab40fb93c07492917`。与 `b25c9e2` 比较，语言手册增加两行，其余 566 个文件的内容及全部 567 项权限一致。原版和确定性参考各运行 1,404 个 JUnit 方法，各自 CLI 的 263 个归档条目逐字节相同。[原版](progress/evidence/jvm-unicode-manual-63d8808-r01-original/report.json) · [确定性参考](progress/evidence/jvm-unicode-manual-63d8808-r01-reference/report.json)

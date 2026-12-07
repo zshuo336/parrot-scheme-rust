@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T19:36:13.992456+00:00",
-  "scope_change": "新增小步 T06-04.127。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "精确零比较与宽精度输入版正式工作区双配置逐名验收",
+  "updated": "2026-12-07T19:39:44.158930+00:00",
+  "scope_change": "新增小步 T06-04.129、T00-04.135。更新小步 T06-04.128。移除 0，父任务新增及移除均为 0。",
+  "headline": "采用 6439c68 并启动正式语言回归",
   "current_task_id": "T06-04",
-  "current_detail": "默认配置 3,366 项、排除 CLI 的无默认特性配置 2,810 项，两个工作区都逐名通过。",
+  "current_detail": "6439c68 已作为远端的默认 JVM 参考。Rust 修复了精确复数反三角函数的宽分量与分支点，以及负横坐标的大纵横比舍入。380 个输入的 2,280 个分量逐位相同。双配置各 5 个定向测试通过，Clippy 和 Cortex-M7 交叉检查通过。全量语言与目标交付另行合批验收。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-inverse-source",
+      "title": "采用 6439c68 并合并已核验的 Rust 数值修正",
+      "detail": "6439c68 已作为远端的默认 JVM 参考。Rust 修复了精确复数反三角函数的宽分量与分支点，以及负横坐标的大纵横比舍入。380 个输入的 2,280 个分量逐位相同。双配置各 5 个定向测试通过，Clippy 和 Cortex-M7 交叉检查通过。全量语言与目标交付另行合批验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-inverse-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "063290f1d7531ad8871fafc489ad77f2544997785174346c6cea9ad2d59cc9a1"
+    },
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-inverse-bits-r02",
+      "title": "核对精确复数反三角函数和平方根的六个分量",
+      "detail": "从公开入口逐位核对 asin、acos 与 sqrt 的六个分量，覆盖四象限、分支点两侧、下溢、宽指数及普通有理数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-inverse-bits-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "66124b73094940c9cbdd9d35e58ea4f37ed21dabeb09e2e7e9e67bfdc2f731c2"
+    },
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-inverse-bits",
+      "title": "复现精确复数反余弦的末位差异",
+      "detail": "从公开入口逐位核对 asin、acos 与 sqrt 的六个分量，覆盖四象限、分支点两侧、下溢、宽指数及普通有理数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-inverse-bits/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2cdac11d40f5cbbadab8daa173a0e439a1dd9cc4bf3fc9acfede3f98503680af"
+    },
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-reference",
+      "title": "验证最新 JVM 的独立确定性参考",
+      "detail": "JVM原始JUnit 1406项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2f36edbda311c39935c7761c954422093408fd5f91815e1319deffe34b40a946"
+    },
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-scope",
+      "title": "逐文件审核 6439c68 的数值与发布变化",
+      "detail": "指定目录的 567 个文件及权限逐项核对。11 处内容变化覆盖一个数值实现文件、一份测试及九份版本、文档与复建文件。原版与确定性参考各通过全部 1,406 个方法。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-scope/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c1af8f28a91c1fd512f757462c20f92c0a152f9c4c80f95c73464f2269b4830a"
+    },
     {
       "id": "jvm-unicode-manual-63d8808-r01-combined-workspace",
       "title": "精确零比较与宽精度输入版正式工作区双配置逐名验收",
