@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T20:55:22.676904+00:00",
-  "scope_change": "新增小步 T06-04.157、T06-04.158、T06-02.121。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "按当前 JVM 核验0.2.3 库选择、长复数与浮点修订版全部迁移断言",
-  "current_task_id": "T06-04",
-  "current_detail": "0.2.3 库选择、长复数与浮点修订版工作区通过全部 4,549 个迁移断言和 1,284 个共享程序，当前 56 个依赖的许可原文已经核对。",
+  "updated": "2026-12-07T20:57:03.696987+00:00",
+  "scope_change": "新增小步 0。更新小步 T04-04.193。移除 0，父任务新增及移除均为 0。",
+  "headline": "宽整数及浮点字段读入的真实分配拒绝",
+  "current_task_id": "T04-04",
+  "current_detail": "std、no_std 分别运行 44、44 个进程，失败分别为 0、0。校准八个字段读取与列表转换入口，在实际 VM CALL 逐分配进行单次和持续拒绝，检查异常、原字节、原绑定与同 VM 重试。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-field-read-recovery",
+      "title": "宽整数及浮点字段读入的真实分配拒绝",
+      "detail": "校准八个字段读取与列表转换入口，在实际 VM CALL 逐分配进行单次和持续拒绝，检查异常、原字节、原绑定与同 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-field-read-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "597bcc90eb59c920db4dc44ad7c5529697885027c1e989fdb5136b55a7fbd1c6"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-field-read-refusal",
+      "title": "宽整数及浮点字段读入的真实分配拒绝",
+      "detail": "校准八个字段读取与列表转换入口，在实际 VM CALL 逐分配进行单次和持续拒绝，检查异常、原字节、原绑定与同 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-field-read-refusal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b11ace9815c27bf53d98f6c669c16d5657b706bcc749e5787d72cd8ae0470369"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-ratio-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-ratio-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "960147804dc6ad45a23d4d685ad51cc855a066735ca94cea2d64a37194212c75"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-ratio-install",
+      "title": "0.2.3 库选择、长复数与浮点修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-ratio-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7228c8864c66b898439de319a8db7f1d26171ba489bd0634a3c28dec47750066"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-ratio-index",
+      "title": "更新0.2.3 库选择、长复数与浮点修订版 R6RS 双向索引",
+      "detail": "当前公开索引关联 748 个声明、404 项规范义务、1,156 个 Rust 测试入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-ratio-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "880e1b5b7601648a10260e404c400eefd59051dc0a6f53466c6d433e1aa9e496"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-ratio-workspace",
+      "title": "0.2.3 库选择、长复数与浮点修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,373 项、排除 CLI 的无默认特性配置 2,817 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-ratio-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fa7acbae875d263d8ef8f7b936df8bec5ff09f076f7fd7249c3ef6e8208bc934"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-ratio-standard",
+      "title": "0.2.3 库选择、长复数与浮点修订版 R6RS 规范义务复核",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-ratio-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0a84891e1061e4a1d9bb470d6fe3b872cf2622f111719590e9874e8da7cb53a8"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-ratio-license",
       "title": "0.2.3 库选择、长复数与浮点修订版重放数值依赖补丁及许可清单",
