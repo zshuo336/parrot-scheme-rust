@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T21:36:08.637533+00:00",
-  "scope_change": "新增小步 T04-03.86。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "实测宽极角约化和非单位极径乘积的单片时延",
-  "current_task_id": "T04-03",
-  "current_detail": "宿主固定单核，五类极坐标形式、三个长度、每组七次。16,000 位输入的最长单片耗时中位数，宽整数极角 3844.69 微秒、非单位宽分数极角 3929.02 微秒、非单位正极径配极小角 4463.94 微秒，对照的单位极径配极小角 12.47 微秒。",
+  "updated": "2026-12-07T21:39:45.164624+00:00",
+  "scope_change": "新增小步 T04-04.204。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐源码位置复核当前 SDK 分配入口",
+  "current_task_id": "T04-04",
+  "current_detail": "当前 SDK 的 std / no_std 索引分别含 33,418 / 30,318 条 MIR 调用。42 项源码位置检查通过，另对 5 个十进制缩放与舍入入口逐配置核对实际被调用函数。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-product-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 33,418 / 30,318 条 MIR 调用。42 项源码位置检查通过，另对 5 个十进制缩放与舍入入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e547ef965cde0f6c6021d3f24c3f6e7933365c38c0480ccb37d5380240ff07cf"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-product-sdk",
+      "title": "交付0.2.3 字段读写与双架构极坐标修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ceab7d392b963568972d88f3893345194c58a824c5b2511f9b78399762e8041c"
+    },
     {
       "id": "jvm-nan-ccae001-r01-general-polar-latency",
       "title": "采集 105 个宿主 Reader 单片时延样本",
