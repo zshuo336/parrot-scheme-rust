@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T21:24:12.078977+00:00",
-  "scope_change": "新增小步 T00-04.140。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "指定 JVM 上游更新至 1d7756e，完成逐文件审查",
-  "current_task_id": "T00-04",
-  "current_detail": "已从指定 languages/parrot-scheme-jvm 逐文件复核 1d7756e 的 568 个文件及权限。相较 e18e338 有 6 个文件修改、1 个新增。a0f518b 至 1d7756e 仅变更复建元数据。新 JVM 包含 52 个标准库阶段程序和 1 个 NaN 表示断言。a0f518b 的原版与旧数学修订参考各执行 1,407 个 JUnit 方法，各有 2 个旧用例对算术产生的 NaN 符号期望与实际不一致。",
+  "updated": "2026-12-07T21:32:32.143722+00:00",
+  "scope_change": "新增小步 T06-04.187。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "0.2.3 字段读写与双架构极坐标修订版正式工作区双配置逐名验收",
+  "current_task_id": "T06-04",
+  "current_detail": "默认配置 3,378 项、排除 CLI 的无默认特性配置 2,822 项，两个工作区都逐名通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,149 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-product-workspace",
+      "title": "0.2.3 字段读写与双架构极坐标修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,378 项、排除 CLI 的无默认特性配置 2,822 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8cd4c94f8947daf469c9aa77c121adccb6d4e74befc14f1d921a6ff209f1dbfa"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-product-standard",
+      "title": "0.2.3 字段读写与双架构极坐标修订版 R6RS 规范义务复核",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e61bc19d695df7a470b674cb4fe805282cfb431bce4181a37de0877e4959aac4"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-product-license",
+      "title": "0.2.3 字段读写与双架构极坐标修订版重放数值依赖补丁及许可清单",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fa66e06e2ef0dc7af95b9cc83056bfaf1cea392b126d2b1b54f13b903b50b27d"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-product-differential",
+      "title": "0.2.3 字段读写与双架构极坐标修订版重放全部共享程序",
+      "detail": "差分 1284/1284 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9b81a7761a485c4dceec9efb7860c012b83bb3bafedd288d64235c71b9e96dbc"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-product-migration",
+      "title": "按当前 JVM 核验0.2.3 字段读写与双架构极坐标修订版全部迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ee7d49dceae070d39e93d31beed720524a5ca4d741248da234cd6c615438423f"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-snapshot",
+      "title": "核对指定 JVM 工作区、增删文件和逐断言映射",
+      "detail": "逐文件核实唯一上游 languages/parrot-scheme-jvm 的 ccae001 快照，共 568 个文件。与 e18e338 相比，新增 1 个标准库阶段用例文件、修改 8 个文件。1,407 个 JVM 测试方法中的 4,550 个断言均有迁移目标，其中 1,535 个由源码抽取，3,015 个来自人工映射。逐项运行结果随正式回归登记。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-snapshot/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "14ec52fda7e1c7b61841ec29b056bef418bd37fbab3d02980decc446e19c8d22"
+    },
+    {
+      "id": "jvm-nan-e42e348-r01-external-nan",
+      "title": "按 178 个结果核对三个运行目标",
+      "detail": "e42e348 的原版 JUnit 执行 1,407 个方法，其中两条旧算术期望在当前宿主失败。独立数学修订使从零除零、无穷除无穷或负数平方根新产生的 NaN 使用正号，原始测试内容完整保留。修订版 1,407/1,407 通过。Rust 两种配置的库测试分别通过 814/747 项，x86_64、AArch64 和 JVM 分别通过 178 个逐项结果，含 52 个标准库阶段程序。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-e42e348-r01-external-nan/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c2da19a1c9ed339457818350f2ac792bcd40ea82ef20cdff13ad13464013d4da"
+    },
+    {
+      "id": "jvm-nan-e42e348-r01-reference",
+      "title": "独立确定性参考通过全部原始 JUnit",
+      "detail": "JVM原始JUnit 1407项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-e42e348-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2501b1ae117eb9623fc33108dfd91d40aaf83c1c0c07e596074bda14656570bf"
+    },
+    {
+      "id": "jvm-nan-e42e348-r01-original",
+      "title": "保留当前上游两个 NaN 原始失败",
+      "detail": "JVM原始JUnit 1407项，失败2，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-e42e348-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "930bfb9998200196a240b5a5e2d11b99196646729d4436ef64c2aa35e8aefb6e"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-sdk-driver-correction",
+      "title": "修正两项 SDK 验收的批次选择",
+      "detail": "SDK 复验驱动曾读取上一批 SDK，源码摘要检查在执行宿主与分配测试前拦截。保留两份失败日志，更正批次选择后重新排入当前 SDK，两项验收以实际报告为准。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-sdk-driver-correction/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6a7fae5e3e7dce16d45ecd1fe605ed37c23adcc618304d87cfb9c9f73f5d15ce"
+    },
+    {
+      "id": "jvm-nan-1d7756e-r01-library-phases",
+      "title": "逐个执行 52 个上游标准库阶段程序",
+      "detail": "新上游的 26 个标准库各有一个阶段及环境程序和一个不存在的版本拒绝程序。逐项核对 JVM、Rust CLI 的退出码、标准输出、标准错误及用例独立期望，共 52/52 个程序通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-1d7756e-r01-library-phases/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0f811ec767cd1b61a9fe8aa710bcb9a58eee137e8b70b8f279ff2e1ba356bf30"
+    },
     {
       "id": "jvm-nan-1d7756e-r01-source-review",
       "title": "核对唯一 JVM 目录最新 568 个文件与新增用例",
