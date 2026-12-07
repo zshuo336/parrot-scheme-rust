@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T20:15:45.598339+00:00",
-  "scope_change": "新增小步 T06-02.114。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "0.2.3 浮点零与复数 Reader 修订版 Linux 双构建逐字节核对",
-  "current_task_id": "T06-02",
-  "current_detail": "两份隔离的 Linux release 构建生成完全相同的 CLI 和两份 rlib。两个 CLI 均在工作区外返回 42。",
+  "updated": "2026-12-07T20:22:01.589955+00:00",
+  "scope_change": "新增小步 T04-01.30。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "0.2.3 浮点零与复数 Reader 修订版 R6RS 规范义务复核",
+  "current_task_id": "T04-01",
+  "current_detail": "按当前 0.2.3 正式版快照核验 404 项 R6RS 规范义务，并与本次实际通过的 Rust 迁移断言关联。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-combined-standard",
+      "title": "0.2.3 浮点零与复数 Reader 修订版 R6RS 规范义务复核",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-combined-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "47ef9a15cb84d45925fbe0ea324ab68dd35913a67a6beb4ed756670b5512cc67"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-combined-workspace",
+      "title": "0.2.3 浮点零与复数 Reader 修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,370 项、排除 CLI 的无默认特性配置 2,814 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-combined-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8be2355ddd1fe6e67c90c8a02632e906a5f0c8abd5ba1d4e4e4b79873bcb8e6c"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-combined-license",
+      "title": "0.2.3 浮点零与复数 Reader 修订版重放数值依赖补丁及许可清单",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-combined-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "044270ea0c4e14942d8297446c13620dc8df3029e08f90fcca4cb0410937b225"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-combined-differential",
+      "title": "0.2.3 浮点零与复数 Reader 修订版重放全部共享程序",
+      "detail": "差分 1284/1284 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-combined-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "555fe5d1bc2b8e8988de7581c69d65c90577e2fa15c135fa87a705a7acd93f3d"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-combined-migration",
+      "title": "按当前 JVM 核验0.2.3 浮点零与复数 Reader 修订版全部迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-combined-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e5804b3b086159f133fbe631b40381249029a6f0962a6cc4f67b38ccf49a2fb2"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-selection-queue",
+      "title": "核对最终候选与报告摘要",
+      "detail": "已核验标准库选择修订的两个文件和 1,304 组双配置对照。当前浮点零与 Reader 批次继续使用自身快照。四份制品、宿主验证、分配索引完成且压力测试已使用独立 SDK 后，标准库修订将执行 4,549 个迁移断言、1,284 个共享程序、两种工作区配置和四份制品的下一轮合批。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-selection-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6169c820970d5415397e6c22f3999f5b025b948e6acb8c9acd4522342d817116"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-isolated-cache-clean",
+      "title": "远端构建缓存回收并核对可用空间",
+      "detail": "从 26 个已闲置的候选清理 24.85 GiB Rust debug 增量编译缓存。通过 Cargo 锁及进程检查排除活动目录；清理后文件系统可用 124.8 GiB。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-isolated-cache-clean/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "769becf58988b0abc22b87e516c4aad4b82b05320f29e48d00290033a5112eab"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-combined-linux-repeat",
       "title": "0.2.3 浮点零与复数 Reader 修订版 Linux 双构建逐字节核对",
