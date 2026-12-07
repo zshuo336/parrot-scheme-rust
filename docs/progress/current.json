@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T12:19:22.095480+00:00",
-  "scope_change": "新增小步 T00-04.102、T03-01.21、T01-05.12。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "新版复数除法已在双配置修复，开始合批全量验证",
-  "current_task_id": "T03-05",
-  "current_detail": "旧 Rust 将可表示的负分量返回为零。修正后每种配置的 36 组除法和符号零、非有限值程序通过。JVM 原版与确定性参考各通过 1403 个方法。正在运行共享程序差分、全量断言迁移和工程矩阵。",
+  "updated": "2026-12-07T12:26:52.587230+00:00",
+  "scope_change": "新增小步 T03-03.23、T04-04.84、T04-04.85、T04-04.86。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "两端 1283 个程序全部一致，三种 MCU 配置已通过",
+  "current_task_id": "T03-03",
+  "current_detail": "最新 JVM 的全量差分和全部迁移断言已通过。Cortex-M7 基础固件及两个内存不足配置已通过，两个完整库配置和 AArch64 进入实跑。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T03-05",
@@ -69,6 +69,110 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-quotient-c1eed15-r01-mcu-oom-internal",
+      "title": "片内扩展堆内存不足终止探针",
+      "detail": "独立无OS固件启动VM后持续拒绝后续分配，明确请求1024字节并验证allocator返回null、无分配panic诊断及semihosting退出1，禁止后续用例完成标记。语言核心未改。这是不可恢复OOM的终止策略，不是Resource恢复、同VM恢复、硬件复位或watchdog验收；后续冷启动须另用独立正常固件报告，不从本报告推导成功。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-mcu-oom-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e1871250d7142678cd6d405228cdab7b6f5f484a7eb341c2816bdf12a214bf70"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-mcu-oom",
+      "title": "外存堆内存不足终止探针",
+      "detail": "独立无OS固件启动VM后持续拒绝后续分配，明确请求1024字节并验证allocator返回null、无分配panic诊断及semihosting退出1，禁止后续用例完成标记。语言核心未改。这是不可恢复OOM的终止策略，不是Resource恢复、同VM恢复、硬件复位或watchdog验收；后续冷启动须另用独立正常固件报告，不从本报告推导成功。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-mcu-oom/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "feaafcd50cc0acf45362aa70e54d6c0737130e1bf3b9f199612894196c6c2034"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-mcu-base",
+      "title": "单兆堆基础固件",
+      "detail": "Cortex-M7无OS基础库配置及严格1MiB外部堆，不借用片内堆，验证Reader边界及持续拒绝分配后的续读、基础数值、控制、宏卫生、Root/GC、取消恢复和原生扩展；保留1MiB栈并测哨兵。只运行明确支持的基础库用例，不代表全部共享语料、完整R6RS配置或1MiB总RAM验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-mcu-base/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a08cae7083e165d4ef339f25d817c54ab8aab8c9a5285218a6fc8728679e68c9"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-differential",
+      "title": "最新 JVM 的全量语言差分",
+      "detail": "差分 1283/1283 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d55b64e4e7c55c6790bf34147920bca829427c9e8fc90bf591899e786dbfc698"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-framework-pending",
+      "title": "真实服务向宿主 VM 递送异步完成与迟到回调",
+      "detail": "真实 Parrot 服务给宿主持有的 VM 递送结果。依次验证超时、取消、过期令牌在新请求中迟到、重复完成、成功恢复、等待时关闭和恰好四次清理。普通调校服务往返亦通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-framework-pending/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "583a7103a54ca5bcfbb064580e54655d37b32268ba6a4de8f64045fe45a19a36"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-maven",
+      "title": "新版独立 Maven 打包与两个真实脚本",
+      "detail": "新构建副本将所有源文件 mtime 固定在 2000-01-01，避免 Maven 忽略零时间戳的启动资源。离线 clean verify 逐名核对 1403 个方法和两个打包程序，记录 0.2.1 两个实建 JAR 摘要。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-maven/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "62d3f7659ea44ba8d200bf8ffcf1aa30733495b65116720cc1b5ccc5017ef7cb"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-maven-before",
+      "title": "复现零时间戳导致离线打包遗漏启动资源",
+      "detail": "零时间戳快照的 Maven resources 步骤跳过启动资源，已复现缺资源并停止该运行。修正构建副本的文件时间后单独复验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-maven-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "564fb89cd6259fc50c35d3e638c6d588032b5fcb7797a496e341efe88a2c376b"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-migration",
+      "title": "新版全部 4541 个断言逐项迁移",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1336abde023ff4a369194d2b8664f05cd5fb08339133f8a7d9272928f1c5c00d"
+    },
     {
       "id": "jvm-quotient-c1eed15-r01-reference",
       "title": "同版确定性数学参考的 JUnit 复验",
