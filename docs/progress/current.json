@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T13:40:08.694561+00:00",
-  "scope_change": "新增小步 T06-04.49。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "4,541 个 JVM 迁移断言均有当前源码通过记录",
+  "updated": "2026-12-07T14:01:38.077972+00:00",
+  "scope_change": "新增小步 T05-05.24、T06-04.53。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "四份同源候选归档已重放，离线 SDK 长测继续",
   "current_task_id": "T06-04",
-  "current_detail": "当前 1,403 个 JVM 测试方法已逐项核对，4,541 个断言全部通过。正式 SDK 正在空缓存解包重建，目标仿真与发行验收继续。",
+  "current_detail": "SDK、Linux CLI、Cortex-M7、RK3576 归档均已核对摘要。AArch64 仿真 6,958 项，RK3576 包内 1,283 项，Cortex-M7 双堆各 1,310 项通过。两小时长测已获得 15 分钟检查点，真机与正式签名待外部条件。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,162 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-artifacts",
+      "title": "同源四份候选归档完整性核验",
+      "detail": "SDK、Linux CLI、Cortex-M7 和 RK3576 四份归档逐件核对来源与 SHA-256。目标板验收及正式签名待外部条件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-artifacts/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d8ee802879bd7ff4a1db3636cc48e73156331f387baa2c4261e8d4fb19934032"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-rk3576",
+      "title": "RK3576 离线包独立构建与解包重放",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "acfcf79cf212461eb6f2f932af50396d544fddc985a2ed023580744aa5d9c5f7"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-soak-15m",
+      "title": "离线 SDK 的首个 15 分钟压力检查点",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-soak-15m/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a38c72124f84755e37a30b418945ccb91e8a9098f5d4a6c97eac0d1b3477977c"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-arm",
+      "title": "AArch64 仿真全量语言复验",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9f8fed120718c61ad08908080a462a61ad211aef3085cebf390f7ee94ea9c06d"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-cortex-m7-qemu",
+      "title": "从离线归档重放基础、完整和 OOM 固件",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "681c14cec894dc8c1695d43b741b27f2998f10be43fe315061cb72a31d1560cd"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-mcu-full-internal",
+      "title": "完整 MCU 扩展堆低内存验证",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9e414dc99c314bf3da98491b13e75606b904c41719eebb5fee8bfeb86be6d9a9"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-mcu-full",
+      "title": "完整 MCU 标准堆低内存验证",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f13d41fac292f9a0c73a1f5d5125fadd6642b8ab5fbd0fe8ddc5f8e9643469ac"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-cli-archive",
+      "title": "解包 Linux CLI 并运行交付用例",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b7779860c02f6a839e8b7edc02777fe641107886ae0c10d22a57f0a8c7cc9963"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-install",
+      "title": "Linux 候选包安装、升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "472384f4f4ad075593d1d6a04925db35c313158c0009eaafca3787aa758496ac"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-linux-repro",
+      "title": "当前 Linux CLI 与两个 Rust 库双构建逐字节一致",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-linux-repro/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8497a4cc5183b64bf933b424a311bd60d3838a04e0d8012902367fb4afcb2b64"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-soak-start",
+      "title": "核对当前 SDK 两小时长测进程和首批事件",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-soak-start/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a345724e4566cf9bac43328b25c80492600393d4829a398479bbea3b60da7a25"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-sdk",
+      "title": "离线 SDK 双次制包、空缓存重建与包外验收",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1b6a2b97e5a16ed0bbe6205942350fea1dfef1df7d53280231991eab3355172b"
+    },
     {
       "id": "jvm-quotient-c1eed15-r01-radix-migration",
       "title": "四种进制修订后逐项重验 JVM 断言映射",
