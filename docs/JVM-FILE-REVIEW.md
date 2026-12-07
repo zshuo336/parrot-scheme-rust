@@ -174,7 +174,7 @@ Rust 的显式导入程序保留原引用名。导入器沿包装器找到实际
 
 用提交 `e8a71a10` 对照两个原样聚合入口。默认 256 MiB 下，直接入口运行 8,901 项，eval 入口运行 8,926 项。两个入口的标准输出、错误输出和退出状态分别与 JVM 一致，各报告 7 项套件差异。修正前直接入口完整运行需要累计分配 279,402,746 字节，修正后的测量副本在默认配额下为 264,153,074 字节。正式 CLI 的双端报告保留上游失败全文。[双端原始输出](evidence/jvm-languages-e8a71a1-r03-external.json)
 
-后续源码快照 `b00b658d` 包含 453 个文件。相对 `e8a71a10`，核心语言源码、JUnit 方法和外部 R6RS 输入逐文件相同。`docs/VERIFICATION.md` 增加 SDK 升级说明。新增的 `tools/verify_sdk_upgrade.sh` 用旧 SDK 编译一次 `SdkUpgradeClient.java`，让三个独立进程按旧版、新版、旧版加载 VM。调用方核对实际 JAR 身份，并通过 Scheme 文件端口读取前一阶段记录、写入累积历史。该验收需要单独运行，语言回归计数不含这个仓外调用方。[上游用例](<../languages/parrot-scheme-jvm/testkit/java/parrot/lang/scheme/testkit/SdkUpgradeClient.java>)
+后续源码快照 `b00b658d` 包含 453 个文件。相对 `e8a71a10`，核心语言源码、JUnit 方法和外部 R6RS 输入逐文件相同。`docs/VERIFICATION.md` 增加 SDK 升级说明。新增的 `tools/verify_sdk_upgrade.sh` 用旧 SDK 编译一次 `SdkUpgradeClient.java`，让三个独立进程按旧版、新版、旧版加载 VM。调用方核对实际 JAR 身份，并通过 Scheme 文件端口读取前一阶段记录、写入累积历史。该验收需要单独运行，语言回归计数不含这个仓外调用方。[上游用例](https://github.com/zshuo336/parrot-scheme-jvm/blob/c1eed15be30b5da0ffdeab2c128f5baec6172d8f/testkit/java/parrot/lang/scheme/testkit/SdkUpgradeClient.java)
 
 ## 2026-12-05 精确实数换底对数
 

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T14:23:23.651394+00:00",
-  "scope_change": "新增小步 T06-04.56、T06-04.57。更新小步 T04-04.106、T06-02.55。移除 0，父任务新增及移除均为 0。",
-  "headline": "混合数值内存拒绝修复已接入，双配置和全部 JVM 迁移断言通过",
-  "current_task_id": "T04-04",
-  "current_detail": "正式源码已纳入六种数值输入的逐分配点回归。默认特性 3,352 项、无默认特性 2,796 项逐名通过。指定 JVM 的 1,403 个方法、4,541/4,541 个迁移断言已按当前源码复核。双端共享程序和新版 SDK 验证继续。",
+  "updated": "2026-12-07T14:27:15.231400+00:00",
+  "scope_change": "新增小步 T06-04.58。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "数值读入修复通过 1,283 项 JVM 共享差分，开始空缓存 SDK 验证",
+  "current_task_id": "T06-04",
+  "current_detail": "当前源码已通过两种库配置的 3,352 和 2,796 项逐名回归，以及 4,541 个迁移断言、1,283 个共享程序。新版 SDK 正在独立制包和解包验证。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-quotient-c1eed15-r01-mixed-differential",
+      "title": "混合数值修复与当前 JVM 的全部共享程序",
+      "detail": "差分 1283/1283 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-mixed-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0973b02051585e797b65922f950a9a984dd03ed807a50cf0b37ceecaf5140298"
+    },
     {
       "id": "jvm-quotient-c1eed15-r01-mixed-license-language",
       "title": "修订后的语言包及依赖许可核对",
