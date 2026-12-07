@@ -1,5 +1,11 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 上游提交 ccae001，NaN 外部表示与标准库导入
+
+本批冻结唯一来源 `../languages/parrot-scheme-jvm` 的 568 个文件及权限。源码归档 SHA-256 为 `1b8f6b4b04a22ef065f4c836ed6435c03653ecb7bb299480d35a4760dc54de9e`。JVM 原版与沿用的独立数学修订参考各通过 1,407 个 JUnit 方法。新增断言覆盖标准正负 NaN、不可往返的载荷及复数分量。上游将零除零、负数平方根的两个断言改为 `flnan?`，早期快照的失败原件和固定算术 NaN 符号的实验已归档。
+
+Rust 的 Reader 保留显式负 NaN 的符号。`number->string` 在校验进制和精度后检查实部和虚部，对带不可表示载荷的数引发实现限制条件。远端核对了 4,550 个 JVM 断言与 Rust 执行入口的对应关系。候选的双配置库测试分别通过 814 和 747 项，JVM、x86_64 和 AArch64 分别核对 178 个结果，含 26 个标准库的 52 个运行期、展开期、环境和错误版本程序。全量差分与制品各使用自己的证据批次。[逐文件审查](progress/evidence/jvm-nan-ccae001-r01-snapshot/report.json) · [逐项核验](progress/evidence/jvm-nan-ccae001-r01-external-nan/report.json)
+
 ## 2026-12-08 上游提交 e18e338，正式版 0.2.3
 
 上游为 `../languages/parrot-scheme-jvm`。对 567 个文件及权限逐项核验，归档 SHA-256 为 `3ef480906c103ba344f033f4db38d71ecaceaf9ed8c0972aab585ab0e23bb687`。相较 `6439c68`，九个文件更新 Maven 版本、启动脚本、复建清单与使用文档。语言源码、测试和依赖相同。

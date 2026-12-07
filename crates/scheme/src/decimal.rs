@@ -269,7 +269,11 @@ pub(crate) fn format_real_checked(
         return crate::finite_decimal::format(number, precision, charge);
     }
     if number.is_nan() {
-        return crate::number_text::join(&["+nan.0"]);
+        return crate::number_text::join(&[if number.is_sign_negative() {
+            "-nan.0"
+        } else {
+            "+nan.0"
+        }]);
     }
     if number == f64::INFINITY {
         return crate::number_text::join(&["+inf.0"]);
@@ -300,7 +304,11 @@ fn reference_format(
     charge: &mut impl FnMut(u64, u64) -> crate::Result<()>,
 ) -> crate::Result<String> {
     if number.is_nan() {
-        return crate::number_text::join(&["+nan.0"]);
+        return crate::number_text::join(&[if number.is_sign_negative() {
+            "-nan.0"
+        } else {
+            "+nan.0"
+        }]);
     }
     if number == f64::INFINITY {
         return crate::number_text::join(&["+inf.0"]);

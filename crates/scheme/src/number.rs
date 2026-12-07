@@ -719,12 +719,15 @@ impl Number {
                     "Invalid exact nonfinite number",
                 ));
             }
-            let value = if special.eq_ignore_ascii_case("nan.0") {
+            let magnitude = if special.eq_ignore_ascii_case("nan.0") {
                 f64::NAN
-            } else if t.starts_with('-') {
-                f64::NEG_INFINITY
             } else {
                 f64::INFINITY
+            };
+            let value = if t.starts_with('-') {
+                -magnitude
+            } else {
+                magnitude
             };
             return Ok(Self::Inexact(value));
         }
@@ -919,6 +922,13 @@ impl Number {
             Self::Complex(parts) => *parts,
             real => (real, Self::integer(0)),
         }
+    }
+    /// Only the signed canonical quiet NaNs have an eqv?-preserving external form.
+    pub(crate) fn has_unrepresentable_nan(&self) -> bool {
+        let (real, imaginary) = self.parts();
+        [real, imaginary].iter().any(|part| {
+            matches!(part, Self::Inexact(n) if n.is_nan() && (n.to_bits() & 0x7fff_ffff_ffff_ffff) != 0x7ff8_0000_0000_0000)
+        })
     }
     pub(crate) fn parts(&self) -> (&Self, &Self) {
         static EXACT_ZERO: Number = Number::Exact(BigRational::ZERO);

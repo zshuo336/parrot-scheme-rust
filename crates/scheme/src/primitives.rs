@@ -560,6 +560,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             } else {
                 None
             };
+            if n.has_unrepresentable_nan() {
+                return Err(err(
+                    ErrorKind::Restriction,
+                    "NaN payload has no external number representation",
+                ));
+            }
             if radix == 10 && vm.is_running() {
                 if let Number::Exact(number) = n {
                     if number.numer().bits().max(number.denom().bits()) > 4096 {

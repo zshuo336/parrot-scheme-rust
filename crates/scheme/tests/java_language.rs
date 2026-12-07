@@ -9238,9 +9238,9 @@ fn java_0640_flonumtest_ieeepredicateshandlesignedzeronanandallarguments_3() {
 fn java_0641_flonumtest_arithmeticpreservesieeevaluesandvalidatesallinputs_1() {
     check(
         "FlonumTest#arithmeticPreservesIeeeValuesAndValidatesAllInputs/1",
-        "(import (rnrs)) (list (fl+) (fl*) (fl+ 1.0 2.0 3.0) (fl* 2.0 3.0 4.0) (fl- 3.0) (fl- 1.0 2.0 3.0) (fl/ 2.0) (fl/ 12.0 3.0 2.0) (fl/ 1.0 0.0) (fl/ -1.0 0.0) (fl/ 0.0 0.0) (fl+ -0.0) (flabs -0.0))",
+        "(import (rnrs)) (list (fl+) (fl*) (fl+ 1.0 2.0 3.0) (fl* 2.0 3.0 4.0) (fl- 3.0) (fl- 1.0 2.0 3.0) (fl/ 2.0) (fl/ 12.0 3.0 2.0) (fl/ 1.0 0.0) (fl/ -1.0 0.0) (flnan? (fl/ 0.0 0.0)) (fl+ -0.0) (flabs -0.0))",
         "write",
-        "(0.0 1.0 6.0 24.0 -3.0 -4.0 0.5 2.0 +inf.0 -inf.0 +nan.0 -0.0 0.0)",
+        "(0.0 1.0 6.0 24.0 -3.0 -4.0 0.5 2.0 +inf.0 -inf.0 #t -0.0 0.0)",
     );
 }
 #[test]
@@ -9274,9 +9274,9 @@ fn java_0644_flonumtest_rationalpartsandroundingincludeinfinitiesandnegativezero
 fn java_0645_flonumtest_elementaryfunctionsandconditiontypesareavailable_1() {
     check(
         "FlonumTest#elementaryFunctionsAndConditionTypesAreAvailable/1",
-        "(import (rnrs)) (list (flexp 0.0) (fllog 0.0) (flsin 0.0) (flcos 0.0) (fltan 0.0) (flasin 0.0) (flacos 1.0) (flatan 0.0) (fllog 4.0 2.0) (flsqrt -0.0) (flexpt 2.0 3.0) (flsqrt -1.0))",
+        "(import (rnrs)) (list (flexp 0.0) (fllog 0.0) (flsin 0.0) (flcos 0.0) (fltan 0.0) (flasin 0.0) (flacos 1.0) (flatan 0.0) (fllog 4.0 2.0) (flsqrt -0.0) (flexpt 2.0 3.0) (flnan? (flsqrt -1.0)))",
         "write",
-        "(1.0 -inf.0 0.0 1.0 0.0 0.0 0.0 0.0 2.0 -0.0 8.0 +nan.0)",
+        "(1.0 -inf.0 0.0 1.0 0.0 0.0 0.0 0.0 2.0 -0.0 8.0 #t)",
     );
 }
 #[test]
@@ -21933,5 +21933,16 @@ fn java_1533_basenumericcontracttest_absolutevalueclearsthebinary64signandpreser
         "(import (rnrs)) (define tiny (inexact (/ 1 (expt 2 1074)))) (list (/ 1.0 (abs -0.0)) (/ 1.0 (abs 0.0)) (eqv? (abs (- tiny)) tiny) (eqv? (abs -inf.0) +inf.0) (nan? (abs +nan.0)) (eqv? (abs -3/5) 3/5) (eqv? (abs (- (expt 2 200))) (expt 2 200)) (eqv? (abs 0) 0))",
         "write",
         "(+inf.0 +inf.0 #t #t #t #t #t #t)",
+    );
+}
+
+#[test]
+fn java_1534_numericrepresentationtest_numbertostringpreservesnansignandreportsunrepresentablepayloads_1()
+ {
+    check(
+        "NumericRepresentationTest#numberToStringPreservesNanSignAndReportsUnrepresentablePayloads/1",
+        "(import (rnrs)) (define (from-bits bits) (let ((bytes (make-bytevector 8))) (bytevector-u64-set! bytes 0 bits (endianness big)) (bytevector-ieee-double-ref bytes 0 (endianness big)))) (define (check bits expected) (let ((n (from-bits bits))) (for-all (lambda (value) (for-all (lambda (args) (eq? expected (guard (c ((implementation-restriction-violation? c) 'restriction)) (eqv? value (string->number (apply number->string value args) (if (null? args) 10 (car args))))))) '(() (2) (8) (10) (16) (10 9)))) (list n (make-rectangular n -2.5) (make-rectangular 1.5 n))))) (and (check #x7ff8000000000000 #t) (check #xfff8000000000000 #t) (check #x7ff8000000000001 'restriction) (check #xfff8000000000007 'restriction) (check #x7ff0000000000001 'restriction))",
+        "write",
+        "#t",
     );
 }
