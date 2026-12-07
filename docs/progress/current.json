@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T17:21:21.137358+00:00",
-  "scope_change": "新增小步 T06-04.84、T06-04.85、T06-02.95。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "按当前 JVM 核验宽分数版全部迁移断言",
-  "current_task_id": "T06-04",
-  "current_detail": "宽分数分片版工作区通过全部 4,542 个迁移断言和 1,284 个共享程序，当前 56 个依赖的许可原文已经核对。",
+  "updated": "2026-12-07T17:22:50.040824+00:00",
+  "scope_change": "新增小步 T04-04.132、T04-03.68。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "通用十进制解析恢复八种曾终止进程的分配拒绝",
+  "current_task_id": "T04-04",
+  "current_detail": "隔离候选修复通用十进制解析的分配故障。旧源码八种模式均终止进程。修复后的单次和持续拒绝返回资源错误，原 VM 绑定可重用。库测试 803/736，分配测试 60/59。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-direct-model",
+      "title": "字符串和复数入口重放十进制数值结果",
+      "detail": "144 项核对 string->number 与复数实部的精确分子、分母和虚部，覆盖五种指数标志。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-direct-model/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "108cbf3b8322cb28ec69638cc2461acd68a8d48c78de868ab556536dfa8f6043"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-direct-oom",
+      "title": "通用十进制解析恢复八种曾终止进程的分配拒绝",
+      "detail": "隔离候选修复通用十进制解析的分配故障。旧源码八种模式均终止进程。修复后的单次和持续拒绝返回资源错误，原 VM 绑定可重用。库测试 803/736，分配测试 60/59。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-direct-oom/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7c7b008ff2c113a2a6b430ec9a3d91be21d5ee7bc133bc30be526824a4d25a8b"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-ratio-index",
+      "title": "更新宽分数分片版 R6RS 双向索引",
+      "detail": "当前公开索引关联 748 个声明、404 项规范义务、1,156 个 Rust 测试入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-ratio-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "534f8c96a31781b50f61bea22008e3c45b0cffc1f8e83b450871a2295eea783a"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-ratio-standard",
+      "title": "宽分数分片版 R6RS 规范义务复核",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-ratio-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5c6a8cae810a2b2dbb32b9208cbb7098742c33f661093555c376fa261d892b20"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-ratio-workspace",
+      "title": "宽分数分片版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,358 项、排除 CLI 的无默认特性配置 2,802 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-ratio-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0eaa822606512308a946bdcdc84d9a2520d6b269a5f7ee109d1569e76c3a36fb"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-ratio-license",
       "title": "宽分数分片版重放数值依赖补丁及许可清单",
