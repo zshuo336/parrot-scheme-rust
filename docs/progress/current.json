@@ -1,14 +1,12 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T12:26:52.587230+00:00",
-  "scope_change": "新增小步 T03-03.23、T04-04.84、T04-04.85、T04-04.86。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "两端 1283 个程序全部一致，三种 MCU 配置已通过",
-  "current_task_id": "T03-03",
-  "current_detail": "最新 JVM 的全量差分和全部迁移断言已通过。Cortex-M7 基础固件及两个内存不足配置已通过，两个完整库配置和 AArch64 进入实跑。",
+  "updated": "2026-12-07T12:34:22.211447+00:00",
+  "scope_change": "新增工程、框架、协议及数值读入测量小步。明确标记移除专属 Actor 持有 VM 的复测，保留历史证据。三个父任务转为已验证。父任务无新增、无移除。",
+  "headline": "23 项工程矩阵及 Parrot 普通宿主异步协议完成验收",
+  "current_task_id": "T04-03",
+  "current_detail": "Rust 全量迁移、语言差分、双工具链工程和两个普通宿主服务测试已通过。MCU 与 AArch64 在独立模拟环境重放，持续内存拒绝和长操作仍按各自任务推进。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
-    "T03-05",
-    "T05-02",
     "T04-04",
     "T04-03",
     "T05-06",
@@ -69,6 +67,64 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-quotient-c1eed15-r01-number-input-baseline",
+      "title": "长整数输入单步实测基线",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-number-input-baseline/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "691168891b1e065eaab48abbb009bc765c1396bd3ef993189cc576dc34d16224"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-protocol-exit",
+      "title": "宿主 VM 的乱序、超时、取消、停止及资源释放",
+      "detail": "真实 Parrot 服务只接收令牌。确定性时钟触发超时，宿主取消或关闭等待中的 VM，先前两个请求的回执晚于新请求，重复的完成回执被拒绝，有效结果得到 42。逐个检查四份资源在持有旧令牌期间均得到释放，服务有界关闭。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-protocol-exit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-03"
+      ],
+      "verified_task_ids": [
+        "T05-03"
+      ],
+      "sha256": "41c5f06fe45495e9e34aa27fc0c1108f876484a46a5dc0119af7237c3573d83c"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-framework-exit",
+      "title": "最新版的正式适配器入口与框架服务",
+      "detail": "工程矩阵及语言验收完成后，新增一个独立的适配器测试文件。已复核其余工程输入逐字节相同，并通过正式适配器入口执行两个普通宿主测试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-framework-exit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-02"
+      ],
+      "verified_task_ids": [
+        "T05-02"
+      ],
+      "sha256": "b3db019269595227569241293d0a1b229ef94beea5e952dd934bb2824a6943bb"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-engineering-exit",
+      "title": "0.2.1 同候选完整工程退出",
+      "detail": "23 条工程命令全过，四套双工具链和双特性回归逐名核对本次复数除法与诊断故障用例。五个发行产物摘要固定。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-engineering-exit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-05"
+      ],
+      "verified_task_ids": [
+        "T03-05"
+      ],
+      "sha256": "e70b13f8f7d5f526958b0f8714d0f8591b46b0694c49e9afbe95f6b5d2415d36"
+    },
     {
       "id": "jvm-quotient-c1eed15-r01-mcu-oom-internal",
       "title": "片内扩展堆内存不足终止探针",
