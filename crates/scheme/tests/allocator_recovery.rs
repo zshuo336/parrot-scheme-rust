@@ -3468,3 +3468,36 @@ fn check_numeric_call_recovery(op: &str, init: &str, program: &str, check: &str)
         }
     }
 }
+
+#[test]
+fn standard_library_selection_survives_allocator_denial() {
+    use parrot_scheme_rust::LibrarySet;
+    const CHILD: &str = "PARROT_SCHEME_LIBRARY_SELECTION";
+    const NAME: &str = "standard_library_selection_survives_allocator_denial";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["selection", "invalid"]);
+        return;
+    };
+    let names = LibrarySet::default().names();
+    if allocation_mode(&mode) == "invalid" {
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = LibrarySet::only(&["base", "missing"]);
+        ACTIVE.store(false, Ordering::Relaxed);
+        let error = result.unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Library);
+        assert!(error.message.is_empty());
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        assert!(LibrarySet::only(&["lists"]).unwrap().contains("lists"));
+        return;
+    }
+    ACTIVE.store(true, Ordering::Relaxed);
+    let explicit = LibrarySet::only(&names);
+    let copy = explicit.as_ref().ok().cloned();
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    let explicit = explicit.unwrap();
+    assert_eq!(explicit, copy.unwrap());
+    assert!(!explicit.is_full());
+    assert_eq!(explicit.names(), names);
+    assert_ne!(explicit, LibrarySet::default());
+}

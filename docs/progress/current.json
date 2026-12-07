@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T20:06:50.019527+00:00",
-  "scope_change": "新增小步 T06-04.136、T04-04.163、T04-04.164。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "精确复数反三角函数版 Cortex-M7 离线固件包重放",
-  "current_task_id": "T06-04",
-  "current_detail": "两个堆配置各完成 1,311 项，含 1,284 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
+  "updated": "2026-12-07T20:13:46.223806+00:00",
+  "scope_change": "新增小步 T04-03.80。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "将精确复数 Reader 与低内存修复合入同一发行候选",
+  "current_task_id": "T04-03",
+  "current_detail": "两项修订已进入同一远端正式工作区，包含浮点零比较的内存拒绝恢复和精确复数 Reader 分片。源码回读逐文件一致，本版共用一次迁移、差分、SDK 和目标架构回归。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,110 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-rectangular-source",
+      "title": "将精确复数 Reader 与低内存修复合入同一发行候选",
+      "detail": "两项修订已进入同一远端正式工作区，包含浮点零比较的内存拒绝恢复和精确复数 Reader 分片。源码回读逐文件一致，本版共用一次迁移、差分、SDK 和目标架构回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-rectangular-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d4945cc1473b1cbfbe616f91bc8f4fbadd50530bf2a6ef20b5fe5484577e4449"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-active",
+      "title": "启用 0.2.3 正式版远端默认快照",
+      "detail": "在上一批 SDK、宿主、分配审查、目标包的验收原件封存后，远端默认参考与正式 Rust 源码统一切换。JVM 采用 0.2.3 的 e18e338，Rust 合入正负浮点零与宽分数比较的分配恢复修复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-active/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6fa57fe5a02c5efce086e764f66bb889023b2f1c85fdef9fddd0dc8218d0cbd1"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-signed-zero-source",
+      "title": "正式合入正负浮点零比较的分配恢复",
+      "detail": "在上一批 SDK、宿主、分配审查、目标包的验收原件封存后，远端默认参考与正式 Rust 源码统一切换。JVM 采用 0.2.3 的 e18e338，Rust 合入正负浮点零与宽分数比较的分配恢复修复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-signed-zero-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f8b05d7fa2ff41339ac8f7b256f1212761838c3dbdf42fb0b6c46c4c768d8533"
+    },
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-combined-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-combined-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5f8ef1a94d0d3d41cda2d9135c11df7ea1655b11757b27a6cbe72213f80e1f3f"
+    },
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-combined-rk3576",
+      "title": "生成可独立执行的精确复数反三角函数版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-combined-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6c7bcc34bdcefd7a7ab554f4e7accef52f9b75a8064cd96022349c31412f3b97"
+    },
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-combined-arm",
+      "title": "精确复数反三角函数版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-combined-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ae4635ceffd13a9080307d5df280bde379b5b4dae008b6fff1c14e946ef56172"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-library-selection",
+      "title": "标准库配置的创建及复制免堆分配",
+      "detail": "标准库配置由 32 字节变为 5 字节。显式选择全部库时创建和复制分别从 30、29 次堆申请降至 0。每种配置各 652 组选择与原实现逐项对照，核对成员、枚举顺序、Debug 文本与默认全库的区别。std/no_std 库配置测试 19/17 项通过，拒绝分配后仍可创建及复制配置，非法库名返回 Library 错误。Cortex-M7 通过交叉检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-library-selection/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a5ae68f46391b30317299881f4e20ab67a6126491b505c70d125baa4d6493415"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-rectangular-recovery",
+      "title": "逐分配核对长精确复数读入后的回收与重试",
+      "detail": "长精确复数读取及分片丢弃，覆盖长实部、长虚部、带精度的纯虚数。在每个校准到的分配序号分别注入单次及持续拒绝，验证资源错误、原 VM 回收、旧绑定、重新读取及独立有理数期望。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-rectangular-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eccdc222ad85e779be686408d582086b98d055f9932c4fb5a206190059f2e43b"
+    },
     {
       "id": "jvm-inverse-circular-6439c68-r01-combined-mcu-full-internal",
       "title": "精确复数反三角函数版 M7 内部堆运行完整语料",

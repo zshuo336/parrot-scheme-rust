@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-inverse-circular-6439c68-r01-combined-mcu-kit",
+  "revision": "jvm-release-023-e18e338-r01-rectangular-source",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "275d3662e0f03f48b5ab395e99c40903a10a7a4f0c6a2e5bc8b3377a5c495201"
+  "current_jvm_archive_sha256": "3ef480906c103ba344f033f4db38d71ecaceaf9ed8c0972aab585ab0e23bb687"
 }

@@ -1,3 +1,4 @@
+use crate::standard_libraries::STANDARD;
 use crate::{Datum, Error, ErrorKind, Limits, Result};
 use alloc::{
     collections::{BTreeMap, BTreeSet},
@@ -9,23 +10,42 @@ use alloc::{
 /// The default enables all libraries; `only` always includes `base`.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct LibrarySet {
-    selected: Option<BTreeSet<String>>,
+    selected: Option<Selection>,
+}
+
+#[derive(Clone, Default, PartialEq, Eq)]
+struct Selection([u8; STANDARD.len().div_ceil(8)]);
+
+impl Selection {
+    fn contains(&self, index: usize) -> bool {
+        self.0[index / 8] & (1 << (index % 8)) != 0
+    }
+}
+
+impl core::fmt::Debug for Selection {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_set()
+            .entries(
+                STANDARD
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, entry)| self.contains(i).then_some(entry.0)),
+            )
+            .finish()
+    }
 }
 
 impl LibrarySet {
     pub fn only(names: &[&str]) -> Result<Self> {
-        let mut selected = BTreeSet::from(["base".into()]);
-        for &name in names {
-            if !crate::standard_libraries::STANDARD
-                .iter()
-                .any(|entry| entry.0 == name)
-            {
-                return Err(Error::new(
+        let mut selected = Selection::default();
+        for name in core::iter::once("base").chain(names.iter().copied()) {
+            let Some(index) = STANDARD.iter().position(|entry| entry.0 == name) else {
+                return Err(Error::try_message(
                     ErrorKind::Library,
                     "Unknown configured standard library",
                 ));
-            }
-            selected.insert(name.into());
+            };
+            selected.0[index / 8] |= 1 << (index % 8);
         }
         Ok(Self {
             selected: Some(selected),
@@ -37,21 +57,25 @@ impl LibrarySet {
     }
 
     pub fn contains(&self, name: &str) -> bool {
-        crate::standard_libraries::STANDARD
+        STANDARD
             .iter()
-            .any(|entry| entry.0 == name)
-            && self
-                .selected
-                .as_ref()
-                .is_none_or(|selected| selected.contains(name))
+            .position(|entry| entry.0 == name)
+            .is_some_and(|index| self.includes_index(index))
+    }
+
+    fn includes_index(&self, index: usize) -> bool {
+        self.selected.as_ref().is_none_or(|set| set.contains(index))
+    }
+
+    fn enabled_names(&self) -> impl Iterator<Item = &'static str> + '_ {
+        STANDARD
+            .iter()
+            .enumerate()
+            .filter_map(|(index, entry)| self.includes_index(index).then_some(entry.0))
     }
 
     pub fn names(&self) -> Vec<&'static str> {
-        crate::standard_libraries::STANDARD
-            .iter()
-            .map(|entry| entry.0)
-            .filter(|name| self.contains(name))
-            .collect()
+        self.enabled_names().collect()
     }
 
     pub(crate) fn syntax_enabled(&self, name: &str) -> bool {
@@ -125,7 +149,7 @@ impl LibrarySet {
 
     pub(crate) fn implicit_imports(&self) -> Result<crate::libraries::Imports> {
         let mut imports = crate::libraries::Imports::new();
-        for name in self.names() {
+        for name in self.enabled_names() {
             let mut parts = alloc::vec![Datum::symbol("rnrs")];
             parts.extend(name.split(' ').map(Datum::symbol));
             // Implicit sessions expose all enabled bindings in both phases, as the full session does.
