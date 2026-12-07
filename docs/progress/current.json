@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T22:52:09.000717+00:00",
-  "scope_change": "新增小步 T06-02.143。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "0.2.3 宽极坐标、数值入口及混合比较修订版 Linux 双构建逐字节核对",
-  "current_task_id": "T06-02",
-  "current_detail": "两份隔离的 Linux release 构建生成完全相同的 CLI 和两份 rlib。两个 CLI 均在工作区外返回 42。",
+  "updated": "2026-12-07T22:55:23.835197+00:00",
+  "scope_change": "新增小步 T04-03.90。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "测量混合数比较在单条 VM 指令内的时延",
+  "current_task_id": "T04-03",
+  "current_detail": "在指定 Linux 构建机固定单核，五种位宽、五个比较及符号程序分别测量 12 次真实 CALL 分片。65,534 位略大于 1 的精确分数与 1.0 比较，原实现中位 57.78 微秒，修正版 26.24 微秒。单个 CALL 自身的暂停边界以及目标板预算继续跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-mixed-order-slice",
+      "title": "在默认数值位宽上限附近实测混合比较的分片时间",
+      "detail": "在指定 Linux 构建机固定单核，五种位宽、五个比较及符号程序分别测量 12 次真实 CALL 分片。65,534 位略大于 1 的精确分数与 1.0 比较，原实现中位 57.78 微秒，修正版 26.24 微秒。单个 CALL 自身的暂停边界以及目标板预算继续跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-mixed-order-slice/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b0b8691b1e8ab06b166d14c2eab42357c8cd9f746251ec09eededc5cc427227a"
+    },
     {
       "id": "jvm-nan-ccae001-r01-parts-linux-repeat",
       "title": "0.2.3 宽极坐标、数值入口及混合比较修订版 Linux 双构建逐字节核对",
