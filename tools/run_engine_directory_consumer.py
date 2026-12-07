@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 
 from evidence_context import context
+from jvm_cli_artifacts import current_cli
 from run_update_regression import source_digests
 
 ROOT = (Path.home() / 'parrot/lang/scheme')
@@ -98,18 +99,29 @@ def observe(base, label, command, env):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch", required=True)
+    parser.add_argument("--sdk-report", type=Path, help="本次验收的 SDK 原始报告，使用当前 JVM 参考")
     args = parser.parse_args()
     assert Path.cwd() == ROOT and Path(args.batch).name == args.batch
     evidence = ROOT/"docs/evidence"
     batch = args.batch
-    sdk_file = evidence/(batch+"-sdk.json")
-    junit_file = evidence/(batch+"-junit.json")
-    sdk, junit = (json.loads(p.read_bytes()) for p in (sdk_file, junit_file))
     before = source_digests()
+    if args.sdk_report:
+        sdk_file = args.sdk_report.resolve(strict=True)
+        if sdk_file.parent != evidence:
+            parser.error("SDK 报告须来自项目的原始证据目录")
+        snapshot, junit_file, jar, artifacts = current_cli(ROOT)
+    else:
+        sdk_file = evidence/(batch+"-sdk.json")
+        junit_file = evidence/(batch+"-junit.json")
+        jar = ROOT/".env/jvm-review"/(batch+"-junit")/"scheme-cli.jar"
+    sdk, junit = (json.loads(p.read_bytes()) for p in (sdk_file, junit_file))
     archive = ROOT/sdk["archive"]
-    jar = ROOT/".env/jvm-review"/(batch+"-junit")/"scheme-cli.jar"
     assert sdk["success"] and sdk["source_digests"] == before and sha(archive) == sdk["archive_sha256"]
-    assert junit["success"] and sdk["shared_examples"]["java_reference_sha256"] == sha(junit_file)
+    shared = sdk["shared_examples"]
+    assert junit["success"] and shared["java_reference_sha256"] == sha(junit_file)
+    if args.sdk_report:
+        assert shared["revision"] == snapshot["base_commit"] and shared["archive_sha256"] == snapshot["archive_sha256"]
+        assert shared["jar_sha256"] == sha(jar) and shared["cli_artifacts"] == artifacts
     with tempfile.TemporaryDirectory(dir=ROOT/".env") as tmp:
         base = Path(tmp)
         run(["tar", "-xzf", archive, "-C", base], ROOT, os.environ)
@@ -137,6 +149,9 @@ def main():
             cases=rust[0], tests=len(rust[0]), rust=rust[1], java=java[1], expected=rust[2],
             tree=rust[3], same_tree=rust[3]==java[3], archive_sha256=sha(archive), sdk_sha256=sha(sdk_file),
             junit_sha256=sha(junit_file), jar_sha256=sha(jar), tool_sha256=sha(Path(__file__)))
+        if args.sdk_report:
+            assert current_cli(ROOT)[3] == artifacts
+            report["jvm_archive_sha256"] = snapshot["archive_sha256"]
         with (evidence/(batch+"-consumer.json")).open("x") as output:
             json.dump(report, output, indent=2, ensure_ascii=False)
         print(f"{len(rust[0])} 个步骤及最终文件树一致")

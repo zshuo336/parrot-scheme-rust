@@ -2,7 +2,7 @@
 
 ## 当前 JVM
 
-本版使用 `../languages/parrot-scheme-jvm` 的提交 `81ebf8c`。公开索引列出 748 个声明的正例和反例、404 项规范义务、对应的 JVM 方法及其 Rust 断言。可在 `declarations` 中按签名查声明，在 `method_assertions` 中查原方法的每条断言，在 `rust_test_entries` 中从 1,155 个 Rust 测试查回相关义务或声明。[当前双向索引](r6rs-current-index.json) · [验收证据](../progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-standard-index/report.json)
+本版使用 `../languages/parrot-scheme-jvm` 的提交 `4f32b89`（正式发行版 0.2.0）。公开索引列出 748 个声明的正例和反例、404 项规范义务、对应的 JVM 方法及其 Rust 断言。可在 `declarations` 中按签名查声明，在 `method_assertions` 中查原方法的每条断言，在 `rust_test_entries` 中从 1,155 个 Rust 测试查回相关义务或声明。[当前双向索引](r6rs-current-index.json) · [验收证据](../progress/evidence/jvm-release-4f32b89-r01-standard-index/report.json)
 
 `(assert 42)` 返回 `42`。表达式只求值一次，可变对象保留身份，假值触发 assertion 条件。义务 `CORE-ASSERT-TRUE-VALUE` 关联两个上游方法的十处断言。[Rust 用例](../../crates/scheme/tests/support/java_core_control.rs)
 

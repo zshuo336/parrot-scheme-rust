@@ -9,6 +9,7 @@ import tarfile
 import tempfile
 
 from evidence_context import context
+from jvm_cli_artifacts import current_cli
 from run_update_regression import ROOT, source_digests
 
 
@@ -54,6 +55,7 @@ def main():
     parser.add_argument("--jvm-reference", help="复用已验收的 JUnit 报告及其实际 JAR")
     parser.add_argument("--plain-delete", action="store_true", help="同时检查七种无目录后缀的删除操作")
     parser.add_argument("--nondirectory-prefix", action="store_true", help="同时核对非目录前缀、目录链接及打开错误")
+    parser.add_argument("--package-report", type=Path, help="已验收且与当前 Rust 源码一致的归档，使用选定的 JVM 快照")
     args = parser.parse_args()
     if ROOT != (Path.home() / 'parrot/lang/scheme') or Path.cwd() != ROOT or not re.fullmatch("[a-z0-9-]+", args.batch):
         parser.error("需要在指定远端以有效的批次名执行")
@@ -63,23 +65,31 @@ def main():
         parser.error("批次报告已存在")
     arm = args.target == "arm"
     package_report = base/(args.batch + ("-rk3576.json" if arm else "-cli-archive.json"))
+    if args.package_report:
+        package_report = args.package_report.resolve(strict=True)
+        if package_report.parent != base or args.jvm_reference:
+            parser.error("指定归档时须使用项目证据目录和当前 JVM 参考")
     owner = json.loads(package_report.read_bytes())
     sources = source_digests()
     archive = ROOT/owner["archive"]
     archive.resolve(strict=True).relative_to(ROOT/"dist")
     assert owner["success"] and owner["source_unchanged"] and owner["source_digests"] == sources
     assert digest(archive) == owner["archive_sha256"]
-    reference = args.jvm_reference or args.batch+"-junit"
-    if not re.fullmatch("[a-z0-9-]+", reference):
-        parser.error("JVM 参考名称无效")
-    junit_path = base/(reference+".json")
-    junit = json.loads(junit_path.read_bytes())
-    jar = ROOT/".env/jvm-review"/reference/"scheme-cli.jar"
-    assert junit["success"] and junit["source_unchanged"] and junit["java_reference_patch"]["directory_suffix_delta"]
-    if args.nondirectory_prefix:
-        assert junit["java_reference_patch"]["nondirectory_prefix_delta"]
-    blocked_operations = "blocked_file_operations_delta" in junit["java_reference_patch"]
-    assert any(s["exit_code"] == 0 and "-Dcli.jar="+str(jar) in s["command"] for s in junit["steps"])
+    if args.package_report:
+        manifest, junit_path, jar, artifacts = current_cli(ROOT)
+        blocked_operations = True
+    else:
+        reference = args.jvm_reference or args.batch+"-junit"
+        if not re.fullmatch("[a-z0-9-]+", reference):
+            parser.error("JVM 参考名称无效")
+        junit_path = base/(reference+".json")
+        junit = json.loads(junit_path.read_bytes())
+        jar = ROOT/".env/jvm-review"/reference/"scheme-cli.jar"
+        assert junit["success"] and junit["source_unchanged"] and junit["java_reference_patch"]["directory_suffix_delta"]
+        if args.nondirectory_prefix:
+            assert junit["java_reference_patch"]["nondirectory_prefix_delta"]
+        blocked_operations = "blocked_file_operations_delta" in junit["java_reference_patch"]
+        assert any(s["exit_code"] == 0 and "-Dcli.jar="+str(jar) in s["command"] for s in junit["steps"])
     jar_sha = digest(jar)
 
     # 同一棵文件树分别在两个进程中创建，其中包括悬空链接和非空目录。
@@ -162,6 +172,9 @@ def main():
                   binary_sha256=elf_sha,junit_sha256=digest(junit_path),jar_sha256=jar_sha,
                   target=args.target,emulator_sha256=digest(emulator) if arm else None,tool_sha256=digest(Path(__file__)),
                   execution=context(),scope="解包 CLI 与 JVM JAR 在独立工作目录执行，并逐项核对流、普通文件字节、目录项及符号链接目标。")
+    if args.package_report:
+        assert current_cli(ROOT)[3] == artifacts
+        record["jvm_archive_sha256"] = manifest["archive_sha256"]
     with report.open("x") as out:
         json.dump(record,out,ensure_ascii=False,indent=2)
     print(json.dumps({r["name"]:r["passed"] for r in results}), flush=True)

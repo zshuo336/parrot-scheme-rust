@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T09:56:04.315964+00:00",
-  "scope_change": "新增小步 T04-01.06。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "当前 JVM 的公开 R6RS 双向索引已更新",
-  "current_task_id": "T04-01",
-  "current_detail": "当前 JVM 快照、逐方法 JUnit、Rust 迁移执行和公开索引已关联。历史索引单列，现行入口覆盖 748 个声明和 404 项义务。",
+  "updated": "2026-12-07T10:17:18.755870+00:00",
+  "scope_change": "新增小步 T03-03.22、T06-01.07。更新小步 T03-03.21。移除 0，父任务新增及移除均为 0。",
+  "headline": "核对 JVM 0.2.0 发行实现与 Rust",
+  "current_task_id": "T03-03",
+  "current_detail": "完整固定工具差分 1,282/1,282，空缓存 SDK 包外嵌入 40/40。准备按当前共享语料重放目标平台。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,227 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-4f32b89-r01-embedding",
+      "title": "当前 SDK 包外消费者及宿主合同",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-embedding/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1f9438474b3033a56afe5a1af4112b28d2adee88808b8bbe9ee74c4a00c2755e"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-diff-r02",
+      "title": "固定工具的完整差分",
+      "detail": "差分 1282/1282 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-diff-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1971d35819d3f41275d09e7a790528fc3cd90ddef6620a83f4286c76938311fa"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-consumer",
+      "title": "当前 SDK 包外独立 Engine 消费者",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-consumer/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-19"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eff80f3eecec50248d2b39751ed4ceafd70474d3639a2325c42f2311f25cace3"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-arm-directory-paths",
+      "title": "当前 JVM 与解包 AArch64 CLI 逐项核对",
+      "detail": "解包 CLI 与 JVM JAR 在独立工作目录执行，并逐项核对流、普通文件字节、目录项及符号链接目标。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-arm-directory-paths/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-16"
+      ],
+      "verified_task_ids": [],
+      "sha256": "873e5f3efd5362f63e6969ac441256efb1da1c1abe481606d9b7836407f9fa37"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-linux-directory-paths",
+      "title": "当前 JVM 与解包 Linux CLI 逐项核对",
+      "detail": "解包 CLI 与 JVM JAR 在独立工作目录执行，并逐项核对流、普通文件字节、目录项及符号链接目标。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-linux-directory-paths/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-16"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ee45548e7b55f7afd02377c7484358aeaa8ec85d89db2bbb2209a0876cba1814"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-eol",
+      "title": "四个启动入口的宿主行尾",
+      "detail": "八种宿主行尾使用真实 CRLF 源文件，在正式 JVM、确定性 JVM、解包 Linux 和 AArch64 CLI 逐个比较完整输出字节、错误流与退出码。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-eol/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-14"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b64db0884113965b9e8d53486178385e5dafa156e6dd33ba0357ee1e9d02e66f"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-standard-index",
+      "title": "导出 0.2.0 标准双向索引",
+      "detail": "748 条声明、404 项义务和 1,155 个 Rust 测试的双向索引已按选定 JVM 与当前迁移原件生成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-standard-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cdfea7c13348a80a34a235bf31e5c3e704b38f8205f1a143cae1307ec6bd40ca"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-diff",
+      "title": "首轮差分的工具不变性未通过",
+      "detail": "差分 1282/1282 通过，0 失败；源码不变性False。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-diff/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b4c57062faf3e71899fd89e4c8b698689f39012ef9f5b534f0f1c9c31e44ef1c"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-sdk",
+      "title": "空缓存重建当前离线 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "420b242060255c8a652f2fceec03957bdff23495971c5802dbfaa05b60bf9240"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-standard",
+      "title": "R6RS 条款与迁移证据逐项关联",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dff98a73f31031c6513718a595be542b3836dbe82e3ab10a7dea7f7353aa41e9"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-public",
+      "title": "公开程序验证",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-public/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c7bdb16e92d7ef78cda9d333f5f0c663576ce859b2115ef68b8d65518de62e0a"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-migration",
+      "title": "当前测试逐断言迁移",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "da1fe33d8bbbefa0d51202e2ac440681f0e242cab7c3c5ea4d5f0ebe39570525"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-release-review",
+      "title": "官方 Maven 包离线复建",
+      "detail": "发布方的离线 Maven 材料在指定远端重建，1,401 个具名测试与选定 JVM 相符，两个 JAR 的 SHA-256 与官方复建清单相同。通过包内默认启动器和真实公开程序。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-release-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4cb22b788c5fcffdb4ba199de6f8283b6c83b9c24c0c4da3bcdb5583d8bd1117"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-launcher-fixture",
+      "title": "启动器探针参数已修正",
+      "detail": "复建检查首次以 -e 调用只接受脚本文件的 JVM 启动器。已复现参数错误，按文档改用真实脚本。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-launcher-fixture/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "474116bd23c0e8a9c77c2fd232482299e8bdd42d5244ca8e92a1f0c8b705f2fe"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-reference",
+      "title": "确定性 JVM 参考",
+      "detail": "JVM原始JUnit 1401项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5664265d773a6fca834c333778fad99d5d4a377ab66e6ecaa818b091b22ca289"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-original",
+      "title": "原版 JVM 0.2.0",
+      "detail": "JVM原始JUnit 1401项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2e7de74f9dc456b0a7778881d5e6d2973ba8a3a41f074053b47b9486b8e4f862"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-snapshot",
+      "title": "固定新版 JVM 上游",
+      "detail": "逐文件核对 566 个快照成员及模式，9 个发行或文档路径改变。全部语言源码、资源、测试和共享规范资料字节一致，两个版本的 JUnit 方法及断言目录摘要相同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-snapshot/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "82a821379f3563f4066d79f6a2ad4426b1c0776d247a648ccd2942b361998f5d"
+    },
     {
       "id": "jvm-pause-product-81ebf8c-r01-pair-final-standard-index",
       "title": "从当前 JVM 导出公开的 R6RS 声明与义务索引",

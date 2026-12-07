@@ -88,7 +88,7 @@ def parse_tasks(text):
             if len(parts) != 5 or not all(parts):
                 raise ValueError(identity + " 小步缺少编号、状态、名称、验收或证据")
             key, status, name, acceptance, receipt = parts
-            if not re.fullmatch(re.escape(identity) + r"\.\d{2}", key) or key in seen_steps:
+            if not re.fullmatch(re.escape(identity) + r"\.(?:\d{2}|[1-9]\d{2,})", key) or key in seen_steps:
                 raise ValueError(identity + " 小步编号错误或重复")
             if status not in ("待执行", "进行中", "已验证", "等待外部", "已移除"):
                 raise ValueError(key + " 小步状态无效")

@@ -9,6 +9,7 @@ import shutil
 from pathlib import Path
 import subprocess
 import tempfile
+import xml.etree.ElementTree as ET
 from evidence_context import context
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,6 +32,18 @@ def write_json(path, data):
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)
+
+
+def maven_cli_jar(java_root):
+    module = ET.parse(java_root / "cli/pom.xml").getroot()
+    artifact = module.findtext("{*}artifactId")
+    version = module.findtext("{*}version") or module.findtext("{*}parent/{*}version")
+    if not artifact or not version:
+        raise ValueError("CLI 的 Maven 坐标缺少制品名或版本")
+    filename = f"{artifact}-{version}.jar"
+    if Path(filename).name != filename:
+        raise ValueError("CLI 的 Maven 坐标含有路径分隔符")
+    return java_root / "cli/target" / filename
 
 
 def snapshot(java_root, jar, dependencies):
@@ -294,7 +307,7 @@ def main():
     else:
         if args.java_root is None:
             parser.error("必须选择 --frozen 或 --java-root")
-        jar = args.java_root / "cli/target/parrot-scheme-jvm-cli-0.1.0-SNAPSHOT.jar"
+        jar = maven_cli_jar(args.java_root)
         dependencies = [args.maven_repo / "com/ibm/icu/icu4j/74.2/icu4j-74.2.jar",
                         args.maven_repo / "org/apache/commons/commons-numbers-complex/1.2/commons-numbers-complex-1.2.jar"]
         baseline = snapshot(args.java_root, jar, dependencies)
