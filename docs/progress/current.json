@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T16:39:03.095593+00:00",
-  "scope_change": "新增小步 T06-04.75、T06-04.76、T04-04.124、T04-04.125、T04-03.62、T04-03.63、T04-03.64。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "长精确十进制读取已分片，正式源码通过双配置回归",
-  "current_task_id": "T04-03",
-  "current_detail": "长精确十进制读取已接入。16,000 位样本的最长单片中位数从 420.94 降至 5.01 微秒，累计耗时由 718.24 升至 768.45 微秒。两种配置、独立模型及 M7 仿真通过。",
+  "updated": "2026-12-07T16:41:17.139809+00:00",
+  "scope_change": "新增小步 T00-04.117、T00-04.118。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "对标 JVM 切换到 0.2.2 的 a3ff159，原版 1,404 项通过",
+  "current_task_id": "T00-04",
+  "current_detail": "指定上游的工作区为 a3ff159。567 个文件中 557 个逐字节及模式相同。10 处变更涉及 Maven 0.2.2 坐标、CLI 路径、文档和标签前按固定提交复建的工作流。原版 JVM 通过全部 1,404 项。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-original",
+      "title": "在正式版坐标下运行原版 JVM 方法",
+      "detail": "JVM原始JUnit 1404项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5bd8cf812b597fc4b5e5e345b388a67c6fa4d71ff82af0f306b5da342e0b5ec5"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-scope",
+      "title": "逐文件审查正式版 0.2.2 发行坐标及复建工作流",
+      "detail": "逐一核对 567 个文件及模式。10 处变动涉及正式版坐标、CLI 启动脚本、使用说明和发行工作流。Java 实现与测试目录内容相同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-scope/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ccc2b94d5475903536422bc9129932de1958086f4731afe644620dfcb1aa8b52"
+    },
     {
       "id": "jvm-release-path-dcf10ec-r01-ed-source",
       "title": "长精确十进制分片接入正式源码",
