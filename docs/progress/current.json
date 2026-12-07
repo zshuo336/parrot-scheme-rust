@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T18:51:02.637867+00:00",
-  "scope_change": "新增小步 T04-03.73。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "测量宿主直接丢弃与分片回收的时延",
-  "current_task_id": "T04-03",
-  "current_detail": "同一源码双配置共 216 次实测，覆盖三种深度、两种宽度、三种读取结果，比较主动直接丢弃与每次 64 步回收。直接丢弃最长 0.798 毫秒，分片回收最长单次 0.072 毫秒。每次回收期间拒绝全部分配，原 VM 均保留已有绑定并返回 42；真机时延待测。",
+  "updated": "2026-12-07T18:52:17.978997+00:00",
+  "scope_change": "新增小步 T06-02.105。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "宽分量与复平方根版 Linux 双构建逐字节核对",
+  "current_task_id": "T06-02",
+  "current_detail": "两份隔离的 Linux release 构建生成完全相同的 CLI 和两份 rlib。两个 CLI 均在工作区外返回 42。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-combined-linux-repeat",
+      "title": "宽分量与复平方根版 Linux 双构建逐字节核对",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-combined-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4da02405f7b260d6393d60aa9dfd6a0ba6eb6ba71088fcc06ca77e7b49926e9a"
+    },
     {
       "id": "jvm-release-tag-b25c9e2-r01-reader-disposal",
       "title": "直接丢弃与分片回收在同一宿主上的对照",
