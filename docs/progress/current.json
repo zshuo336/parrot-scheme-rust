@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T22:55:23.835197+00:00",
-  "scope_change": "新增小步 T04-03.90。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "测量混合数比较在单条 VM 指令内的时延",
-  "current_task_id": "T04-03",
-  "current_detail": "在指定 Linux 构建机固定单核，五种位宽、五个比较及符号程序分别测量 12 次真实 CALL 分片。65,534 位略大于 1 的精确分数与 1.0 比较，原实现中位 57.78 微秒，修正版 26.24 微秒。单个 CALL 自身的暂停边界以及目标板预算继续跟踪。",
+  "updated": "2026-12-07T22:58:39.043706+00:00",
+  "scope_change": "新增小步 T06-02.144、T06-02.145。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "0.2.3 宽极坐标、数值入口及混合比较修订版 Linux CLI 安装升级与回滚",
+  "current_task_id": "T06-02",
+  "current_detail": "Linux CLI 通过 32 项安装、升级和回滚验证。独立解包运行 97 个场景和 19 个当前 JVM 共享示例。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,110 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-parts-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ab56851eb6e563f4016850f0fad4f9ba585b13f598aa8aaa1d443c3c1c3889f8"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-install",
+      "title": "0.2.3 宽极坐标、数值入口及混合比较修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "869a1ea12bb54db1efafbd34e74836f524663763f7fea461e54966614f79b318"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-index",
+      "title": "更新0.2.3 宽极坐标、数值入口及混合比较修订版 R6RS 双向索引",
+      "detail": "当前公开索引关联 748 个声明、404 项规范义务、1,156 个 Rust 测试入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "52b611f58dd103f8b8732f2fe8d33bb3429f1c0a7f41f5b40e9f15d04ce09a63"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-workspace",
+      "title": "0.2.3 宽极坐标、数值入口及混合比较修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,382 项、排除 CLI 的无默认特性配置 2,826 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "73b0c700dbb7d2f07c85e38338059689d571615d466542065491bdc16d67c490"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-standard",
+      "title": "0.2.3 宽极坐标、数值入口及混合比较修订版 R6RS 规范义务复核",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c3cff0680b7197ddc465ab66189bf6eef2295e450c041735e1014a404b2a3694"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-license",
+      "title": "0.2.3 宽极坐标、数值入口及混合比较修订版重放数值依赖补丁及许可清单",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9e42881eaad50249f7ecf6ed95869c5860c14b20c725ae545cc0c24d42e30f14"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-differential",
+      "title": "0.2.3 宽极坐标、数值入口及混合比较修订版重放全部共享程序",
+      "detail": "差分 1336/1336 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b4e108b862223247b625f29f4d0ec5734440473a8e545628b1562e6b99a58f9c"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-migration",
+      "title": "按当前 JVM 核验0.2.3 宽极坐标、数值入口及混合比较修订版全部迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "26b3c3bb96a6301ef66641f0f0891f5de71a18a98b87d1ae5cd8eef0078c13f7"
+    },
     {
       "id": "jvm-nan-ccae001-r01-mixed-order-slice",
       "title": "在默认数值位宽上限附近实测混合比较的分片时间",
