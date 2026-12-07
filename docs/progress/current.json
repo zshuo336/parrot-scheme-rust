@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T23:25:31.704720+00:00",
-  "scope_change": "新增小步 T06-02.147。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "精确取整修订版 Linux 双构建逐字节核对",
-  "current_task_id": "T06-02",
-  "current_detail": "两份隔离的 Linux release 构建生成完全相同的 CLI 和两份 rlib。两个 CLI 均在工作区外返回 42。",
+  "updated": "2026-12-07T23:32:21.068982+00:00",
+  "scope_change": "新增小步 T04-01.48。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "更新精确取整修订版 R6RS 双向索引",
+  "current_task_id": "T04-01",
+  "current_detail": "当前公开索引关联 748 个声明、404 项规范义务、1,156 个 Rust 测试入口。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,110 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-index",
+      "title": "更新精确取整修订版 R6RS 双向索引",
+      "detail": "当前公开索引关联 748 个声明、404 项规范义务、1,156 个 Rust 测试入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "47873c03ad627a014b6199ba957d8f6e9479c02835bb39c073da70744409fb30"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-workspace",
+      "title": "精确取整修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,384 项、排除 CLI 的无默认特性配置 2,828 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "778221b4aa72626323303e090425e5e7b178966860198ec4c8d49a9cdaf8bf73"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-standard",
+      "title": "精确取整修订版 R6RS 规范义务复核",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8076eeecd2a948c5f39865873a7f13546510e931e1e4117a4d0279111b82673d"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-license",
+      "title": "精确取整修订版重放数值依赖补丁及许可清单",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e8117d04c961c8fb8c2b1f020b1a675bdad675fd7b4b8937ccd426a18cac3b8d"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-differential",
+      "title": "精确取整修订版重放全部共享程序",
+      "detail": "差分 1336/1336 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b626d2f3ce6453ffa33d01ba68a5dde5864505a07c42b64717b9ace811767307"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-migration",
+      "title": "按当前 JVM 核验精确取整修订版全部迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f7a5a7fc3072418cb70218fd4306c48cc17687802860cf9cdcc0836013ca2296"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-container-remaining",
+      "title": "归并剩余分配入口",
+      "detail": "基于同一份已归档 SDK，加入错误、库选择、范围、共享句柄及容器样本，两种配置共执行 176 项复制测试。按实际 MIR 调用名与原索引逐行比较，std/no_std 分别新增确认 62/47 处的复制类型与行为，尚待分类 259/226 处。需要存储的调用仍逐项故障注入。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-container-remaining/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cb265ce25fd7de9acfd469248106cd1a3db7d80a5046a4eb11665d0724502eb5"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-parts-container-review",
+      "title": "用归档 SDK 观测容器和错误复制行为",
+      "detail": "基于同一份已归档 SDK，加入错误、库选择、范围、共享句柄及容器样本，两种配置共执行 176 项复制测试。按实际 MIR 调用名与原索引逐行比较，std/no_std 分别新增确认 62/47 处的复制类型与行为，尚待分类 259/226 处。需要存储的调用仍逐项故障注入。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-container-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "35b65071976935dcbd455ebbcf7cfbd34bbb48b141112bb6caf7b89c15626d15"
+    },
     {
       "id": "jvm-nan-ccae001-r01-rounding-linux-repeat",
       "title": "精确取整修订版 Linux 双构建逐字节核对",
