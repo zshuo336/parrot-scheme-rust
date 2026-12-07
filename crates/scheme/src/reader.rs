@@ -1762,6 +1762,41 @@ mod stream_tests {
     }
 
     #[test]
+    fn integer_components_yield_after_scanning_and_preserve_the_numeric_value() {
+        use core::num::NonZeroUsize;
+        let digits = "1873".repeat(950);
+        let hex = "aF07".repeat(950);
+        for text in [
+            format!("-{digits}/3"),
+            format!("#e#X+{hex}/{hex}"),
+            format!("#o-7/1{}", "0".repeat(3999)),
+            format!("#i#b-{}0/1", "0".repeat(4000)),
+            format!("#x#i-{}1-{}0i", "0".repeat(2000), "0".repeat(2000)),
+            format!("{digits}-{digits}i"),
+            format!("+{digits}i"),
+            format!("#x-{hex}I"),
+        ] {
+            let mut reader = DatumReader::new("components.ss", &text, Limits::default()).unwrap();
+            while reader.at < text.len() {
+                assert!(reader.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+            }
+            for _ in 0..4 {
+                assert!(reader.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+            }
+            let expected = Number::parse_radix(&text, Limits::default().number_bits, 10)
+                .unwrap()
+                .unwrap();
+            let observed = reader.read_next().unwrap().unwrap();
+            assert_eq!(observed.span.end_byte, text.len());
+            let Datum::Number(actual) = observed.value else {
+                panic!("expected number")
+            };
+            assert_eq!(actual, expected);
+            assert_eq!(actual.write(), expected.write());
+        }
+    }
+
+    #[test]
     fn decimal_conversion_matches_numeric_parser_costs_limits_and_error_priority() {
         let negative = format!("-{}", "9".repeat(2049));
         let oversized = format!("1{}", "0".repeat(300));
@@ -1786,6 +1821,18 @@ mod stream_tests {
             (&bad_digit, 0),
             (&unknown, 0),
             (&mixed, 9999),
+            (&format!("-{zero}/3"), 1),
+            (&format!("#i-{zero}/7"), 4),
+            (&format!("{negative}/0"), 1),
+            (&format!("{negative}/"), 0),
+            (&format!("{negative}/-3"), 0),
+            (&format!("{negative}/1/2"), 0),
+            (&format!("{negative}+2"), 0),
+            (&format!("{negative}+32i"), 16),
+            (&format!("{zero}-3i"), 4),
+            (&format!("#x+{zero}ai"), 80),
+            (&format!("+{zero}i-4"), 16),
+            (&format!("1e+{zero}2i"), 64),
             (&octal, 12),
         ] {
             let limits = Limits {

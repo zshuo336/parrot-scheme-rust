@@ -81,7 +81,7 @@ fn normalize_exponent(text: &str) -> Result<Cow<'_, str>> {
 }
 
 // Reduce a small positive denominator without copying a potentially wide numerator.
-fn reduced_literal(numerator: BigInt, denominator: BigInt) -> BigRational {
+pub(crate) fn reduced_literal(numerator: BigInt, denominator: BigInt) -> BigRational {
     let Some(small) = denominator.to_u32() else {
         return BigRational::new(numerator, denominator);
     };

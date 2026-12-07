@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T14:46:36.260409+00:00",
-  "scope_change": "新增小步 T04-01.11、T06-04.61。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "0.2.1 标准双向索引已更新，新基线全部 1,283 个共享程序通过",
-  "current_task_id": "T04-01",
-  "current_detail": "最新 JVM 下导出的索引涵盖 748 个声明、404 项义务、1,155 个 Rust 测试入口。原版和确定性参考各执行 1,403 项 JUnit，4,541 个断言和 1,283 个共享程序均已对照。",
+  "updated": "2026-12-07T14:59:03.446521+00:00",
+  "scope_change": "新增小步 T04-03.57–59、T04-04.108–110，记录首次耗尽内存及两种配置修复复验。移除 0。",
+  "headline": "长分数和复数分片已接入，Cortex-M7 两种配置各通过 24 项",
+  "current_task_id": "T04-03",
+  "current_detail": "双配置库及分配回归通过。新 JVM 4e7a882 的 abs 改动已冻结，正在重新对标。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rebuild-eaec4c7-r01-component-adoption",
+      "title": "正式源码接入分量分片",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rebuild-eaec4c7-r01-component-adoption/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "193574d49b63cb0f6844ffc73bdf55777953472ce8ebee5258b5d71311acdc1e"
+    },
+    {
+      "id": "jvm-rebuild-eaec4c7-r01-component-arm32-r02-full",
+      "title": "完整库配置运行同一组共享程序",
+      "detail": "Cortex-M7 QEMU 验证四种进制的分数、矩形复数、纯虚数及负零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rebuild-eaec4c7-r01-component-arm32-r02-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bd02a26dc70d061829e95018c6117e2be9ae9aff63fc1969d429730f1ca91493"
+    },
+    {
+      "id": "jvm-rebuild-eaec4c7-r01-component-arm32-r02-base",
+      "title": "1 MiB 基础配置运行共享程序",
+      "detail": "Cortex-M7 QEMU 验证四种进制的分数、矩形复数、纯虚数及负零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rebuild-eaec4c7-r01-component-arm32-r02-base/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e03f5e9f93d7ddfeb4606d105f1c915895fd0ae070a4e5b585c1d379f6781fd0"
+    },
+    {
+      "id": "jvm-rebuild-eaec4c7-r01-component-arm-initial",
+      "title": "Cortex-M7 基础配置首次共享用例启动耗尽内存",
+      "detail": "首次验收在构建共享用例 VM 时耗尽基础配置堆。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rebuild-eaec4c7-r01-component-arm-initial/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "573ae938d3502e20ffceaad571eda6a474251a31eca32c0336859e1b66f196eb"
+    },
+    {
+      "id": "jvm-rebuild-eaec4c7-r01-component-cli",
+      "title": "四种进制的双端语义对照",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rebuild-eaec4c7-r01-component-cli/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "185331097318ac3645392a400c6a591b7f929a1b6ea4d994de40d3bf9be3dbc8"
+    },
+    {
+      "id": "jvm-rebuild-eaec4c7-r01-component-timing",
+      "title": "长分数、复数按分量分片读取",
+      "detail": "同一远端交错运行修订前后各 4 组，每组八个输入各 11 次；记录每次最长单步和总耗时。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rebuild-eaec4c7-r01-component-timing/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "18934dd254e851eb50f7143a3801a5abc19046d5c255b3c5c2325eb2deb40962"
+    },
     {
       "id": "jvm-rebuild-eaec4c7-r01-differential",
       "title": "最新 0.2.1 复建快照的双端全量共享程序",

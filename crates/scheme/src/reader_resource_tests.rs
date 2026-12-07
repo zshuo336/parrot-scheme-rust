@@ -12,6 +12,11 @@ fn decimal_conversion_can_be_cancelled_after_scan_and_vm_reused() {
         alloc::string::String::from("#b") + &"1010".repeat(576),
         alloc::string::String::from("#E#o-") + &"507".repeat(768),
         alloc::string::String::from("#X#i") + &"ff01".repeat(576),
+        alloc::format!("{}/3", "9".repeat(2304)),
+        alloc::format!("#x-1/{}", "af01".repeat(576)),
+        alloc::format!("{}-2i", "9".repeat(2304)),
+        alloc::format!("#o1+{}i", "507".repeat(768)),
+        alloc::format!("+{}i", "9".repeat(2304)),
     ] {
         let token = Cancellation::default();
         vm.set_cancellation(token.clone()).unwrap();

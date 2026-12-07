@@ -420,10 +420,18 @@ impl parrot_scheme_rust::FileSystem for AbsentFileFixture {
     }
 }
 
+fn profile_vm() -> Vm {
+    if cfg!(feature = "base-profile") {
+        Vm::with_libraries(Limits::default(), LibrarySet::only(&[]).unwrap()).unwrap()
+    } else {
+        Vm::default()
+    }
+}
+
 fn shared_cases() {
     let mut passed = 0usize;
     for case in SHARED_CASES {
-        let mut vm = Vm::default();
+        let mut vm = profile_vm();
         if case.id == "java/core-syntax-control-contract/core-control-file-program-domain" {
             vm.set_filesystem(Some(Arc::new(AbsentFileFixture)))
                 .unwrap();
@@ -721,21 +729,15 @@ extern "C" fn firmware_main() -> ! {
     }
     let _ = writeln!(Console, "BOOT\tcortex-m7\tno_std");
     check_stack_scanner();
-    let mut vm = if cfg!(feature = "base-profile") {
+    if cfg!(feature = "base-profile") {
         assert_eq!(
             core::ptr::addr_of_mut!(_heap_end) as usize
                 - core::ptr::addr_of_mut!(_heap_start) as usize,
             1024 * 1024
         );
         let _ = writeln!(Console, "PROFILE\tbase\t1048576");
-        Vm::with_libraries(
-            Default::default(),
-            parrot_scheme_rust::LibrarySet::only(&[]).unwrap(),
-        )
-        .unwrap()
-    } else {
-        Vm::default()
-    };
+    }
+    let mut vm = profile_vm();
     #[cfg(feature = "oom-fail-stop")]
     inject_fatal_oom();
     let mut count = 0usize;
