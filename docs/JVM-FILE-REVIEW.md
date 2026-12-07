@@ -1,5 +1,11 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-07 上游提交 4f32b89，发行版 0.2.0
+
+当前参考目录是 `../languages/parrot-scheme-jvm`，语言实现位于 `core/src/main/java/parrot/lang/scheme`。逐文件核对了 566 个文件及其模式。与上一轮 `81ebf8c` 相比，共有 9 个文件改变。根项目、core、cli 和嵌入示例的四份 POM 切换到正式版本。启动器选取正式 CLI JAR，复建清单更新了发行提交与摘要，README、Java SDK 和验证文档同步了使用方式。语言源码、原始测试及规范语料的文件摘要均与上轮相同。[来源配置](../compat/current-jvm-source.json) · [逐文件对照](progress/evidence/jvm-release-4f32b89-r01-snapshot/report.json)
+
+远端使用 Maven 3.9.9 和 JDK 21.0.13 离线复建 v0.2.0，核心 JAR 和 CLI JAR 均匹配发行方记录的 SHA-256。原版和独立数学参考各通过 1,401 个具名 JUnit 方法，当前 Rust 迁移覆盖了 4,538 个断言。首轮差分运行期间修改了工具，第二轮固定工具重跑 1,282 个共享程序，全部通过。[离线复建](progress/evidence/jvm-release-4f32b89-r01-release-review/report.json) · [迁移断言](progress/evidence/jvm-release-4f32b89-r01-migration/report.json) · [固定工具差分](progress/evidence/jvm-release-4f32b89-r01-diff-r02/report.json)
+
 ## 2026-12-07 上游提交 81ebf8c
 
 本次从 `../languages/parrot-scheme-jvm` 采集 566 个文件。相对 `99e1664` 共 11 个路径变动。73 个生产 Java 文件中有 70 个摘要相同。其余三个是 `ComplexNumbers.java`、`Engine.java` 和 `SchemeExecutor.java`。两个测试文件和一份公开语料分别覆盖复数乘法和执行器暂停。其余五个路径涉及仓外重建流程、仓库说明、语言手册和验收说明。[当前来源与归档摘要](../compat/current-jvm-source.json)

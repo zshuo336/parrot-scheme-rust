@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T10:21:52.543997+00:00",
-  "scope_change": "新增小步 T04-01.09、T06-01.08、T03-20.01。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-07T10:35:36.293364+00:00",
+  "scope_change": "新增小步 T05-04.10、T05-04.11、T05-05.17。更新小步 T05-04.09、T05-05.16。移除 0，父任务新增及移除均为 0。",
   "headline": "核对 JVM 0.2.0 发行实现与 Rust",
-  "current_task_id": "T03-05",
-  "current_detail": "T04-01、T06-01 和 T03-20 达到退出条件。已验证父任务从 33 个增加至 36 个。",
+  "current_task_id": "T05-05",
+  "current_detail": "Cortex-M7 三个解包固件重放通过。AArch64 用户态完成 6,923 项测试，RK3576 离线归档正在独立复建。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,177 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-4f32b89-r01-arm-r02",
+      "title": "AArch64 用户态完整语言及分配验证",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-arm-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e39df9ba80e1263bd96315bec4cfa2bb92d82b19be2fd9fd528f12b818e41ab1"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-cortex-m7-qemu",
+      "title": "MPS2 AN500 交付包验证",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4b534e480acedbeb8f1833973aa9203b190b1680f9810b8aca44ed13145751d5"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-mcu-internal",
+      "title": "片内堆完整固件",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-mcu-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "99d41ac38cfd980d984c2fd0343c639b853c0902552340d2504ba8fa6cf9dec9"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-property-exit",
+      "title": "属性、独立模型与真实分配拒绝",
+      "detail": "同源两组种子的 6 项属性、保留最小输入和 6 项具名独立对照通过。std 与关闭默认特性的真实分配拒绝门禁通过，含持续拒绝。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-property-exit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-04"
+      ],
+      "verified_task_ids": [
+        "T03-04"
+      ],
+      "sha256": "6476132bd19ad1cb18bac5710be0a9f1d71e7ffef0a0a880e66998ace02848d2"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-arm-input",
+      "title": "AArch64 旧运行记录与当前参考不符",
+      "detail": "复用旧 AArch64 测试时，新 JVM 差分原件摘要与旧运行身份不同。已改为对本次参考重新执行两种配置。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-arm-input/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5a7d3898935b29ca053fa1a7811692d799bcdb8243dadc1ec6c269ffb267e810"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-kit-input",
+      "title": "片内堆制包入口拒绝错误输入",
+      "detail": "制包器拒绝为片内堆固件槽位传入外部堆固件。根据指定配置重新生成并重放片内堆固件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-kit-input/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fd36c91f72ceee50a97b1684e0ecbc6f6dfa785a21468e61d7118c34fc6a30b3"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-format-candidate",
+      "title": "同一用例的格式修正版",
+      "detail": "离线 SDK 的隔离候选通过 rustfmt，原测试在两种特性配置均按唯一名称通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-format-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a7034e1f2c080a389706ab7a263afcbb0702abb3ab3fa26baf434e9ee735a8fe"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-format-before",
+      "title": "工程格式检查发现一处超宽函数签名",
+      "detail": "工程门禁发现一处超过行宽的迁移测试函数声明。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-format-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "01a02cb1b62c55e735a70afaa455b8d0e3fa00d9a9a3f4c241bd94404351d1b7"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-cli-archive",
+      "title": "Linux 发行包的实际启动入口",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2f2bcef898e4002aaeaff5452a6969d3a76f1d8b646f3254bf53897006b968f2"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-install",
+      "title": "安装、升级、回滚及进程中止恢复",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "76a575148473f04a7b5adb849b1e837fcd1d52b15cc3532b6b69f04ee258c4e4"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-mcu-full",
+      "title": "Cortex-M7 外部堆完整程序重放",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fcbbb381ee0a68d6b2ed258ece74bba4fd235014029beb4b0421b3711775a762"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-duplex",
+      "title": "双向端口的实际文件字节",
+      "detail": "13 个原场景在隔离的两棵真实文件树中执行，逐项比较返回值和最终文件字节。全部五个原方法具名映射至当前 Rust 断言。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-duplex/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-11"
+      ],
+      "verified_task_ids": [],
+      "sha256": "de871d0b7127cfff25f12ed2c883b97f863512aeb99e8f5e9a924ec33d05cc28"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-properties",
+      "title": "六组固定种子属性测试",
+      "detail": "6 个属性的固定种子扩大样本回归，含递归 datum 往返及显式预算下混合语法编译执行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-properties/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e08cf3ad6722f3e8e249762fd4eff432a3b8ade861de0b0097d3cce285f3697d"
+    },
     {
       "id": "jvm-release-4f32b89-r01-polar-exit",
       "title": "极坐标分量与有符号零",
