@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T22:49:49.564044+00:00",
-  "scope_change": "新增小步 T04-04.217。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "合并修订进入正式远端验收",
-  "current_task_id": "T04-04",
-  "current_detail": "极坐标、数值入口和混合比较的验收源码已固定为同一份摘要。迁移、差分、设备包和发行正式启动。",
+  "updated": "2026-12-07T22:52:09.000717+00:00",
+  "scope_change": "新增小步 T06-02.143。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "0.2.3 宽极坐标、数值入口及混合比较修订版 Linux 双构建逐字节核对",
+  "current_task_id": "T06-02",
+  "current_detail": "两份隔离的 Linux release 构建生成完全相同的 CLI 和两份 rlib。两个 CLI 均在工作区外返回 42。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-parts-linux-repeat",
+      "title": "0.2.3 宽极坐标、数值入口及混合比较修订版 Linux 双构建逐字节核对",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "112b66a1c4f2918861910cc8fe1d08c80fed5a683a623219383eb4be2689ce39"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-mcu-historical-package",
+      "title": "7edc610 Cortex-M7 仿真归档",
+      "detail": "7edc610 基线制包排期由同一百万列表程序和新归档的核验取代。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-mcu-historical-package/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5a7d1e1e3873c17f72022ce9b3c16b427885218c877c5664a8e94125db6e4754"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-mcu-million-recheck",
+      "title": "外部堆加片内 SRAM 的 Cortex-M7 全量仿真",
+      "detail": "按同一份百万列表程序和 JVM 输出 1048577 核对两种堆配置。历史版各为 1,299/1,300 项。当前两种配置各为 1,363/1,363 项，包含 1,336 个共享程序。三种固件已从归档重放。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-mcu-million-recheck/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "06468ab40e24e4be49eb5f0100ccc10544bfadb1777ecddb60070198caac017c"
+    },
     {
       "id": "jvm-nan-ccae001-r01-parts-source",
       "title": "合并修订进入正式远端验收",
