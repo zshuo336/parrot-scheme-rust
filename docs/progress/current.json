@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T15:43:24.585308+00:00",
-  "scope_change": "新增小步 T06-04.55。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "两小时 SDK 压力运行与各检查点完整重放",
+  "updated": "2026-12-07T15:44:01.777266+00:00",
+  "scope_change": "新增小步 T04-01.15、T06-04.70。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "当前 JVM 与 Rust 的语言对标已复验",
   "current_task_id": "T06-04",
-  "current_detail": "实际 7,200.0 秒，64,728 轮、1,179,874 次求值。原始事件、期间三份检查点、二进制和 SDK 均已按摘要复核。",
+  "current_detail": "两个 JVM 各通过 1,404 项，Rust 迁移 4,542/4,542，双端共享 1,284/1,284。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-path-dcf10ec-r01-differential",
+      "title": "全部双端共享语料绑定正式宽分母修复版",
+      "detail": "差分 1284/1284 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-path-dcf10ec-r01-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fd01147adfa8ace432192b95cd61f0b7ecc4cfe18f28f29ac4a710e00696ab26"
+    },
+    {
+      "id": "jvm-release-path-dcf10ec-r01-index",
+      "title": "导出 dcf10ec 的公开双向标准索引",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-path-dcf10ec-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4149947cb585d4ce7e590c58a3e6bbadfbeea282a9ca0e22222ba5fd2bb9444b"
+    },
     {
       "id": "jvm-quotient-c1eed15-r01-radix-soak-verified",
       "title": "两小时 SDK 压力运行与各检查点完整重放",
