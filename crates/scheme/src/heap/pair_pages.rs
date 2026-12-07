@@ -66,12 +66,20 @@ impl Page {
         (&self.first_car, cdr)
     }
 
-    fn edit(&mut self, page: usize, cell: usize) -> Result<&mut Edit> {
+    fn edit(
+        &mut self,
+        page: usize,
+        cell: usize,
+        charge: impl FnOnce() -> Result<()>,
+    ) -> Result<&mut Edit> {
         let index = match self
             .edits
             .binary_search_by_key(&(cell as u8), |edit| edit.cell)
         {
-            Ok(index) => index,
+            Ok(index) => {
+                charge()?;
+                index
+            }
             Err(index) => {
                 let (car, cdr) = self.field_values(page, cell);
                 let edit = Edit {
@@ -81,6 +89,7 @@ impl Page {
                     source: None,
                 };
                 self.edits.try_reserve(1).map_err(|_| capacity())?;
+                charge()?;
                 self.edits.insert(index, edit);
                 index
             }
@@ -116,20 +125,20 @@ impl Pages {
     }
 
     pub(super) fn edit_fields(&mut self, id: usize, car: Value, cdr: Value) -> Result<()> {
-        let edit = self.edit(id)?;
+        let edit = self.edit(id, || Ok(()))?;
         edit.car = car;
         edit.cdr = cdr;
         Ok(())
     }
 
-    fn edit(&mut self, id: usize) -> Result<&mut Edit> {
+    fn edit(&mut self, id: usize, charge: impl FnOnce() -> Result<()>) -> Result<&mut Edit> {
         let (index, cell) = parts(id);
         self.entries
             .get_mut(index)
             .and_then(Option::as_mut)
             .filter(|page| contains(&page.live, cell))
             .ok_or_else(|| Error::new(ErrorKind::State, "Retired heap reference"))?
-            .edit(index, cell)
+            .edit(index, cell, charge)
     }
 
     fn prepend(
@@ -286,9 +295,9 @@ impl Pages {
 
 impl Heap {
     pub(super) fn set_page_source(&mut self, id: usize, source: &SourceSpan) -> Result<()> {
-        let edit = self.pages.edit(id)?;
-        if let Some(current) = edit.source.as_deref_mut() {
-            *current = source.clone();
+        if self.pages.source(id).is_some() {
+            let edit = self.pages.edit(id, || Ok(()))?;
+            *edit.source.as_deref_mut().expect("existing source") = source.clone();
             return Ok(());
         }
         let bytes = core::mem::size_of::<SourceSpan>() + 32;
@@ -303,9 +312,11 @@ impl Heap {
         }
         let owned = <Box<_> as fallible_collections::FallibleBox<_>>::try_new(source.clone())
             .map_err(|_| Error::allocation_failed("Source metadata allocation failed"))?;
-        if let Some(budget) = &self.budget {
-            budget.allocate(bytes as u64)?;
-        }
+        let edit = self.pages.edit(id, || {
+            self.budget
+                .as_ref()
+                .map_or(Ok(()), |budget| budget.allocate(bytes as u64))
+        })?;
         edit.source = Some(owned);
         self.bytes += bytes;
         Ok(())
@@ -377,6 +388,33 @@ mod tests {
         let reused = heap.sequence_pair(Value::Nil, Value::Nil).unwrap();
         assert!(heap.source(&reused).is_none());
         assert_eq!(heap.pages.entries.len(), 4);
+    }
+
+    #[test]
+    fn rejected_source_metadata_keeps_a_uniform_page_compact() {
+        let mut heap = Heap::new(512, 512 * core::mem::size_of::<Object>());
+        let mut tail = Value::Nil;
+        for _ in 0..256 {
+            tail = heap.sequence_pair(Value::Nil, tail).unwrap();
+        }
+        heap.max_bytes = heap.bytes;
+        let span = crate::SourceText::new("source.ss", "x").span(0, 1);
+        let initial = heap.bytes;
+        for cell in 0..256 {
+            let pair = handle(0, cell);
+            assert_eq!(
+                heap.set_source(&pair, Some(&span)).unwrap_err().kind,
+                ErrorKind::Resource
+            );
+            assert!(heap.source(&pair).is_none());
+        }
+        assert_eq!(heap.bytes, initial);
+        assert!(heap.pages.entries[0].as_ref().unwrap().edits.is_empty());
+        heap.max_bytes += core::mem::size_of::<SourceSpan>() + 32;
+        heap.set_source(&tail, Some(&span)).unwrap();
+        assert_eq!(heap.source(&tail), Some(&span));
+        heap.collect(vec![]);
+        assert_eq!(heap.bytes, 0);
     }
 
     #[test]
