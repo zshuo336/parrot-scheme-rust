@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T17:13:05.625719+00:00",
-  "scope_change": "新增小步 T04-03.66、T04-03.67、T04-04.128、T04-04.129。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "核对新约分器及紧凑指数的数学结果",
-  "current_task_id": "T04-03",
-  "current_detail": "528 次固定同核交错测量。相邻宽整数分数的最长单片中位数 201.0→9.6 微秒，总时间 351.5→540.7 微秒。短正指数 #e1e16000 的最长单片 67.3→1.5 微秒，总时间 67.4→488.2 微秒。",
+  "updated": "2026-12-07T17:21:21.137358+00:00",
+  "scope_change": "新增小步 T06-04.84、T06-04.85、T06-02.95。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "按当前 JVM 核验宽分数版全部迁移断言",
+  "current_task_id": "T06-04",
+  "current_detail": "宽分数分片版工作区通过全部 4,542 个迁移断言和 1,284 个共享程序，当前 56 个依赖的许可原文已经核对。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-ratio-license",
+      "title": "宽分数分片版重放数值依赖补丁及许可清单",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-ratio-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7c2ec5eb8d1c0a2ec1d9fbcb229b6c122d1936b1b0bb2390fffddb9cefebb934"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-ratio-differential",
+      "title": "宽分数分片版重放全部共享程序",
+      "detail": "差分 1284/1284 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-ratio-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d6c53aa877f23633f322e0c717e838b6ea03a591c1651847c1a3f80fd8deba35"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-ratio-migration",
+      "title": "按当前 JVM 核验宽分数版全部迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-ratio-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2f9456aa2c55f98079903b64c33a6a3c1899ff1ebda7865ef331d0d451ea7233"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-ratio-source",
       "title": "正式源码接入可中断约分及短指数读取",
