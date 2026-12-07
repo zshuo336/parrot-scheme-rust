@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T15:46:46.420248+00:00",
-  "scope_change": "新增小步 T04-03.61、T04-04.122、T04-04.123、T06-02.93。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "一般宽分数约分修复已接入，宿主和 Cortex-M7 均通过",
-  "current_task_id": "T04-04",
-  "current_detail": "二进制 GCD 使用两个可报告分配拒绝的工作缓冲区，复用已有长除法商位计算。正在合批复验最终的双端语言一致性。",
+  "updated": "2026-12-07T15:53:42.019618+00:00",
+  "scope_change": "新增小步 T00-04.114。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "已验证真实 JVM 上游在中文及空格目录发行和独立业务接入",
+  "current_task_id": "T00-04",
+  "current_detail": "独立 Maven 缓存开始时没有 Parrot 产物，实际解析出的 core JAR 与固定摘要一致，仓外程序输出“嵌入验证通过”。完全空缓存的上游工作流另行记录。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-path-dcf10ec-r01-seeded-consumer",
+      "title": "在中文和空格的路径发行并从独立业务解析",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-path-dcf10ec-r01-seeded-consumer/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d8cbd18af14bcdc197cac4c2483e6d2f6ef3df3921817391f5abb0f003997de4"
+    },
     {
       "id": "jvm-release-path-dcf10ec-r01-gcd-license",
       "title": "原始 crate 完整重放两个数值文件的修改",
