@@ -3397,7 +3397,16 @@ fn exact_zero_ordering_recovers_at_each_call_allocation() {
         run_allocation_children(
             NAME,
             CHILD,
-            &["zero-pos", "pos-zero", "zero-neg", "neg-zero"],
+            &[
+                "zero-pos",
+                "pos-zero",
+                "zero-neg",
+                "neg-zero",
+                "positive-float-zero",
+                "float-zero-positive",
+                "negative-float-zero",
+                "float-zero-negative",
+            ],
         );
         return;
     };
@@ -3408,6 +3417,10 @@ fn exact_zero_ordering_recovers_at_each_call_allocation() {
         "pos-zero" => (positive, "0", "#f"),
         "zero-neg" => ("0", negative, "#f"),
         "neg-zero" => (negative, "0", "#t"),
+        "positive-float-zero" => (positive, "0.0", "#f"),
+        "float-zero-positive" => ("0.0", positive, "#t"),
+        "negative-float-zero" => (negative, "-0.0", "#t"),
+        "float-zero-negative" => ("-0.0", negative, "#f"),
         _ => unreachable!(),
     };
     let init = format!("(define left {left}) (define right {right}) (define saved 'original)");

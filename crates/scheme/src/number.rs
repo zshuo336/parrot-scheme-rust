@@ -491,7 +491,9 @@ impl Number {
             (Self::Exact(a), Self::Exact(b)) if a.is_zero() => Some(compare_to_zero(b).reverse()),
             (Self::Exact(a), Self::Exact(b)) => Some(a.cmp(b)),
             (Self::Exact(a), Self::Inexact(b)) => {
-                if b.is_nan() {
+                if *b == 0.0 {
+                    Some(compare_to_zero(a))
+                } else if b.is_nan() {
                     None
                 } else if *b == f64::INFINITY {
                     Some(Ordering::Less)
