@@ -1,3 +1,4 @@
+use super::exact_decimal::ExactDecimal;
 use super::{
     Datum, Error, ErrorKind, HexScalar, Number, Reader, Result, delimiter, push_char, reserve_text,
     subsequent, symbol_literal,
@@ -14,6 +15,7 @@ enum AtomPhase {
     Hex(HexScalar),
     Diagnostic(usize),
     Number(NumberInput),
+    ExactDecimal(ExactDecimal),
 }
 
 #[derive(Default)]
@@ -34,6 +36,14 @@ impl Atom {
             match &mut self.phase {
                 AtomPhase::Diagnostic(offset) => {
                     return copy_diagnostic(reader, start, &mut self.decoded, offset);
+                }
+                AtomPhase::ExactDecimal(decimal) => {
+                    let raw = &reader.source[start..reader.at];
+                    return match decimal.read(raw, reader)? {
+                        Poll::Ready(Some(number)) => Ok(Poll::Ready(Datum::Number(number))),
+                        Poll::Ready(None) => self.finish_general(reader, start),
+                        Poll::Pending => Ok(Poll::Pending),
+                    };
                 }
                 AtomPhase::Number(number) => {
                     return number.read(reader, &reader.source[start..reader.at]);
@@ -141,6 +151,17 @@ impl Atom {
                 return Ok(Poll::Pending);
             }
         }
+        if raw.len() > 256 {
+            if let Some(decimal) = ExactDecimal::new(raw) {
+                self.phase = AtomPhase::ExactDecimal(decimal);
+                return Ok(Poll::Pending);
+            }
+        }
+        self.finish_general(reader, start)
+    }
+
+    fn finish_general(&mut self, reader: &Reader<'_>, start: usize) -> Result<Poll<Datum>> {
+        let raw = &reader.source[start..reader.at];
         if let Some(n) = Number::parse_radix_with_resources(
             raw,
             reader.limits.number_bits,

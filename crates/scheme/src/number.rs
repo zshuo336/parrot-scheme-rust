@@ -129,6 +129,30 @@ pub(crate) fn reduced_literal(numerator: BigInt, denominator: BigInt) -> Result<
     ))
 }
 
+// The signed scale must fit BigDecimal's representation after subtracting the exponent.
+pub(crate) fn input_decimal_scale(fraction: usize, exponent: Option<i64>) -> Result<i32> {
+    exponent
+        .and_then(|e| i64::try_from(fraction).ok()?.checked_sub(e))
+        .and_then(|scale| i32::try_from(scale).ok())
+        .ok_or_else(|| {
+            Error::try_message(
+                ErrorKind::Restriction,
+                "Decimal exponent exceeds representable range",
+            )
+        })
+}
+
+pub(crate) fn check_decimal_order(significant: usize, scale: i32, bits: u64) -> Result<()> {
+    let order = significant as i64 - 1 - i64::from(scale);
+    if order.unsigned_abs() > bits / 3 + 2 {
+        return Err(Error::try_message(
+            ErrorKind::Restriction,
+            "Decimal magnitude exceeds exact number limit",
+        ));
+    }
+    Ok(())
+}
+
 fn decimal_syntax(text: &str) -> bool {
     let mut chars = text
         .strip_prefix(['+', '-'])
@@ -638,32 +662,15 @@ impl Number {
             if !b.chars().all(|c| c.is_ascii_digit()) {
                 return Err(bad());
             }
-            let exponent_range = || {
-                Error::try_message(
-                    ErrorKind::Restriction,
-                    "Decimal exponent exceeds representable range",
-                )
-            };
-            // BigDecimal bounds the scale after subtracting the exponent.
-            // Negate in i64 so a scale of i32::MIN remains representable.
-            let exp = exponent.parse::<i64>().map_err(|_| exponent_range())?;
-            let fraction = i32::try_from(b.len()).map_err(|_| exponent_range())?;
-            let decimal_scale = i64::from(fraction)
-                .checked_sub(exp)
-                .and_then(|s| i32::try_from(s).ok())
-                .ok_or_else(exponent_range)?;
+            let decimal_scale = input_decimal_scale(b.len(), exponent.parse::<i64>().ok())?;
             let scale = -i64::from(decimal_scale);
             let significant_digits = a
                 .bytes()
                 .chain(b.bytes())
                 .skip_while(|byte| !matches!(byte, b'1'..=b'9'))
                 .count();
-            let order = significant_digits as i64 - 1 + scale;
-            if exact == Some(true) && order.unsigned_abs() > bits / 3 + 2 {
-                return Err(Error::try_message(
-                    ErrorKind::Restriction,
-                    "Decimal magnitude exceeds exact number limit",
-                ));
+            if exact == Some(true) {
+                check_decimal_order(significant_digits, decimal_scale, bits)?;
             }
             crate::runtime_costs::integer_bits(
                 (t.len() as u64)

@@ -97,13 +97,16 @@ impl IntegerDigits {
                 width,
                 magnitude,
             } => magnitude.read(digits, *width, remaining),
-            IntegerDigits::Decimal { offset, magnitude } => read_decimal(digits, offset, magnitude),
+            IntegerDigits::Decimal { offset, magnitude } => {
+                read_decimal(digits.len(), |i| digits[i], offset, magnitude)
+            }
         }
     }
 }
 
-fn read_decimal(
-    digits: &[u8],
+pub(crate) fn read_decimal(
+    len: usize,
+    digit: impl Fn(usize) -> u8,
     offset: &mut usize,
     magnitude: &mut num_bigint::BigUint,
 ) -> Result<Poll<num_bigint::BigUint>> {
@@ -111,19 +114,18 @@ fn read_decimal(
     // with one whole multiply-add for magnitudes wider than that limit.
     let mut work = 0;
     for _ in 0..24 {
-        let end = (*offset + 9).min(digits.len());
-        let group = &digits[*offset..end];
+        let end = (*offset + 9).min(len);
         let mut addend = 0;
-        for digit in group {
-            addend = addend * 10 + u32::from(digit - b'0');
+        for i in *offset..end {
+            addend = addend * 10 + u32::from(digit(i) - b'0');
         }
-        let factor = 10u32.pow(group.len() as u32);
+        let factor = 10u32.pow((end - *offset) as u32);
         work += magnitude.bits().div_ceil(32);
         *magnitude = core::mem::take(magnitude)
             .try_mul_add_u32(factor, addend)
             .map_err(|_| Error::allocation_failed("Exact number storage allocation failed"))?;
         *offset = end;
-        if end == digits.len() {
+        if end == len {
             return Ok(Poll::Ready(core::mem::take(magnitude)));
         }
         if work >= 2048 {

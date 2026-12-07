@@ -1,5 +1,6 @@
 use crate::{Error, ErrorKind, Limits, Number, Result};
 mod atom;
+mod exact_decimal;
 mod location_copy;
 mod retirement;
 use alloc::{
@@ -1810,6 +1811,22 @@ mod stream_tests {
         let unknown = format!("#x-{}g", "1".repeat(300));
         let mixed = format!("#x{}/2", "e".repeat(300));
         for (text, bits) in [
+            (&format!("#e{negative}e-5"), 9000),
+            (&format!("#E#d+.{zero}125"), 9000),
+            (&format!("#e0.{zero}0E+99999999999999999999999999"), 0),
+            (&format!("#e{zero}1e+2147483649"), 4),
+            (&format!("#e{zero}1e-2147483648"), 4),
+            (&format!("#e{negative}.5000s2"), 9000),
+            (&format!("#e{zero}1e+999999999999999999999999"), 9000),
+            (&format!("#e{zero}1e-"), 0),
+            (&format!("#e{zero}1|99"), 300),
+            (&format!("#e{zero}1L+2i"), 300),
+            (&format!("#e{zero}1d-2-4i"), 300),
+            (&format!("#e{zero}1d+{}4", "0".repeat(300)), 64),
+            (&format!("#e{zero}.500d-3"), 1),
+            (&format!("#e{zero}.500d-300"), 1100),
+            (&format!("#e{zero}1.e+2000"), 8000),
+            (&format!("#e.{zero}0.0"), 10),
             (&negative, 9000),
             (&oversized, 16),
             (&zero, 1),
