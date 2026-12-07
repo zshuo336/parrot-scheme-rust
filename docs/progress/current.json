@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T08:30:37.420946+00:00",
-  "scope_change": "新增 T04-04.57，记录首次失败和修复复验。T04-04.56 继续进行。移除 0，父任务新增及移除均为 0。",
-  "headline": "百万列表的转换和垃圾回收已通过主机验收",
+  "updated": "2026-12-07T08:42:10.051477+00:00",
+  "scope_change": "新增小步 0。更新小步 T04-04.56。移除 0，父任务新增及移除均为 0。",
+  "headline": "主机差分通过，Cortex-M7 剩余失败定位在节点分配",
   "current_task_id": "T04-04",
-  "current_detail": "原样 JVM 程序在 Rust 主机输出 1048577。两配置的 64 KiB 故障注入均通过，库单测 std 776、no_std 709，分配恢复 std 54、no_std 53，Cortex-M7 交叉检查通过。T04-04.56 仍需接入紧凑节点存储并在 16 MiB 固件中复验。",
+  "current_detail": "当前 JVM 的 1,282/1,282 个共享程序通过主机差分。Cortex-M7 定向复验 27 个固件场景通过，百万列表 0/1。vector->list 构造阶段普通堆槽从 2,883,584 扩到 5,767,168 字节失败。下一步接入紧凑 pair 存储，在同一原样用例上复验。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-mcu-list-board-repro",
+      "title": "完整 Cortex-M7 仿真的百万列表差异",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-mcu-list-board-repro/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "88f7789420ac6fad6d7590d2d8ead1ade459278be435d0185024ef3c24109e50"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-mcu-list-differential",
+      "title": "GC 与向量修复后的全量双 VM 差分",
+      "detail": "差分 1282/1282 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-mcu-list-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "69d7eaf8b15a87b1005eafb48a045e16e6ee7ede375b6cae069a14a8e88cb404"
+    },
     {
       "id": "jvm-pause-product-81ebf8c-r01-mcu-list-preflight",
       "title": "百万列表转换与 GC 标记的内存验收",
