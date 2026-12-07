@@ -22,6 +22,10 @@ CASES = [
     ('negative?', 'fraction', '#t'), ('positive?', 'tiny', '#t'),
     ('zero?', 'tiny', '#f'), ('zero?', 'q', '#f'),
     ('positive?', 'q', '#t'), ('negative?', 'ne', '#t'),
+    ('floor', 'q', '0'), ('ceiling', 'q', '1'), ('truncate', 'q', '0'),
+    ('round', 'q', '1'), ('round', 'wide-tie', 'upper'), ('round', 'wide-neg', 'neg-upper'),
+    ('floor', 'neg-below', 'neg-next'), ('ceiling', 'below', 'next'),
+    ('truncate', 'neg-below', 'neg-mag'), ('round', 'below', 'next'), ('round', 'deep', 'high'),
 ]
 
 
@@ -53,7 +57,7 @@ def run_case(binary, case, ordinal, mode):
     row = dict(case=case, ordinal=ordinal, mode=mode, exit_code=result.returncode,
                stdout=result.stdout, stderr=result.stderr)
     if result.returncode == 0:
-        row['calls'], row['refusals'] = map(int, result.stdout.split())
+        row['calls'], row['refusals'], row['slices'] = map(int, result.stdout.split())
     return row
 
 
@@ -79,7 +83,7 @@ def main():
     before = source_digests(workspace)
     report = dict(success=False, tests=0, source_digests=before, probe_sha256=digest(PROBE),
                   driver_sha256=digest(Path(__file__)), profiles={}, execution=context(),
-                  scope='逐分配测试整数奇偶、有理数分子分母及符号谓词，在同 VM 复验恢复。')
+                  scope='逐分配测试整数奇偶、分数分量、符号谓词和精确取整的所有 CALL 分片及同 VM 重试。')
     try:
         for profile in ('std', 'no_std'):
             binary, library = build(command, profile, directory)

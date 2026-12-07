@@ -157,6 +157,7 @@ impl PendingWork {
 }
 
 pub(crate) enum NativeWork {
+    ExactRounding(crate::numeric::rounding::ExactRounding),
     Power(crate::power_work::ExactPower),
     Rationalize(Rationalize),
     IntegerFold(IntegerFold),
@@ -170,6 +171,7 @@ impl NativeWork {
     pub(crate) fn name(&self) -> &'static str {
         match self {
             Self::Power(_) => "expt",
+            Self::ExactRounding(work) => work.name(),
             Self::ReverseField(_) => "bitwise-reverse-bit-field",
             Self::BitCount(_) => "bitwise-bit-count",
             Self::FirstBit(work) => work.name(),
@@ -194,6 +196,7 @@ impl NativeWork {
     pub(crate) fn advance(&mut self, vm: &Vm) -> Result<Option<Number>> {
         match self {
             Self::Power(work) => work.advance(vm),
+            Self::ExactRounding(work) => work.advance(vm),
             Self::ReverseField(work) => work.advance(vm),
             Self::BitCount(work) => work.advance(vm),
             Self::FirstBit(work) => work.advance(vm),

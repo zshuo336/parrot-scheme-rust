@@ -37,7 +37,9 @@ bash tools/remote.sh run python3 tools/run_external_language_suite.py --portable
 bash tools/remote.sh run python3 tools/run_numeric_call_allocation.py --batch numeric-call-repeat-01
 ```
 
-探针在 `std` 和 `no_std` 两种库配置下执行相同的十八组输入，覆盖 `odd?`、`even?`、`numerator`、`denominator`、`zero?`、`positive?` 和 `negative?`。浮点数输入包括最小正非正规数和最大有限数。对每个输入先测量一条 CALL 指令的实际分配次数，再按序号分别拒绝一次分配或此后所有分配。遇到拒绝时须返回资源错误，保留先前绑定，并能在同一 VM 上重新执行。报告保存在 `docs/evidence/<批次名>.json`，包含每个子进程的退出码、拒绝次数和构建输入摘要。总场景数会随实现的实际分配次数变化。
+探针在 `std` 和 `no_std` 下分别运行 29 组输入，覆盖 11 个过程：`odd?`、`even?`、`numerator`、`denominator`、`zero?`、`positive?`、`negative?`、`floor`、`ceiling`、`truncate`、`round`。输入包括最小正非正规数、最大有限浮点数、正负半整数，以及需要多次让出的宽分数。
+
+每组先累计整个操作跨所有 CALL 分片的实际分配次数，再在独立进程中逐次注入单次和持续拒绝。分片间读取调试状态的开销在计数窗口之外。收到资源错误后，测试执行 GC、验证先前绑定，并在同一 VM 重试且核对结果。报告保存在 `docs/evidence/<批次名>.json`，记录源码及探针摘要、每个进程的退出码、分片数和拒绝次数。进程总数随实际分配次数变化。
 
 ## 候选源码与构建目录
 

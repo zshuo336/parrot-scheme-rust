@@ -67,6 +67,28 @@ fn main() {
     ",
     )
     .unwrap();
+    if matches!(
+        operation.as_str(),
+        "floor" | "ceiling" | "truncate" | "round"
+    ) {
+        vm.eval(
+            "(define magnitude (* scale scale))
+        (define oddq (+ scale 1)) (define upper (+ scale 2))
+        (define wide-tie (/ (+ (* 2 oddq) 1) 2))
+        (define wide-neg (- wide-tie)) (define neg-upper (- upper))
+        (define below (/ (+ (* magnitude d) p) d))
+        (define neg-below (- below)) (define next (+ magnitude 1))
+        (define neg-next (- next)) (define neg-mag (- magnitude))",
+        )
+        .unwrap();
+    }
+    if input == "deep" {
+        vm.eval(
+            "(define tall (expt 2 4096)) (define high (+ tall 2))
+                 (define deep (/ (- (* tall high) 1) tall))",
+        )
+        .unwrap();
+    }
     let expression = format!("(set! saved ({operation} {input}))");
     let event = format!("CALL {operation}");
     vm.start(&expression).unwrap();
@@ -77,13 +99,23 @@ fn main() {
         assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
     }
     assert_eq!(vm.debug_event().operation, event);
-    WINDOW.set(Some(Window {
+    let mut observed = Window {
         ordinal,
         persistent: mode == "persistent",
         ..Window::default()
-    }));
-    let outcome = vm.run_slice(1);
-    let observed = WINDOW.replace(None).unwrap();
+    };
+    let mut slices = 0;
+    let outcome = loop {
+        WINDOW.set(Some(observed));
+        let step = vm.run_slice(1);
+        observed = WINDOW.replace(None).unwrap();
+        slices += 1;
+        if step.is_err() || vm.debug_event().operation != event {
+            break step;
+        }
+        assert!(matches!(step.unwrap(), RunState::Yielded));
+        assert!(slices < 10000);
+    };
     if ordinal == 0 {
         assert_eq!(observed.refusals, 0);
         assert!(matches!(outcome.unwrap(), RunState::Yielded));
@@ -104,5 +136,5 @@ fn main() {
         vm.eval(&format!("(eqv? saved {expected})")).unwrap().values,
         ["#t"]
     );
-    println!("{} {}", observed.calls, observed.refusals);
+    println!("{} {} {}", observed.calls, observed.refusals, slices);
 }

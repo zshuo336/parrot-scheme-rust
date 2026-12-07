@@ -1,6 +1,6 @@
+pub(crate) mod rounding;
 use crate::{Error, ErrorKind, Number, Result, heap::Value, primitives::Action, vm::Vm};
 use alloc::{boxed::Box, vec::Vec};
-use num_bigint::BigInt;
 use num_integer::Integer;
 use num_rational::BigRational;
 use num_traits::{One, Signed, ToPrimitive, Zero};
@@ -44,23 +44,6 @@ pub(crate) fn exact(n: &Number) -> Result<BigRational> {
         }
         Number::Complex(_) => Err(assertion("Expected real number")),
     }
-}
-fn rounded(n: &BigRational, mode: &str) -> BigInt {
-    let mut q = n.numer() / n.denom();
-    let r = n.numer() % n.denom();
-    if mode == "floor" && r.is_negative() {
-        q -= 1;
-    }
-    if mode == "ceiling" && r.is_positive() {
-        q += 1;
-    }
-    if mode == "round" {
-        let twice = r.abs() << 1usize;
-        if twice > *n.denom() || twice == *n.denom() && q.bit(0) {
-            q += n.numer().signum();
-        }
-    }
-    q
 }
 pub(crate) fn inexact(n: BigRational, yes: bool) -> Number {
     let n = Number::Exact(n);
@@ -360,18 +343,10 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         return Action::return_values([Value::Boolean(b)]);
     }
     let value = match name {
-        "floor" | "ceiling" | "truncate" | "round" => match &ns[0] {
-            Number::Exact(n) => Number::Exact(BigRational::from_integer(
-                crate::runtime_costs::rationals(vm, &[n], || Ok(rounded(n, name)))?,
-            )),
-            Number::Inexact(n) => Number::Inexact(match name {
-                "floor" => libm::floor(*n),
-                "ceiling" => libm::ceil(*n),
-                "truncate" => libm::trunc(*n),
-                _ => libm::rint(*n),
-            }),
-            Number::Complex(_) => unreachable!(),
-        },
+        "floor" | "ceiling" | "truncate" | "round" => {
+            let operand = ns.into_iter().next().expect("unary rounding arity checked");
+            return rounding::start(vm, name, operand);
+        }
         "rationalize" => {
             let work = crate::native_work::NativeWork::Rationalize(
                 crate::native_work::Rationalize::new(vm, &ns[0], &ns[1])?,

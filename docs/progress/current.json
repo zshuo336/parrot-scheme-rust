@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T23:05:54.949150+00:00",
-  "scope_change": "新增小步 T05-01.15。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "复验当前 SDK 的独立宿主消费者",
-  "current_task_id": "T05-01",
-  "current_detail": "0.2.3 宽极坐标、数值入口及混合比较修订版 SDK 通过 3 个 JVM 与 Rust 包外程序逐字节对照、36 个 Rust 宿主合同及 1 个编译器生存期反例。",
+  "updated": "2026-12-07T23:15:50.163642+00:00",
+  "scope_change": "新增小步 T04-04.229、T04-04.230、T04-04.231。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "四个取整过程通过跨架构、跨分片和逐分配验收",
+  "current_task_id": "T04-04",
+  "current_detail": "精确分数取整改为一次可暂停的整数除法。785 组输入的四种取整结果在 JVM、x86_64、仿真 AArch64 与独立有理数预期一致。旧库 std/no_std 各有 160/160 次进程中止，修正版覆盖 11 个原语、29 组输入、共 418 个实际进程，全部通过。宽除法跨片支持 GC、取消与原 VM 重试。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-review",
+      "title": "复验四种取整的准确性、取消和资源恢复",
+      "detail": "精确分数取整改为一次可暂停的整数除法。785 组输入的四种取整结果在 JVM、x86_64、仿真 AArch64 与独立有理数预期一致。旧库 std/no_std 各有 160/160 次进程中止，修正版覆盖 11 个原语、29 组输入、共 418 个实际进程，全部通过。宽除法跨片支持 GC、取消与原 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dba418c0d3e504443466e70e08e8b5305d6b1e7b7266249a32de92382e546dcb"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-ci-fixed",
+      "title": "在所有取整 CALL 分片重放实际分配拒绝",
+      "detail": "逐分配测试整数奇偶、分数分量、符号谓词和精确取整的所有 CALL 分片及同 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-ci-fixed/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e7ab235382ab2674dc0a9c27978eaf0bace4e35f0920759e1562a2460f479245"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-ci-old",
+      "title": "保留四种取整的分配拒绝与原进程退出码",
+      "detail": "逐分配测试整数奇偶、分数分量、符号谓词和精确取整的所有 CALL 分片及同 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-ci-old/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e1aa1c31729cefe88f2ede26eea6b30db4344f5f163b3d3a3561b7695bea4789"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-slices",
+      "title": "逐指令采集宽分数取整的单片和累计时间",
+      "detail": "固定 Linux 单核对 4 个取整过程、6 档位宽采集 384 次真实操作。32,760 位分母的 round 从一个 CALL 改为 513 个分片，最长单片中位数从 32.79 降至 4.24 微秒；该操作全部分片的累计执行中位数分别为 32.79 和 337.84 微秒。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-slices/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e2cdc77523c6785983738d209c65e871011f9c5d260a3e45eb3364ab126c9396"
+    },
     {
       "id": "jvm-nan-ccae001-r01-parts-host",
       "title": "复验当前 SDK 的独立宿主消费者",
