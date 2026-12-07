@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T17:38:17.631917+00:00",
-  "scope_change": "新增小步 T06-04.90、T04-04.130、T04-04.131。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "宽分数版 Cortex-M7 离线固件包重放",
-  "current_task_id": "T06-04",
-  "current_detail": "两个堆配置各完成 1,311 项，含 1,284 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
+  "updated": "2026-12-07T17:43:09.112994+00:00",
+  "scope_change": "新增小步 T04-04.134。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "正式源码修复精确十进制幂的内存拒绝",
+  "current_task_id": "T04-04",
+  "current_detail": "通用精确十进制读取已接入正式源码。旧码八种拒绝均终止进程，新版双配置重放均能报告资源错误并重用原 VM。144 个模型输入通过当前 JVM 与 M7 仿真。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-direct-source",
+      "title": "正式源码修复精确十进制幂的内存拒绝",
+      "detail": "通用精确十进制读取已接入正式源码。旧码八种拒绝均终止进程，新版双配置重放均能报告资源错误并重用原 VM。144 个模型输入通过当前 JVM 与 M7 仿真。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-direct-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0427c42e7e8b4ae4f750056d332aee6343338042d9271f0abd9268b702762bb1"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-ratio-rk3576",
+      "title": "生成可独立执行的宽分数版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-ratio-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9f114b086e615c36a093fe9a2ab0cfff6e527997e0d41c1a605dec9a26679fbe"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-ratio-arm",
+      "title": "宽分数版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-ratio-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "245a646d00b899019e7d57f5c8ffe851c772713d9fa85fd56eb8bf772b06cbfb"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-ratio-mcu-full-internal",
       "title": "宽分数版 M7 内部堆运行完整语料",
