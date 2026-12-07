@@ -1,5 +1,20 @@
 # 发布材料与验收
 
+## 12 月 8 日候选交付（JVM b25c9e2）
+
+这四份归档含宽指数的内存拒绝恢复和复平方根舍入修正。它们绑定 JVM 提交 `b25c9e2` 和保存点 `20261207T192438Z-a34a5c5c`。核对构建机上的交付目录可执行下列命令。[四件归档验收](progress/evidence/jvm-release-tag-b25c9e2-r01-combined-checksums/report.json)
+
+```sh
+sha256sum -c parrot-scheme-jvm-release-tag-b25c9e2-r01-combined-SHA256SUMS
+```
+
+- Linux CLI 两份独立构建逐字节一致，32 个安装、升级与回滚场景通过。[安装验收](progress/evidence/jvm-release-tag-b25c9e2-r01-combined-install/report.json)
+- 源码 SDK 从空缓存重建，默认配置 3,364 项、无默认特性配置 2,808 项逐名通过。[SDK 验收](progress/evidence/jvm-release-tag-b25c9e2-r01-combined-sdk/report.json)
+- RK3576 用户态包在 AArch64 仿真中执行 6,981 项，包含 1,284 个共享 Scheme 程序。板测包从归档解包重放。[仿真](progress/evidence/jvm-release-tag-b25c9e2-r01-combined-arm/report.json) · [归档验收](progress/evidence/jvm-release-tag-b25c9e2-r01-combined-rk3576/report.json)
+- Cortex-M7 两种堆配置分别通过 1,311 项，三份固件从归档重放。[固件验收](progress/evidence/jvm-release-tag-b25c9e2-r01-combined-cortex-m7-qemu/report.json)
+
+后续 `63d8808` 的语言修订和两套物理板、生产签名的验收状态可从任务页逐项追溯。[当前 JVM 来源](../compat/current-jvm-source.json) · [项目进度](http://127.0.0.1:8783/PROJECT_TODO.html)
+
 ## 12 月 5 日四件同源候选（JVM e4be573）
 
 这批归档对标指定 JVM 仓库的提交 `e4be573`。四件制品绑定保存点 `20261204T205216Z-a48f68c5`，在远端的 `dist` 目录执行 `sha256sum -c parrot-scheme-jvm-languages-e4be573-r01-SHA256SUMS` 可复核。[校验清单](../dist/parrot-scheme-jvm-languages-e4be573-r01-SHA256SUMS)
