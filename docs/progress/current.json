@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T21:01:30.345027+00:00",
-  "scope_change": "新增小步 T04-04.194。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "宽整数与 IEEE 字段读写的 JVM 和端序对照",
-  "current_task_id": "T04-04",
-  "current_detail": "宽整数与 IEEE 字段覆盖 1 至 8192 字节，含冗余符号扩展、跨字进位、非对齐偏移、混合端序、次正规数及带符号零。710 个 Scheme 用例与当前 JVM 和独立整数期望核对。两配置库与故障恢复套件分别通过 811+66 与 744+65 项，Cortex-M7 交叉检查和 Clippy 通过。",
+  "updated": "2026-12-07T21:03:38.171548+00:00",
+  "scope_change": "新增小步 T05-01.10。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "复验当前 SDK 的独立宿主消费者",
+  "current_task_id": "T05-01",
+  "current_detail": "0.2.3 库选择、长复数与浮点修订版 SDK 通过 3 个 JVM 与 Rust 包外程序逐字节对照、36 个 Rust 宿主合同及 1 个编译器生存期反例。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-ratio-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-ratio-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6ce66e10f3efb9334c1ed68cd89712a632043d0a2f7cc37f49fe124b7797596c"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-ratio-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 33,370 / 30,270 条 MIR 调用。42 项源码位置检查通过，另对 5 个十进制缩放与舍入入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-ratio-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "266ae58d46b458c5f30f42a658271d60cf8e6a781a12829736a41afead8eed00"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-ratio-sdk",
+      "title": "交付0.2.3 库选择、长复数与浮点修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-ratio-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a4a84aaf05a415b613b54ea790903481d5e9a58a905311fbbe092c18a4a0d698"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-binary-field-checked",
       "title": "宽整数与 IEEE 字段读写的 JVM 和端序对照",
