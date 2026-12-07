@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T10:57:08.750548+00:00",
-  "scope_change": "新增小步 T03-05.05、T03-05.06、T05-02.01、T05-02.02、T04-03.36、T04-03.37。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "工程复验 23/23，普通 Parrot 嵌入实测通过",
+  "updated": "2026-12-07T11:00:02.294608+00:00",
+  "scope_change": "新增小步 T04-03.38。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "Reader 长字符串分片已接入，双配置回归通过",
   "current_task_id": "T04-03",
-  "current_detail": "61 个父任务中 53 个已验证。冻结工程的两套 Rust 工具链及固定 Parrot 普通宿主通过。Reader 长字符串独立候选双配置单元通过，源码接入及后续长标识符分片继续。",
+  "current_detail": "已验证 53/61 个父任务。先前冻结输入的 23 项工程检查全部通过。接入字符串分片与普通框架服务后，正式源码通过 7 次专项回归。下一轮合并长标识符工作后执行完整工程回归。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-4f32b89-r01-string-integrated",
+      "title": "正式工作区的长字符串分片与普通宿主回归",
+      "detail": "正式工程验收新接入的 Reader 分片和 Parrot 普通服务。格式、两种配置各 3 项回归以及实际框架服务测例均单独核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-string-integrated/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0682d806845662639c08e5e20eaf1d39dfb98f69033412333951bf6c39fe18a8"
+    },
     {
       "id": "jvm-release-4f32b89-r01-string-candidate",
       "title": "长字符串可恢复扫描的独立候选",

@@ -265,7 +265,7 @@ impl DatumReader {
     }
 
     /// 最多执行指定次数的语法树解析循环。Pending 后可再次调用，也可用 read_next 读完。
-    /// 空白与注释的扫描、容器位置值的复制也消耗解析步数。长标量的解析、复制及释放仍可同步占用线程。
+    /// 空白、注释、字符串和容器位置值的复制均按步推进。其它长标量的解析、复制及释放仍可同步占用线程。
     pub fn read_slice(&mut self, steps: NonZeroUsize) -> Result<Poll<Option<LocatedDatum>>> {
         self.read_with_budget(&mut steps.get(), false)
     }
@@ -985,8 +985,24 @@ enum Trivia {
     Block(usize),
 }
 
+enum StringPhase {
+    Text,
+    Escape,
+    Hex(HexScalar),
+    BeforeLine,
+    AfterLine,
+}
+
+struct StringLiteral {
+    start: usize,
+    position: Option<StreamPosition>,
+    text: String,
+    phase: StringPhase,
+}
+
 #[derive(Default)]
 struct DatumState {
+    string: Option<StringLiteral>,
     trivia: Trivia,
     stack: Vec<ReadFrame>,
     discards: usize,
@@ -1223,6 +1239,13 @@ impl Reader<'_> {
             if *remaining == 0 {
                 return Ok(Poll::Pending);
             }
+            if state.string.is_some() {
+                *remaining -= 1;
+                if let Some(done) = self.string_datum(state, remaining)? {
+                    return Ok(Poll::Ready(done));
+                }
+                continue;
+            }
             if let Some(item) = state.attachment.take() {
                 if let Some(done) = self.attach_datum(state, item, remaining)? {
                     return Ok(Poll::Ready(done));
@@ -1365,6 +1388,19 @@ impl Reader<'_> {
                     })?;
                 }
                 self.nodes += 1;
+                if c == '"' {
+                    self.take()?;
+                    state.string = Some(StringLiteral {
+                        start,
+                        position,
+                        text: String::new(),
+                        phase: StringPhase::Text,
+                    });
+                    if let Some(done) = self.string_datum(state, remaining)? {
+                        return Ok(Poll::Ready(done));
+                    }
+                    continue;
+                }
                 if let Some((close, values, length)) = sequence {
                     self.advance(length)?;
                     stack.push(ReadFrame {
@@ -1506,7 +1542,6 @@ impl Reader<'_> {
             .take()?
             .ok_or_else(|| self.incomplete("Expected datum"))?;
         match c {
-            '"' => Ok(Datum::String(self.string()?)),
             '#' if self.starts("\\")? => {
                 self.advance(1)?;
                 Ok(Datum::Character(self.character()?))
@@ -1532,17 +1567,14 @@ impl Reader<'_> {
             }
         }
     }
-    fn inline_scalar(&mut self, mut token_units: Option<&mut usize>) -> Result<char> {
+    fn inline_identifier_scalar(&mut self, units: &mut usize) -> Result<char> {
         let mut scalar = HexScalar::default();
         while let Some(c) = self.take()? {
-            if let Some(units) = token_units.as_deref_mut() {
-                *units += c.len_utf16();
-                if *units > 65536 {
-                    return Err(
-                        Error::new(ErrorKind::Restriction, "Token exceeds length limit")
-                            .at(self.at),
-                    );
-                }
+            *units += c.len_utf16();
+            if *units > 65536 {
+                return Err(
+                    Error::new(ErrorKind::Restriction, "Token exceeds length limit").at(self.at),
+                );
             }
             if c == ';' {
                 return scalar
@@ -1555,18 +1587,72 @@ impl Reader<'_> {
         }
         Err(self.incomplete("Unclosed inline hex escape"))
     }
-    fn string(&mut self) -> Result<String> {
-        let mut out = String::new();
-        loop {
-            let decoded = match self
-                .take()?
-                .ok_or_else(|| self.incomplete("Unclosed string"))?
-            {
-                '"' => return Ok(out),
-                '\\' => {
-                    let c = self
-                        .take()?
-                        .ok_or_else(|| self.incomplete("Unclosed string escape"))?;
+    fn string_datum(
+        &mut self,
+        state: &mut DatumState,
+        remaining: &mut usize,
+    ) -> Result<Option<ParsedDatum>> {
+        let literal = state.string.as_mut().unwrap();
+        for _ in 0..256 {
+            if let StringPhase::AfterLine = literal.phase {
+                if self.peek()?.is_some_and(intraline) {
+                    self.take()?;
+                    continue;
+                }
+                literal.phase = StringPhase::Text;
+            }
+            let c = self.take()?.ok_or_else(|| match literal.phase {
+                StringPhase::Escape => self.incomplete("Unclosed string escape"),
+                StringPhase::Hex(_) => self.incomplete("Unclosed inline hex escape"),
+                StringPhase::BeforeLine => self.error("Expected continuation line ending"),
+                _ => self.incomplete("Unclosed string"),
+            })?;
+            let decoded = match &mut literal.phase {
+                StringPhase::Text => match c {
+                    '"' => {
+                        let end = state.string.take().unwrap();
+                        let location = (self.located && state.discards == 0).then(|| {
+                            (
+                                self.location_span(end.start, self.at, end.position),
+                                Vec::new(),
+                            )
+                        });
+                        return self.attach_datum(
+                            state,
+                            ParsedDatum {
+                                value: Datum::String(end.text),
+                                location,
+                            },
+                            remaining,
+                        );
+                    }
+                    '\\' => {
+                        literal.phase = StringPhase::Escape;
+                        continue;
+                    }
+                    '\r' => {
+                        self.finish_cr()?;
+                        '\n'
+                    }
+                    '\u{85}' | '\u{2028}' => '\n',
+                    _ => c,
+                },
+                StringPhase::Escape | StringPhase::BeforeLine if intraline(c) => {
+                    literal.phase = StringPhase::BeforeLine;
+                    continue;
+                }
+                StringPhase::Escape | StringPhase::BeforeLine if line_ending(c) => {
+                    if c == '\r' {
+                        self.finish_cr()?;
+                    }
+                    literal.phase = StringPhase::AfterLine;
+                    continue;
+                }
+                StringPhase::BeforeLine => {
+                    return Err(self.error("Expected continuation line ending"));
+                }
+                StringPhase::Escape => {
+                    literal.phase = StringPhase::Text;
                     match c {
                         'a' => '\u{7}',
                         'b' => '\u{8}',
@@ -1576,46 +1662,44 @@ impl Reader<'_> {
                         'f' => '\u{c}',
                         'r' => '\r',
                         '"' | '\\' => c,
-                        'x' => self.inline_scalar(None)?,
-                        mut c if intraline(c) || line_ending(c) => {
-                            while intraline(c) {
-                                c = self.take()?.ok_or_else(|| {
-                                    self.error("Expected continuation line ending")
-                                })?;
-                            }
-                            if !line_ending(c) {
-                                return Err(self.error("Expected continuation line ending"));
-                            }
-                            if c == '\r'
-                                && self.peek()?.is_some_and(|c| matches!(c, '\n' | '\u{85}'))
-                            {
-                                self.take()?;
-                            }
-                            while self.peek()?.is_some_and(intraline) {
-                                self.take()?;
-                            }
+                        'x' => {
+                            literal.phase = StringPhase::Hex(HexScalar::default());
                             continue;
                         }
                         _ => return Err(self.error("Unknown string escape")),
                     }
                 }
-                '\r' => {
-                    if self.starts("\n")? || self.starts("\u{85}")? {
-                        self.take()?;
+                StringPhase::Hex(scalar) => {
+                    if c != ';' {
+                        if !scalar.push(c) {
+                            return Err(self.error("Invalid Unicode escape"));
+                        }
+                        continue;
                     }
-                    '\n'
+                    let c = scalar
+                        .finish()
+                        .ok_or_else(|| self.error("Invalid Unicode scalar"))?;
+                    literal.phase = StringPhase::Text;
+                    c
                 }
-                '\u{85}' | '\u{2028}' => '\n',
-                c => c,
+                StringPhase::AfterLine => unreachable!(),
             };
-            push_char(&mut out, decoded)?;
-            if out.len() > self.limits.source_bytes {
+            push_char(&mut literal.text, decoded)?;
+            if literal.text.len() > self.limits.source_bytes {
                 return Err(Error::new(
                     ErrorKind::Resource,
                     "String size limit exceeded",
                 ));
             }
         }
+        Ok(None)
+    }
+
+    fn finish_cr(&mut self) -> Result<()> {
+        if self.peek()?.is_some_and(|c| matches!(c, '\n' | '\u{85}')) {
+            self.take()?;
+        }
+        Ok(())
     }
     fn token(&mut self, first: char) -> Result<String> {
         self.token_with_escapes(first, true)
@@ -1667,7 +1751,7 @@ impl Reader<'_> {
         let start = self.at;
         self.take()?;
         *units += 1;
-        self.inline_scalar(Some(units))?;
+        self.inline_identifier_scalar(units)?;
         let digits = &self.source[start..self.at];
         reserve_text(out, digits.len())?;
         out.push_str(digits);
@@ -1765,6 +1849,105 @@ impl Reader<'_> {
 #[cfg(test)]
 mod stream_tests {
     use super::*;
+
+    #[test]
+    fn sliced_string_keeps_escapes_offsets_and_one_datum_charge() {
+        let run = "界😀".repeat(300);
+        let padding = " ".repeat(730);
+        let zeros = "0".repeat(650);
+        let literal = format!("\"{run}\\x{zeros}41;\\{padding}\r\u{85}{padding}Z\r\nx\"");
+        let text = format!("#;{literal} (#;{literal} {literal}) 42");
+        let make = || {
+            DatumReader::with_resources(
+                "strings.ss",
+                &text,
+                Limits::default(),
+                crate::Cancellation::default(),
+            )
+            .unwrap()
+        };
+        let mut full = make();
+        let expected = full.read_all().unwrap();
+        assert_eq!(
+            expected[0].children[0].value,
+            Datum::String(format!("{run}AZ\nx"))
+        );
+        let span = &expected[0].children[0].span;
+        assert_eq!(span.start_byte, text.rfind(&literal).unwrap());
+        assert_eq!(span.end_byte, span.start_byte + literal.len());
+        let mut sliced = make();
+        let mut items = Vec::new();
+        let mut yields = 0;
+        loop {
+            let start = sliced.at;
+            let result = sliced.read_slice(NonZeroUsize::MIN).unwrap();
+            let advanced = text[start..sliced.at].chars().count();
+            assert!(
+                advanced <= 264,
+                "single step consumed {advanced} characters"
+            );
+            match result {
+                Poll::Pending => yields += 1,
+                Poll::Ready(Some(item)) => items.push(item),
+                Poll::Ready(None) => break,
+            }
+        }
+        assert!(yields > 25);
+        assert_eq!(items, expected);
+        assert_eq!(sliced.budget.unwrap().usage(), full.budget.unwrap().usage());
+    }
+
+    #[test]
+    fn sliced_string_can_cancel_inside_each_long_lexical_phase() {
+        for part in [
+            "q".repeat(1200),
+            format!("\\x{}41;", "0".repeat(1200)),
+            format!("\\{}\n", " ".repeat(1200)),
+            format!("\\\r\n{}", " ".repeat(1200)),
+        ] {
+            let text = format!("\"{part}\"");
+            let token = crate::Cancellation::default();
+            let mut reader = DatumReader::with_cancellation(
+                "cancel-string.ss",
+                &text,
+                Limits::default(),
+                token.clone(),
+            )
+            .unwrap();
+            for _ in 0..2 {
+                assert!(reader.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+            }
+            let offset = reader.at;
+            assert!((2..text.len() - 1).contains(&offset));
+            token.cancel();
+            assert_eq!(reader.read_next().unwrap_err().kind, ErrorKind::Cancelled);
+            assert_eq!(reader.at, offset);
+        }
+    }
+
+    #[test]
+    fn sliced_string_reports_exact_errors_after_a_boundary() {
+        for (suffix, message, incomplete) in [
+            ("", "Unclosed string", true),
+            ("\\", "Unclosed string escape", true),
+            ("\\x000", "Unclosed inline hex escape", true),
+            ("\\x;", "Invalid Unicode scalar", false),
+            ("\\x110000", "Invalid Unicode escape", false),
+            ("\\  ", "Expected continuation line ending", false),
+            ("\\  a", "Expected continuation line ending", false),
+            ("\\q", "Unknown string escape", false),
+        ] {
+            let text = format!("\"{}{suffix}", "界".repeat(512));
+            let mut reader = DatumReader::new("bad-string.ss", &text, Limits::default()).unwrap();
+            assert!(reader.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+            let failure = reader.read_next().unwrap_err();
+            assert_eq!(failure.kind, ErrorKind::Reader);
+            assert_eq!(failure.message.as_str(), message);
+            assert_eq!(failure.incomplete, incomplete);
+            let span = failure.span.unwrap();
+            assert_eq!((span.start_byte, span.end_byte), (text.len(), text.len()));
+        }
+    }
 
     #[test]
     fn sliced_trivia_resumes_at_the_same_span_and_charges_each_datum_once() {
