@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T19:02:22.589216+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.15。移除 0，父任务新增及移除均为 0。",
-  "headline": "核对最终候选与报告摘要",
+  "updated": "2026-12-07T19:05:03.680454+00:00",
+  "scope_change": "新增小步 T06-04.117。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "交付宽分量与复平方根版的可复建源码 SDK",
   "current_task_id": "T06-04",
-  "current_detail": "数值转换与 Reader 合并版的 Linux CLI、源码 SDK、RK3576 包及 Cortex-M7 固件已在同一保存点核对四份摘要。后续宽指数与复平方根修订版单独绑定制品。各版两小时长测、真机和正式签名按各自原件裁定。",
+  "current_detail": "源码 SDK 已双次制包逐字节核对，空缓存重建再次逐名通过 3,364/2,808 项。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-combined-sdk",
+      "title": "交付宽分量与复平方根版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-combined-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3c2ad47fdfd192edc95dbf7ce5df0c5aecb2c52e56d083a28d20143e4a563506"
+    },
     {
       "id": "jvm-unicode-manual-63d8808-r01-source-isolation",
       "title": "从指定 JVM 工作区采集独立快照",
