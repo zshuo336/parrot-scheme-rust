@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T21:21:23.923387+00:00",
-  "scope_change": "新增小步 T06-04.161、T06-04.162。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "0.2.3 库选择、长复数与浮点修订版 AArch64 仿真全部共享语料",
-  "current_task_id": "T06-04",
-  "current_detail": "AArch64 双配置仿真合计 6,993 项通过，含 1,284 个共享程序，板测包已重新构建校验。",
+  "updated": "2026-12-07T21:24:12.078977+00:00",
+  "scope_change": "新增小步 T00-04.140。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "指定 JVM 上游更新至 1d7756e，完成逐文件审查",
+  "current_task_id": "T00-04",
+  "current_detail": "已从指定 languages/parrot-scheme-jvm 逐文件复核 1d7756e 的 568 个文件及权限。相较 e18e338 有 6 个文件修改、1 个新增。a0f518b 至 1d7756e 仅变更复建元数据。新 JVM 包含 52 个标准库阶段程序和 1 个 NaN 表示断言。a0f518b 的原版与旧数学修订参考各执行 1,407 个 JUnit 方法，各有 2 个旧用例对算术产生的 NaN 符号期望与实际不一致。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-1d7756e-r01-source-review",
+      "title": "核对唯一 JVM 目录最新 568 个文件与新增用例",
+      "detail": "已从指定 languages/parrot-scheme-jvm 逐文件复核 1d7756e 的 568 个文件及权限。相较 e18e338 有 6 个文件修改、1 个新增。a0f518b 至 1d7756e 仅变更复建元数据。新 JVM 包含 52 个标准库阶段程序和 1 个 NaN 表示断言。a0f518b 的原版与旧数学修订参考各执行 1,407 个 JUnit 方法，各有 2 个旧用例对算术产生的 NaN 符号期望与实际不一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-1d7756e-r01-source-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "266576e3a843da5b8a8d1ddf981c94c95629427e194aeb845a124edb11894d48"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-product-linux-repeat",
+      "title": "0.2.3 字段读写与双架构极坐标修订版 Linux 双构建逐字节核对",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "da10c49f5e4b52f1352f8aad8419a0796dd66a5b12550336604eb0f58046e8ac"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-product-source",
+      "title": "双架构极坐标与字段读写修订进入正式合批",
+      "detail": "前序制品与独立 SDK 已封存。当前完整工作区已逐文件匹配通过专项验收的候选，开始全量双配置、差分及嵌入式仿真。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "55711f5bc8b5dcde9e8fdd10c01f21d6d9da5190c3ba9fcc89be1d2b596c6ebe"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-ratio-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-ratio-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e635c45750fa5a8f686d89000bce2eeb3aac7cfed924d623b15da1eb4dd9b332"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-ratio-rk3576",
       "title": "生成可独立执行的0.2.3 库选择、长复数与浮点修订版 RK3576 板测包",
