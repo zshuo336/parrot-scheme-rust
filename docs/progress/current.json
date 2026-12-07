@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T23:33:58.770784+00:00",
-  "scope_change": "新增小步 T06-02.150。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "复验 0.2.2 和 0.2.3 的仓外离线 Maven 工程",
-  "current_task_id": "T06-02",
-  "current_detail": "按正式标签重建 JVM 0.2.3，并用上游新工具分别从 0.2.2、0.2.3 原版介质生成独立 Maven 工程。两版均只用工程内仓库离线 clean package，三个业务示例各自输出符合说明。混合版本拒绝，未留下目标工程。",
+  "updated": "2026-12-07T23:40:02.739621+00:00",
+  "scope_change": "新增小步 T05-01.16。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "复验当前 SDK 的独立宿主消费者",
+  "current_task_id": "T05-01",
+  "current_detail": "精确取整修订版 SDK 通过 3 个 JVM 与 Rust 包外程序逐字节对照、36 个 Rust 宿主合同及 1 个编译器生存期反例。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "46406e58cefc62724721e3bae8f9d1b43b615483e20a32393d0d3393b18652a8"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 33,659 / 30,559 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "df1b2e8eed18f87a66879c68d91a2e5b8f3d92a37e156925e38362c006124e37"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-sdk",
+      "title": "交付精确取整修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a9b77ae9f419ad24458ea6459ccadfa18551a5206ad156b68aa0d10edbaf3a2d"
+    },
     {
       "id": "jvm-release-e49b54a-r01-offline-consumers",
       "title": "以工程内缓存离线编译并运行三种 Java 调用方",
