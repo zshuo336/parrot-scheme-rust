@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-rebuild-eaec4c7-r01-snapshot",
+  "revision": "jvm-quotient-c1eed15-r01-radix-soak-60m",
   "active_task_ids": [
     "T00-01",
     "T00-02",

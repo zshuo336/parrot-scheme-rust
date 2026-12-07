@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T14:37:37.212194+00:00",
-  "scope_change": "新增小步 T00-04.105、T00-04.106。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "已对齐最新 JVM 复建清单，原版 1,403 项通过",
-  "current_task_id": "T00-04",
-  "current_detail": "eaec4c7 的 566 个文件中，564 个内容相同，全部权限相同。两处改动将发行说明与复建清单更新到 0.2.1。已核对官方标签提交和两个真实 Maven JAR 的 SHA-256，原版 JUnit 1,403 项通过。",
+  "updated": "2026-12-07T14:43:37.724919+00:00",
+  "scope_change": "新增小步 T06-04.54。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "离线 SDK 压力运行一小时检查点",
+  "current_task_id": "T06-04",
+  "current_detail": "一小时样本累计 32,851 轮、599,713 次求值。已验证起始、15 分钟和一小时三个事件前缀的摘要及 SDK 身份。两小时终验继续。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-soak-60m",
+      "title": "离线 SDK 压力运行一小时检查点",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-soak-60m/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1dc77f30b0447a22b85ebf3475bea8616f5d8f32d72700c08acc3b8851b083e4"
+    },
+    {
+      "id": "jvm-rebuild-eaec4c7-r01-standard",
+      "title": "复核 eaec4c7 的 R6RS 条款、声明与通过记录",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rebuild-eaec4c7-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dbdf1d6af599d5466e603614043a8285a6d05dce341a9c923d17e171778e6b77"
+    },
+    {
+      "id": "jvm-rebuild-eaec4c7-r01-migration",
+      "title": "在 eaec4c7 快照逐一重验迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rebuild-eaec4c7-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ef2df5dc942be8f5f884627ce9d9a14a21d33ffd0735286d8a10c07f11e961cf"
+    },
+    {
+      "id": "jvm-rebuild-eaec4c7-r01-reference",
+      "title": "重建 eaec4c7 的确定性 JVM 参考",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rebuild-eaec4c7-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "607f8fa5e40b3ea21628b1eef6a87a95be415b9550a23e8db4ce05244779a9a8"
+    },
     {
       "id": "jvm-rebuild-eaec4c7-r01-original",
       "title": "最新工作区原版 JUnit 全量运行",
