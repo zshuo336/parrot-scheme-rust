@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T14:01:38.077972+00:00",
-  "scope_change": "新增小步 T05-05.24、T06-04.53。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "四份同源候选归档已重放，离线 SDK 长测继续",
-  "current_task_id": "T06-04",
-  "current_detail": "SDK、Linux CLI、Cortex-M7、RK3576 归档均已核对摘要。AArch64 仿真 6,958 项，RK3576 包内 1,283 项，Cortex-M7 双堆各 1,310 项通过。两小时长测已获得 15 分钟检查点，真机与正式签名待外部条件。",
+  "updated": "2026-12-07T14:07:15.105252+00:00",
+  "scope_change": "新增小步 T04-04.105。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "四种进制长整数的真实分配拒绝通过 220 次，SDK 长测继续",
+  "current_task_id": "T04-04",
+  "current_detail": "远端用同一离线 SDK 构建两个独立宿主。默认及无默认特性各有 55 个基线分配点，逐点单次和持续拒绝共 220 次，加 8 个基线共 228/228。每次拒绝后同一 VM 均可回收并读出既有绑定。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-fault-sweep",
+      "title": "四种进制长整数逐分配点拒绝与同 VM 重用",
+      "detail": "在解包 SDK 的默认与无默认特性下，对整数读取及释放的基线分配逐次拒绝，并检查同 VM 回收与重用。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-fault-sweep/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "96075c46082f231acdb221691fd69b3a15852652aac7dced85c23fe65ce2bf94"
+    },
     {
       "id": "jvm-quotient-c1eed15-r01-radix-artifacts",
       "title": "同源四份候选归档完整性核验",
