@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T20:22:01.589955+00:00",
-  "scope_change": "新增小步 T04-01.30。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "0.2.3 浮点零与复数 Reader 修订版 R6RS 规范义务复核",
+  "updated": "2026-12-07T20:22:16.150480+00:00",
+  "scope_change": "新增小步 T04-01.31。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "更新0.2.3 浮点零与复数 Reader 修订版 R6RS 双向索引",
   "current_task_id": "T04-01",
-  "current_detail": "按当前 0.2.3 正式版快照核验 404 项 R6RS 规范义务，并与本次实际通过的 Rust 迁移断言关联。",
+  "current_detail": "当前公开索引关联 748 个声明、404 项规范义务、1,156 个 Rust 测试入口。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-combined-index",
+      "title": "更新0.2.3 浮点零与复数 Reader 修订版 R6RS 双向索引",
+      "detail": "当前公开索引关联 748 个声明、404 项规范义务、1,156 个 Rust 测试入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-combined-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "db2511563b68a29bf4d84911166b5d7d27ea84102133ed95fbd50695ddd8bf94"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-combined-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-combined-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8532d7fc2b113719f8b37040da4e4b5419be47b561cc7d8f642cfbcc45531bc1"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-combined-install",
+      "title": "0.2.3 浮点零与复数 Reader 修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-combined-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "16e3dece30d6f14bbdd0941125347ce33bb449cd3e7390a82365f999f99764a9"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-combined-standard",
       "title": "0.2.3 浮点零与复数 Reader 修订版 R6RS 规范义务复核",
