@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-release-tag-b25c9e2-r01-combined-mcu-kit",
+  "revision": "jvm-unicode-manual-63d8808-r01-active",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "cf81600ce93a0d96d4219cfb46a095fbc50907578f9e9fc27a64cfe0436fd87c"
+  "current_jvm_archive_sha256": "2df1adaf1cf41ad5f19c9080cc94681c9271550dc16b24bab40fb93c07492917"
 }
