@@ -313,6 +313,16 @@ fn decimal_syntax(text: &str) -> bool {
     chars.next().is_none()
 }
 
+fn compare_to_zero(value: &BigRational) -> Ordering {
+    if value.is_negative() {
+        Ordering::Less
+    } else if value.is_zero() {
+        Ordering::Equal
+    } else {
+        Ordering::Greater
+    }
+}
+
 impl Number {
     pub fn integer(value: i64) -> Self {
         Self::Exact(BigRational::from_integer(value.into()))
@@ -452,13 +462,8 @@ impl Number {
     }
     pub(crate) fn compare(&self, rhs: &Self) -> Option<Ordering> {
         match (self, rhs) {
-            (Self::Exact(a), Self::Exact(b)) if b.is_zero() => Some(if a.is_negative() {
-                Ordering::Less
-            } else if a.is_zero() {
-                Ordering::Equal
-            } else {
-                Ordering::Greater
-            }),
+            (Self::Exact(a), Self::Exact(b)) if b.is_zero() => Some(compare_to_zero(a)),
+            (Self::Exact(a), Self::Exact(b)) if a.is_zero() => Some(compare_to_zero(b).reverse()),
             (Self::Exact(a), Self::Exact(b)) => Some(a.cmp(b)),
             (Self::Exact(a), Self::Inexact(b)) => {
                 if b.is_nan() {

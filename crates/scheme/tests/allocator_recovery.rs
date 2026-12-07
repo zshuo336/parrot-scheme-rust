@@ -3335,8 +3335,6 @@ fn mixed_number_inputs_recover_at_every_reader_allocation() {
 
 #[test]
 fn numeric_projection_and_exactness_recover_at_each_call_allocation() {
-    use parrot_scheme_rust::RunState;
-
     const NAME: &str = "numeric_projection_and_exactness_recover_at_each_call_allocation";
     const CHILD: &str = "PARROT_SCHEME_PROJECTION_ALLOCATION";
     let Ok(mode) = std::env::var(CHILD) else {
@@ -3384,16 +3382,48 @@ fn numeric_projection_and_exactness_recover_at_each_call_allocation() {
         ),
         _ => unreachable!(),
     };
-    let call = format!("CALL {op}");
     let operands = if op == "expt" { "0 input" } else { "input" };
     let program = format!("(set! saved ({op} {operands}))");
     let init = format!("(define input {literal}) (define saved 'original)");
     let check = format!("(and (exact? saved) (= saved {expected}) (= input {literal}))");
+    check_numeric_call_recovery(op, &init, &program, &check);
+}
+
+#[test]
+fn exact_zero_ordering_recovers_at_each_call_allocation() {
+    const NAME: &str = "exact_zero_ordering_recovers_at_each_call_allocation";
+    const CHILD: &str = "PARROT_SCHEME_ZERO_ORDER_ALLOCATION";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &["zero-pos", "pos-zero", "zero-neg", "neg-zero"],
+        );
+        return;
+    };
+    let positive = "1208925819614629174706179/1208925819614629174706177";
+    let negative = "-1208925819614629174706179/1208925819614629174706177";
+    let (left, right, expected) = match allocation_mode(&mode) {
+        "zero-pos" => ("0", positive, "#t"),
+        "pos-zero" => (positive, "0", "#f"),
+        "zero-neg" => ("0", negative, "#f"),
+        "neg-zero" => (negative, "0", "#t"),
+        _ => unreachable!(),
+    };
+    let init = format!("(define left {left}) (define right {right}) (define saved 'original)");
+    let check = format!("(and (eq? saved {expected}) (= left {left}) (= right {right}))");
+    check_numeric_call_recovery("<", &init, "(set! saved (< left right))", &check);
+}
+
+fn check_numeric_call_recovery(op: &str, init: &str, program: &str, check: &str) {
+    use parrot_scheme_rust::RunState;
+
+    let call = format!("CALL {op}");
     let mut count = 0;
     for index in 0.. {
         let mut vm = Vm::default();
-        vm.eval(&init).unwrap();
-        vm.start(&program).unwrap();
+        vm.eval(init).unwrap();
+        vm.start(program).unwrap();
         for _ in 0..64 {
             if vm.debug_event().operation == call {
                 break;
@@ -3417,9 +3447,9 @@ fn numeric_projection_and_exactness_recover_at_each_call_allocation() {
             assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
             assert_eq!(vm.eval("saved").unwrap().values, ["original"]);
             vm.try_collect_garbage().unwrap();
-            vm.eval(&program).unwrap();
+            vm.eval(program).unwrap();
         }
-        assert_eq!(vm.eval(&check).unwrap().values, ["#t"]);
+        assert_eq!(vm.eval(check).unwrap().values, ["#t"]);
         if index == count {
             break;
         }

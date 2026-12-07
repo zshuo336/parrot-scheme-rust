@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T19:24:46.985201+00:00",
-  "scope_change": "新增小步 T00-04.130。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "将远端默认参考切换到 Unicode 手册修订版",
-  "current_task_id": "T00-04",
-  "current_detail": "采用 63d8808 的完整当前快照。上一版正式语言源码、规范测试与本版本相同，原件继续绑定实际执行版本。",
+  "updated": "2026-12-07T19:24:56.874048+00:00",
+  "scope_change": "新增小步 T04-04.162。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "接入双向宽有理数与零的比较修复",
+  "current_task_id": "T04-04",
+  "current_detail": "精确零与宽分数顺序比较已接入正式源码。两配置各完成 20 个独立分配观测，350 个语言观察值与 63d8808 JVM 逐项一致。正式工作区再次运行两个具名恢复回归。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-unicode-manual-63d8808-r01-numeric-order-source",
+      "title": "正式工作区复验双向精确零比较",
+      "detail": "精确零与宽分数顺序比较已接入正式源码。两配置各完成 20 个独立分配观测，350 个语言观察值与 63d8808 JVM 逐项一致。正式工作区再次运行两个具名恢复回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-unicode-manual-63d8808-r01-numeric-order-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d2ef4e58292a1088067a0e6596628f9eea9922614b03ceed3dcd102c1e0e0ec7"
+    },
     {
       "id": "jvm-unicode-manual-63d8808-r01-active",
       "title": "将远端默认参考切换到 Unicode 手册修订版",
