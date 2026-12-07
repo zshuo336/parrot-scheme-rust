@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T15:32:08.596465+00:00",
-  "scope_change": "新增小步 T04-04.118、T04-04.119。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "宽分母修复已进入正式源码，Cortex-M7 的 40 个约分结果全部通过",
-  "current_task_id": "T04-04",
-  "current_detail": "已接入小分子宽分母与等幅宽分量的约分恢复；一般不等宽分量仍有待审计。新源码和此前离线 SDK 按各自摘要区分。",
+  "updated": "2026-12-07T15:36:45.577405+00:00",
+  "scope_change": "新增小步 T00-04.112。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "已切换至 dcf10ec，发行路径和新工作流进入专项复验",
+  "current_task_id": "T00-04",
+  "current_detail": "新快照含 567 个文件。原版 1,404 个方法全部通过。565 个文件逐字节相同，tools/release.py 改用相对部署路径，并新增中文及空格路径的仓外 Maven 工作流。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-path-dcf10ec-r01-original",
+      "title": "原版 JUnit 重放并核对 dcf10ec 全部源码",
+      "detail": "JVM原始JUnit 1404项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-path-dcf10ec-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "793e52347b4c2209ace050a4c758cb85166625b588a34dc2d27b741aef78acbe"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-general-model",
+      "title": "验证约分正确性并量化时延回退",
+      "detail": "224 个确定性宽分数，四种进制，独立分子分母模型与 JVM 逐项核验。性能样本含 CLI 启动开销，不作为端侧单片时限。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-general-model/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "02152d959e7feb74a38589f599d72b4732e6447b11add6485593fdb0337bfc1a"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-general-recovery",
+      "title": "一般约分候选修复双宽分数的分配拒绝",
+      "detail": "隔离候选在两种配置通过 14 种形状的逐次及持续拒绝、恢复原 VM，以及 13 个数值资源测试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-general-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "27cf91a6ac2c2cbd206f6255111e7a761a7c94d6e0bc96e12008ffa33caf2101"
+    },
     {
       "id": "jvm-abs-4e7a882-r01-wide-adopted",
       "title": "将宽分母三种分配拒绝修复接入正式源码",
