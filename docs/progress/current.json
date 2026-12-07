@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T18:22:46.760964+00:00",
-  "scope_change": "新增小步 T06-04.105。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "数值转换与子树分片版正式工作区双配置逐名验收",
-  "current_task_id": "T06-04",
-  "current_detail": "默认配置 3,362 项、排除 CLI 的无默认特性配置 2,806 项，两个工作区都逐名通过。",
+  "updated": "2026-12-07T18:23:46.112223+00:00",
+  "scope_change": "新增小步 T04-04.147。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "复核源码 SDK 的共享引用及运行时值复制",
+  "current_task_id": "T04-04",
+  "current_detail": "本版 SDK 对每个受审复制调用保留文件、行列与实际类型。86 项分配观测通过，其中 std、no_std 各将 683、597 处确认为该次复制零分配。含有状态的自定义分配器及其余调用继续单独审查。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-precision-clone-sites",
+      "title": "核验 precision 版共享对象与值的复制入口",
+      "detail": "穷举当前 Value 枚举，按实际字段和具体 Clone 实现核对纯复制；归档隔离副本只新增观测模块和可见入口。按编译配置记录调用，不跨配置加总。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-precision-clone-sites/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e32030c2b70397b5912253dcc1a41325107d30116ee8656c055746c23b66c3b4"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-combined-index",
+      "title": "更新数值转换与子树分片版 R6RS 双向索引",
+      "detail": "当前公开索引关联 748 个声明、404 项规范义务、1,156 个 Rust 测试入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-combined-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e3f80aab7b99bd80c3df9c1518d790779e8d4203ecb14ad4a04d20b007ba7027"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-combined-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-combined-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6399d598f1d7cdbe781d77bcd4a183a28de14797397278554dbde2a73bb97d6d"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-combined-install",
+      "title": "数值转换与子树分片版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-combined-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6369a1dc38346d84493c4c8142ba7690371a9c9919ea1666db63b08d8b05de18"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-combined-standard",
+      "title": "数值转换与子树分片版 R6RS 规范义务复核",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-combined-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f105d9bde9385f3b94230ef36d9d31d5885bc5244124c3fb34b06eb2c1ec4773"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-combined-workspace",
       "title": "数值转换与子树分片版正式工作区双配置逐名验收",
