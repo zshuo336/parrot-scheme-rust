@@ -1,5 +1,11 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 上游提交 63d8808，Unicode 15.1 字符折叠
+
+从指定的 `../languages/parrot-scheme-jvm` 采集 567 个文件。完整快照 SHA-256 为 `2df1adaf1cf41ad5f19c9080cc94681c9271550dc16b24bab40fb93c07492917`。与 `b25c9e2` 比较，语言手册增加两行，其余 566 个文件的内容及全部 567 项权限一致。原版和确定性参考各运行 1,404 个 JUnit 方法，各自 CLI 的 263 个归档条目逐字节相同。[原版](progress/evidence/jvm-unicode-manual-63d8808-r01-original/report.json) · [确定性参考](progress/evidence/jvm-unicode-manual-63d8808-r01-reference/report.json)
+
+ICU4J 74.2 的 Unicode 15.1 数据覆盖所有 Unicode 标量。对 175 个差异字符及两个土耳其语特例，分别在新 JVM 和 Rust 求值四种字符运算，核对了切罗基字符的比较次序。[语言行为与示例](LANGUAGE.md#unicode-151-的字符折叠) · [远端实测](progress/evidence/jvm-unicode-manual-63d8808-r01-manual/report.json)
+
 ## 2026-12-08 上游提交 b25c9e2，核验正式标签 v0.2.2
 
 当前 JVM 实现由 Rust 项目根目录的 `../languages/parrot-scheme-jvm` 定位。引擎入口为 `core/src/main/java/parrot/lang/scheme/Engine.java`。本次审查了工作区提交 `b25c9e2b04e85a5949fb1cd5ed677af4eed6e816` 的 567 个文件，归档 SHA-256 为 `cf81600ce93a0d96d4219cfb46a095fbc50907578f9e9fc27a64cfe0436fd87c`。与上次的 `a3ff159` 相比，565 个文件内容相同，567 个文件权限全部相同。修改的两处分别是 README 的发行坐标和 GitHub 复建清单的标签检查。生产语言源码、标准库资源、测试及共享程序内容一致。[逐文件与归档条目对照](progress/evidence/jvm-release-tag-b25c9e2-r01-scope/report.json)

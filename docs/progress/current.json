@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T18:52:17.978997+00:00",
-  "scope_change": "新增小步 T06-02.105。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "宽分量与复平方根版 Linux 双构建逐字节核对",
-  "current_task_id": "T06-02",
-  "current_detail": "两份隔离的 Linux release 构建生成完全相同的 CLI 和两份 rlib。两个 CLI 均在工作区外返回 42。",
+  "updated": "2026-12-07T18:54:59.480178+00:00",
+  "scope_change": "新增小步 T00-04.129。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "复核手册修订版确定性 JVM 的程序及方法清单",
+  "current_task_id": "T00-04",
+  "current_detail": "Unicode 手册修订版的确定性 JVM 通过全部 1,404 个方法；263 个 CLI 归档条目与上个已核验版本相同。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-unicode-manual-63d8808-r01-reference",
+      "title": "复核手册修订版确定性 JVM 的程序及方法清单",
+      "detail": "JVM原始JUnit 1404项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-unicode-manual-63d8808-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "be2fda94554b5453d2a57ae8673737c041fa388b817f472b1fb378fba7703b19"
+    },
+    {
+      "id": "jvm-unicode-manual-63d8808-r01-manual",
+      "title": "验证 Unicode 15.1 简单字符折叠与先大写后小写的边界",
+      "detail": "567 个文件中仅 R6RS 语言手册增加两行，566 个文件内容及全部权限相同。新 JVM 原版 1,404 项通过，263 个 CLI 归档条目逐字节相同。ICU 15.1 遍历 1,112,064 个 Unicode 标量；排除 U+0130、U+0131 后存在 175 个简单折叠与先大写后小写不同的标量。177 个相关标量的四个 Scheme 观察值在新 JVM 和 Rust 均与 ICU 相同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-unicode-manual-63d8808-r01-manual/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T01-10"
+      ],
+      "verified_task_ids": [],
+      "sha256": "da439054ebbdd645c590db21864c56a508e323355ea71db685193fae735d1da0"
+    },
+    {
+      "id": "jvm-unicode-manual-63d8808-r01-original",
+      "title": "运行 Unicode 手册修订后的全部原版 JUnit",
+      "detail": "JVM原始JUnit 1404项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-unicode-manual-63d8808-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "df2fcfc9bf76b08f0fb1a5e53ee787d2eb165fe1adbaef6a223a8e52b07cc396"
+    },
     {
       "id": "jvm-release-tag-b25c9e2-r01-combined-linux-repeat",
       "title": "宽分量与复平方根版 Linux 双构建逐字节核对",

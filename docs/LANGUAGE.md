@@ -7,6 +7,12 @@
 
 本实现以 R6RS 和指定 JVM 工作区的标准语言行为为合同。当前上游为 `../languages/parrot-scheme-jvm`。每次对照使用的提交和完整源码归档可从[JVM 来源配置](../compat/current-jvm-source.json)追溯。748 条标准声明、中文语义及关联示例见[标准语义清单](reference/R6RS-RUST-TRACEABILITY.md)。宿主接口见[API 合同](HOST-API-CONTRACT.md)。
 
+## Unicode 15.1 的字符折叠
+
+`char-foldcase` 返回一个字符，使用 Unicode 15.1 的默认简单折叠。`char-ci<?` 等过程比较折叠后的码点。例如 `(char->integer (char-foldcase #\xAB70))` 返回 5024（U+13A0），`(char-ci<? #\xAB70 #\x3000)` 返回 `#t`。先对 U+AB70 调用 `char-upcase`，再调用 `char-downcase`，结果是 U+AB70。
+
+R6RS 库报告第 1.1 节还用先大写后小写描述字符折叠，并单列土耳其语的 U+0130 和 U+0131。按本版 Unicode 数据，排除这两个字符，仍有 175 个标量的两种运算结果不同。远端枚举了全部 1,112,064 个标量，然后在 JVM 和 Rust 的公开 Scheme 入口逐项验证 175 个差异标量和两个特例。[标准文本](https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-2.html#node_sec_1.1) · [Unicode 数据](https://www.unicode.org/Public/15.1.0/ucd/CaseFolding.txt) · [双端结果](progress/evidence/jvm-unicode-manual-63d8808-r01-manual/report.json)
+
 ## 确定性数学参考
 
 远端先验证当前上游原版，再在独立源码副本中生成确定性数学参考。当前修订涉及 `NumericLibrary.java` 和 `ComplexNumbers.java`，补丁路径及修改前后的文件摘要见[数学参考配置](../compat/current-jvm-math.json)。2026-11-24 的 assert 与数学合并补丁留作旧快照复现。
