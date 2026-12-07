@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T21:50:49.642638+00:00",
-  "scope_change": "新增小步 T06-04.191、T04-04.202、T04-04.203。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "0.2.3 字段读写与双架构极坐标修订版 Cortex-M7 离线固件包重放",
+  "updated": "2026-12-07T21:56:09.775710+00:00",
+  "scope_change": "新增小步 T06-04.137。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "从精确复数反三角函数版 SDK 执行两小时压力验收",
   "current_task_id": "T06-04",
-  "current_detail": "两个堆配置各完成 1,311 项，含 1,284 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
+  "current_detail": "本版本 SDK 完成实足两小时压力测试，共 55603 轮。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-combined-soak",
+      "title": "从精确复数反三角函数版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-combined-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2eac84c8fa8a0f17269f11282fb9b0ac9dbef30fa60eb2e9191d85ec7df99b20"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-polar-checked",
+      "title": "逐个拒绝宽极角临时分配并恢复 VM",
+      "detail": "Reader 字面量、string->number 和 make-polar 的 720 个结果在 JVM、x86_64 及 AArch64 逐项匹配。双配置各 190 个逐次拒绝及校准进程通过。16,000 位宽极角的最长单片中位数由 3745.35 降至 703.53 微秒，宽正极径配极小角由 6612.15 降至 8.27 微秒。两种配置通过 815/748 个库测试，Cortex-M7 交叉编译通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-polar-checked/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dbe031233679dd3ed085353a3ec1b0848d1b451c9ea36f01d5dd1a208a366ef2"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-scaled-fraction-recovery",
+      "title": "极坐标分片读入逐分配拒绝与同 VM 恢复",
+      "detail": "在非单位正负宽分数极径、非单位极小分数角和两分母乘积下溢的 Reader 入口，逐分配执行单次与持续拒绝。校验同一 VM 回收、绑定和重试；保留进程异常退出原件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-scaled-fraction-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "79ca42b11058e0f27bf9d81922be39bbc22df2afc28b04215be6736a16784d8d"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-general-polar-oom-baseline",
+      "title": "极坐标分片读入逐分配拒绝与同 VM 恢复",
+      "detail": "在宽正负极径与其倒数角、宽整数和分数角的 Reader 实际入口，逐分配执行单次与持续拒绝。校验同一 VM 回收、绑定和重试；保留进程异常退出原件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-general-polar-oom-baseline/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fd5d627d4fa12a0d49bd926402b9d25931fbe7508d1d24b28b929f9d082214b6"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-product-mcu-full-internal",
       "title": "0.2.3 字段读写与双架构极坐标修订版 M7 内部堆运行完整语料",
