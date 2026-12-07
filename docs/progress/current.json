@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T06:38:43.883845+00:00",
-  "scope_change": "新增小步 T03-03.12。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "当前 JVM 和 Rust 的 1,280 个共享程序逐项一致",
-  "current_task_id": "T03-03",
-  "current_detail": "固定语料及两端在执行前后的标识均匹配，独立的公开 CLI 程序也已核对两条输出流和退出码。",
+  "updated": "2026-12-07T06:51:02.445903+00:00",
+  "scope_change": "新增小步 T06-02.25。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "独立 GitHub 源码库已发布，远端双配置回归通过",
+  "current_task_id": "T06-02",
+  "current_detail": "GitHub main 已核对源码提交 983cede，发布候选 std 3,319 项、no_std 2,757 项。软件签名及 MCU、RK3576 真机验收继续按原条件跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T01-04",
@@ -78,6 +78,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-source-99e1664-r01-github-publication",
+      "title": "独立 GitHub 仓库及提交身份",
+      "detail": "独立 GitHub 源码发布。两条提交的作者和提交者均为指定身份，源码及可达对象扫描完成，清理后的候选通过双配置回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-source-99e1664-r01-github-publication/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aada9fd479a93fa1a232dc776fbe4158cb73173196cfb8ec9879d168ae30f1a8"
+    },
     {
       "id": "jvm-source-99e1664-r01-differential",
       "title": "99e1664 全量固定语料差分",
