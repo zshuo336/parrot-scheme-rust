@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T22:16:00.475345+00:00",
-  "scope_change": "新增小步 T05-01.14。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "复验当前 SDK 的独立宿主消费者",
-  "current_task_id": "T05-01",
-  "current_detail": "0.2.3 上游 NaN 与库阶段修订版 SDK 通过 3 个 JVM 与 Rust 包外程序逐字节对照、36 个 Rust 宿主合同及 1 个编译器生存期反例。",
+  "updated": "2026-12-07T22:19:40.083155+00:00",
+  "scope_change": "新增排期小步 T06-04.221。移除 T06-04.208 的待运行发行安排，已验证的极坐标工作区与原始报告保留。父任务新增及移除均为 0。",
+  "headline": "两类修订合并为一次正式发行验收",
+  "current_task_id": "T06-04",
+  "current_detail": "四个数值操作的低内存修订已并入宽极坐标候选。核对七个变更源码后重跑正式迁移、JVM 共享程序和两种配置，随后用同一归档核验宿主和设备包。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-parts-queue",
+      "title": "合批验收极坐标及四个数值操作",
+      "detail": "四个数值操作的低内存修订已并入宽极坐标候选。核对七个变更源码后重跑正式迁移、JVM 共享程序和两种配置，随后用同一归档核验宿主和设备包。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6f86dc3122cc6f0e0db30c5fdf9e7e91ca63d64023f5b739c7a423f456f87fd1"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-numeric-parts-review",
+      "title": "核对四个数值入口的跨架构语言行为",
+      "detail": "宽整数奇偶和有理数分子、分母的真实 CALL 逐分配拒绝，原 std、no_std 各有 28 个进程异常终止。修复后两配置各 38/38 个进程通过。768 个有限浮点输入及 72 个精确输入在 JVM、x86_64 与 AArch64 输出一致。两种配置的库测试 816/749 项通过，Cortex-M7 交叉编译通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-numeric-parts-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "174f4922fdeccde25a6edf3ccbc721ee4bbff5dab5001981298b279ee0e9b261"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-numeric-parts-fixed",
+      "title": "实际 CALL 单次与持续拒绝后恢复 VM",
+      "detail": "奇偶判断、精确及非精确有理数分子分母。真实 CALL 单步按分配序号注入单次和持续拒绝，检查错误类型、原绑定及同 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-numeric-parts-fixed/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a4cba6ba71ec7d84cf5be3505e52378a29fcfcd7ab781c955a31df21eff3f38f"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-numeric-parts-baseline",
+      "title": "保留修复前的分配拒绝与异常退出",
+      "detail": "奇偶判断、精确及非精确有理数分子分母。真实 CALL 单步按分配序号注入单次和持续拒绝，检查错误类型、原绑定及同 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-numeric-parts-baseline/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7fa8137c1c0028dfedf76b82c0b0b2dc3a5ead57a7a1adb1693588d4c2a82927"
+    },
     {
       "id": "jvm-nan-ccae001-r01-nan-host",
       "title": "复验当前 SDK 的独立宿主消费者",

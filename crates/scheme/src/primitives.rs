@@ -426,7 +426,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             };
             Value::Boolean(yes)
         }
-        "zero?" | "positive?" | "negative?" | "odd?" | "even?" => {
+        "zero?" | "positive?" | "negative?" => {
             arity(&a, 1, 1)?;
             let n = vm.number(&a[0])?;
             if name != "zero?" {
@@ -438,21 +438,20 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                     crate::runtime_costs::compare(vm, &n, &Number::integer(0))?
                         == Some(Ordering::Greater)
                 }
-                "negative?" => {
+                _ => {
                     crate::runtime_costs::compare(vm, &n, &Number::integer(0))?
                         == Some(Ordering::Less)
                 }
-                _ => {
-                    let n = match n {
-                        Number::Inexact(v) if v.is_finite() && v % 1.0 == 0.0 => {
-                            BigRational::from_float(v).unwrap().to_integer()
-                        }
-                        n => n.as_integer()?,
-                    };
-                    let even = (n % BigInt::from(2)).is_zero();
-                    if name == "even?" { even } else { !even }
-                }
             })
+        }
+        "odd?" | "even?" => {
+            arity(&a, 1, 1)?;
+            let n = vm.number_ref(&a[0])?.real()?;
+            let odd = match n {
+                Number::Inexact(x) if x.is_finite() && x % 1.0 == 0.0 => x % 2.0 != 0.0,
+                n => n.integer_ref()?.magnitude().bit(0),
+            };
+            Value::Boolean(odd == (name == "odd?"))
         }
         "abs" => {
             arity(&a, 1, 1)?;
@@ -483,23 +482,25 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             arity(&a, 1, 1)?;
             let n = vm.number(&a[0])?;
             n.real()?;
-            let inexact = matches!(n, Number::Inexact(_));
-            let r = match n {
-                Number::Exact(r) => r,
-                Number::Inexact(v) => BigRational::from_float(v)
-                    .ok_or_else(|| err(ErrorKind::Assertion, "Expected finite rational"))?,
+            let numerator = name == "numerator";
+            let component = match n {
+                Number::Exact(r) => {
+                    let (top, bottom) = r.into_raw();
+                    Number::Exact(BigRational::from_integer(if numerator {
+                        top
+                    } else {
+                        bottom
+                    }))
+                }
+                Number::Inexact(x) if x.is_finite() => {
+                    Number::Inexact(crate::binary_float::rational_part(x, numerator))
+                }
+                Number::Inexact(_) => {
+                    return Err(err(ErrorKind::Assertion, "Expected finite rational"));
+                }
                 Number::Complex(_) => unreachable!(),
             };
-            let n = if name == "numerator" {
-                r.numer()
-            } else {
-                r.denom()
-            };
-            vm.num(if inexact {
-                Number::Inexact(n.to_f64().unwrap_or(f64::INFINITY))
-            } else {
-                Number::Exact(BigRational::from_integer(n.clone()))
-            })?
+            vm.num(component)?
         }
         "quotient" | "remainder" | "modulo" => {
             arity(&a, 2, 2)?;

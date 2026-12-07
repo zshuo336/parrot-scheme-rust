@@ -112,6 +112,26 @@ pub(crate) fn binary64(value: &BigRational) -> f64 {
     f64::from_bits((u64::from(sign) << 63) | bits)
 }
 
+/// Return a component of the reduced exact fraction as a binary64.
+pub(crate) fn rational_part(value: f64, numerator: bool) -> f64 {
+    debug_assert!(value.is_finite());
+    if value == 0.0 {
+        return if numerator { 0.0 } else { 1.0 };
+    }
+    if value % 1.0 == 0.0 {
+        return if numerator { value } else { 1.0 };
+    }
+    let (significand, exponent, sign) = num_traits::float::FloatCore::integer_decode(value);
+    // A nonintegral binary64 has a power-of-two denominator. Cancel the
+    // trailing zero bits before rounding the chosen component.
+    let zeros = significand.trailing_zeros();
+    if numerator {
+        (significand >> zeros) as f64 * f64::from(sign)
+    } else {
+        libm::scalbn(1.0, -i32::from(exponent) - zeros as i32)
+    }
+}
+
 /// Round the exact product of a rational and a finite binary64 only once.
 /// A zero input corresponds to exact zero, as in the rational product.
 pub(crate) fn finite_product(value: &BigRational, factor: f64) -> f64 {
@@ -199,6 +219,27 @@ pub(crate) fn exact_single_bits(value: &BigRational) -> u32 {
 mod tests {
     use super::*;
     use num_bigint::BigInt;
+
+    #[test]
+    fn finite_fraction_parts_match_reduced_big_rationals() {
+        for field in 0..0x7ffu64 {
+            for fraction in [0, 1, 2, 3 << 17, (1 << 51) + 1, (1 << 52) - 1] {
+                for sign in [0, 1u64 << 63] {
+                    let x = f64::from_bits(sign | (field << 52) | fraction);
+                    let exact = BigRational::from_float(x).unwrap();
+                    for (numerator, component) in [(true, exact.numer()), (false, exact.denom())] {
+                        let expected = component.to_f64().unwrap();
+                        assert_eq!(
+                            super::rational_part(x, numerator).to_bits(),
+                            expected.to_bits(),
+                            "input {:016x}, numerator {numerator}",
+                            x.to_bits()
+                        );
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn finite_products_match_exact_rational_rounding() {
