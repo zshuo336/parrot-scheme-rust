@@ -1,6 +1,6 @@
 # 独立远端构建与测试环境
 
-当前 JVM 上游为 `../languages/parrot-scheme-jvm`。本机在 Rust 项目执行 `python3 tools/current_jvm.py 新批次名`，会只读采集整个 Git 工作区，并把 `input.json` 和 `input.tar` 写到 Rust 项目的 `.runtime/新批次名`。将两件输入传到远端相同相对位置，再将 `compat/current-jvm-source.json` 的快照路径、清单及归档 SHA-256 同步更新。原版 JUnit 和双 VM 差分默认读取这份配置。历史批次的快照脚本仅供复现当时的记录。
+当前 JVM 上游为 `../languages/parrot-scheme-jvm`。本机在 Rust 项目执行 `python3 tools/current_jvm.py 新批次名`，会只读采集整个 Git 工作区，并打印提交、文件数、归档 SHA-256 和快照位置。默认将 `input.json` 和 `input.tar` 写到仓库外的 `~/.cache/parrot-scheme-rust/jvm-snapshots/新批次名/`。也可以用 `--output-dir 目录` 指定其他仓外位置。将两件输入传到远端项目的 `.runtime/新批次名/`，再将 `compat/current-jvm-source.json` 的快照路径、清单及归档 SHA-256 同步更新。原版 JUnit 和双 VM 差分默认读取这份配置。历史批次的快照脚本仅供复现当时的记录。
 
 根据用户要求，从本次迁移开始，当前电脑只编辑、同步源码与读取报告，不运行编译器或测试。所有 Rust 构建、Java 参考编译、测试迁移生成和验证都在指定远端执行。
 

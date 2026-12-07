@@ -80,7 +80,7 @@ def apply_math_reference(source, manifest):
     return recipe, expected
 
 
-def freeze(batch):
+def freeze(batch, output_dir=None):
     config = json.loads(CONFIG.read_bytes())
     upstream = (ROOT / config['upstream']).resolve(strict=True)
     def git(*args):
@@ -94,17 +94,21 @@ def freeze(batch):
         return git('status', '--porcelain=v1', '--untracked-files=all').decode().splitlines()
     def mode(path):
         return 0o755 if path.stat().st_mode & 0o111 else 0o644
-    runtime = ROOT / '.runtime'
+    if output_dir is None:
+        output_dir = Path.home() / '.cache/parrot-scheme-rust/jvm-snapshots'
+    output_dir = output_dir.expanduser().resolve()
     if not batch or Path(batch).name != batch or batch in {'.', '..'}:
         raise ValueError('请输入单个新批次目录名')
-    runtime.mkdir(exist_ok=True)
-    destination = runtime / batch
+    if output_dir == upstream or upstream in output_dir.parents:
+        raise ValueError('快照输出目录必须位于 JVM 工作区以外')
+    output_dir.mkdir(parents=True, exist_ok=True)
+    destination = output_dir / batch
     if destination.exists():
         raise FileExistsError(destination)
     revision = git('rev-parse', 'HEAD').decode().strip()
     names, changes = files(), status()
     hashes, modes = {}, {}
-    with tempfile.TemporaryDirectory(dir=runtime) as temp:
+    with tempfile.TemporaryDirectory(dir=output_dir) as temp:
         stage = Path(temp) / 'snapshot'
         stage.mkdir()
         archive = stage / 'input.tar'
@@ -131,9 +135,12 @@ def freeze(batch):
         (stage / 'input.json').write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
         stage.rename(destination)
     print(revision, len(names), data['archive_sha256'])
+    return destination
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('batch', help='在 .runtime 中生成的新批次名')
-    freeze(parser.parse_args().batch)
+    parser.add_argument('batch', help='新的快照批次名')
+    parser.add_argument('--output-dir', type=Path, help='快照批次的父目录，默认位于用户缓存目录')
+    args = parser.parse_args()
+    print(freeze(args.batch, args.output_dir))

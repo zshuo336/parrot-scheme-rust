@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T18:58:40.441671+00:00",
-  "scope_change": "新增小步 T04-01.27。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "更新宽分量与复平方根版 R6RS 双向索引",
-  "current_task_id": "T04-01",
-  "current_detail": "当前公开索引关联 748 个声明、404 项规范义务、1,156 个 Rust 测试入口。",
+  "updated": "2026-12-07T19:02:22.589216+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.15。移除 0，父任务新增及移除均为 0。",
+  "headline": "核对最终候选与报告摘要",
+  "current_task_id": "T06-04",
+  "current_detail": "数值转换与 Reader 合并版的 Linux CLI、源码 SDK、RK3576 包及 Cortex-M7 固件已在同一保存点核对四份摘要。后续宽指数与复平方根修订版单独绑定制品。各版两小时长测、真机和正式签名按各自原件裁定。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-unicode-manual-63d8808-r01-source-isolation",
+      "title": "从指定 JVM 工作区采集独立快照",
+      "detail": "从指定 JVM 目录读取，默认将快照写入仓外。远端对 567 个文件的内容与模式逐项复核，归档摘要与 63d8808 一致，显式暂存、重复批次、越界名称、禁止写入 JVM 工作区及保留未提交修改等 8 项验证通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-unicode-manual-63d8808-r01-source-isolation/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "462ff707009d5c896ba86e270a4db8fc5bd006243ecff54d83e66633ff4853cc"
+    },
     {
       "id": "jvm-release-tag-b25c9e2-r01-combined-index",
       "title": "更新宽分量与复平方根版 R6RS 双向索引",
