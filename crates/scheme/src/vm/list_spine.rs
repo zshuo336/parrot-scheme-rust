@@ -1,9 +1,5 @@
 use super::Bundle;
-use crate::{
-    Error, ErrorKind, Result, Vm,
-    gc_work::TraceSink,
-    heap::{Object, Value},
-};
+use crate::{Error, ErrorKind, Result, Vm, gc_work::TraceSink, heap::Value};
 
 pub(crate) const CHUNK: usize = 64;
 const LIST_LIMIT: usize = 1_048_576;
@@ -33,8 +29,8 @@ pub(crate) struct ListSpine {
 }
 
 fn next_slot(vm: &Vm, slot: usize) -> Option<usize> {
-    match vm.heap.get_optional(&Value::Object(slot)) {
-        Some(Object::Pair(_, Value::Object(next), _)) => Some(*next),
+    match vm.heap.pair_fields(&Value::Object(slot)) {
+        Some((_, Value::Object(next), _)) => Some(next),
         _ => None,
     }
 }
@@ -135,7 +131,7 @@ impl ListSpine {
             {
                 return Err(Error::try_message(ErrorKind::Type, "Cyclic list"));
             }
-            let Some(Object::Pair(element, next, _)) = vm.heap.get_optional(&self.tail) else {
+            let Some((element, next, _)) = vm.heap.pair_fields(&self.tail) else {
                 return Err(Error::try_message(ErrorKind::Type, "Expected proper list"));
             };
             if self.length == LIST_LIMIT {
@@ -149,7 +145,7 @@ impl ListSpine {
             }
             visit(element)?;
             self.length += 1;
-            self.tail = next.clone();
+            self.tail = next;
             if let (Cycle::Searching { fast }, Value::Object(head)) = (self.cycle, &self.input) {
                 // 相遇时尚未越过首个重复节点。定位环入口后，按原有顺序对每个不同的 pair 计费。
                 self.cycle = match next_slot(vm, fast).and_then(|next| next_slot(vm, next)) {

@@ -222,7 +222,7 @@ impl Vm {
                 Object::HostReference(_) => ValueKind::HostReference,
                 Object::Number(_) => ValueKind::Number,
                 Object::String(..) => ValueKind::String,
-                Object::Pair(..) => ValueKind::Pair,
+                Object::Pair(..) | Object::PagedPair => ValueKind::Pair,
                 Object::Vector(..) => ValueKind::Vector,
                 Object::Bytevector(..) => ValueKind::Bytevector,
                 Object::Closure { .. }
@@ -244,6 +244,7 @@ impl Vm {
     /// 可变性是容器本身的属性，不沿对象图递归。
     pub fn value_is_mutable(&self, root: &Root) -> Result<bool> {
         match self.heap.get(&self.roots.get(root)?)? {
+            Object::PagedPair => Ok(true),
             Object::Pair(_, _, mutable)
             | Object::String(_, mutable)
             | Object::Vector(_, mutable)
@@ -259,17 +260,19 @@ impl Vm {
     }
     pub fn pair_car(&mut self, root: &Root) -> Result<Root> {
         let value = self.roots.get(root)?;
-        let Object::Pair(car, _, _) = self.heap.get(&value)? else {
+        self.heap.get(&value)?;
+        let Some((car, _, _)) = self.heap.pair_fields(&value) else {
             return Err(Error::new(ErrorKind::Type, "Expected pair"));
         };
         self.roots.keep(car.clone())
     }
     pub fn pair_cdr(&mut self, root: &Root) -> Result<Root> {
         let value = self.roots.get(root)?;
-        let Object::Pair(_, cdr, _) = self.heap.get(&value)? else {
+        self.heap.get(&value)?;
+        let Some((_, cdr, _)) = self.heap.pair_fields(&value) else {
             return Err(Error::new(ErrorKind::Type, "Expected pair"));
         };
-        self.roots.keep(cdr.clone())
+        self.roots.keep(cdr)
     }
     pub fn vector_ref(&mut self, root: &Root, index: usize) -> Result<Root> {
         let value = self.roots.get(root)?;
@@ -291,15 +294,16 @@ impl Vm {
     fn set_pair_field(&mut self, root: &Root, value: &Root, car: bool) -> Result<()> {
         let target = self.roots.get(root)?;
         let value = self.roots.get(value)?;
-        let Object::Pair(a, b, mutable) = self.heap.get(&target)? else {
+        self.heap.get(&target)?;
+        let Some((a, b, mutable)) = self.heap.pair_fields(&target) else {
             return Err(Error::try_message(ErrorKind::Type, "Expected pair"));
         };
         if !mutable {
             return Err(Error::try_message(ErrorKind::Assertion, "Immutable pair"));
         }
-        let changed_cdr = !car && b != &value;
+        let changed_cdr = !car && b != value;
         let updated = if car {
-            Object::Pair(value, b.clone(), true)
+            Object::Pair(value, b, true)
         } else {
             Object::Pair(a.clone(), value, true)
         };

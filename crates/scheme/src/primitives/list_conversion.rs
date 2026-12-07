@@ -71,8 +71,8 @@ impl ListConversion {
             Output::String(_) => ErrorKind::Type,
             Output::Bytes(_) => ErrorKind::Assertion,
         };
-        let pair_at = |value: &Value| match vm.heap.get_optional(value) {
-            Some(Object::Pair(car, cdr, _)) => Ok((car, cdr)),
+        let pair_at = |value: &Value| match vm.heap.pair_fields(value) {
+            Some((car, cdr, _)) => Ok((car, cdr)),
             _ => Err(err(shape_error, "Expected proper list")),
         };
         if !self.converting {
@@ -91,9 +91,9 @@ impl ListConversion {
                     budget.allocate(48)?;
                 }
                 self.length += 1;
-                self.cursor = next.clone();
+                self.cursor = next;
                 if self.length % 2 == 0 {
-                    self.slow = pair_at(&self.slow)?.1.clone();
+                    self.slow = pair_at(&self.slow)?.1;
                 }
                 if self.cursor == self.slow {
                     return Err(err(shape_error, "Cyclic list"));
@@ -129,7 +129,7 @@ impl ListConversion {
                         .ok_or_else(|| err(ErrorKind::Assertion, "Expected octet"))?,
                 ),
             }
-            self.cursor = next.clone();
+            self.cursor = next;
         }
         if self.cursor != Value::Nil {
             return Ok(None);

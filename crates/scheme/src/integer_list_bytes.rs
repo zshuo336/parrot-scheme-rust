@@ -99,7 +99,7 @@ impl IntegerListBytes {
                 break;
             }
             vm.charge_work(0)?;
-            let Some(Object::Pair(value, next, _)) = vm.heap.get_optional(&self.cursor) else {
+            let Some((value, next, _)) = vm.heap.pair_fields(&self.cursor) else {
                 return Err(error(ErrorKind::Type, "Expected proper list"));
             };
             let integer = vm.number_ref(value)?.integer_ref()?;
@@ -107,7 +107,7 @@ impl IntegerListBytes {
             let start = self.bytes.len();
             self.bytes.resize(start + width, 0);
             put_integer(&mut self.bytes[start..], little_endian, integer);
-            self.cursor = next.clone();
+            self.cursor = next;
         }
         if self.cursor != Value::Nil {
             return Ok(None);

@@ -98,10 +98,10 @@ impl ListCopy {
             }
             // 向量元素已在验证阶段计费。反转列表还要为每个新 pair 计费。
             vm.charge_work(u64::from(matches!(self.target, Target::Reverse(_))))?;
-            let Some(Object::Pair(car, cdr, _)) = vm.heap.get_optional(next) else {
+            let Some((car, cdr, _)) = vm.heap.pair_fields(next) else {
                 return Err(Error::try_message(ErrorKind::Type, "Expected proper list"));
             };
-            *next = cdr.clone();
+            *next = cdr;
             match &mut self.target {
                 Target::Vector(elements) => elements.push(car.clone()),
                 Target::Reverse(tail) => {

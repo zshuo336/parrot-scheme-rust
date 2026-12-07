@@ -77,6 +77,7 @@ pub(super) struct ActivePath {
     shallow: [usize; 8],
     depth: usize,
     bits: Vec<usize>,
+    page_bits: Vec<usize>,
 }
 impl ActivePath {
     pub(super) fn enter(
@@ -86,15 +87,20 @@ impl ActivePath {
         cycle_message: &'static str,
     ) -> Result<()> {
         let inline = self.depth.min(self.shallow.len());
-        let word = id / usize::BITS as usize;
+        let bits = if id & crate::heap::PAGE_TAG == 0 {
+            &mut self.bits
+        } else {
+            &mut self.page_bits
+        };
+        let word = (id & !crate::heap::PAGE_TAG) / usize::BITS as usize;
         let mask = 1usize << (id % usize::BITS as usize);
         if self.shallow[..inline].contains(&id)
-            || self.bits.get(word).is_some_and(|bits| bits & mask != 0)
+            || bits.get(word).is_some_and(|bits| bits & mask != 0)
         {
             return Err(assertion(cycle_message));
         }
-        let extra_words = if inline == self.shallow.len() && word >= self.bits.len() {
-            (word + 1).max(self.bits.len().saturating_mul(2)) - self.bits.len()
+        let extra_words = if inline == self.shallow.len() && word >= bits.len() {
+            (word + 1).max(bits.len().saturating_mul(2)) - bits.len()
         } else {
             0
         };
@@ -105,12 +111,11 @@ impl ActivePath {
             self.shallow[inline] = id;
         } else {
             if extra_words != 0 {
-                self.bits
-                    .try_reserve_exact(extra_words)
+                bits.try_reserve_exact(extra_words)
                     .map_err(|_| Error::allocation_failed("Printer path allocation failed"))?;
-                self.bits.resize(self.bits.len() + extra_words, 0);
+                bits.resize(bits.len() + extra_words, 0);
             }
-            self.bits[word] |= mask;
+            bits[word] |= mask;
         }
         self.depth += 1;
         Ok(())
@@ -118,7 +123,13 @@ impl ActivePath {
     pub(super) fn leave(&mut self, id: usize) {
         self.depth -= 1;
         if self.depth >= self.shallow.len() {
-            self.bits[id / usize::BITS as usize] &= !(1usize << (id % usize::BITS as usize));
+            let bits = if id & crate::heap::PAGE_TAG == 0 {
+                &mut self.bits
+            } else {
+                &mut self.page_bits
+            };
+            bits[(id & !crate::heap::PAGE_TAG) / usize::BITS as usize] &=
+                !(1usize << (id % usize::BITS as usize));
         } else {
             debug_assert_eq!(self.shallow[self.depth], id);
         }
@@ -130,7 +141,7 @@ impl Vm {
         // Validate before formatting so even an earlier unprintable leaf cannot mask a cycle.
         let mut path = ActivePath::default();
         let mut frames = Vec::new();
-        let mut pending = core::slice::from_ref(root).iter().chain(None);
+        let mut pending = core::slice::from_ref(root).iter().cloned().chain(None);
         let mut count = 0;
         let mut scan = crate::gc_work::RootScan::new(Some(&self.cancellation));
         loop {
@@ -151,16 +162,22 @@ impl Vm {
                     "Writer traversal limit exceeded",
                 ));
             }
-            let children = match self.heap.get(value)? {
-                Object::Pair(car, cdr, _) => core::slice::from_ref(car).iter().chain(Some(cdr)),
-                Object::Vector(values, _) => values.iter().chain(None),
+            let children = match self.heap.get(&Value::Object(id))? {
+                Object::Pair(..) | Object::PagedPair => {
+                    let (car, cdr, _) = self
+                        .heap
+                        .pair_fields(&Value::Object(id))
+                        .expect("pair fields");
+                    core::slice::from_ref(car).iter().cloned().chain(Some(cdr))
+                }
+                Object::Vector(values, _) => values.iter().cloned().chain(None),
                 _ => continue,
             };
-            path.enter(*id, None, "Cyclic datum has no external representation")?;
+            path.enter(id, None, "Cyclic datum has no external representation")?;
             frames
                 .try_reserve(1)
                 .map_err(|_| Error::allocation_failed("Writer work allocation failed"))?;
-            frames.push((*id, pending));
+            frames.push((id, pending));
             pending = children;
         }
     }
@@ -287,7 +304,7 @@ pub(super) fn render_with_limit_kind(
             continue;
         }
         if let Value::Object(id) = &value {
-            if let Object::Pair(car, cdr, _) = vm.heap.get(&value)? {
+            if let Some((car, cdr, _)) = vm.heap.pair_fields(&value) {
                 traversal.enter(*id)?;
                 out.append(if tail { " " } else { "(" })?;
                 if !tail {
@@ -413,7 +430,9 @@ pub(super) fn render_with_limit_kind(
                 Object::ConstructorDescriptor { .. } => {
                     out.append("#<record-constructor-descriptor>")?
                 }
-                Object::Pair(..) => unreachable!("pairs handled before leaf rendering"),
+                Object::Pair(..) | Object::PagedPair => {
+                    unreachable!("pairs handled before leaf rendering")
+                }
             },
         }
     }

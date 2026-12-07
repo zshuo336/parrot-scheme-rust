@@ -235,10 +235,13 @@ fn structural(
                 }
                 hash
             }
-            Object::Pair(a, b, _) => structural(vm, a, depth - 1, memo, fuel)?
-                .wrapping_mul(31)
-                .wrapping_add(structural(vm, b, depth - 1, memo, fuel)?)
-                .wrapping_add(7),
+            Object::Pair(..) | Object::PagedPair => {
+                let (a, b, _) = vm.heap.pair_fields(v).expect("pair fields");
+                structural(vm, a, depth - 1, memo, fuel)?
+                    .wrapping_mul(31)
+                    .wrapping_add(structural(vm, &b, depth - 1, memo, fuel)?)
+                    .wrapping_add(7)
+            }
             Object::Vector(xs, _) => {
                 let mut h = xs.len() as u32;
                 for x in xs {

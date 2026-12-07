@@ -208,16 +208,19 @@ impl StructuralEquality {
             };
             let key = (*left, *right);
             let objects = (vm.heap.get(&a)?, vm.heap.get(&b)?);
-            if core::mem::discriminant(objects.0) != core::mem::discriminant(objects.1) {
+            let pairs = objects.0.is_pair() && objects.1.is_pair();
+            if !pairs && core::mem::discriminant(objects.0) != core::mem::discriminant(objects.1) {
                 return Ok(Some(Value::Boolean(false)));
             }
             if !self.join(key, vm)? {
                 continue;
             }
             let (alen, blen) = match objects {
-                (Object::Pair(car, cdr, _), Object::Pair(other_car, other_cdr, _)) => {
+                _ if pairs => {
+                    let (car, cdr, _) = vm.heap.pair_fields(&a).expect("left pair");
+                    let (other_car, other_cdr, _) = vm.heap.pair_fields(&b).expect("right pair");
                     self.todo.try_reserve(2).map_err(|_| workspace_failure())?;
-                    self.todo.push((cdr.clone(), other_cdr.clone()));
+                    self.todo.push((cdr, other_cdr));
                     self.todo.push((car.clone(), other_car.clone()));
                     continue;
                 }

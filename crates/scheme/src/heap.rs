@@ -1,8 +1,10 @@
+mod pair_pages;
 use crate::env_bindings::EnvBindings;
 use crate::gc_work::{TraceSink, Worklist};
 use crate::vm::Continuation;
 use crate::{Error, ErrorKind, Number, Result};
 use alloc::{string::String, sync::Arc, vec::Vec};
+pub(crate) use pair_pages::PAGE_TAG;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) enum Value {
@@ -28,6 +30,7 @@ pub(crate) enum Object {
     Number(Number),
     String(Vec<char>, bool),
     Pair(Value, Value, bool),
+    PagedPair,
     Vector(Vec<Value>, bool),
     Bytevector(Vec<u8>, bool),
     Closure {
@@ -75,6 +78,9 @@ pub(crate) enum Object {
     },
 }
 impl Object {
+    pub(crate) fn is_pair(&self) -> bool {
+        matches!(self, Self::Pair(..) | Self::PagedPair)
+    }
     fn binding_logical_bytes(name: &str) -> usize {
         32 + name.len()
     }
@@ -118,7 +124,7 @@ impl Object {
             + match self {
                 Self::Number(n) => n.bytes(),
                 Self::String(s, _) => s.capacity() * 4,
-                Self::Pair(_, _, _) | Self::Closure { .. } => 0,
+                Self::Pair(_, _, _) | Self::PagedPair | Self::Closure { .. } => 0,
                 Self::Vector(v, _) | Self::CaseClosure(v) => {
                     v.capacity() * core::mem::size_of::<Value>()
                 }
@@ -226,6 +232,7 @@ struct Slot {
 pub(crate) struct Heap {
     pub budget: Option<crate::resources::ResourceBudget>,
     slots: Vec<Slot>,
+    pages: pair_pages::Pages,
     free: Vec<usize>,
     pub live: usize,
     pub bytes: usize,
@@ -239,6 +246,7 @@ impl Heap {
         Self {
             budget: None,
             slots: Vec::new(),
+            pages: pair_pages::Pages::default(),
             free: Vec::new(),
             live: 0,
             bytes: 0,
@@ -331,6 +339,9 @@ impl Heap {
     }
     pub(crate) fn get_optional(&self, value: &Value) -> Option<&Object> {
         if let Value::Object(id) = value {
+            if id & PAGE_TAG != 0 {
+                return self.pages.exists(*id).then_some(&Object::PagedPair);
+            }
             return self.slots.get(*id).and_then(|s| s.object.as_ref());
         }
         None
@@ -339,6 +350,9 @@ impl Heap {
         let Value::Object(id) = value else {
             return None;
         };
+        if id & PAGE_TAG != 0 {
+            return self.pages.source(*id);
+        }
         self.slots.get(*id)?.source.as_deref()
     }
     fn object_for_update(&mut self, target: &Value) -> Option<&mut Object> {
@@ -468,6 +482,9 @@ impl Heap {
         let (Value::Object(id), Some(source)) = (value, source) else {
             return Ok(());
         };
+        if id & PAGE_TAG != 0 {
+            return self.set_page_source(*id, source);
+        }
         let slot = self
             .slots
             .get_mut(*id)
@@ -690,6 +707,15 @@ impl Heap {
         let Value::Object(id) = value else {
             return Err(Error::new(ErrorKind::Type, "Expected heap object"));
         };
+        if id & PAGE_TAG != 0 {
+            let Object::Pair(car, cdr, true) = object else {
+                return Err(Error::new(
+                    ErrorKind::State,
+                    "Invalid replacement for a pair",
+                ));
+            };
+            return self.pages.edit_fields(*id, car, cdr);
+        }
         let mut size = object.bytes();
         let logical_bytes = object.logical_bytes();
         let slot = self
@@ -797,6 +823,7 @@ impl Heap {
         // An interrupted trace leaves its stamps behind. Only this attempt's
         // epoch can retain a slot. Reset before reusing a wrapped epoch.
         if self.mark_epoch == u32::MAX {
+            self.pages.clear_epochs(&check)?;
             for block in self.slots.chunks_mut(BLOCK) {
                 check()?;
                 for slot in block {
@@ -822,6 +849,10 @@ impl Heap {
             remaining -= 1;
             if let Some(value) = roots.pop() {
                 if let Value::Object(id) = value {
+                    if id & PAGE_TAG != 0 {
+                        self.pages.trace(id, epoch, &mut roots);
+                        continue;
+                    }
                     let slot = &mut self.slots[id];
                     if slot.mark_epoch == epoch {
                         continue;
@@ -914,6 +945,8 @@ impl Heap {
             }
         }
         check()?;
+        self.pages
+            .sweep(epoch, &mut self.live, &mut self.bytes, &check)?;
         self.collections += 1;
         Ok(live_code)
     }

@@ -80,7 +80,10 @@ impl Preview<'_> {
         }
         self.nodes += 1;
         let object = self.vm.heap.get_optional(value);
-        if matches!(object, Some(Object::Pair(..) | Object::Vector(..))) {
+        if matches!(
+            object,
+            Some(Object::Pair(..) | Object::PagedPair | Object::Vector(..))
+        ) {
             let Value::Object(id) = value else {
                 unreachable!()
             };
@@ -89,23 +92,23 @@ impl Preview<'_> {
             }
         }
         match object {
-            Some(Object::Pair(..)) => {
+            Some(Object::Pair(..) | Object::PagedPair) => {
                 self.text.write_str("(")?;
-                let mut tail = value;
+                let mut tail = value.clone();
                 let mut first = true;
-                while let Some(Object::Pair(car, cdr, _)) = self.vm.heap.get_optional(tail) {
+                while let Some((car, cdr, _)) = self.vm.heap.pair_fields(&tail) {
                     if !first {
                         if self.full() {
                             self.text.write_str(" ...")?;
-                            tail = &Value::Nil;
+                            tail = Value::Nil;
                             break;
                         }
                         let Value::Object(id) = tail else {
                             unreachable!()
                         };
-                        if let Some(old) = self.reference(*id)? {
+                        if let Some(old) = self.reference(id)? {
                             write!(self.text, " . #<ref:{old}>")?;
-                            tail = &Value::Nil;
+                            tail = Value::Nil;
                             break;
                         }
                         self.nodes += 1;
@@ -115,9 +118,9 @@ impl Preview<'_> {
                     tail = cdr;
                     first = false;
                 }
-                if *tail != Value::Nil {
+                if tail != Value::Nil {
                     self.text.write_str(" . ")?;
-                    self.visit(tail, depth + 1)?;
+                    self.visit(&tail, depth + 1)?;
                 }
                 self.text.write_str(")")
             }
@@ -282,11 +285,11 @@ pub(super) fn describe(vm: &Vm, value: &Value) -> String {
 struct Inspector<'a> {
     vm: &'a Vm,
     text: Text,
-    seen: Vec<&'a Value>,
+    seen: Vec<Value>,
     nodes: usize,
 }
 impl<'a> Inspector<'a> {
-    fn visit(&mut self, value: &'a Value, label: &str, depth: usize) {
+    fn visit(&mut self, value: &Value, label: &str, depth: usize) {
         self.nodes += 1;
         if self.nodes > 128 || self.text.units > 32768 {
             return;
@@ -296,15 +299,15 @@ impl<'a> Inspector<'a> {
         self.text.push(": ");
         // Heap identity is stable during this read-only traversal. Immediate characters
         // have no allocation identity in the Rust value representation.
-        let previous = self.seen.iter().position(|old| match value {
-            Value::Character(_) => core::ptr::eq(*old, value),
-            _ => *old == value,
-        });
+        let previous = self
+            .seen
+            .iter()
+            .position(|old| !matches!(value, Value::Character(_)) && old == value);
         if let Some(index) = previous {
             self.text.push(&format!("#ref {}\n", index + 1));
             return;
         }
-        self.seen.push(value);
+        self.seen.push(value.clone());
         self.text
             .push(&format!("#{} {}", self.seen.len(), self.class(value)));
         if depth >= 5 {
@@ -312,10 +315,11 @@ impl<'a> Inspector<'a> {
             return;
         }
         match self.vm.heap.get(value) {
-            Ok(Object::Pair(car, cdr, _)) => {
+            Ok(Object::Pair(..) | Object::PagedPair) => {
+                let (car, cdr, _) = self.vm.heap.pair_fields(value).expect("pair fields");
                 self.text.push("\n");
                 self.visit(car, "car", depth + 1);
-                self.visit(cdr, "cdr", depth + 1);
+                self.visit(&cdr, "cdr", depth + 1);
             }
             Ok(Object::Vector(values, _)) => {
                 self.text.push(&format!(" length={}\n", values.len()));
@@ -380,7 +384,7 @@ impl<'a> Inspector<'a> {
                 Ok(Object::Number(Number::Inexact(_))) => "Real",
                 Ok(Object::Number(Number::Complex(_))) => "Cpx",
                 Ok(Object::String(..)) => "Str",
-                Ok(Object::Pair(..)) => "Pair",
+                Ok(Object::Pair(..) | Object::PagedPair) => "Pair",
                 Ok(Object::Vector(..)) => "Vec",
                 Ok(Object::Bytevector(..)) => "Bytes",
                 Ok(Object::Record(..)) => "Instance",

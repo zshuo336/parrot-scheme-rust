@@ -702,8 +702,9 @@ impl Cursor {
         tick(vm, depth)?;
         match self {
             Self::Value(v) => match vm.heap.get_optional(v) {
-                Some(Object::Pair(car, cdr, _)) => {
-                    Ok(Some((car.clone(), Self::Value(cdr.clone()))))
+                Some(object) if object.is_pair() => {
+                    let (car, cdr, _) = vm.heap.pair_fields(v).expect("pair fields");
+                    Ok(Some((car.clone(), Self::Value(cdr))))
                 }
                 Some(Object::Syntax(s)) => match &s.datum {
                     Datum::List(..) => Self::Wrapped(s.clone(), 0).uncons(vm, depth + 1),

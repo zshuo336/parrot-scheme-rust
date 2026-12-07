@@ -902,12 +902,12 @@ fn strip(vm: &mut Vm, v: &Value, depth: usize, active: &mut BTreeSet<usize>) -> 
             let syntax = Arc::clone(s);
             strip_datum(vm, &syntax.datum, depth, active)
         }
-        Ok(Object::Pair(..)) => {
+        Ok(Object::Pair(..) | Object::PagedPair) => {
             let mut spine = Vec::new();
             let mut items = Vec::new();
             let mut tail = v.clone();
-            while let Ok(Object::Pair(car, cdr, _)) = vm.heap.get(&tail) {
-                let (car, cdr) = (car.clone(), cdr.clone());
+            while let Some((car, cdr, _)) = vm.heap.pair_fields(&tail) {
+                let car = car.clone();
                 tick(vm, depth)?;
                 matching::reserve_next_slot(vm, &mut spine)?;
                 matching::reserve_next_slot(vm, &mut items)?;
@@ -1033,12 +1033,12 @@ fn wrap(
     }
     Ok(match vm.heap.get_optional(v) {
         Some(Object::Syntax(_)) => Datum::Embedded(v.clone()),
-        Some(Object::Pair(..)) => {
+        Some(Object::Pair(..) | Object::PagedPair) => {
             let mut spine = Vec::new();
             let mut items = Vec::new();
             let mut tail = v.clone();
-            while let Some(Object::Pair(car, cdr, _)) = vm.heap.get_optional(&tail) {
-                let (car, cdr) = (car.clone(), cdr.clone());
+            while let Some((car, cdr, _)) = vm.heap.pair_fields(&tail) {
+                let car = car.clone();
                 tick(vm, depth)?;
                 matching::reserve_next_slot(vm, &mut spine)?;
                 matching::reserve_next_slot(vm, &mut items)?;
@@ -1153,7 +1153,8 @@ fn scan_list(vm: &mut Vm, v: &Value, mut output: Option<&mut Vec<Value>>) -> Res
                     }
                 }
             }
-            Some(Object::Pair(car, cdr, _)) => {
+            Some(Object::Pair(..) | Object::PagedPair) => {
+                let (car, cdr, _) = vm.heap.pair_fields(&tail).expect("pair fields");
                 enter(vm, &mut active, &tail)?;
                 count = count
                     .checked_add(1)
@@ -1177,7 +1178,10 @@ fn inferred_who(vm: &Vm, form: &Value) -> Result<Value> {
         _ => None,
     };
     let name = match vm.heap.get_optional(form) {
-        Some(Object::Pair(car, _, _)) => identifier_name(car),
+        Some(object) if object.is_pair() => vm
+            .heap
+            .pair_fields(form)
+            .and_then(|(car, _, _)| identifier_name(car)),
         Some(Object::Syntax(s)) => match &s.datum {
             Datum::Identifier(id) => Some(id.name.as_str()),
             Datum::List(items, _, _) => match items.first() {

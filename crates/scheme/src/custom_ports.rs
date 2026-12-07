@@ -49,7 +49,8 @@ fn token(vm: &Vm, p: &Port, v: &Value, open: bool) -> Result<()> {
 fn single(vm: &Vm, v: &Value) -> Result<Value> {
     if v != &Value::Nil {
         vm.charge_work(1)?;
-        if let Object::Pair(first, Value::Nil, _) = vm.heap.get(v)? {
+        vm.heap.get(v)?;
+        if let Some((first, Value::Nil, _)) = vm.heap.pair_fields(v) {
             return Ok(first.clone());
         }
     }

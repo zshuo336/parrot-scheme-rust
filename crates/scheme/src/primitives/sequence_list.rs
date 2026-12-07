@@ -18,6 +18,7 @@ pub(crate) struct SequenceList {
     kind: Source,
     source: Value,
     remaining: usize,
+    paged: bool,
     tail: Value,
 }
 
@@ -42,6 +43,7 @@ impl SequenceList {
             kind,
             source,
             remaining,
+            paged: remaining >= 256,
             tail: Value::Nil,
         };
         if remaining > work.chunk() && vm.is_running() {
@@ -102,7 +104,11 @@ impl SequenceList {
                     )))?
                 }
             };
-            self.tail = vm.heap.alloc(Object::Pair(item, self.tail.clone(), true))?;
+            self.tail = if self.paged {
+                vm.heap.sequence_pair(item, self.tail.clone())?
+            } else {
+                vm.heap.alloc(Object::Pair(item, self.tail.clone(), true))?
+            };
             self.remaining = i;
         }
         Ok((self.remaining == 0).then(|| self.tail.clone()))

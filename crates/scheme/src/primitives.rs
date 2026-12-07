@@ -289,10 +289,11 @@ fn character(v: &Value) -> Result<char> {
     }
 }
 fn pair(vm: &Vm, v: &Value) -> Result<(Value, Value, bool)> {
-    match vm.heap.get(v)? {
-        Object::Pair(a, b, m) => Ok((a.clone(), b.clone(), *m)),
-        _ => Err(err(ErrorKind::Type, "Expected pair")),
-    }
+    vm.heap.get(v)?;
+    vm.heap
+        .pair_fields(v)
+        .map(|(car, cdr, mutable)| (car.clone(), cdr, mutable))
+        .ok_or_else(|| err(ErrorKind::Type, "Expected pair"))
 }
 fn vector<'a>(vm: &'a Vm, v: &Value) -> Result<&'a [Value]> {
     match vm.heap.get(v)? {
@@ -620,7 +621,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 "char?" => matches!(v, Value::Character(_)),
                 "null?" => *v == Value::Nil,
                 "string?" => matches!(vm.heap.get(v), Ok(Object::String(..))),
-                "pair?" => matches!(vm.heap.get(v), Ok(Object::Pair(..))),
+                "pair?" => vm.heap.get_optional(v).is_some_and(Object::is_pair),
                 "vector?" => matches!(vm.heap.get(v), Ok(Object::Vector(..))),
                 "bytevector?" => matches!(vm.heap.get(v), Ok(Object::Bytevector(..))),
                 _ => {

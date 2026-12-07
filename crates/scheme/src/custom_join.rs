@@ -32,8 +32,9 @@ pub(crate) struct ChunkJoin {
 }
 
 fn pair(vm: &Vm, cursor: &Value) -> Result<(Value, Value)> {
-    match vm.heap.get(cursor)? {
-        Object::Pair(chunk, next, _) => Ok((chunk.clone(), next.clone())),
+    vm.heap.get(cursor)?;
+    match vm.heap.pair_fields(cursor) {
+        Some((chunk, next, _)) => Ok((chunk.clone(), next)),
         _ => Err(Error::new(ErrorKind::Type, "Expected proper list")),
     }
 }

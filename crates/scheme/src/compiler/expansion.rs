@@ -847,13 +847,13 @@ impl Compiler<'_> {
             Ok(Object::Syntax(s)) => {
                 self.output_datum(vm, &s.datum, &s.context, marks, active, work, depth)?
             }
-            Ok(Object::Pair(..)) => {
+            Ok(Object::Pair(..) | Object::PagedPair) => {
                 let mut items = Vec::new();
                 let mut spine = Vec::new();
-                let mut tail = v;
-                while let Ok(Object::Pair(car, cdr, _)) = vm.heap.get(tail) {
+                let mut tail = v.clone();
+                while let Some((car, cdr, _)) = vm.heap.pair_fields(&tail) {
                     self.transformer_output_tick(work, depth)?;
-                    let Value::Object(id) = tail else {
+                    let Value::Object(id) = &tail else {
                         unreachable!()
                     };
                     if !active.insert(*id) {
@@ -863,12 +863,12 @@ impl Compiler<'_> {
                     items.push(self.transformer_output(vm, car, marks, active, work, depth + 1)?);
                     tail = cdr;
                 }
-                let end = if tail == &Value::Nil {
+                let end = if tail == Value::Nil {
                     None
                 } else {
                     Some(Box::new(self.transformer_output(
                         vm,
-                        tail,
+                        &tail,
                         marks,
                         active,
                         work,

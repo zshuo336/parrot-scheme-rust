@@ -1,7 +1,6 @@
 use super::{Action, Number, Value, Vm};
 use crate::{
-    Error, ErrorKind, Result, gc_work::TraceSink, heap::Object, native_work::PendingWork,
-    vm::list_spine::CHUNK,
+    Error, ErrorKind, Result, gc_work::TraceSink, native_work::PendingWork, vm::list_spine::CHUNK,
 };
 
 pub(crate) struct ListShape {
@@ -81,9 +80,9 @@ impl ListShape {
 }
 
 fn read_cdr(vm: &Vm, cursor: &Value) -> Result<Option<Value>> {
-    if let Some(Object::Pair(_, tail, _)) = vm.heap.get_optional(cursor) {
+    if let Some((_, tail, _)) = vm.heap.pair_fields(cursor) {
         vm.charge_work(1)?;
-        Ok(Some(tail.clone()))
+        Ok(Some(tail))
     } else {
         Ok(None)
     }

@@ -146,7 +146,8 @@ pub(super) fn export(vm: &Vm, value: &Value, eval: bool) -> Result<Datum> {
                         }
                         Datum::Vector(result)
                     }
-                    Object::Pair(car, cdr, _) => {
+                    Object::Pair(..) | Object::PagedPair => {
+                        let (car, cdr, _) = vm.heap.pair_fields(&value).expect("pair fields");
                         if eval {
                             pair_work(vm, true, &mut work)?;
                         }
@@ -166,7 +167,7 @@ pub(super) fn export(vm: &Vm, value: &Value, eval: bool) -> Result<Datum> {
                             Frame::List {
                                 ids,
                                 values,
-                                tail: cdr.clone(),
+                                tail: cdr,
                                 dotted: false,
                                 depth,
                             },
@@ -235,7 +236,7 @@ pub(super) fn export(vm: &Vm, value: &Value, eval: bool) -> Result<Datum> {
                         continue;
                     }
                     values.push(result);
-                    if let Some(Object::Pair(car, cdr, _)) = vm.heap.get_optional(&tail) {
+                    if let Some((car, cdr, _)) = vm.heap.pair_fields(&tail) {
                         let id = object_id(&tail)?;
                         vm.export_workspace(
                             0,
@@ -251,7 +252,7 @@ pub(super) fn export(vm: &Vm, value: &Value, eval: bool) -> Result<Datum> {
                         frames.push(Frame::List {
                             ids,
                             values,
-                            tail: cdr.clone(),
+                            tail: cdr,
                             dotted: false,
                             depth,
                         });
