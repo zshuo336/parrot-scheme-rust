@@ -1122,7 +1122,7 @@ impl Reader<'_> {
         Ok(())
     }
     fn error(&self, message: &str) -> Error {
-        Error::new(ErrorKind::Reader, message).at(self.at)
+        Error::try_message(ErrorKind::Reader, message).at(self.at)
     }
     fn incomplete(&self, message: &str) -> Error {
         let mut error = self.error(message);

@@ -160,7 +160,7 @@ fn copy_diagnostic(
 }
 
 fn token_limit() -> Error {
-    Error::new(ErrorKind::Restriction, "Token exceeds length limit")
+    Error::try_message(ErrorKind::Restriction, "Token exceeds length limit")
 }
 
 pub(super) struct Character {

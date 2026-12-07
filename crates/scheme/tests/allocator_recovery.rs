@@ -1575,6 +1575,69 @@ fn stream_growth_failure_preserves_unconsumed_input() {
 }
 
 #[test]
+fn lexical_diagnostics_preserve_kind_and_offset_when_message_allocation_fails() {
+    use std::num::NonZeroUsize;
+    const NAME: &str = "lexical_diagnostics_preserve_kind_and_offset_when_message_allocation_fails";
+    const CHILD: &str = "PARROT_SCHEME_LEXICAL_DIAGNOSTIC";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &[
+                "escape",
+                "incomplete",
+                "digit",
+                "character",
+                "string",
+                "limit",
+            ],
+        );
+        return;
+    };
+    let (source, message, end, incomplete) = match allocation_mode(&mode) {
+        "escape" => (
+            "abc\\q".to_string(),
+            "Expected inline identifier hex escape",
+            4,
+            false,
+        ),
+        "incomplete" => ("ab\\x".to_string(), "Unclosed inline hex escape", 4, true),
+        "digit" => ("a\\xg".to_string(), "Invalid Unicode escape", 4, false),
+        "character" => ("#\\xD800".to_string(), "Invalid character scalar", 7, false),
+        "string" => ("\"\\q".to_string(), "Unknown string escape", 3, false),
+        "limit" => (
+            "a".repeat(65537),
+            "Token exceeds length limit",
+            65537,
+            false,
+        ),
+        _ => unreachable!(),
+    };
+    let expected_kind = if end == 65537 {
+        ErrorKind::Restriction
+    } else {
+        ErrorKind::Reader
+    };
+    let mut vm = Vm::default();
+    vm.eval("(define retained 41)").unwrap();
+    let mut submission = vm.prepare_named("lexical.ss", &source).unwrap();
+    EXACT_BYTES.store(message.len(), Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let error = submission.read_slice(NonZeroUsize::MAX).unwrap_err();
+    while submission.discard_slice(NonZeroUsize::MIN).is_pending() {}
+    drop(submission);
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), message.len());
+    assert!(error.message.is_empty());
+    assert_eq!(error.kind, expected_kind);
+    assert_eq!(error.offset, Some(end));
+    assert_eq!(error.incomplete, incomplete);
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("(+ retained 1)").unwrap().values, ["42"]);
+}
+
+#[test]
 fn text_reader_reports_failed_literal_and_identifier_growth() {
     use parrot_scheme_rust::{DatumReader, Limits, read};
     const CHILD: &str = "PARROT_SCHEME_READER_TEXT_CHILD";
