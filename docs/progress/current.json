@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T21:40:27.245058+00:00",
-  "scope_change": "新增小步 T04-03.87。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "测量极角约化候选和其余极径时延",
-  "current_task_id": "T04-03",
-  "current_detail": "按单核前后交错顺序测量 420 次 Reader 调用。16,000 位宽整数极角由 3863.78 到 370.51 微秒，非单位正极径配极小角由 6826.36 到 6736.24 微秒。已有实现、隔离候选与 JVM 对照的极坐标输入为 576/576 个。更长路径的时延和故障恢复继续单独验收。",
+  "updated": "2026-12-07T21:50:49.642638+00:00",
+  "scope_change": "新增小步 T06-04.191、T04-04.202、T04-04.203。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "0.2.3 字段读写与双架构极坐标修订版 Cortex-M7 离线固件包重放",
+  "current_task_id": "T06-04",
+  "current_detail": "两个堆配置各完成 1,311 项，含 1,284 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-product-mcu-full-internal",
+      "title": "0.2.3 字段读写与双架构极坐标修订版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eaa511a737521a4e864e1788a96ce1c7692176680ab80ec98dacf3dbc6ee2d12"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-product-mcu-full",
+      "title": "0.2.3 字段读写与双架构极坐标修订版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b0e2f58e59f051423598d8cf5d33bf1893b1a52d3b2a98482f0d98798fab8192"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-product-cortex-m7-qemu",
+      "title": "0.2.3 字段读写与双架构极坐标修订版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-product-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1a4e31d9de812b2525b654172c5c3d00bcfe10390fb39a9e39c5879df83a0a47"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-checked-polar-recovery",
+      "title": "极坐标分片读入逐分配拒绝与同 VM 恢复",
+      "detail": "在宽正负极径与其倒数角、宽整数和分数角的 Reader 实际入口，逐分配执行单次与持续拒绝。校验同一 VM 回收、绑定和重试；保留进程异常退出原件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-checked-polar-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cc9b1c88bd42e6244f225f82ac15946c09f5ac8743c3f6e24a3f1e6ad03c7c85"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-general-polar-oom-candidate",
+      "title": "极坐标分片读入逐分配拒绝与同 VM 恢复",
+      "detail": "在宽正负极径与其倒数角、宽整数和分数角的 Reader 实际入口，逐分配执行单次与持续拒绝。校验同一 VM 回收、绑定和重试；保留进程异常退出原件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-general-polar-oom-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2b2e46f8d9b3febed116d1dfcb32c2e8427226ec6f39f1d55a0cf06cfac62244"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-scaled-observation",
+      "title": "交错比较极角约化前后并匹配 JVM",
+      "detail": "按单核前后交错顺序测量 420 次 Reader 调用。16,000 位宽整数极角由 4054.67 到 417.48 微秒，非单位正极径配极小角由 7286.73 到 12.39 微秒。已有实现、隔离候选与 JVM 对照的极坐标输入为 576/576 个。更长路径的时延和故障恢复继续单独验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-scaled-observation/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5a6ad87f50e9f2a28010847ffd9a2a37c46a2518931dfef77d1cce4035e6a305"
+    },
     {
       "id": "jvm-nan-ccae001-r01-remainder-observation",
       "title": "交错比较极角约化前后并匹配 JVM",
