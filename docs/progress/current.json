@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T21:09:21.836995+00:00",
-  "scope_change": "新增小步 T04-03.83。更新小步 T04-03.84。移除 0，父任务新增及移除均为 0。",
-  "headline": "极坐标整数与分数分量的分片及 JVM 对照",
-  "current_task_id": "T04-03",
-  "current_detail": "四种进制及默认十进制的 544 个正常和错误极坐标标记与 JVM 匹配；另外 28 个非有限角度位模式均匹配，旧版其中 24 个有差异。两种配置分别通过 813/746 项库测试。588 次同核交错计时中，16,000 位十六进制分数极角最长单片中位数从 14116.96 降至 10.81 微秒，十进制从 7135.16 降至 10.78 微秒。",
+  "updated": "2026-12-07T21:14:04.035583+00:00",
+  "scope_change": "新增小步 T06-04.163、T04-04.183、T04-04.184。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "0.2.3 库选择、长复数与浮点修订版 Cortex-M7 离线固件包重放",
+  "current_task_id": "T06-04",
+  "current_detail": "两个堆配置各完成 1,311 项，含 1,284 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-ratio-mcu-full-internal",
+      "title": "0.2.3 库选择、长复数与浮点修订版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-ratio-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fe9d58fc438d6e2b98492b515c9c03c9eb51fdf81150a6cc9286751744eacc94"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-ratio-mcu-full",
+      "title": "0.2.3 库选择、长复数与浮点修订版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-ratio-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cdffa3f4f05dc5d2428bf87181b4e4ed3e2a5a5f0335e685c983a5707f7b4ad5"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-ratio-cortex-m7-qemu",
+      "title": "0.2.3 库选择、长复数与浮点修订版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-ratio-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "528a804bdbaf92510c77023781ca9c1f4bb9f9a78057873c10a8836399ec573c"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-arm-field-polar",
+      "title": "AArch64 跨架构重放宽字段、极坐标及 NaN 位模式",
+      "detail": "AArch64 Cortex-A72 仿真下按程序组逐字节核对同一套 JVM 原始输出，涉及 710 个宽字段用例、544 个极坐标标记、28 个非有限角度结果。已完全匹配的程序组覆盖 1210/1282 项。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-arm-field-polar/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4324f4ff80909140fab65d15038b50992e572b61874701fb281be3d11bff730b"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-decoded-queue",
+      "title": "逐项核对最新候选与后续验收",
+      "detail": "将尚未执行的字段写入单独排期并入本轮。逐文件核实字段读写、极坐标分片和非有限三角函数三组修订的来源、前后摘要及专项证据。下批统一执行双配置、全部迁移项、共享程序与四件制品。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-decoded-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aa2fde442d511cfdfdceb46c3bcd41927723af2b10213a80526552aa0f40cf9a"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-polar-ieee-checked",
       "title": "极坐标整数与分数分量的分片及 JVM 对照",
