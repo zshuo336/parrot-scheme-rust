@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T16:49:10.577723+00:00",
-  "scope_change": "新增小步 T06-04.79、T04-01.19。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "0.2.2 对标版工作区双配置全量通过",
+  "updated": "2026-12-07T16:52:56.627310+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.79。移除 0，父任务新增及移除均为 0。",
+  "headline": "校正后的主机双配置工作区回归",
   "current_task_id": "T06-04",
-  "current_detail": "双配置工作区 3,355/3,355 项逐名通过，748 个声明、404 项义务及 1,156 个 Rust 测试入口已与新快照绑定。",
+  "current_detail": "正式源码默认配置 3,355 项、无默认特性 2,799 项逐名通过。前一批的命令包含 CLI，引入了 std，已保留原件并撤回其无默认特性结论。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -68,6 +68,19 @@
   ],
   "batches": [
     {
+      "id": "jvm-release-022-a3ff159-r01-strict-workspace",
+      "title": "校正后的主机双配置工作区回归",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-strict-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "549bb990c85bd11633b6e3eec0bb484cb789ea39ded6952dbaa5642f902b831e"
+    },
+    {
       "id": "jvm-release-022-a3ff159-r01-index",
       "title": "正式 0.2.2 上游的 R6RS 双向索引",
       "detail": "748 个声明、404 项规范义务及 1,156 个 Rust 测试入口。",
@@ -82,8 +95,8 @@
     },
     {
       "id": "jvm-release-022-a3ff159-r01-workspace",
-      "title": "0.2.2 对标版工作区双配置全量通过",
-      "detail": "项目结构或环境限定验证。",
+      "title": "历史运行：CLI 传递启用 std，无默认特性结论已撤回",
+      "detail": "初次枚举与运行均包含 CLI，因此两组均启用了 std。默认配置的 3,355 项可核对；无默认特性使用 strict-workspace 新批次。",
       "repository": "main",
       "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-workspace/report.json",
       "document": "tasks",
