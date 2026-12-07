@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T18:30:41.108255+00:00",
-  "scope_change": "新增小步 T05-01.05。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "复验当前 SDK 的独立宿主消费者",
-  "current_task_id": "T05-01",
-  "current_detail": "数值转换与子树分片版 SDK 通过 3 个 JVM 与 Rust 包外程序逐字节对照、36 个 Rust 宿主合同及 1 个编译器生存期反例。",
+  "updated": "2026-12-07T18:42:12.600612+00:00",
+  "scope_change": "新增小步 T06-04.109、T04-04.144、T04-04.145。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "数值转换与子树分片版 Cortex-M7 离线固件包重放",
+  "current_task_id": "T06-04",
+  "current_detail": "两个堆配置各完成 1,311 项，含 1,284 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-combined-mcu-full-internal",
+      "title": "数值转换与子树分片版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-combined-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aa3c2e02f84ba61df482ff21ff080da723d39c805125b876820a3412c9a7e9a1"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-combined-mcu-full",
+      "title": "数值转换与子树分片版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-combined-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "202be8153c83b6548bd44e2b6fbf9cc36ee85afc4fb9eab3c890fa67bf9b6809"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-combined-cortex-m7-qemu",
+      "title": "数值转换与子树分片版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-combined-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "faa09e7ff51c9170103e406398f57f3a620d2deadeb7ea9c1aa684aca3a444f8"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-view-recovery",
+      "title": "复核宽复数分量借用和精确有理数零比较的分配拒绝",
+      "detail": "对 4 组零底数、宽实数或复数指数，在每个分配序号分别测试单次和持续拒绝。两种配置的旧实现各有 20/68 次终止，首次修复仍各有 6/54 次终止。最终两种配置分别 48/48 次正常返回并可在原 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-view-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c679b9149da2750dc9480d6648deb9c103ae08a4bdc92c8b142fc4a886b52265"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-combined-host",
       "title": "复验当前 SDK 的独立宿主消费者",

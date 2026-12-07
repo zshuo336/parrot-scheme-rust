@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-release-022-a3ff159-r01-combined-host",
+  "revision": "jvm-release-022-a3ff159-r01-combined-mcu-kit",
   "active_task_ids": [
     "T00-01",
     "T00-02",
