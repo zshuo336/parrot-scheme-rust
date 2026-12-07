@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T15:10:13.295240+00:00",
-  "scope_change": "新增小步 T06-04.64、T06-04.65、T04-01.13、T06-02.92。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "最新源码双配置及共享差分通过，开始离线 SDK 验收",
-  "current_task_id": "T06-04",
-  "current_detail": "默认配置 3,354 项、无默认特性 2,798 项逐名核对通过。1,284 个共享程序全部通过两端对照。 本批覆盖软件回归与条款映射，设备和签名继续单独登记。",
+  "updated": "2026-12-07T15:17:46.640382+00:00",
+  "scope_change": "新增小步 T04-04.114、T04-04.115。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "宽分母的三类进程终止已在候选修复，40 个独立算例通过",
+  "current_task_id": "T04-04",
+  "current_detail": "已同时保留失败原件和修复复验。正式 RC 离线 SDK 已通过，待当前 AArch64 和 Cortex-M7 批次结束后接入下一批源码。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-abs-4e7a882-r01-wide-candidate",
+      "title": "候选修复宽分母的三类进程终止",
+      "detail": "默认与无默认特性下，10 种输入逐一注入单次及持续分配失败；恢复后验证原 VM 绑定。四种进制的基数取 2、8、10、16，40 个约分样例另以 Python Fraction 和 JVM 校验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-wide-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d869a924d3f608e086711fa245a1a0eb42b124a61f9212d748268b5b8b023ea6"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-wide-before",
+      "title": "定位 1,024 位宽分母的分配失败",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-wide-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9673dfa892322b45e123c6ee315b93d447faec6da4217a6f825170ded5728ac3"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-mcu-oom-internal",
+      "title": "Cortex-M7 模拟执行 mcu-oom-internal",
+      "detail": "独立无OS固件启动VM后持续拒绝后续分配，明确请求1024字节并验证allocator返回null、无分配panic诊断及semihosting退出1，禁止后续用例完成标记。语言核心未改。这是不可恢复OOM的终止策略，不是Resource恢复、同VM恢复、硬件复位或watchdog验收；后续冷启动须另用独立正常固件报告，不从本报告推导成功。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-mcu-oom-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4e15e23b7870edbf3aad3d4926b924e85328bc340018404cbd60241e3ec16264"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-mcu-oom",
+      "title": "Cortex-M7 模拟执行 mcu-oom",
+      "detail": "独立无OS固件启动VM后持续拒绝后续分配，明确请求1024字节并验证allocator返回null、无分配panic诊断及semihosting退出1，禁止后续用例完成标记。语言核心未改。这是不可恢复OOM的终止策略，不是Resource恢复、同VM恢复、硬件复位或watchdog验收；后续冷启动须另用独立正常固件报告，不从本报告推导成功。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-mcu-oom/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "400785f14af1e1bd142e5f86adf4d71c65c3a6109169313ebeefb9b8f31607b4"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-mcu-base",
+      "title": "Cortex-M7 模拟执行 mcu-base",
+      "detail": "Cortex-M7无OS基础库配置及严格1MiB外部堆，不借用片内堆，验证Reader边界及持续拒绝分配后的续读、基础数值、控制、宏卫生、Root/GC、取消恢复和原生扩展；保留1MiB栈并测哨兵。只运行明确支持的基础库用例，不代表全部共享语料、完整R6RS配置或1MiB总RAM验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-mcu-base/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c3f97227922a2a2f6fc814881acbacda84f3b25e673466ac9f9ac791c6459321"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-sdk",
+      "title": "0.2.2-rc.1 对标版 SDK 双次制包并空缓存重建",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f66dc2ce126e02a5929a7a1c000df6112113a61f5adf15e9ef81151b94dd4634"
+    },
     {
       "id": "jvm-abs-4e7a882-r01-license",
       "title": "复核本候选的离线 SDK 许可材料",
