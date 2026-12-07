@@ -2,7 +2,7 @@
 
 ## 剩余工作的工期与下一步（12 月 4 日）
 
-新上游对标。最新源码的离线 SDK 双次制包一致。包外测试 3,355/2,799 项，归档 SHA-256 8f3faf74ca3e220b8e4a15ffab887010146b9f27aa8b54c199fd267c48e41fe3。
+新上游对标。默认 Central 端点下载依赖时超过 900 秒。换用 Maven Central 镜像，从另一个空缓存执行上游 compile、build-classpath 和 Java 命令；classpath 中全部 3 个 JAR 已按独立摘要核对，程序输出“嵌入验证通过”。
 
 第六轮已清理 93 个历史 Cargo 目录中的 Rust 增量缓存，共 158,818 个中间文件。根分区可用由 374.68 GiB 增至 456.34 GiB，增加 81.67 GiB。SDK、CLI、RK3576 用户态包与 Cortex-M7 仿真包四份摘要复核通过。
 

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T16:01:23.572109+00:00",
-  "scope_change": "新增小步 T06-04.74。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "最新源码的离线 SDK 双次制包一致",
-  "current_task_id": "T06-04",
-  "current_detail": "最新源码的离线 SDK 双次制包一致。包外测试 3,355/2,799 项，归档 SHA-256 8f3faf74ca3e220b8e4a15ffab887010146b9f27aa8b54c199fd267c48e41fe3。",
+  "updated": "2026-12-07T16:02:15.831864+00:00",
+  "scope_change": "新增小步 T00-04.115、T00-04.116。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "空 Maven 缓存的仓外编译、生成 classpath 及 Java 启动已复验",
+  "current_task_id": "T00-04",
+  "current_detail": "默认 Central 端点下载依赖时超过 900 秒。换用 Maven Central 镜像，从另一个空缓存执行上游 compile、build-classpath 和 Java 命令；classpath 中全部 3 个 JAR 已按独立摘要核对，程序输出“嵌入验证通过”。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-path-dcf10ec-r01-empty-mirror",
+      "title": "空缓存重跑中文发行路径完整仓外工作流",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-path-dcf10ec-r01-empty-mirror/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4e69627da2cdaa41c25479eec4d9af327604e854023139d34a370ba9a0020333"
+    },
+    {
+      "id": "jvm-release-path-dcf10ec-r01-empty-timeout",
+      "title": "保留默认 Central 空缓存超时记录",
+      "detail": "默认 Central 端点在空缓存消费期间 900 秒超时，留存独立的成功发行和下载超时原件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-path-dcf10ec-r01-empty-timeout/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a3a627e2c39ceec246f2c387db757c14c086e2a9ab9a240c3e7e2a73e630869e"
+    },
     {
       "id": "jvm-release-path-dcf10ec-r01-gcd-sdk",
       "title": "一般约分修复的 SDK 可复建和包外验收",
