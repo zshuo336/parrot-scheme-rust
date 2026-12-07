@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T17:24:11.312097+00:00",
-  "scope_change": "新增小步 T04-04.133。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "在 M7 上验证通用十进制解析器的数学结果",
-  "current_task_id": "T04-04",
-  "current_detail": "144 个字符串及复数十进制用例在 Cortex-M7 的 1 MiB 基础堆上通过，含正负尺度、分子、分母与虚部。",
+  "updated": "2026-12-07T17:27:43.316136+00:00",
+  "scope_change": "新增小步 T06-04.87。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "交付宽分数分片版的可复建源码 SDK",
+  "current_task_id": "T06-04",
+  "current_detail": "源码 SDK 已双次制包逐字节核对，空缓存重建再次逐名通过 3,358/2,802 项。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-ratio-sdk",
+      "title": "交付宽分数分片版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-ratio-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2e4d94487ea53e897333089e7ae9cfc359a39547dd77b9130d1be0913e3700cd"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-direct-arm-base",
       "title": "在 M7 上验证通用十进制解析器的数学结果",
