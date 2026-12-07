@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T22:08:14.353189+00:00",
-  "scope_change": "新增小步 T06-04.197、T06-04.198、T06-02.137。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "按当前 JVM 核验0.2.3 上游 NaN 与库阶段修订版全部迁移断言",
-  "current_task_id": "T06-04",
-  "current_detail": "0.2.3 上游 NaN 与库阶段修订版工作区通过全部 4,550 个迁移断言和 1,336 个共享程序，当前 56 个依赖的许可原文已经核对。",
+  "updated": "2026-12-07T22:08:45.131306+00:00",
+  "scope_change": "新增小步 T06-02.139、T06-02.140。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "0.2.3 上游 NaN 与库阶段修订版 Linux CLI 安装升级与回滚",
+  "current_task_id": "T06-02",
+  "current_detail": "Linux CLI 通过 32 项安装、升级和回滚验证。独立解包运行 97 个场景和 19 个当前 JVM 共享示例。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-nan-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ea159e6812de07902f943f2a6df9f3257f45cadff757a374e41e681a470fa59a"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-nan-install",
+      "title": "0.2.3 上游 NaN 与库阶段修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b2f6598af6b46b8dd49520aa35e1f5f97cfedf88b1eaf01a9bb0d441ccde1ab9"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-nan-index",
+      "title": "更新0.2.3 上游 NaN 与库阶段修订版 R6RS 双向索引",
+      "detail": "当前公开索引关联 748 个声明、404 项规范义务、1,156 个 Rust 测试入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "709fed34f4e4e7aa8ace3a61f16525d6700d21e2a3fd5d3f5e82e86dde329c0c"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-nan-workspace",
+      "title": "0.2.3 上游 NaN 与库阶段修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,379 项、排除 CLI 的无默认特性配置 2,823 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d04759e40ea5e92905719b47b22d572db0ffd76b6006caafbb42bc8fdd680d83"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-nan-standard",
+      "title": "0.2.3 上游 NaN 与库阶段修订版 R6RS 规范义务复核",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6a849bad07cdf9db7290d136e4f06c1c60f476c830e427c75a34c6189c32ede8"
+    },
     {
       "id": "jvm-nan-ccae001-r01-nan-license",
       "title": "0.2.3 上游 NaN 与库阶段修订版重放数值依赖补丁及许可清单",
