@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T13:30:51.051614+00:00",
-  "scope_change": "新增小步 T04-03.51、T04-03.52、T04-03.53、T04-03.54、T04-04.102、T06-02.53、T06-02.54。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "四种进制长整数已在当前 JVM、Rust 和 Cortex-M7 仿真复验",
-  "current_task_id": "T04-03",
-  "current_detail": "16 个专项程序在 JVM、Rust 与 1 MiB 堆的 Cortex-M7 基础库上通过。两种特性的语言库和分配故障回归、132 次时延与耗时采样、两份许可清单已登记。全工作区和 SDK 另批验收。",
+  "updated": "2026-12-07T13:40:08.694561+00:00",
+  "scope_change": "新增小步 T06-04.49。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "4,541 个 JVM 迁移断言均有当前源码通过记录",
+  "current_task_id": "T06-04",
+  "current_detail": "当前 1,403 个 JVM 测试方法已逐项核对，4,541 个断言全部通过。正式 SDK 正在空缓存解包重建，目标仿真与发行验收继续。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-migration",
+      "title": "四种进制修订后逐项重验 JVM 断言映射",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cd697e14cd60c7306eb7171416f73116fa765ad170eb35ff2d2efbd1617ed857"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-diff",
+      "title": "四种进制整数接入后与当前 JVM 全量对照",
+      "detail": "差分 1283/1283 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-diff/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c8b5d67cb0e124d917dc3264571672a7e946fd774d7a63dd25cb847fd7aec90c"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-workspace",
+      "title": "当前源码工作区双配置逐目标逐名全量回归",
+      "detail": "当前源码双配置工作区全量运行，逐目标逐名对照独立 Cargo 枚举并校验全部通过、零忽略。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "08dd47870e2a4d84b23cb469f4eb741facd772a472f3793d195bbe2c212effe4"
+    },
     {
       "id": "jvm-quotient-c1eed15-r01-radix-license-mcu",
       "title": "重放按本机字宽构造大整数的补丁和 MCU 依赖许可",

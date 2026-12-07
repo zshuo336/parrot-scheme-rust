@@ -81,7 +81,9 @@ def generated_points(catalog):
 def workspace_results(receipt, sources):
     require(receipt["success"] and receipt["source_unchanged"] and receipt["source_digests"] == sources,
             "工作区测试的源码与当前候选不一致")
-    require(receipt["command"] == ["cargo", "test", "--offline", "--locked", "--no-fail-fast", "--workspace"]
+    command = receipt["command"]
+    flags = ["--offline", "--locked", "--no-fail-fast", "--workspace"]
+    require(command[:2] == ["cargo", "test"] and sorted(command[2:]) == sorted(flags)
             and receipt["exit_code"] == receipt["failed"] == receipt["ignored"] == receipt["filtered"] == 0,
             "需要无过滤的 std 工作区完整回归")
     log = receipt["log"]
