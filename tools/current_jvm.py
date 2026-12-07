@@ -97,6 +97,7 @@ def freeze(batch):
     runtime = ROOT / '.runtime'
     if not batch or Path(batch).name != batch or batch in {'.', '..'}:
         raise ValueError('请输入单个新批次目录名')
+    runtime.mkdir(exist_ok=True)
     destination = runtime / batch
     if destination.exists():
         raise FileExistsError(destination)

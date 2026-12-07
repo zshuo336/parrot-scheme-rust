@@ -74,7 +74,7 @@
     "core/src/test/java/parrot/lang/scheme/MacroLiteralIdentityTest.java": "0bca10a27d12750ee425d878af49c2790db9737f21bf70a80bd9498e00fa338e",
     "core/src/test/java/parrot/lang/scheme/MacroTemplateValidationTest.java": "dd0f7f6ba265314b5f88e928159ae2a15c5cb3bd2d5ebda5f030ee9fd9ad5e9f",
     "core/src/test/java/parrot/lang/scheme/MinMaxCheckingTest.java": "0788bb8167fffd34179c02041595b87c65b60ddd810b2d826a7b508a3fc9ec0b",
-    "core/src/test/java/parrot/lang/scheme/MixedArithmeticContractTest.java": "5f5f65df82ee25d2c14d56d142980365f2d12a2a276007f727b9ff89c097f85c",
+    "core/src/test/java/parrot/lang/scheme/MixedArithmeticContractTest.java": "a895d43c368363ed2bf870ca0b77d8f3f197cbae9d6face86f3aa378b67da7fd",
     "core/src/test/java/parrot/lang/scheme/MutableObjectContractTest.java": "a785a9ccc0165f03664b3777e787fdcf9f9a08a36cdc5ba3d1cac9e48d914887",
     "core/src/test/java/parrot/lang/scheme/NativeLibraryTest.java": "541a19c6379daafcc7298d6a6e9c7e663b4f90576ef1609513510dd9cb3cfbb0",
     "core/src/test/java/parrot/lang/scheme/NumberResourceTest.java": "0083e6e10551a5568bfbfbc9b49f08bd38cbd9ef9c91fb73b5738d0685ac3a7c",
@@ -99,7 +99,7 @@
     "core/src/test/java/parrot/lang/scheme/RecordTest.java": "d81bb04bc42924e8b68862740af1a04d0483d89488d26c7ec7eee6cd7392eaad",
     "core/src/test/java/parrot/lang/scheme/ResourceBudgetTest.java": "231006f6fe5abd1366dbf24eebf7ca0bd775e48911586f9cd18e210b9b581b08",
     "core/src/test/java/parrot/lang/scheme/RetainedInputHygieneTest.java": "08339d552c61bb4d1c2f976d91ec7e3f724f73b12bde8a3fdbce5f5eb2d12724",
-    "core/src/test/java/parrot/lang/scheme/SchemeExecutorTest.java": "a5e04238810eba84526102601e7d4ab8bef53a126f4b24d2c6158f6735f049ea",
+    "core/src/test/java/parrot/lang/scheme/SchemeExecutorTest.java": "1e38dcf0b8f5a629710266b245b608ee83ce1894efe3658a0105a285a5b5c8b0",
     "core/src/test/java/parrot/lang/scheme/ShortestDecimalTest.java": "4edb37dfa573e8c146b9e6de4fc086c50328aca0898f110fce98984dcf3ac69c",
     "core/src/test/java/parrot/lang/scheme/SortingContractTest.java": "d3ae4512bae3810fc2a8e244584fa8d5aff6285cb28dba8cf02c58a72d72eff4",
     "core/src/test/java/parrot/lang/scheme/SourceIdentityTest.java": "37d1d33672039f0621589f9ea21010bab805c0305d57487701f5f6d61dd606ec",
@@ -2742,7 +2742,8 @@
     },
     {
       "rust_tests": [
-        "java_executor::pending_pause_waits_for_retirement_and_resume_continues_the_same_computation"
+        "java_executor::pending_pause_waits_for_retirement_and_resume_continues_the_same_computation",
+        "executor::tests::pause_during_callback_retires_inline_completion_before_next_instruction"
       ],
       "assertions": [
         "SchemeExecutorTest#pendingPauseWaitsForRetirementAndResumeContinuesTheSameComputation/1",
@@ -8573,6 +8574,16 @@
       ],
       "rust_tests": [
         "standard_libraries::tests::io_libraries_share_section_eight_condition_bindings"
+      ]
+    },
+    {
+      "rust_tests": [
+        "mixed_arithmetic_contract_tests::finite_complex_products_round_after_combining_range_limited_terms"
+      ],
+      "assertions": [
+        "MixedArithmeticContractTest#finiteComplexProductsRoundAfterCombiningRangeLimitedTerms/1",
+        "MixedArithmeticContractTest#finiteComplexProductsRoundAfterCombiningRangeLimitedTerms/2",
+        "MixedArithmeticContractTest#finiteComplexProductsRoundAfterCombiningRangeLimitedTerms/3"
       ]
     }
   ]

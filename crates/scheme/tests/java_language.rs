@@ -21903,3 +21903,13 @@ fn java_1530_syntaxrulestest_consecutiveellipsesflattenraggeddimensions_6() {
         "syntax",
     );
 }
+
+#[test]
+fn java_1531_mixedarithmeticcontracttest_complexproductspreservesignedzerosandnonfiniteinputbehavior_1() {
+    check(
+        "MixedArithmeticContractTest#complexProductsPreserveSignedZerosAndNonfiniteInputBehavior/1",
+        "(import (rnrs)) (define h (inexact (expt 2 800))) (define z (* (make-rectangular h -0.0) (make-rectangular h -0.0))) (define w (* (make-rectangular +inf.0 0.0) (make-rectangular 1.0 0.0))) (list (= (real-part z) +inf.0) (eqv? (imag-part z) -0.0) (= (real-part w) +inf.0) (nan? (imag-part w)))",
+        "write",
+        "(#t #t #t #t)",
+    );
+}

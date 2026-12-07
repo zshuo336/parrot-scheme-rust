@@ -376,14 +376,8 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             }
             let mut result = if name == "+" && ns.is_empty() {
                 Number::integer(0)
-            } else if name == "*" {
+            } else if ns.is_empty() || (name == "/" && ns.len() == 1) {
                 Number::one()
-            } else if ns.len() == 1 {
-                if name == "/" {
-                    Number::one()
-                } else {
-                    ns.remove(0)
-                }
             } else {
                 ns.remove(0)
             };

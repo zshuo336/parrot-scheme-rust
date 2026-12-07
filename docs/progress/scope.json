@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-source-99e1664-r01-publish",
+  "revision": "jvm-pause-product-81ebf8c-r01-extra",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "c100be3b6d2e9800b3eee836c335952863bd0e437fe113da6b4ea1402598e0dc"
+  "current_jvm_archive_sha256": "149c06061383eae56668ef3d168d96d6f19adcc49cea7701ae7480f66a332095"
 }

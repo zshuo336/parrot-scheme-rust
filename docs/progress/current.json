@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T06:51:02.445903+00:00",
-  "scope_change": "新增小步 T06-02.25。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "独立 GitHub 源码库已发布，远端双配置回归通过",
-  "current_task_id": "T06-02",
-  "current_detail": "GitHub main 已核对源码提交 983cede，发布候选 std 3,319 项、no_std 2,757 项。软件签名及 MCU、RK3576 真机验收继续按原条件跟踪。",
+  "updated": "2026-12-07T07:40:17.817755+00:00",
+  "scope_change": "新增小步 T03-01.16、T03-03.15、T06-02.34、T03-03.16。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "4,538 个迁移断言通过，额外的非有限复数差异已修正",
+  "current_task_id": "T03-03",
+  "current_detail": "首轮共享程序 1,282/1,282。新候选全域边界网格 2,401/2,401，通过后已进入发行候选，双配置及制品按新源码收口。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T01-04",
@@ -78,6 +78,346 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-nonfinite-grid",
+      "title": "额外发现的复数乘法无穷值组合",
+      "detail": "7 种分量取值的全部四元组，两端完整 CLI 的 2,401 行逐字节相同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-nonfinite-grid/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d449738f3838a32d5c21d9b6b0d9f8329b5ab63175c43ac21c80afde4acc784a"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-repro",
+      "title": "两次隔离重建的三项制品",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-repro/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ed531290777b9fa4cc1a7deac8ac85461b2e63a07bca35dcf639d8b649a1f2f5"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-differential",
+      "title": "81ebf8c 共享语言语料",
+      "detail": "差分 1282/1282 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f959d0bd99c36b0e9212552a4cd5f88380941b770ae3af0efdcf81b64718765d"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-migration",
+      "title": "81ebf8c 逐断言迁移",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ce14e44f1562e5e5798ccee82eb9ebe024a2498a8fd87734c891bb3430c3a5c1"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-license",
+      "title": "本版语言包依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3ef41ecf301ce3f8eee629b3a212502ac59040153832a50ce2301ff8964a777e"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-profiles",
+      "title": "SDK 双配置逐目标基准",
+      "detail": "同源码正式运行记录逐目标合并，补跑 no_std 宿主元数据。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-profiles/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "394c674ea6b692a5b5458a1f4e40a175070722fd4182863a3ca62c1a49aafcb5"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-checked-nostd",
+      "title": "81ebf8c 完整 no_std 核心回归",
+      "detail": "自动测试 2759/2759 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-checked-nostd/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "177fdc8b18c48dc7edbbdaa77e423b71efc24e7f758ca6e58972b54bd099172f"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-checked-std",
+      "title": "81ebf8c 完整 std 回归",
+      "detail": "自动测试 3321/3321 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-checked-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8b81402ffd329dd042139c213e8ca5797aafd3d70a8143759fabb514f405156b"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-review-exit",
+      "title": "81ebf8c 生产 Java 文件与测试审查",
+      "detail": "完整审查 73 个生产 Java 文件。70 个继承逐字节相同的原件，三个修改文件重新审查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-review-exit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [
+        "T00-04"
+      ],
+      "sha256": "3ff5bf272596001bc3d695b28b10445cc2a025853f436e6f22a508979977b482"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-public",
+      "title": "869 个公开 R6RS 程序",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-public/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5ad75040a50be2c1c812a23fd71a53f4d2e4465f7817716695c964528ba276ce"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-reference",
+      "title": "81ebf8c 确定性参考",
+      "detail": "JVM原始JUnit 1401项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "156eb2e60da7f362d7a05f509e48d64d4d8b36ca98c529a50b09eddbb9249af7"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-source-and-behavior",
+      "title": "复数乘法与宿主令牌退休行为",
+      "detail": "2 个公开程序，120 组乘法结果和三个专项测试入口，含一次失败后修订记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-source-and-behavior/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "03c83b7baad17ec0359049a3d155e64ee6fb7cdcdbf2dee90ae6f1f611a87b32"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-original",
+      "title": "指定 JVM 81ebf8c 原版",
+      "detail": "JVM原始JUnit 1401项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f936c6deed18348428c4151165416512d27fad3b154fea76b75449b6e151fb1a"
+    },
+    {
+      "id": "jvm-source-99e1664-r01-publish-sdk-upgrade",
+      "title": "上一版 SDK 升级与回退",
+      "detail": "旧版、新版、回退的三个独立进程。原始 Java 客户端字节固定；Rust CLI 模式固定旧调用方，静态嵌入模式分别链接同一份 Rust 源码。每阶段核对全部历史文件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-source-99e1664-r01-publish-sdk-upgrade/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9653796039e43b3b07d337d986dce1c080d1b076936be9bb7b84b16d056fc4ba"
+    },
+    {
+      "id": "jvm-source-99e1664-r01-publish-host-suite",
+      "title": "上一版 SDK 包外宿主合同",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-source-99e1664-r01-publish-host-suite/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1565bf62fe948babea6058795fbed21fc0485830bcbc16f95cff6d39d1a4c84d"
+    },
+    {
+      "id": "jvm-source-99e1664-r01-next-81ebf8c",
+      "title": "指定上游的新快照 81ebf8c",
+      "detail": "指定上游增加复数乘法及执行器暂停修订。独立原版 1,401 个方法全部通过，Rust 对齐使用新候选。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-source-99e1664-r01-next-81ebf8c/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9ca6377b4459b18266124cdd01e32a9686ff60b3731d9083c391f4a08fcad0d1"
+    },
+    {
+      "id": "jvm-source-99e1664-r01-public-readback",
+      "title": "公开仓库五条提交逐个回读",
+      "detail": "从 GitHub 重新克隆 main，核对全部可达提交身份及内容、文件名、进度摘要与离线页面。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-source-99e1664-r01-public-readback/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dfcef0191e12fadfd13990a33c699128d401c2a40730b58ed26120fbb661f698"
+    },
+    {
+      "id": "jvm-source-99e1664-r01-publish-sdk",
+      "title": "从公开源码复建的离线 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-source-99e1664-r01-publish-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aa0d82f669f0b78ee3ec818cfedf389a8e4a0dc10e32ae0e987abb56027a0ff2"
+    },
+    {
+      "id": "jvm-source-99e1664-r01-publish-differential",
+      "title": "公开源码的共享程序全量差分",
+      "detail": "差分 1280/1280 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-source-99e1664-r01-publish-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cf24d3fbee7ed443213bd4a9eea13735b8a7364321967b44ccc22d3e431e849e"
+    },
+    {
+      "id": "jvm-source-99e1664-r01-publish-checked-repro",
+      "title": "GitHub 源码的三项制品复现",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-source-99e1664-r01-publish-checked-repro/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "087a571195407d318ce53ede41af3dd127160085772db50c0f756937a3a860e7"
+    },
+    {
+      "id": "jvm-source-99e1664-r01-publish-license",
+      "title": "GitHub 源码的依赖许可清单",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-source-99e1664-r01-publish-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d99a782cd6dba31dbe789dd139747d1ca67e9b3a40ee33952e62035b35461a8c"
+    },
+    {
+      "id": "jvm-source-99e1664-r01-publish-profiles",
+      "title": "GitHub 源码的SDK 双配置基准",
+      "detail": "同源码正式运行记录逐目标合并，补跑 no_std 宿主元数据。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-source-99e1664-r01-publish-profiles/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "66cc4f4c4f9b3321dc2132442a6c671c9c4d40e5af98e2609e16dd5ceea77856"
+    },
+    {
+      "id": "jvm-source-99e1664-r01-publish-checked-migration",
+      "title": "GitHub 源码的JVM 断言全量迁移",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-source-99e1664-r01-publish-checked-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d969c52e4dc96699ba9e78e70d7fe2feb8a91d947aaf0482a224e5ac23fe5a6c"
+    },
+    {
+      "id": "jvm-source-99e1664-r01-publish-checked-nostd",
+      "title": "GitHub 源码的no_std 核心全量",
+      "detail": "自动测试 2757/2757 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-source-99e1664-r01-publish-checked-nostd/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4ce676e0a35f4478b21f15fb334e0f02e50e7344191a0468b5547b53f763b8ee"
+    },
+    {
+      "id": "jvm-source-99e1664-r01-publish-checked-std",
+      "title": "GitHub 源码的std 工作区全量",
+      "detail": "自动测试 3319/3319 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-source-99e1664-r01-publish-checked-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bf33832c94c0a1a33bf74e4fe5a090d165122b5f5b6644d99138c75cfc16a2de"
+    },
+    {
+      "id": "jvm-source-99e1664-r01-published-sources",
+      "title": "公开源码与远端工作区逐项核对",
+      "detail": "GitHub main 的 350 个构建输入、工作区与隔离候选逐字节核对。两份依赖原件已纳入版本控制。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-source-99e1664-r01-published-sources/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b1ea8ed5d06d6488c56d2a36d12ccd08dcf72dadc6ee83a45ba4c0bbdc0a32ef"
+    },
     {
       "id": "jvm-source-99e1664-r01-github-publication",
       "title": "独立 GitHub 仓库及提交身份",

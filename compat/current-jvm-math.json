@@ -2,8 +2,8 @@
   "patch": "patches/jvm/languages-deterministic-math.patch",
   "files": {
     "core/src/main/java/parrot/lang/scheme/ComplexNumbers.java": [
-      "82850dfebc35e41efed2189a467a172b58b978998fcd3a9927992e3537fe8b98",
-      "80a1e8a94e51bd7995d215d09c5ffe39dbaf26aefd1c686af9697e09ab5d51f0"
+      "02db07f3a10ad1c1fafd90b6aaa9736d83a0e2f4634b1ef5620f09217389da0f",
+      "92ea11fd39e7e1ae6f533b3985b11cb5801bbef0ba51a6245257fbdc046a26b3"
     ],
     "core/src/main/java/parrot/lang/scheme/NumericLibrary.java": [
       "e54b267184b9165f39df1ca72d88675b1351cb6924536f4f5481100c3f9fa00c",

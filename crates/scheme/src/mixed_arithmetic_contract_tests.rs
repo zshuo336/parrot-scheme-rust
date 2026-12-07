@@ -26,6 +26,54 @@ fn rational(n: BigInt, d: BigInt) -> Number {
 }
 
 #[test]
+fn finite_complex_products_round_after_combining_range_limited_terms() {
+    let fixture = include_str!("../tests/fixtures/complex-product-binary64.tsv");
+    let mut count = 0;
+    for row in fixture.lines().filter(|row| !row.starts_with('#')) {
+        let values: alloc::vec::Vec<_> = row
+            .split_whitespace()
+            .map(|word| f64::from_bits(u64::from_str_radix(word, 16).unwrap()))
+            .collect();
+        let [a, b, c, d, real, imag] = values[..] else {
+            panic!("invalid oracle row")
+        };
+        let z = Number::rectangular(Number::Inexact(a), Number::Inexact(b)).unwrap();
+        let w = Number::rectangular(Number::Inexact(c), Number::Inexact(d)).unwrap();
+        for left in [&z, &z.converted(true).unwrap()] {
+            for (x, y) in [(left, &w), (&w, left)] {
+                let result = x.calculate(y, '*', 65536).unwrap();
+                assert!(matches!(result, Number::Complex(_)));
+                let (re, im) = result.parts();
+                same(real, re.as_f64());
+                same(imag, im.as_f64());
+                count += 1;
+            }
+        }
+    }
+    assert_eq!(count, 120);
+}
+
+#[test]
+fn infinite_complex_products_recover_determinate_components() {
+    let inf = f64::INFINITY;
+    let nan = f64::NAN;
+    for (a, b, c, d, real, imag) in [
+        (inf, inf, 1.0, 0.0, inf, inf),
+        (inf, nan, 2.0, 3.0, inf, inf),
+        (inf, -inf, 0.0, -1.0, -inf, -inf),
+        (0.0, 0.0, inf, -inf, nan, nan),
+    ] {
+        let z = Number::rectangular(Number::Inexact(a), Number::Inexact(b)).unwrap();
+        let w = Number::rectangular(Number::Inexact(c), Number::Inexact(d)).unwrap();
+        for (x, y) in [(&z, &w), (&w, &z)] {
+            let (re, im) = x.calculate(y, '*', 65536).unwrap().parts();
+            same(real, re.as_f64());
+            same(imag, im.as_f64());
+        }
+    }
+}
+
+#[test]
 fn finite_scaling_and_halfway_results_round_only_after_the_whole_operation() {
     same(
         1.0,

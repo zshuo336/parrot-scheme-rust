@@ -1,4 +1,4 @@
-// Division, exponential special cases, logarithm and inverse trigonometric kernels adapted from Apache
+// Multiplication, division, exponential special cases, logarithm and inverse trigonometric kernels adapted from Apache
 // Commons Numbers Complex 1.2. See docs/COMPLEX-NUMERICS.md and NOTICE.
 // The Hull asin/acos kernels retain John Maddock's Boost Software License.
 // Licensed to the Apache Software Foundation (ASF) under one or more
@@ -39,9 +39,48 @@ impl Approx {
         Number::rectangular(Number::Inexact(self.re), Number::Inexact(self.im))
     }
     fn mul(self, b: Self) -> Self {
+        let (mut x, mut y, mut u, mut v) = (self.re, self.im, b.re, b.im);
+        let (xu, yv, xv, yu) = (x * u, y * v, x * v, y * u);
+        let result = Self {
+            re: xu - yv,
+            im: xv + yu,
+        };
+        if !(result.re.is_nan() && result.im.is_nan()) {
+            return result;
+        }
+        // Recover infinite components when one of the four IEEE products is indeterminate.
+        let boxed = |n: f64| libm::copysign(if n.is_infinite() { 1.0 } else { 0.0 }, n);
+        let nan_to_zero = |n: f64| {
+            if n.is_nan() {
+                libm::copysign(0.0, n)
+            } else {
+                n
+            }
+        };
+        let left_infinite = (x.is_infinite() || y.is_infinite()) && (u != 0.0 || v != 0.0);
+        if left_infinite {
+            (x, y) = (boxed(x), boxed(y));
+            (u, v) = (nan_to_zero(u), nan_to_zero(v));
+        }
+        let right_infinite = (u.is_infinite() || v.is_infinite()) && (x != 0.0 || y != 0.0);
+        if right_infinite {
+            (u, v) = (boxed(u), boxed(v));
+            (x, y) = (nan_to_zero(x), nan_to_zero(y));
+        }
+        if !left_infinite && !right_infinite {
+            if ![xu, yv, xv, yu].iter().any(|n| n.is_infinite()) {
+                return result;
+            }
+            (x, y, u, v) = (
+                nan_to_zero(x),
+                nan_to_zero(y),
+                nan_to_zero(u),
+                nan_to_zero(v),
+            );
+        }
         Self {
-            re: self.re * b.re - self.im * b.im,
-            im: self.re * b.im + self.im * b.re,
+            re: f64::INFINITY * (x * u - y * v),
+            im: f64::INFINITY * (x * v + y * u),
         }
     }
     fn div(self, b: Self) -> Self {
@@ -604,21 +643,45 @@ pub(crate) fn calculate(x: &Number, y: &Number, op: char, bits: u64) -> Result<N
             !f.is_finite() || !v.numeric_equal(&Number::Inexact(f))
         })
     };
-    if matches!(op, '*' | '/')
-        && x.is_exact() != y.is_exact()
-        && finite(x)
-        && finite(y)
-        && loses_component(if x.is_exact() { x } else { y })
-        && (op == '*' || !y.is_zero())
-    {
-        return calculate(&x.converted(true)?, &y.converted(true)?, op, u64::MAX)?.converted(false);
+    if matches!(op, '*' | '/') && (!x.is_exact() || !y.is_exact()) {
+        let (left, right) = (Approx::from(x), Approx::from(y));
+        let at_limit = |a: f64, b: f64| {
+            let magnitude = (a * b).abs();
+            a != 0.0 && b != 0.0 && (magnitude <= f64::MIN_POSITIVE || magnitude >= f64::MAX)
+        };
+        let (a, b, c, d) = (left.re, left.im, right.re, right.im);
+        let boundary =
+            op == '*' && (at_limit(a, c) || at_limit(b, d) || at_limit(a, d) || at_limit(b, c));
+        let mixed = x.is_exact() != y.is_exact();
+        if (boundary || mixed)
+            && finite(x)
+            && finite(y)
+            && (boundary || loses_component(if x.is_exact() { x } else { y }))
+            && (op == '*' || !y.is_zero())
+        {
+            let exact = calculate(&x.converted(true)?, &y.converted(true)?, op, u64::MAX)?;
+            if op == '/' {
+                return exact.converted(false);
+            }
+            // Only an exact zero takes its sign from the signed zero products.
+            let zero = |a, b| libm::copysign(0.0, a) * libm::copysign(1.0, b);
+            let round = |n: Number, z| if n.is_zero() { z } else { n.as_f64() };
+            let (real, imag) = exact.parts();
+            return Approx {
+                re: round(real, zero(a, c) - zero(b, d)),
+                im: round(imag, zero(a, d) + zero(b, c)),
+            }
+            .number();
+        }
+        return if op == '*' {
+            left.mul(right)
+        } else {
+            left.div(right)
+        }
+        .number();
     }
     let (a, b) = x.parts();
     let (c, d) = y.parts();
-    if matches!(op, '*' | '/') && (!x.is_exact() || !y.is_exact()) {
-        let (x, y) = (Approx::from(x), Approx::from(y));
-        return if op == '*' { x.mul(y) } else { x.div(y) }.number();
-    }
     let calc = |a: &Number, b: &Number, op| a.calculate(b, op, u64::MAX);
     let value = match op {
         '+' | '-' => Number::rectangular(calc(&a, &c, op)?, calc(&b, &d, op)?)?,
