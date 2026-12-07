@@ -80,25 +80,38 @@ fn normalize_exponent(text: &str) -> Result<Cow<'_, str>> {
     Ok(Cow::Owned(normalized))
 }
 
-// Reduce a small positive denominator without copying a potentially wide numerator.
-pub(crate) fn reduced_literal(numerator: BigInt, denominator: BigInt) -> BigRational {
-    let Some(small) = denominator.to_u32() else {
-        return BigRational::new(numerator, denominator);
-    };
-    let (sign, magnitude) = numerator.into_parts();
-    let rem = (&magnitude % small)
+// Reduce either small component without cloning the other magnitude for a general GCD.
+fn reduce_by_word(magnitude: num_bigint::BigUint, word: u32) -> (num_bigint::BigUint, u32) {
+    let rem = (&magnitude % word)
         .to_u32()
         .expect("remainder fits divisor");
-    let common = num_integer::Integer::gcd(&small, &rem);
-    let reduced = if common == 1 {
-        magnitude
+    let common = num_integer::Integer::gcd(&word, &rem);
+    if common == 1 {
+        (magnitude, word)
     } else {
-        magnitude / common
-    };
-    BigRational::new_raw(
-        BigInt::from_biguint(sign, reduced),
-        BigInt::from(small / common),
-    )
+        (magnitude / common, word / common)
+    }
+}
+
+pub(crate) fn reduced_literal(numerator: BigInt, denominator: BigInt) -> BigRational {
+    if numerator.is_zero() {
+        return BigRational::from_integer(BigInt::ZERO);
+    }
+    if let Some(small) = denominator.to_u32() {
+        let (sign, magnitude) = numerator.into_parts();
+        let (n, d) = reduce_by_word(magnitude, small);
+        return BigRational::new_raw(BigInt::from_biguint(sign, n), d.into());
+    }
+    if let Some(small) = numerator.magnitude().to_u32() {
+        let sign = numerator.sign();
+        let (_, magnitude) = denominator.into_parts();
+        let (d, n) = reduce_by_word(magnitude, small);
+        return BigRational::new_raw(BigInt::from_biguint(sign, n.into()), BigInt::from(d));
+    }
+    if numerator.magnitude() == denominator.magnitude() {
+        return BigRational::from_integer(numerator.signum());
+    }
+    BigRational::new(numerator, denominator)
 }
 
 fn decimal_syntax(text: &str) -> bool {

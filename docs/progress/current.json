@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T15:31:55.373037+00:00",
-  "scope_change": "新增小步 T06-04.67、T06-04.68。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "AArch64 仿真和 RK3576 板测包核验完成",
-  "current_task_id": "T06-04",
-  "current_detail": "当前归档已完成 x86_64、AArch64 和 Cortex-M7 软件验收，板测和发布方签名仍需外部条件。",
+  "updated": "2026-12-07T15:32:08.596465+00:00",
+  "scope_change": "新增小步 T04-04.118、T04-04.119。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "宽分母修复已进入正式源码，Cortex-M7 的 40 个约分结果全部通过",
+  "current_task_id": "T04-04",
+  "current_detail": "已接入小分子宽分母与等幅宽分量的约分恢复；一般不等宽分量仍有待审计。新源码和此前离线 SDK 按各自摘要区分。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-abs-4e7a882-r01-wide-adopted",
+      "title": "将宽分母三种分配拒绝修复接入正式源码",
+      "detail": "接入已核对的两个文件，双配置分配回归全部通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-wide-adopted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "63ddab2b2f8a63869119fd716b5db046cd3a468170b2a42d34796732b34da56f"
+    },
+    {
+      "id": "jvm-abs-4e7a882-r01-wide-arm-base",
+      "title": "Cortex-M7 上独立核验宽分母约分",
+      "detail": "Cortex-M7 QEMU 验证四种进制下 40 个宽分母的约分结果。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-abs-4e7a882-r01-wide-arm-base/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fb32a8e0dc2e0853958636e292f58b69dab2c3d6e6a4517a57336510fb0ca087"
+    },
     {
       "id": "jvm-abs-4e7a882-r01-rk3576",
       "title": "重新制备 RK3576 用板测包",

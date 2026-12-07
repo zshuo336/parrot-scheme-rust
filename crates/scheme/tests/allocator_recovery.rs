@@ -3232,6 +3232,10 @@ fn mixed_number_inputs_recover_at_every_reader_allocation() {
             CHILD,
             &[
                 "fraction",
+                "small-numerator",
+                "coprime-wide-denominator",
+                "zero-wide-denominator",
+                "equal-wide-parts",
                 "complex",
                 "exponent",
                 "overflow",
@@ -3244,6 +3248,10 @@ fn mixed_number_inputs_recover_at_every_reader_allocation() {
     let digits = "9".repeat(1024);
     let source = match allocation_mode(&mode) {
         "fraction" => format!("-{digits}/3"),
+        "small-numerator" => format!("-3/{digits}"),
+        "coprime-wide-denominator" => format!("2/{digits}"),
+        "zero-wide-denominator" => format!("0/{digits}"),
+        "equal-wide-parts" => format!("-{digits}/{digits}"),
         "complex" => format!("{digits}+2i"),
         "exponent" => format!("#e{digits}e-5"),
         "overflow" => format!("{digits}e+999"),
