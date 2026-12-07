@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T19:42:30.370884+00:00",
-  "scope_change": "新增小步 T06-02.110。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "精确复数反三角函数版 Linux 双构建逐字节核对",
-  "current_task_id": "T06-02",
-  "current_detail": "两份隔离的 Linux release 构建生成完全相同的 CLI 和两份 rlib。两个 CLI 均在工作区外返回 42。",
+  "updated": "2026-12-07T19:46:57.913716+00:00",
+  "scope_change": "新增小步 T00-04.136、T00-04.137、T00-04.138。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "核对正式版 0.2.3 的逐文件差异及两套 JVM",
+  "current_task_id": "T00-04",
+  "current_detail": "已从指定 JVM 目录冻结 0.2.3 正式版 e18e338。逐项核对 567 个文件及权限，较 6439c68 仅九个发布、构建和文档文件变化。新版原版和确定性参考各通过 1,406 项；与候选版对应的两套 CLI 各有 264 个条目逐字节相同。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-reference",
+      "title": "运行 0.2.3 正式版独立确定性参考",
+      "detail": "JVM原始JUnit 1406项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eb45f0d5ab2be6e60574234848a3448707f87bcdf0e393b642e29684c86084f8"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-original",
+      "title": "运行 0.2.3 正式版的原版 JUnit",
+      "detail": "JVM原始JUnit 1406项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4cb77fe2c467545a61bbddb29bcb8b79b46931d71d39165c467f0600554493f3"
+    },
+    {
+      "id": "jvm-release-023-e18e338-r01-scope",
+      "title": "核对 0.2.3 正式版的 567 个文件和 CLI 内容",
+      "detail": "已从指定 JVM 目录冻结 0.2.3 正式版 e18e338。逐项核对 567 个文件及权限，较 6439c68 仅九个发布、构建和文档文件变化。新版原版和确定性参考各通过 1,406 项；与候选版对应的两套 CLI 各有 264 个条目逐字节相同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-scope/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "48461a71ced7c9557aae615f66018f371876b19b02102d7719f6c2f73c738a1e"
+    },
     {
       "id": "jvm-inverse-circular-6439c68-r01-combined-linux-repeat",
       "title": "精确复数反三角函数版 Linux 双构建逐字节核对",

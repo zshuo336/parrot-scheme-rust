@@ -1,5 +1,11 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 上游提交 e18e338，正式版 0.2.3
+
+上游为 `../languages/parrot-scheme-jvm`。对 567 个文件及权限逐项核验，归档 SHA-256 为 `3ef480906c103ba344f033f4db38d71ecaceaf9ed8c0972aab585ab0e23bb687`。相较 `6439c68`，九个文件更新 Maven 版本、启动脚本、复建清单与使用文档。语言源码、测试和依赖相同。
+
+正式版原版及确定性参考分别通过 1,406 个具名 JUnit 方法。独立构建的两套 CLI 与候选版对应 CLI 各有 264 个 JAR 条目的内容完全相同，三个运行依赖的摘要一致。此前执行的 Rust 差分与迁移保留其实际使用的快照摘要。[逐文件与 CLI 核验](progress/evidence/jvm-release-023-e18e338-r01-scope/report.json) · [原版 JUnit](progress/evidence/jvm-release-023-e18e338-r01-original/report.json) · [确定性参考 JUnit](progress/evidence/jvm-release-023-e18e338-r01-reference/report.json)
+
 ## 2026-12-08 上游提交 6439c68，精确复数反三角函数
 
 从指定的 `../languages/parrot-scheme-jvm` 采集 567 个文件。归档 SHA-256 为 `275d3662e0f03f48b5ab395e99c40903a10a7a4f0c6a2e5bc8b3377a5c495201`。与 `63d8808` 相比，`ComplexNumbers.java` 和 `ExactComplexRangeTest.java` 分别修改数值行为和测试，另有九个文件更新 0.2.3-rc.1 的构建、文档及发行信息。原版和独立确定性参考各通过全部 1,406 项 JUnit。[逐文件审查](progress/evidence/jvm-inverse-circular-6439c68-r01-scope/report.json) · [确定性参考](progress/evidence/jvm-inverse-circular-6439c68-r01-reference/report.json)
