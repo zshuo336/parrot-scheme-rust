@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T20:03:22.404398+00:00",
-  "scope_change": "新增小步 T04-03.79。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "精确复数实部及虚部在 Reader 中分片处理",
-  "current_task_id": "T04-03",
-  "current_detail": "16,000 位精确虚部和实部最长切片中位数分别从 9.58、8.30 毫秒降至 11.72、11.29 微秒，完整读取中位数分别从 10.16、8.77 增至 11.58、11.67 毫秒。588 次同核测量。140 个正常、异常及边界用例与正式版 JVM 和独立有理数期望一致。两种配置的库测试 810/743 项、分配恢复 62/61 项均通过。",
+  "updated": "2026-12-07T20:06:50.019527+00:00",
+  "scope_change": "新增小步 T06-04.136、T04-04.163、T04-04.164。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "精确复数反三角函数版 Cortex-M7 离线固件包重放",
+  "current_task_id": "T06-04",
+  "current_detail": "两个堆配置各完成 1,311 项，含 1,284 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-combined-mcu-full-internal",
+      "title": "精确复数反三角函数版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-combined-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d4deff98c019780209c6038f36a5bd2634f622a0fa2243b022febe5bed2258dd"
+    },
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-combined-mcu-full",
+      "title": "精确复数反三角函数版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-combined-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "48dd5b592585d93ea2cdc5431e0d65b9a416f8cad14591a568d123f7e7bccf6d"
+    },
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-combined-cortex-m7-qemu",
+      "title": "精确复数反三角函数版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-combined-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6eaf3df541a2b8a2c28febf2b3e713e4d702b40bf01b72e29451e9fb1c2a73f6"
+    },
     {
       "id": "jvm-release-023-e18e338-r01-rectangular-reader-checked",
       "title": "精确复数实部及虚部在 Reader 中分片处理",

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-inverse-circular-6439c68-r01-combined-host",
+  "revision": "jvm-inverse-circular-6439c68-r01-combined-mcu-kit",
   "active_task_ids": [
     "T00-01",
     "T00-02",
