@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T23:23:23.033948+00:00",
-  "scope_change": "新增小步 T04-04.232。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "精确取整修订和两份故障探针已按专项摘要进入远端正式工作区",
-  "current_task_id": "T04-04",
-  "current_detail": "精确取整修订和两份故障探针已按专项摘要进入远端正式工作区。",
+  "updated": "2026-12-07T23:25:31.704720+00:00",
+  "scope_change": "新增小步 T06-02.147。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "精确取整修订版 Linux 双构建逐字节核对",
+  "current_task_id": "T06-02",
+  "current_detail": "两份隔离的 Linux release 构建生成完全相同的 CLI 和两份 rlib。两个 CLI 均在工作区外返回 42。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-linux-repeat",
+      "title": "精确取整修订版 Linux 双构建逐字节核对",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "321cc5537bac254346fbfd2883e66d70d798aadfdd553b4766a78335177a023d"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-software-exit-parts-archives",
+      "title": "软件退出与遗留问题逐条裁定",
+      "detail": "逐项核对 61 个父任务及关闭记录。合并候选的 19 道软件发行检查当前已有 18 道同源码通过报告。该 JVM 批次登记的 8 份失败报告中，8 份已关联专项复验，0 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-software-exit-parts-archives/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e959c459e38f200face02d07efcd526f6b5a1fb7939184dbf6bd2b9abebeef3e"
+    },
     {
       "id": "jvm-nan-ccae001-r01-rounding-source",
       "title": "精确取整修订和两份故障探针已按专项摘要进入远端正式工作区",
