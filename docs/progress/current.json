@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T10:40:26.220561+00:00",
-  "scope_change": "新增小步 T05-05.18、T03-07.01、T03-08.01、T03-09.01、T03-10.01、T03-11.02、T03-12.01、T03-13.01、T03-14.02、T03-15.01、T03-16.05、T03-17.01、T03-18.01、T03-19.02、T03-21.01。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "JVM 0.2.0 的 14 项语言专项完成发行入口验收",
-  "current_task_id": "T03-05",
-  "current_detail": "14 项语言专项已达到各自的退出条件。当前 61 个父任务有 51 个已验证。四份软件归档、当前 JVM 测试、双配置与逐项差分均有对应证据。",
+  "updated": "2026-12-07T10:57:08.750548+00:00",
+  "scope_change": "新增小步 T03-05.05、T03-05.06、T05-02.01、T05-02.02、T04-03.36、T04-03.37。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "工程复验 23/23，普通 Parrot 嵌入实测通过",
+  "current_task_id": "T04-03",
+  "current_detail": "61 个父任务中 53 个已验证。冻结工程的两套 Rust 工具链及固定 Parrot 普通宿主通过。Reader 长字符串独立候选双配置单元通过，源码接入及后续长标识符分片继续。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,114 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-4f32b89-r01-string-candidate",
+      "title": "长字符串可恢复扫描的独立候选",
+      "detail": "长字符串分片的独立候选。std 与无默认特性的 Reader 专项、全库单元及 Clippy。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-string-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2e8edd1491cfebd13bfd391af1116a682dccbaa3f6108ebf0fa3df6c140353a3"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-string-before",
+      "title": "复现普通字符串及转义的长扫描",
+      "detail": "修正前 3 个分片回归均失败。混合输入单步消费 2726 个字符。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-string-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "92a580499f30e8f57781fb7286f73897a45274ac773684a8f6fc6d86fe8ecbaa"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-framework-host",
+      "title": "普通宿主与真实 Parrot 服务嵌入",
+      "detail": "宿主线程上的 Scheme VM 与固定 Parrot 服务交换数值，程序先求出 40，服务回传 42，同一 VM 继续求出 84，框架按期关闭。锁定 131 个包并核对独立源码路径。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-framework-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-02"
+      ],
+      "verified_task_ids": [
+        "T05-02"
+      ],
+      "sha256": "2a080f20b9b55da9655965518aeacb952c80aa81e32571fcd1859da89ece5fdc"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-adapter-build",
+      "title": "固定框架的锁定解析和库构建",
+      "detail": "固定框架、锁定离线解析及适配器库构建。本批未运行 Actor 专项。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-adapter-build/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "449c135e95cca763fc43ff8958d3688710068b10c9f7591dc9f11c34f6acb2cb"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-engineering-exit",
+      "title": "冻结工程候选达到退出条件",
+      "detail": "冻结源码和 23 项命令顺序逐项核对。Rust 1.93 及 1.85 的默认与无默认特性工程测试、三个交叉目标和发行构建全部通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-engineering-exit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-05"
+      ],
+      "verified_task_ids": [
+        "T03-05"
+      ],
+      "sha256": "32de04d528813a70e7b3d119554ca8dc666b8f246f161e805ba40a044b714538"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-engineering-r02",
+      "title": "双工具链工程复验 23/23",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-engineering-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2d439f74db15e505a8268b93686eaca741ee3e9c87de7e848610386ec0667812"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-format-merged",
+      "title": "正式工程接入格式修正",
+      "detail": "修正后的测试源已接入正式工程，完整工作区格式检查通过。该函数在 SDK 两种特性配置具名通过，完整工程矩阵另行登记。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-format-merged/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fe155e41f271d9aea48bb5a873260e6dce3dc782edff39399d511bb008f763bf"
+    },
+    {
+      "id": "jvm-release-4f32b89-r01-engineering",
+      "title": "工程原件 23 个检查完成",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-4f32b89-r01-engineering/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "831945dce05b88f0f3209524fcafdc58c84c6035b019ff25f458af3bad80dc3f"
+    },
     {
       "id": "jvm-release-4f32b89-r01-language-21",
       "title": "非目录打开与删除条件",
