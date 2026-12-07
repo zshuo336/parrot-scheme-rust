@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T15:55:43.721471+00:00",
-  "scope_change": "新增小步 T04-01.17。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "更新当前源码的 R6RS 双向索引",
-  "current_task_id": "T04-01",
-  "current_detail": "公开索引记录 748 个声明、404 项规范义务及 1,156 个 Rust 测试入口，绑定采用约分修复后重新执行的迁移和标准报告。",
+  "updated": "2026-12-07T16:01:23.572109+00:00",
+  "scope_change": "新增小步 T06-04.74。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "最新源码的离线 SDK 双次制包一致",
+  "current_task_id": "T06-04",
+  "current_detail": "最新源码的离线 SDK 双次制包一致。包外测试 3,355/2,799 项，归档 SHA-256 8f3faf74ca3e220b8e4a15ffab887010146b9f27aa8b54c199fd267c48e41fe3。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-path-dcf10ec-r01-gcd-sdk",
+      "title": "一般约分修复的 SDK 可复建和包外验收",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-path-dcf10ec-r01-gcd-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c5d6e8b3d03709a4aa11b4827d0cb58f36c693564c0b296204fdbc775b90ae93"
+    },
     {
       "id": "jvm-release-path-dcf10ec-r01-gcd-index",
       "title": "更新当前源码的 R6RS 双向索引",
