@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T17:06:49.091683+00:00",
-  "scope_change": "新增小步 T04-04.126、T04-04.127、T06-04.81。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "精确十进制版本 M7 外部堆完整固件验收",
-  "current_task_id": "T04-04",
-  "current_detail": "两种堆配置各通过 1,311 项。离线包中的基础、片内完整及片内 OOM 三个固件重新解包重放，收到各自预期的退出码。",
+  "updated": "2026-12-07T17:11:35.554325+00:00",
+  "scope_change": "新增小步 T06-04.82、T06-04.83。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "0.2.2 共享语料与 AArch64 双配置全量仿真",
+  "current_task_id": "T06-04",
+  "current_detail": "AArch64 仿真通过 6,965 项，包含 1,284 个共享程序。RK3576 板测包已核对独立构建及归档摘要，真机等待设备。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-rk3576",
+      "title": "0.2.2 对标版 RK3576 离线板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "702dbc83b26b48c4054f02af72cfef87719919d4f28d1640732c68ce1187a104"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-arm",
+      "title": "0.2.2 共享语料与 AArch64 双配置全量仿真",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d0c8c897baaad2381eaa55f0a1f487518a0224a69e1e958b86a60ef2c3248886"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-ratio-focused",
+      "title": "短指数与双宽分数可在转换中途取消",
+      "detail": "旧版的两个取消断言均失败。隔离候选在短指数和宽分数约分中途让出，收到取消后，同一 VM 读取原绑定成功。远端定向组 35/35 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-ratio-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ff5b57e6248055c9d560b41fc33f3270068ad5cf321baa3873f7b3e06b4f529c"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-cortex-m7-qemu",
       "title": "Cortex-M7 三种固件离线包解包重放",
