@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T17:22:50.040824+00:00",
-  "scope_change": "新增小步 T04-04.132、T04-03.68。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "通用十进制解析恢复八种曾终止进程的分配拒绝",
+  "updated": "2026-12-07T17:24:11.312097+00:00",
+  "scope_change": "新增小步 T04-04.133。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "在 M7 上验证通用十进制解析器的数学结果",
   "current_task_id": "T04-04",
-  "current_detail": "隔离候选修复通用十进制解析的分配故障。旧源码八种模式均终止进程。修复后的单次和持续拒绝返回资源错误，原 VM 绑定可重用。库测试 803/736，分配测试 60/59。",
+  "current_detail": "144 个字符串及复数十进制用例在 Cortex-M7 的 1 MiB 基础堆上通过，含正负尺度、分子、分母与虚部。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-direct-arm-base",
+      "title": "在 M7 上验证通用十进制解析器的数学结果",
+      "detail": "Cortex-M7 QEMU 验证144 个通用解析器字符串与复数的精确结果。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-direct-arm-base/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "93173426a1f96ea351ea0ae3e14d3299e14dfa2b42d756b558cab67b44e69f20"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-direct-model",
       "title": "字符串和复数入口重放十进制数值结果",
