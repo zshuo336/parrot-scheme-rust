@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T09:36:59.453934+00:00",
-  "scope_change": "新增小步 T02-03.01、T02-04.01、T04-04.71、T05-04.08、T06-02.43、T06-02.44。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "异步端口、执行器及 Linux 和 MCU 交付包完成复验",
-  "current_task_id": "T02-04",
-  "current_detail": "T02-03 与 T02-04 达到退出条件。Linux 安装 32/32，完整 Cortex-M7 仿真 1,309/1,309，三份解包固件重放均通过。",
+  "updated": "2026-12-07T09:56:04.315964+00:00",
+  "scope_change": "新增小步 T04-01.06。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "当前 JVM 的公开 R6RS 双向索引已更新",
+  "current_task_id": "T04-01",
+  "current_detail": "当前 JVM 快照、逐方法 JUnit、Rust 迁移执行和公开索引已关联。历史索引单列，现行入口覆盖 748 个声明和 404 项义务。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,181 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-standard-index",
+      "title": "从当前 JVM 导出公开的 R6RS 声明与义务索引",
+      "detail": "由当前快照生成 748 个声明的正反例、404 项规范义务、方法到 Rust 断言及 1,155 个测试的反向索引。独立导出两次字节相同，逐条重建反向关系一致。有限语义验收的边界保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-standard-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cdf85bdda4ed7b1842a689b7fc66801d435f15f1e8b3dfceaeebe34c1feace5a"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-standard-index-delta",
+      "title": "历史规范索引与现行 404 项义务的差额",
+      "detail": "核对现行快照和历史规范索引的差额。历史索引含 403 项，当前有 404 项。新增 assert 返回值义务的两个上游方法共十处断言已关联 Rust；公开逐声明正反例索引仍需迁到当前快照。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-standard-index-delta/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4682c702a8ab90325ebef2a2c828a0fe7e15bf0311a3b0f3c7dabdb9adb76da0"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-arm-directory-paths",
+      "title": "AArch64 归档文件系统与 JVM 对照",
+      "detail": "解包 CLI 与 JVM JAR 在独立工作目录执行，并逐项核对流、普通文件字节、目录项及符号链接目标。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-arm-directory-paths/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-16"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c1c22aae6a9932411ad3a1b72575fe79c9a7fde6b5b6d6de74ab984f8e050df9"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-linux-directory-paths",
+      "title": "Linux 归档文件系统与 JVM 对照",
+      "detail": "解包 CLI 与 JVM JAR 在独立工作目录执行，并逐项核对流、普通文件字节、目录项及符号链接目标。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-linux-directory-paths/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-16"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d79efe841aa7fd74815fef39b5c181de1d802009ac8cd52423b82fb01c6439d3"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-properties",
+      "title": "固定随机种子扩大样本",
+      "detail": "6 个属性的固定种子扩大样本回归，含递归 datum 往返及显式预算下混合语法编译执行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-properties/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T03-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "60dd70414093ec220547a572cb4461f726e32399e539ed4f3c0f46fb32ae3246"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-rk3576",
+      "title": "RK3576 用户态发行包解包与仿真",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "639a03bd8408568ae7e93348e13cff62f52283b0f4af4deec22fd1c0006d44e7"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-arm",
+      "title": "当前 AArch64 用户态语言套件",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-05"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ef301e8b3be0e473f375b4542c936847f06f875b9e9df68e75c363ce46b69c51"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-embedding",
+      "title": "包外宿主能力与生命周期合同",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-embedding/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [
+        "T05-01"
+      ],
+      "sha256": "8a7027019d2043ba19b6b3e2e309e74ef47d826d59140c2823e102f5bb399990"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-library-exit",
+      "title": "裸机目标、共享程序和受支持库",
+      "detail": "在无操作系统 Cortex-M7 上逐项对照全部共享语料及 1 MiB 基础配置，四组库配置在 debug 与 release 验证导出和裁剪行为。裁剪范围是运行时已安装库，静态机器码尺寸按固件报告。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-library-exit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-02"
+      ],
+      "verified_task_ids": [
+        "T04-02"
+      ],
+      "sha256": "5be90ba067a639f2b54ac5d0a9b4880dc93c6a81604d8536d165e40b2350f6c9"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-library-profiles",
+      "title": "四种库配置的运行时裁剪",
+      "detail": "标准库选择的std/no_std及debug/release四配置：集成行为与完整VM对照、全部库的逐值导出、传递私有依赖、宏VM和eval、导入绕过拒绝、隐式程序重绑定和驻留代码缩减。同一用例四配置不计为四种语义，不证明映像链接裁剪、全域OOM或真机容量。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-library-profiles/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ecf56016f79e6acfa47bf6fecbc454b24429c999caad58df42d71a3288bcd1da"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-heap-exit",
+      "title": "长期回收、部分分配失败及重试",
+      "detail": "两组五分钟驻留验证热更新、旧闭包、续延、多线程完成和计数稳定。两种配置逐名核对受管堆与代码表的失败原子性及同一 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-heap-exit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T02-08"
+      ],
+      "verified_task_ids": [
+        "T02-08"
+      ],
+      "sha256": "db4a3453933e010aebdae5a7034c868271ad2d89dd1d9eb920669b6ec4c4a63d"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-soak-async",
+      "title": "异步宿主持续恢复、超时和取消",
+      "detail": "同一公开VM及固定回调线程持续运行：跨线程成功、跨线程失败、手动时钟到期、取消、保留十六个退役token后的迟到完成拒绝、清理次数/线程身份及同VM恢复六类观察。每轮四次异步操作，每128轮主动GC，使用与同步探针相同的受管对象/代码增长界限；Linux RSS仅记录，不裁定任意程序无泄漏。手动时钟不验证实际定时器精度，不覆盖全部竞态、异步I/O、全域OOM、全天候驻留、设备或硬实时。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-soak-async/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T02-08"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ae8bd069de3e737b2e3431a75c4e17d7eb5d2176f93000fab18fccbdd0cd0255"
+    },
+    {
+      "id": "jvm-pause-product-81ebf8c-r01-pair-final-soak-sync",
+      "title": "同一 VM 持续热更新、闭包和续延",
+      "detail": "同一公开VM持续运行：固定形状编译替换、卫生宏、环对象退役、旧闭包及其子闭包、多次续延恢复、类型错误来源与同VM恢复七类观察。每128轮主动GC，断言预热后受管对象和代码保留在明确界限内，记录Linux RSS但不把RSS波动判为泄漏。没有覆盖异步宿主、所有对象图、全域OOM、实际设备、全天候驻留或硬实时；通过仅限本候选本时长。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-soak-sync/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T02-08"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f7153ec03646f23d53e4948e064c318db0ce7773fed4f0607dbfd80d6793b359"
+    },
     {
       "id": "jvm-pause-product-81ebf8c-r01-pair-final-cli-archive",
       "title": "最终 Linux CLI 交付归档",

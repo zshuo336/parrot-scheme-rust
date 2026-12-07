@@ -1,5 +1,15 @@
 # R6RS 声明与 Rust 测试双向索引
 
+## 当前 JVM
+
+本版使用 `../languages/parrot-scheme-jvm` 的提交 `81ebf8c`。公开索引列出 748 个声明的正例和反例、404 项规范义务、对应的 JVM 方法及其 Rust 断言。可在 `declarations` 中按签名查声明，在 `method_assertions` 中查原方法的每条断言，在 `rust_test_entries` 中从 1,155 个 Rust 测试查回相关义务或声明。[当前双向索引](r6rs-current-index.json) · [验收证据](../progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-standard-index/report.json)
+
+`(assert 42)` 返回 `42`。表达式只求值一次，可变对象保留身份，假值触发 assertion 条件。义务 `CORE-ASSERT-TRUE-VALUE` 关联两个上游方法的十处断言。[Rust 用例](../../crates/scheme/tests/support/java_core_control.rs)
+
+远端复验时，将同一批次登记的标准报告与迁移报告传给导出工具。工具会核对两份原件、JVM 快照和源码身份，并要求写入新文件。[索引导出工具](../../tools/export_current_standard_index.py)
+
+## 历史逐项复审
+
 本文件在指定远端由冻结规范资料生成。关联测试已在固定迁移报告执行，
 但继承的 JVM 映射仍需逐条语义复审，不能由索引数量推导实现完成率。
 
