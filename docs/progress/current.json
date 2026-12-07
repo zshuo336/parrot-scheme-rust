@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T14:10:56.711845+00:00",
-  "scope_change": "新增小步 T04-04.106。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "分数、复数及指数读入的内存拒绝已定位，开始修复",
+  "updated": "2026-12-07T14:23:23.651394+00:00",
+  "scope_change": "新增小步 T06-04.56、T06-04.57。更新小步 T04-04.106、T06-02.55。移除 0，父任务新增及移除均为 0。",
+  "headline": "混合数值内存拒绝修复已接入，双配置和全部 JVM 迁移断言通过",
   "current_task_id": "T04-04",
-  "current_detail": "同一离线 SDK 四类混合数值在两个库配置完成 272 次隔离运行，其中 100 次在真实分配拒绝下异常终止。已保留失败原件。纯整数逐次拒绝的 228 项已通过。",
+  "current_detail": "正式源码已纳入六种数值输入的逐分配点回归。默认特性 3,352 项、无默认特性 2,796 项逐名通过。指定 JVM 的 1,403 个方法、4,541/4,541 个迁移断言已按当前源码复核。双端共享程序和新版 SDK 验证继续。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-quotient-c1eed15-r01-mixed-license-language",
+      "title": "修订后的语言包及依赖许可核对",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-mixed-license-language/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ad03d540ca7c77e986b019dbacd793a8490b0e1bade19bf9dbe432f4d6c22005"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-mixed-migration",
+      "title": "混合数值修复后的 JVM 逐断言迁移核对",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-mixed-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c8f9ad00d36679fb9d3d7808647a523e24fd7175ba3b8d86773ecc77c5573344"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-mixed-workspace",
+      "title": "混合数值修复后双配置逐名回归",
+      "detail": "当前源码双配置工作区全量运行，逐目标逐名对照独立 Cargo 枚举并校验全部通过、零忽略。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-mixed-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6c5aa1be450ca4b3b84616c71dbc3a6df629116df920e617770247b575de568a"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-mixed-adopted",
+      "title": "修复混合数值读入的四类已复现内存故障",
+      "detail": "正式双配置各运行六类读入的单次和持续拒绝、同 VM GC 与重用；隔离前后对照保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-mixed-adopted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d76f04b7d9c4c47465225fdae33c384f29acffde1805e2cf88aea1f41e3bcc19"
+    },
+    {
+      "id": "jvm-quotient-c1eed15-r01-radix-mixed-fault-candidate",
+      "title": "四类混合数值在隔离修复版重放全部分配拒绝",
+      "detail": "在基于 SDK 的隔离源码候选的默认与无默认特性下，对分数、复数及科学记数法读取和释放的基线分配逐次拒绝，并检查同 VM 回收与重用。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-radix-mixed-fault-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "95ac3ae342559e37e9b452ed38d91d99219136a05f549c442ccc4f2fe313f20a"
+    },
     {
       "id": "jvm-quotient-c1eed15-r01-radix-mixed-fault-before",
       "title": "修复分数、复数及科学记数法读取的分配失败",

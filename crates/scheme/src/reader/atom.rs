@@ -2,6 +2,7 @@ use super::{
     Datum, Error, ErrorKind, HexScalar, Number, Reader, Result, delimiter, push_char, reserve_text,
     subsequent, symbol_literal,
 };
+use crate::integer_input::IntegerDigits;
 use alloc::string::String;
 use core::task::Poll;
 
@@ -154,78 +155,6 @@ impl Atom {
     }
 }
 
-// Match the native word representation of the pinned num-bigint dependency.
-#[cfg(target_pointer_width = "64")]
-type NativeWord = u64;
-#[cfg(not(target_pointer_width = "64"))]
-type NativeWord = u32;
-
-#[derive(Default)]
-struct PackedInteger {
-    words: alloc::vec::Vec<NativeWord>,
-    word_index: usize,
-    tail: NativeWord,
-    tail_bits: u32,
-}
-
-impl PackedInteger {
-    fn append_word(&mut self) -> Result<()> {
-        // Keep the magnitude normalized as we walk from low to high bits.
-        if self.tail != 0 {
-            let needed = self.word_index + 1 - self.words.len();
-            self.words
-                .try_reserve(needed)
-                .map_err(|_| Error::allocation_failed("Exact number storage allocation failed"))?;
-            self.words.resize(self.word_index, 0);
-            self.words.push(self.tail);
-        }
-        self.word_index += 1;
-        self.tail = 0;
-        Ok(())
-    }
-
-    fn read(
-        &mut self,
-        digits: &[u8],
-        width: u32,
-        remaining: &mut usize,
-    ) -> Result<Poll<num_bigint::BigUint>> {
-        let start = remaining.saturating_sub(256);
-        for &byte in digits[start..*remaining].iter().rev() {
-            let digit = char::from(byte)
-                .to_digit(16)
-                .expect("validated integer digit") as NativeWord;
-            self.tail |= digit << self.tail_bits;
-            self.tail_bits += width;
-            if self.tail_bits >= NativeWord::BITS {
-                self.append_word()?;
-                self.tail_bits -= NativeWord::BITS;
-                self.tail = digit >> (width - self.tail_bits);
-            }
-        }
-        *remaining = start;
-        if start != 0 {
-            return Ok(Poll::Pending);
-        }
-        self.append_word()?;
-        Ok(Poll::Ready(num_bigint::BigUint::from_native_words(
-            core::mem::take(&mut self.words),
-        )))
-    }
-}
-
-enum IntegerDigits {
-    Decimal {
-        offset: usize,
-        magnitude: num_bigint::BigUint,
-    },
-    Packed {
-        remaining: usize,
-        width: u32,
-        magnitude: PackedInteger,
-    },
-}
-
 struct IntegerInput {
     start: usize,
     negative: bool,
@@ -257,18 +186,7 @@ impl IntegerInput {
             reader.budget,
             reader.cancellation,
         )?;
-        let state = if prefix.radix == 10 {
-            IntegerDigits::Decimal {
-                offset: 0,
-                magnitude: num_bigint::BigUint::ZERO,
-            }
-        } else {
-            IntegerDigits::Packed {
-                remaining: digits.len(),
-                width,
-                magnitude: PackedInteger::default(),
-            }
-        };
+        let state = IntegerDigits::new(digits.len(), prefix.radix);
         Ok(Some(Self {
             start: raw.len() - digits.len(),
             negative: prefix.body.starts_with('-'),
@@ -282,16 +200,7 @@ impl IntegerInput {
             token.check()?;
         }
         let digits = &raw.as_bytes()[self.start..];
-        let result = match &mut self.digits {
-            IntegerDigits::Packed {
-                remaining,
-                width,
-                magnitude,
-            } => magnitude.read(digits, *width, remaining)?,
-            IntegerDigits::Decimal { offset, magnitude } => {
-                read_decimal(digits, offset, magnitude)?
-            }
-        };
+        let result = self.digits.read(digits)?;
         let Poll::Ready(magnitude) = result else {
             return Ok(Poll::Pending);
         };
@@ -309,37 +218,6 @@ impl IntegerInput {
         )?;
         Ok(Poll::Ready(Datum::Number(value)))
     }
-}
-
-fn read_decimal(
-    digits: &[u8],
-    offset: &mut usize,
-    magnitude: &mut num_bigint::BigUint,
-) -> Result<Poll<num_bigint::BigUint>> {
-    // One step accepts at most 216 decimal digits and about 2048 limb visits,
-    // with one whole multiply-add for magnitudes wider than that limit.
-    let mut work = 0;
-    for _ in 0..24 {
-        let end = (*offset + 9).min(digits.len());
-        let group = &digits[*offset..end];
-        let mut addend = 0;
-        for digit in group {
-            addend = addend * 10 + u32::from(digit - b'0');
-        }
-        let factor = 10u32.pow(group.len() as u32);
-        work += magnitude.bits().div_ceil(32);
-        *magnitude = core::mem::take(magnitude)
-            .try_mul_add_u32(factor, addend)
-            .map_err(|_| Error::allocation_failed("Exact number storage allocation failed"))?;
-        *offset = end;
-        if end == digits.len() {
-            return Ok(Poll::Ready(core::mem::take(magnitude)));
-        }
-        if work >= 2048 {
-            break;
-        }
-    }
-    Ok(Poll::Pending)
 }
 
 fn copy_diagnostic(

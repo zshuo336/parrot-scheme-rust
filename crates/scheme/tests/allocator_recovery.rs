@@ -3219,3 +3219,78 @@ fn decimal_conversion_recovers_from_rejected_magnitude_growth() {
     vm.try_collect_garbage().unwrap();
     assert_eq!(vm.eval("(+ retained 1)").unwrap().values, ["42"]);
 }
+
+#[test]
+fn mixed_number_inputs_recover_at_every_reader_allocation() {
+    use std::num::NonZeroUsize;
+
+    const CHILD: &str = "PARROT_SCHEME_MIXED_INPUT_OOM";
+    const NAME: &str = "mixed_number_inputs_recover_at_every_reader_allocation";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &[
+                "fraction",
+                "complex",
+                "exponent",
+                "overflow",
+                "alternate",
+                "point",
+            ],
+        );
+        return;
+    };
+    let digits = "9".repeat(1024);
+    let source = match allocation_mode(&mode) {
+        "fraction" => format!("-{digits}/3"),
+        "complex" => format!("{digits}+2i"),
+        "exponent" => format!("#e{digits}e-5"),
+        "overflow" => format!("{digits}e+999"),
+        "alternate" => format!("{digits}s+999"),
+        "point" => format!("#e-{digits}.125"),
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    vm.eval("(define anchored 41)").unwrap();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    let mut index = 0;
+    let mut count = 0;
+    loop {
+        let mut input = vm.prepare_named("mixed.ss", &source).unwrap();
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(index, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = loop {
+            match input.read_slice(NonZeroUsize::MIN) {
+                Ok(std::task::Poll::Pending) => continue,
+                result => break result,
+            }
+        };
+        while input.discard_slice(NonZeroUsize::MIN).is_pending() {}
+        drop(input);
+        ACTIVE.store(false, Ordering::Relaxed);
+        if index == 0 {
+            assert!(result.unwrap().is_ready());
+            count = PRINT_ALLOCATION.load(Ordering::Relaxed);
+            assert!(count > 0);
+        } else {
+            assert!(
+                FAILED_BYTES.load(Ordering::Relaxed) > 0,
+                "{mode} at {index}"
+            );
+            assert_eq!(
+                result.unwrap_err().kind,
+                ErrorKind::Resource,
+                "{mode} at {index}"
+            );
+        }
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.eval("(+ anchored 1)").unwrap().values, ["42"]);
+        if index == count {
+            break;
+        }
+        index += 1;
+    }
+}

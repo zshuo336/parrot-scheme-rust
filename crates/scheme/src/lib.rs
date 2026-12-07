@@ -51,6 +51,7 @@ mod host_io;
 #[cfg(feature = "std")]
 pub mod host_registry;
 mod instruction_set;
+mod integer_input;
 mod integers;
 #[cfg(feature = "std")]
 mod interrupt;

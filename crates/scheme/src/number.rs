@@ -1,5 +1,5 @@
 use crate::{Error, ErrorKind, Result};
-use alloc::{boxed::Box, format, string::String};
+use alloc::{borrow::Cow, boxed::Box, string::String};
 use core::cmp::Ordering;
 use num_bigint::BigInt;
 use num_rational::BigRational;
@@ -60,6 +60,45 @@ fn copy_integer(integer: &BigInt) -> Result<BigInt> {
         .try_clone_magnitude()
         .map_err(|_| Error::allocation_failed("Exact number storage allocation failed"))?;
     Ok(BigInt::from_biguint(integer.sign(), magnitude))
+}
+
+fn normalize_exponent(text: &str) -> Result<Cow<'_, str>> {
+    let marker = |c| matches!(c, 's' | 'S' | 'f' | 'F' | 'd' | 'D' | 'l' | 'L');
+    let Some(first) = text.find(marker) else {
+        return Ok(Cow::Borrowed(text));
+    };
+    let mut normalized = String::new();
+    normalized
+        .try_reserve_exact(text.len())
+        .map_err(|_| Error::allocation_failed("Numeric input storage allocation failed"))?;
+    normalized.push_str(&text[..first]);
+    normalized.extend(
+        text[first..]
+            .chars()
+            .map(|c| if marker(c) { 'e' } else { c }),
+    );
+    Ok(Cow::Owned(normalized))
+}
+
+// Reduce a small positive denominator without copying a potentially wide numerator.
+fn reduced_literal(numerator: BigInt, denominator: BigInt) -> BigRational {
+    let Some(small) = denominator.to_u32() else {
+        return BigRational::new(numerator, denominator);
+    };
+    let (sign, magnitude) = numerator.into_parts();
+    let rem = (&magnitude % small)
+        .to_u32()
+        .expect("remainder fits divisor");
+    let common = num_integer::Integer::gcd(&small, &rem);
+    let reduced = if common == 1 {
+        magnitude
+    } else {
+        magnitude / common
+    };
+    BigRational::new_raw(
+        BigInt::from_biguint(sign, reduced),
+        BigInt::from(small / common),
+    )
 }
 
 fn decimal_syntax(text: &str) -> bool {
@@ -506,7 +545,25 @@ impl Number {
                 budget,
                 cancellation,
             )?;
-            BigInt::parse_bytes(s.as_bytes(), radix).ok_or_else(bad)
+            let sign = if s.starts_with('-') {
+                num_bigint::Sign::Minus
+            } else {
+                num_bigint::Sign::Plus
+            };
+            if digits.len() <= usize::BITS as usize {
+                if let Ok(word) = usize::from_str_radix(digits, radix) {
+                    return Ok(BigInt::from_biguint(sign, word.into()));
+                }
+            }
+            let mut conversion = crate::integer_input::IntegerDigits::new(digits.len(), radix);
+            loop {
+                if let core::task::Poll::Ready(value) = conversion.read(digits.as_bytes())? {
+                    return Ok(BigInt::from_biguint(sign, value));
+                }
+                if let Some(token) = cancellation {
+                    token.check()?;
+                }
+            }
         };
         let rational = if let Some((a, b)) = t.split_once('/') {
             if b.starts_with(['+', '-']) {
@@ -517,13 +574,13 @@ impl Number {
             if d.is_zero() {
                 return Err(bad());
             }
-            BigRational::new(n, d)
+            reduced_literal(n, d)
         } else if radix == 10
             && (width.is_some()
                 || t.contains(['.', 'e', 'E', 's', 'S', 'f', 'F', 'd', 'D', 'l', 'L']))
         {
-            let normalized = t.replace(['s', 'S', 'f', 'F', 'd', 'D', 'l', 'L'], "e");
-            let t = normalized.as_str();
+            let normalized = normalize_exponent(t)?;
+            let t = normalized.as_ref();
             let nearest = t.parse::<f64>().map_err(|_| bad())?;
             if width == Some(0) {
                 return Ok(if exact == Some(true) {
@@ -587,12 +644,16 @@ impl Number {
                 budget,
                 cancellation,
             )?;
-            let n = integer(&format!("{a}{b}"))?;
+            let n = if b.is_empty() {
+                integer(a)?
+            } else {
+                integer(&crate::number_text::join(&[a, b])?)?
+            };
             let pow = BigInt::from(10).pow(decimal_scale.unsigned_abs());
             let mut result = if scale >= 0 {
                 BigRational::from_integer(n * pow)
             } else {
-                BigRational::new(n, pow)
+                reduced_literal(n, pow)
             };
             if let Some(width) = width {
                 crate::runtime_costs::integer_bits(
