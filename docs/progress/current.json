@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T19:55:34.369527+00:00",
-  "scope_change": "新增小步 T06-04.133。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "交付精确复数反三角函数版的可复建源码 SDK",
-  "current_task_id": "T06-04",
-  "current_detail": "源码 SDK 已双次制包逐字节核对，空缓存重建再次逐名通过 3,369/2,813 项。",
+  "updated": "2026-12-07T19:56:20.488727+00:00",
+  "scope_change": "新增小步 T05-01.07。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "复验当前 SDK 的独立宿主消费者",
+  "current_task_id": "T05-01",
+  "current_detail": "精确复数反三角函数版 SDK 通过 3 个 JVM 与 Rust 包外程序逐字节对照、36 个 Rust 宿主合同及 1 个编译器生存期反例。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-combined-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-combined-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f0e4fea7c20dbad0b49a0223d412d50fff434a5235acd311064d602b144641db"
+    },
+    {
+      "id": "jvm-inverse-circular-6439c68-r01-combined-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 33,221 / 30,121 条 MIR 调用。42 项源码位置检查通过，另对 5 个十进制缩放与舍入入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-inverse-circular-6439c68-r01-combined-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f0c4f4aa1fa98cf226838a742460c518e2f9ea8a8382755edb0e3e98f975e5d0"
+    },
     {
       "id": "jvm-inverse-circular-6439c68-r01-combined-sdk",
       "title": "交付精确复数反三角函数版的可复建源码 SDK",

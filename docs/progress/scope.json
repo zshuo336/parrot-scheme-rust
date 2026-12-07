@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-inverse-circular-6439c68-r01-combined-sdk",
+  "revision": "jvm-inverse-circular-6439c68-r01-combined-host",
   "active_task_ids": [
     "T00-01",
     "T00-02",
