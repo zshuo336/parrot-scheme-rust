@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T17:58:30.797178+00:00",
-  "scope_change": "新增小步 T05-01.04。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "复验当前 SDK 的独立宿主消费者",
-  "current_task_id": "T05-01",
-  "current_detail": "精度舍入版 SDK 通过 3 个 JVM 与 Rust 包外程序逐字节对照、36 个 Rust 宿主合同及 1 个编译器生存期反例。",
+  "updated": "2026-12-07T18:08:36.824332+00:00",
+  "scope_change": "新增小步 T06-04.100、T04-04.138、T04-04.139。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "十进制舍入版 Cortex-M7 离线固件包重放",
+  "current_task_id": "T06-04",
+  "current_detail": "两个堆配置各完成 1,311 项，含 1,284 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-precision-mcu-full-internal",
+      "title": "十进制舍入版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-precision-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8b24e858fb2921ccc1d6f0119c6d9864d35da032f11e767c16e81e60702b3059"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-precision-mcu-full",
+      "title": "十进制舍入版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-precision-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e8aa292f427229a824db75b2d47648b5c9f917a6a32acad922fa8be9caac4c3d"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-precision-cortex-m7-qemu",
+      "title": "十进制舍入版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-precision-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "28dcd73c8cfdbe5141db8c000e53235b38acff79c6cb5e7316697d9a8ae0e2df"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-projection-targets",
+      "title": "在两种 Cortex-M7 固件验证精确转换及复数分量",
+      "detail": "220 个 binary64 的精确结果由 Python 整数比独立推导，另有 4 个宽复数分量场景。当前 JVM、Rust CLI 以及 Cortex-M7 基础与完整固件各通过 224 项。库测试另遍历 16,376 个有限 binary64 输入。初次 JVM 夹具缺少 R5RS 库导入，已保留失败输出。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-projection-targets/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ef363641457f7e2a3c49705e17812da2dd586b0bb8c7385c6a462c79bacc91bc"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-projection-focused",
+      "title": "复数分量与精确转换逐分配点恢复",
+      "detail": "11 组同输入逐分配点复验。旧实现 159 个子进程中 56 次 SIGABRT，候选 103/103 通过，包括 92 次单次或持续分配拒绝，全部可在原 VM 中回收并重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-projection-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a63380817191d0f14978429dd235d41caa3c901f2312fbd2c2e457a4fc7f6521"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-precision-host",
       "title": "复验当前 SDK 的独立宿主消费者",
