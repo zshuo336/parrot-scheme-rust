@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T14:27:15.231400+00:00",
-  "scope_change": "新增小步 T06-04.58。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "数值读入修复通过 1,283 项 JVM 共享差分，开始空缓存 SDK 验证",
-  "current_task_id": "T06-04",
-  "current_detail": "当前源码已通过两种库配置的 3,352 和 2,796 项逐名回归，以及 4,541 个迁移断言、1,283 个共享程序。新版 SDK 正在独立制包和解包验证。",
+  "updated": "2026-12-07T14:30:04.982713+00:00",
+  "scope_change": "新增小步 T04-03.56。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "已测八种数值读取时延，长分数、矩形复数和精确指数仍需分片",
+  "current_task_id": "T04-03",
+  "current_detail": "远端 x86_64 对八种输入各读 11 次。16,000 位十进制整数每次读取的最长单步中位数 14.0 微秒，分母为 3 的分数 571.6 微秒、矩形复数 598.7 微秒、精确指数 617.4 微秒。登记为下一轮分片的同源比较基线。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-quotient-c1eed15-r01-mixed-latency",
+      "title": "测量长分数、复数和指数读取的单步与累计耗时",
+      "detail": "指定远端 x86_64，对单次 read_slice(1) 取每次输入的最长时间和读完整份输入的总耗时，8 种数值各重复 11 次。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-quotient-c1eed15-r01-mixed-latency/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "63bd268367d3cfb79aedd9293e34e82a8b6b7026c7c9f44b7a6538f8201c3cdc"
+    },
     {
       "id": "jvm-quotient-c1eed15-r01-mixed-differential",
       "title": "混合数值修复与当前 JVM 的全部共享程序",
