@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T18:54:59.480178+00:00",
-  "scope_change": "新增小步 T00-04.129。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "复核手册修订版确定性 JVM 的程序及方法清单",
-  "current_task_id": "T00-04",
-  "current_detail": "Unicode 手册修订版的确定性 JVM 通过全部 1,404 个方法；263 个 CLI 归档条目与上个已核验版本相同。",
+  "updated": "2026-12-07T18:58:25.919287+00:00",
+  "scope_change": "新增小步 T04-01.26。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "宽分量与复平方根版 R6RS 规范义务复核",
+  "current_task_id": "T04-01",
+  "current_detail": "按当前 0.2.2 快照核验 404 项 R6RS 规范义务，并与本次实际通过的 Rust 迁移断言关联。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-combined-standard",
+      "title": "宽分量与复平方根版 R6RS 规范义务复核",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-combined-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "39bc556d9ad7830f86dd152714c47ce8c77ec91f7b01af4df75424d59a170c76"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-combined-workspace",
+      "title": "宽分量与复平方根版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,364 项、排除 CLI 的无默认特性配置 2,808 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-combined-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1fedd0026b5e9319759bec3f3777c8f882e01766d14a1fb937929021d41a7afe"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-combined-license",
+      "title": "宽分量与复平方根版重放数值依赖补丁及许可清单",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-combined-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c768b5950a8a665f204e45c77de3aa771c70a4287b3b785172c5124cd6f679a0"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-combined-differential",
+      "title": "宽分量与复平方根版重放全部共享程序",
+      "detail": "差分 1284/1284 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-combined-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eb7bd5a872dc4d0598fa5ebb7cc06556510a22b196cfe312348fc43b3299e0c3"
+    },
+    {
+      "id": "jvm-release-tag-b25c9e2-r01-combined-migration",
+      "title": "按当前 JVM 核验宽分量与复平方根版全部迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-tag-b25c9e2-r01-combined-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "45eee34f30d099509f5c42b9308e7fce104a9f191ddeef465e4278cb87bbbe92"
+    },
     {
       "id": "jvm-unicode-manual-63d8808-r01-reference",
       "title": "复核手册修订版确定性 JVM 的程序及方法清单",
