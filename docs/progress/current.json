@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T17:27:43.316136+00:00",
-  "scope_change": "新增小步 T06-04.87。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "交付宽分数分片版的可复建源码 SDK",
+  "updated": "2026-12-07T17:38:17.631917+00:00",
+  "scope_change": "新增小步 T06-04.90、T04-04.130、T04-04.131。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "宽分数版 Cortex-M7 离线固件包重放",
   "current_task_id": "T06-04",
-  "current_detail": "源码 SDK 已双次制包逐字节核对，空缓存重建再次逐名通过 3,358/2,802 项。",
+  "current_detail": "两个堆配置各完成 1,311 项，含 1,284 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-022-a3ff159-r01-ratio-mcu-full-internal",
+      "title": "宽分数版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-ratio-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "250b6bfac468cbe80e77a9b091487a1a11730344f7377ce71d27191798cd6565"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-ratio-mcu-full",
+      "title": "宽分数版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-ratio-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1a485dc3bfa119fe4e424551a188550d56bbd83576ffeb6f1ca363735b2351e0"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-ratio-cortex-m7-qemu",
+      "title": "宽分数版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-ratio-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8721654eac1562d52ca1375c1c04dbdb03033eb298ae7ecb62390a4efd9835f7"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-width-arm-profile",
+      "title": "按 MCU 固件的库配置核验精度舍入",
+      "detail": "最初在基础固件执行含字节向量的测例，268 项因测试依赖缺失而失败。完整固件逐位通过 536 项；基础固件改用数值等价比较，536 项和正负零对照共 537 项通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-width-arm-profile/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "75463a161e7766578d735281edae16ffa7086aa75d2285ae97f4f6ee1b2612fd"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-width-timing",
+      "title": "测量精确可表示值的宽精度读取",
+      "detail": "单核交错测量 6 种 Reader 输入，每个版本每组 44 个样本，每个样本 32 次完整读取。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-width-timing/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bcb40061bffc48241f6162a921ce12915360b0fe0a242b343e1b5ac0d115683c"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-width-model",
+      "title": "按独立数学模型与当前 JVM 校验精度舍入",
+      "detail": "按 Python Fraction 的偶数舍入独立计算精确结果，并对零符号、次正规数及溢出逐位检查 binary64。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-width-model/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9efa9c1c51883bc6a0735e90f72d1fadcd385dd0f9408cada708073c530ce534"
+    },
+    {
+      "id": "jvm-release-022-a3ff159-r01-width-focused",
+      "title": "复现并修复五类指定位宽输入的内存拒绝",
+      "detail": "旧实现对五种指定位宽输入的单次与持续内存拒绝均终止进程。隔离候选首轮覆盖十种拒绝，逐次核对资源条件和原 VM 绑定。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-022-a3ff159-r01-width-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "52506f37d1a4d6ac3e0adbd71db48a00fff1cd70c8ec8da5c21edebf8eabe572"
+    },
     {
       "id": "jvm-release-022-a3ff159-r01-ratio-sdk",
       "title": "交付宽分数分片版的可复建源码 SDK",
