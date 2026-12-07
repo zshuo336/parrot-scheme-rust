@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T19:51:08.289819+00:00",
-  "scope_change": "新增小步 T04-04.168、T04-04.169。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "保留浮点零比较的故障原件与恢复结果",
-  "current_task_id": "T04-04",
-  "current_detail": "保留非精确零比较遇到分配拒绝时的异常退出。两种配置各复现 32/52 次；修订后各 20/20 次基线、单次与持续拒绝场景通过。正式版 JVM 的 700 项语言对照见 T04-04.166。",
+  "updated": "2026-12-07T19:52:22.619454+00:00",
+  "scope_change": "新增小步 T04-03.78。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "测量精确实部、虚部及极坐标输入的单片耗时",
+  "current_task_id": "T04-03",
+  "current_detail": "对 7 类输入、3 种长度各测 7 次，共 147 次。16,000 位输入的最长单片中位数最高的三类为精确虚部 9556.7 微秒、精确实部 9503.3 微秒、宽分母虚部 471.6 微秒。设备实测仍待提供硬件。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-023-e18e338-r01-compound-reader-exact",
+      "title": "对照 7 类精确与复数标记的单片峰值与端到端耗时",
+      "detail": "对 7 类输入、3 种长度各测 7 次，共 147 次。16,000 位输入的最长单片中位数最高的三类为精确虚部 9556.7 微秒、精确实部 9503.3 微秒、宽分母虚部 471.6 微秒。设备实测仍待提供硬件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-023-e18e338-r01-compound-reader-exact/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d674c1cedb22f7c2cccde54277eab8c19b0fd9bacc3b3db79960763aa4c76d88"
+    },
     {
       "id": "jvm-inverse-circular-6439c68-r01-signed-zero-order-candidate",
       "title": "在相同 VM 上回收并重试非精确零比较",
