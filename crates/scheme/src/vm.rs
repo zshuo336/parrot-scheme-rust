@@ -73,7 +73,7 @@ impl Submission<'_> {
 
     /// 在驱动 future 的线程读取源码并启动 VM。每批读取步骤和编译输入遍历
     /// 达到 steps 时唤醒调用方并让出。顶层 body 展开与生成按表单分片，单个宏调用、
-    /// 嵌套表达式、字节码验证与安装仍可同步执行。
+    /// 嵌套表达式和单条复杂指令的处理仍可同步执行。验证和安装按步让出。
     /// 等待期间可以丢弃 future 并重用 VM，已计入的资源费用保留。
     pub async fn start_cooperatively(mut self, steps: NonZeroUsize) -> Result<()> {
         while self.read_slice(steps)?.is_pending() {
@@ -832,31 +832,56 @@ impl Vm {
         epoch: usize,
         source_start: usize,
     ) -> Result<()> {
+        crate::arithmetic_slice::finish(self.relocate_functions_sliced(
+            functions,
+            base,
+            epoch,
+            source_start,
+            &mut compiler::CompileSlice::new(NonZeroUsize::MAX),
+        ))
+    }
+    async fn relocate_functions_sliced(
+        &self,
+        functions: &mut [Function],
+        base: usize,
+        epoch: usize,
+        source_start: usize,
+        slice: &mut compiler::CompileSlice,
+    ) -> Result<()> {
         for function in functions {
+            slice.step(&self.cancellation).await?;
             // Retain the shared instruction array until a relocation needs to write.
             let mut first = 0;
-            for chunk in function.code.chunks(64) {
+            'scan: for chunk in function.code.chunks(64) {
                 self.charge_work(chunk.len() as u64)?;
-                if let Some(offset) = chunk.iter().position(|op| match op {
-                    Op::SyntaxPlan(_) => true,
-                    Op::Closure(_)
-                    | Op::BindValues { .. }
-                    | Op::InvokeLibrary {
-                        function: Some(_), ..
-                    } => base != source_start,
-                    _ => false,
-                }) {
-                    first += offset;
-                    break;
+                for op in chunk {
+                    slice.step(&self.cancellation).await?;
+                    if match op {
+                        Op::SyntaxPlan(_) => true,
+                        Op::Closure(_)
+                        | Op::BindValues { .. }
+                        | Op::InvokeLibrary {
+                            function: Some(_), ..
+                        } => base != source_start,
+                        _ => false,
+                    } {
+                        break 'scan;
+                    }
+                    first += 1;
                 }
-                first += chunk.len();
             }
             if first == function.code.len() {
                 continue;
             }
-            for chunk in function.code.relocation_slice(self)?[first..].chunks_mut(64) {
+            for chunk in function
+                .code
+                .relocation_slice_scheduled(self, slice)
+                .await?[first..]
+                .chunks_mut(64)
+            {
                 self.charge_work(chunk.len() as u64)?;
                 for op in chunk {
+                    slice.step(&self.cancellation).await?;
                     match op {
                         Op::Closure(id)
                         | Op::BindValues { function: id, .. }
@@ -889,9 +914,26 @@ impl Vm {
         base: usize,
         source_start: usize,
     ) -> Result<()> {
+        let staged = crate::arithmetic_slice::finish(self.stage_library_initializers(
+            initializers,
+            base,
+            source_start,
+            &mut compiler::CompileSlice::new(NonZeroUsize::MAX),
+        ))?;
+        self.library_initializers.extend(staged);
+        Ok(())
+    }
+    async fn stage_library_initializers(
+        &mut self,
+        initializers: &BTreeMap<usize, usize>,
+        base: usize,
+        source_start: usize,
+        slice: &mut compiler::CompileSlice,
+    ) -> Result<Vec<(usize, Value)>> {
         // Heap allocation cannot run Scheme or collect between staging and publication.
         let mut staged = Vec::new();
         for (&library, &function) in initializers {
+            slice.step(&self.cancellation).await?;
             self.charge_work(1)?;
             if self.library_initializers.contains_key(&library) {
                 continue;
@@ -907,8 +949,7 @@ impl Vm {
             })?;
             staged.push((library, closure));
         }
-        self.library_initializers.extend(staged);
-        Ok(())
+        Ok(staged)
     }
     pub(crate) fn library_initialized(&self, library: usize) -> bool {
         self.library_states.get(&library) == Some(&true)
@@ -916,7 +957,11 @@ impl Vm {
 
     // 编译器把运行期导入放在每个入口的指令前缀。提交新 realm 前核对这些依赖，
     // 包括先前编译并缓存、但还没有执行过的库。
-    fn check_interaction_imports(&self, program: &compiler::Program) -> Result<()> {
+    async fn check_interaction_imports(
+        &self,
+        program: &compiler::Program,
+        slice: &mut compiler::CompileSlice,
+    ) -> Result<()> {
         if self.library_states.is_empty() {
             return Ok(());
         }
@@ -928,6 +973,7 @@ impl Vm {
                 let Op::InvokeLibrary { library, .. } = instruction else {
                     break;
                 };
+                slice.step(&self.cancellation).await?;
                 self.charge_work(1)?;
                 match self.library_states.get(library) {
                     Some(true) => continue,
@@ -1697,9 +1743,10 @@ impl Vm {
             }
         };
         if self.interactive {
-            self.check_interaction_imports(&program)?;
+            self.check_interaction_imports(&program, &mut compiler::CompileSlice::new(steps))
+                .await?;
         }
-        let base = self.retain_program(program, true)?;
+        let base = self.retain_program_sliced(program, true, steps).await?;
         if !self.interactive || self.current_ports.is_empty() {
             crate::ports::reset(self)?;
         }
@@ -1747,9 +1794,23 @@ impl Vm {
     }
     pub(crate) fn retain_program(
         &mut self,
-        mut program: compiler::Program,
+        program: compiler::Program,
         unit: bool,
     ) -> Result<usize> {
+        crate::arithmetic_slice::finish(self.retain_program_sliced(
+            program,
+            unit,
+            NonZeroUsize::MAX,
+        ))
+    }
+
+    async fn retain_program_sliced(
+        &mut self,
+        mut program: compiler::Program,
+        unit: bool,
+        steps: NonZeroUsize,
+    ) -> Result<usize> {
+        let mut slice = compiler::CompileSlice::new(steps);
         if self
             .installed_instructions
             .saturating_add(program.instructions)
@@ -1760,20 +1821,27 @@ impl Vm {
                 "Retained bytecode limit exceeded",
             ));
         }
-        let base = self.code_base(program.functions.len())?;
+        let base = self
+            .code_base_sliced(program.functions.len(), &mut slice)
+            .await?;
         let epoch = self.next_code_epoch()?;
-        self.relocate_functions(&mut program.functions, base, epoch, 0)?;
+        self.relocate_functions_sliced(&mut program.functions, base, epoch, 0, &mut slice)
+            .await?;
         self.reserve_install_slots(base, program.functions.len())?;
-        let libraries = self.library_initializers.len();
-        self.install_library_initializers(&program.initializers, base, 0)?;
-        self.last_code = program
+        let initializers = self
+            .stage_library_initializers(&program.initializers, base, 0, &mut slice)
+            .await?;
+        let last_code = program
             .functions
             .len()
             .checked_sub(1)
             .map(|last| base + last);
-        self.insert_code(base, program.functions);
+        let library_count = initializers.len();
+        self.publish_code_sliced(base, program.functions, initializers, &mut slice)
+            .await?;
+        self.last_code = last_code;
         if !self.bootstrapping {
-            self.debugger.units += usize::from(unit) + self.library_initializers.len() - libraries;
+            self.debugger.units += usize::from(unit) + library_count;
         }
         self.realm = program.realm;
         Ok(base)

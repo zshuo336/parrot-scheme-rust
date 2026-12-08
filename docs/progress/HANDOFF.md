@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 分片验证与字节码安装
+
+字节码验证和安装支持在提交所属线程按步轮询。取消或主动释放可以撤回已写入的代码槽和库入口。双配置 3,523 / 2,946 项逐名通过，迁移断言 4,614 项、跨 VM 程序 1,372 项、标准义务 493 条、五组 M7 仿真及最低 Rust 版本验收通过。4,096 项 begin 的最长轮询中位值从 0.954 变为 0.609 ms。 [验收原件](evidence/jvm-library-phases-worktree-r01-install-sliced-verified-source/report.json)
+
 ## 在宿主线程分片编译
 
 新提交接口支持在所属线程分片读取、编译输入遍历、顶层 body 展开和代码生成。双配置 3,520 / 2,943 项逐名通过，迁移断言 4,614 项、共享程序 1,372 项、规范义务 493 条、M7 五组会话及最低 Rust 版本检查通过。主机上 4,096 个宏调用的同步 / 分片最长轮询中位值为 13.400 / 2.211 ms。 `Submission::start_cooperatively` 接收每轮步骤数，允许宿主按需轮询或释放 future。独立程序会在中途释放时关闭展开阶段占用的端口，交互会话可继续使用。整段同步启动继续使用 `Submission::start`。单个宏转换、嵌套表达式、字节码验证和安装仍有同步区段。[远端验收](evidence/jvm-library-phases-worktree-r01-compiler-body-fixed-verified-source/report.json)

@@ -71,13 +71,25 @@ impl Function {
 }
 
 impl Instructions {
+    #[cfg(test)]
     pub(crate) fn relocation_slice(&mut self, vm: &Vm) -> Result<&mut [Op]> {
+        crate::arithmetic_slice::finish(self.relocation_slice_scheduled(
+            vm,
+            &mut super::CompileSlice::new(core::num::NonZeroUsize::MAX),
+        ))
+    }
+    pub(crate) async fn relocation_slice_scheduled(
+        &mut self,
+        vm: &Vm,
+        slice: &mut super::CompileSlice,
+    ) -> Result<&mut [Op]> {
         let Some(code) = self.0.as_mut() else {
             return Ok(&mut []);
         };
         if Arc::get_mut(code).is_none() {
             let mut copy = slots(vm, code.len())?;
             for op in code.iter() {
+                slice.step(&vm.cancellation).await?;
                 vm.charge_work(1)?;
                 copy.push(match op {
                     Op::Load(name) => Op::Load(copy_text(vm, name)?),

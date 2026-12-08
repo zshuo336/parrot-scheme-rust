@@ -84,14 +84,55 @@ impl RetiredFunction {
     }
 }
 
+// 宿主持有独占 VM 借用。中途取消或丢弃 future 时撤回已写入的连续槽及本批新库。
+struct CodePublication<'a> {
+    vm: &'a mut Vm,
+    base: usize,
+    old_len: usize,
+    old_instructions: usize,
+    functions_written: usize,
+    initializers: &'a [(usize, Value)],
+    initializers_written: usize,
+    committed: bool,
+}
+
+impl Drop for CodePublication<'_> {
+    fn drop(&mut self) {
+        if self.committed {
+            return;
+        }
+        for (library, _) in &self.initializers[..self.initializers_written] {
+            self.vm.library_initializers.remove(library);
+        }
+        let reused_end = self.old_len.min(self.base + self.functions_written);
+        for index in self.base..reused_end {
+            self.vm.functions[index] = Function::default();
+            self.vm.free_functions.release(index);
+        }
+        self.vm.functions.truncate(self.old_len);
+        self.vm.installed_instructions = self.old_instructions;
+    }
+}
+
 impl Vm {
     pub(super) fn code_base(&self, count: usize) -> Result<usize> {
+        crate::arithmetic_slice::finish(
+            self.code_base_sliced(count, &mut compiler::CompileSlice::new(NonZeroUsize::MAX)),
+        )
+    }
+
+    pub(super) async fn code_base_sliced(
+        &self,
+        count: usize,
+        slice: &mut compiler::CompileSlice,
+    ) -> Result<usize> {
         if self.free_functions.count < count || self.free_functions.count == 0 {
             return Ok(self.functions.len());
         }
         let mut start = 0;
         let mut length = 0;
         for (index, &word) in self.free_functions.words.iter().enumerate() {
+            slice.step(&self.cancellation).await?;
             self.cancellation.check()?;
             let mut bits = word;
             while bits != 0 {
@@ -120,15 +161,54 @@ impl Vm {
 
     pub(super) fn insert_code(&mut self, base: usize, functions: Vec<Function>) {
         for (offset, function) in functions.into_iter().enumerate() {
-            let id = base + offset;
-            self.installed_instructions += function.code.len();
-            if id < self.functions.len() {
-                self.free_functions.remove(id);
-                self.functions[id] = function;
-            } else {
-                self.functions.push(function);
-            }
+            self.insert_code_at(base + offset, function);
         }
+    }
+
+    fn insert_code_at(&mut self, id: usize, function: Function) {
+        self.installed_instructions += function.code.len();
+        if id < self.functions.len() {
+            self.free_functions.remove(id);
+            self.functions[id] = function;
+        } else {
+            self.functions.push(function);
+        }
+    }
+
+    pub(super) async fn publish_code_sliced(
+        &mut self,
+        base: usize,
+        functions: Vec<Function>,
+        initializers: Vec<(usize, Value)>,
+        slice: &mut compiler::CompileSlice,
+    ) -> Result<()> {
+        let mut pending = CodePublication {
+            old_len: self.functions.len(),
+            old_instructions: self.installed_instructions,
+            vm: self,
+            base,
+            functions_written: 0,
+            initializers: &initializers,
+            initializers_written: 0,
+            committed: false,
+        };
+        for function in functions {
+            slice.step(&pending.vm.cancellation).await?;
+            pending
+                .vm
+                .insert_code_at(base + pending.functions_written, function);
+            pending.functions_written += 1;
+        }
+        for (library, value) in &initializers {
+            slice.step(&pending.vm.cancellation).await?;
+            pending
+                .vm
+                .library_initializers
+                .insert(*library, value.clone());
+            pending.initializers_written += 1;
+        }
+        pending.committed = true;
+        Ok(())
     }
 
     pub(super) fn sweep_code(
@@ -1017,6 +1097,87 @@ mod tests {
         assert_eq!(vm.library_initializers.len(), count + 2);
         assert!(matches!((&vm.library_initializers[&first], original),
             (Value::Object(current), Value::Object(old)) if *current == old));
+    }
+
+    #[test]
+    fn dropping_or_cancelling_partial_publication_rolls_back_slots_and_libraries() {
+        use core::{
+            future::Future,
+            pin::pin,
+            task::{Context, Waker},
+        };
+        fn code() -> Vec<Function> {
+            (1..=3)
+                .map(|n| Function {
+                    code: vec![Op::Return; n].into(),
+                    ..Default::default()
+                })
+                .collect()
+        }
+        for reuse in [false, true] {
+            for cancel in [false, true] {
+                for stop_after in 1..5 {
+                    let mut vm = Vm::default();
+                    let base = vm.functions.len();
+                    if reuse {
+                        vm.functions.resize_with(base + 3, Function::default);
+                        vm.free_functions.prepare(base + 3).unwrap();
+                        for i in base..base + 3 {
+                            vm.free_functions.release(i);
+                        }
+                    }
+                    let len = vm.functions.len();
+                    let instructions = vm.installed_instructions;
+                    let free = vm.free_functions.clone();
+                    let initializers = vm.library_initializers.clone();
+                    let token = crate::Cancellation::default();
+                    vm.set_cancellation(token.clone()).unwrap();
+                    let ids = [usize::MAX - 1, usize::MAX];
+                    let incoming = || vec![(ids[0], Value::Nil), (ids[1], Value::Nil)];
+                    {
+                        let mut slice = compiler::CompileSlice::new(NonZeroUsize::MIN);
+                        let mut future =
+                            pin!(vm.publish_code_sliced(base, code(), incoming(), &mut slice));
+                        let mut context = Context::from_waker(Waker::noop());
+                        for _ in 0..stop_after {
+                            assert!(future.as_mut().poll(&mut context).is_pending());
+                        }
+                        if cancel {
+                            token.cancel();
+                            assert!(
+                                matches!(future.as_mut().poll(&mut context), core::task::Poll::Ready(Err(e)) if e.kind==ErrorKind::Cancelled)
+                            );
+                        }
+                    }
+                    assert_eq!(vm.functions.len(), len);
+                    assert_eq!(vm.installed_instructions, instructions);
+                    assert_eq!(vm.free_functions, free);
+                    assert_eq!(vm.library_initializers, initializers);
+                    vm.set_cancellation(crate::Cancellation::default()).unwrap();
+                    assert_eq!(vm.code_base(3).unwrap(), base);
+                    let mut slice = compiler::CompileSlice::new(NonZeroUsize::MIN);
+                    crate::arithmetic_slice::finish(vm.publish_code_sliced(
+                        base,
+                        code(),
+                        incoming(),
+                        &mut slice,
+                    ))
+                    .unwrap();
+                    assert_eq!(vm.installed_instructions, instructions + 6);
+                    assert_eq!(
+                        vm.functions[base..base + 3]
+                            .iter()
+                            .map(|f| f.code.len())
+                            .collect::<Vec<_>>(),
+                        [1, 2, 3]
+                    );
+                    assert!(
+                        ids.iter()
+                            .all(|id| vm.library_initializers.contains_key(id))
+                    );
+                }
+            }
+        }
     }
 
     #[test]

@@ -672,12 +672,19 @@ pub(crate) struct Program {
     verification_budget: Option<crate::resources::ResourceBudget>,
 }
 impl Program {
+    #[cfg(test)]
     pub(crate) fn verify(&self) -> Result<()> {
-        verifier::verify(
+        crate::arithmetic_slice::finish(self.verify_sliced(core::num::NonZeroUsize::MAX))
+    }
+
+    async fn verify_sliced(&self, steps: core::num::NonZeroUsize) -> Result<()> {
+        verifier::verify_sliced(
             &self.functions,
             &self.cancellation,
             self.verification_budget.as_ref(),
+            steps,
         )
+        .await
     }
 }
 pub(crate) struct Compiler<'a> {
@@ -774,6 +781,30 @@ fn reserve_input_nodes<'a>(
         cancellation,
         core::num::NonZeroUsize::MAX,
     ))
+}
+
+// 验证和安装各自按宿主提供的步数让出。让出本身不扣语言工作配额。
+pub(crate) struct CompileSlice {
+    steps: core::num::NonZeroUsize,
+    remaining: usize,
+}
+
+impl CompileSlice {
+    pub(crate) fn new(steps: core::num::NonZeroUsize) -> Self {
+        Self {
+            steps,
+            remaining: steps.get(),
+        }
+    }
+    pub(crate) async fn step(&mut self, cancellation: &crate::Cancellation) -> Result<()> {
+        if self.remaining == 0 {
+            yield_to_host().await;
+            cancellation.check()?;
+            self.remaining = self.steps.get();
+        }
+        self.remaining -= 1;
+        Ok(())
+    }
 }
 
 pub(crate) async fn yield_to_host() {
@@ -1242,7 +1273,7 @@ async fn compile_with_imports_sliced(
         cancellation: c.expansion.cancellation.clone(),
         verification_budget: c.expansion.budget.clone(),
     };
-    program.verify()?;
+    program.verify_sliced(steps).await?;
     Ok(program)
 }
 impl Compiler<'_> {

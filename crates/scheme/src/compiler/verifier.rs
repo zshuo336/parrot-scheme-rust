@@ -1,6 +1,7 @@
-use super::{Function, Op};
+use super::{CompileSlice, Function, Op};
 use crate::{Cancellation, Error, ErrorKind, Result, resources::ResourceBudget};
 use alloc::vec::Vec;
+use core::num::NonZeroUsize;
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Kind {
@@ -54,7 +55,8 @@ impl Flow<'_> {
         });
         Ok(index)
     }
-    fn merge(&mut self, pc: usize, incoming: usize) -> Result<()> {
+    async fn merge(&mut self, pc: usize, incoming: usize, slice: &mut CompileSlice) -> Result<()> {
+        slice.step(self.cancellation).await?;
         self.tick()?;
         let Some(state) = self.states.get(pc).copied() else {
             return Err(Error::new(
@@ -72,6 +74,7 @@ impl Flow<'_> {
             }
             let (mut a, mut b, mut depth) = (old, incoming, 0usize);
             while a != b {
+                slice.step(self.cancellation).await?;
                 self.tick()?;
                 changed |= self.nodes[b].kind > self.nodes[a].kind;
                 a = self.nodes[a].tail;
@@ -86,12 +89,14 @@ impl Flow<'_> {
                     .map_err(|_| Error::allocation_failed("Verifier join allocation failed"))?;
                 let (mut a, mut b) = (old, incoming);
                 for _ in 0..depth {
+                    slice.step(self.cancellation).await?;
                     self.tick()?;
                     joined.push(self.nodes[a].kind.max(self.nodes[b].kind));
                     a = self.nodes[a].tail;
                     b = self.nodes[b].tail;
                 }
                 for kind in joined.into_iter().rev() {
+                    slice.step(self.cancellation).await?;
                     a = self.push(kind, a)?;
                 }
                 a
@@ -115,13 +120,18 @@ impl Flow<'_> {
 
 const SCAN_SLOTS: usize = 256;
 
-fn state_table(count: usize, cancellation: &Cancellation) -> Result<Vec<State>> {
+async fn state_table_sliced(
+    count: usize,
+    cancellation: &Cancellation,
+    slice: &mut CompileSlice,
+) -> Result<Vec<State>> {
     cancellation.check()?;
     let mut states = Vec::new();
     states
         .try_reserve_exact(count)
         .map_err(|_| Error::allocation_failed("Verifier state table allocation failed"))?;
     while states.len() < count {
+        slice.step(cancellation).await?;
         cancellation.check()?;
         states.resize(
             count.min(states.len().saturating_add(SCAN_SLOTS)),
@@ -131,14 +141,17 @@ fn state_table(count: usize, cancellation: &Cancellation) -> Result<Vec<State>> 
     Ok(states)
 }
 
-pub(super) fn verify(
+pub(super) async fn verify_sliced(
     functions: &[Function],
     cancellation: &Cancellation,
     budget: Option<&ResourceBudget>,
+    steps: NonZeroUsize,
 ) -> Result<()> {
     cancellation.check()?;
+    let mut slice = CompileSlice::new(steps);
     let mut instructions = 0usize;
     for function in functions {
+        slice.step(cancellation).await?;
         cancellation.check()?;
         let fail = |ip: usize, message: &str| {
             let opcode = function
@@ -160,6 +173,7 @@ pub(super) fn verify(
             return Err(fail(0, "Compiled instruction limit exceeded"));
         }
         for slots in function.params.chunks(SCAN_SLOTS) {
+            slice.step(cancellation).await?;
             cancellation.check()?;
             if slots.iter().any(|slot| !function.locals.contains_key(slot)) {
                 return Err(fail(0, "Invalid parameter slots"));
@@ -177,6 +191,7 @@ pub(super) fn verify(
             budget.work(function.code.len() as u64)?;
         }
         for (ip, op) in function.code.iter().enumerate() {
+            slice.step(cancellation).await?;
             cancellation.check()?;
             match op {
                 Op::Jump(target) | Op::JumpFalse(target) if *target >= function.code.len() => {
@@ -213,13 +228,14 @@ pub(super) fn verify(
         });
         let mut flow = Flow {
             nodes,
-            states: state_table(function.code.len(), cancellation)?,
+            states: state_table_sliced(function.code.len(), cancellation, &mut slice).await?,
             pending: Vec::new(),
             cancellation,
             budget,
         };
-        flow.merge(0, 0)?;
+        flow.merge(0, 0, &mut slice).await?;
         while let Some(ip) = flow.pending.pop() {
+            slice.step(cancellation).await?;
             flow.tick()?;
             flow.states[ip].queued = false;
             let mut stack = flow.states[ip].stack.unwrap();
@@ -290,6 +306,7 @@ pub(super) fn verify(
                 }
                 Op::CaseLambda(count) => {
                     for _ in 0..*count {
+                        slice.step(cancellation).await?;
                         flow.tick()?;
                         if flow.nodes[stack].kind != Kind::Closure {
                             return Err(fail(ip, "CASE_LAMBDA requires compiler-created closures"));
@@ -300,6 +317,7 @@ pub(super) fn verify(
                 }
                 Op::Call(_, false) | Op::BindValues { tail: false, .. } => {
                     for _ in 0..required {
+                        slice.step(cancellation).await?;
                         flow.tick()?;
                         stack = flow.nodes[stack].tail;
                     }
@@ -308,12 +326,12 @@ pub(super) fn verify(
                 _ => {}
             }
             match function.code[ip] {
-                Op::Jump(target) => flow.merge(target, stack)?,
+                Op::Jump(target) => flow.merge(target, stack, &mut slice).await?,
                 Op::JumpFalse(target) => {
-                    flow.merge(target, stack)?;
-                    flow.merge(ip + 1, stack)?;
+                    flow.merge(target, stack, &mut slice).await?;
+                    flow.merge(ip + 1, stack, &mut slice).await?;
                 }
-                _ => flow.merge(ip + 1, stack)?,
+                _ => flow.merge(ip + 1, stack, &mut slice).await?,
             }
         }
     }
@@ -326,6 +344,69 @@ mod tests {
     use crate::Datum;
     use alloc::vec;
     use alloc::vec::Vec;
+    fn verify(
+        functions: &[Function],
+        cancellation: &Cancellation,
+        budget: Option<&ResourceBudget>,
+    ) -> Result<()> {
+        crate::arithmetic_slice::finish(verify_sliced(
+            functions,
+            cancellation,
+            budget,
+            NonZeroUsize::MAX,
+        ))
+    }
+
+    fn state_table(count: usize, cancellation: &Cancellation) -> Result<Vec<State>> {
+        crate::arithmetic_slice::finish(state_table_sliced(
+            count,
+            cancellation,
+            &mut CompileSlice::new(NonZeroUsize::MAX),
+        ))
+    }
+
+    #[test]
+    fn sliced_verification_reuses_flow_state_and_checks_cancel_on_resume() {
+        use core::{
+            future::Future,
+            pin::pin,
+            task::{Context, Poll, Waker},
+        };
+        let mut code = vec![Op::Constant(Datum::Boolean(true)); 500];
+        code.extend((1..500).map(|_| Op::Pop));
+        code.push(Op::Return);
+        let functions = [function(code)];
+        let token = Cancellation::default();
+        let reference = ResourceBudget::new(Default::default()).unwrap();
+        verify(&functions, &token, Some(&reference)).unwrap();
+        let budget = ResourceBudget::new(Default::default()).unwrap();
+        let mut cx = Context::from_waker(Waker::noop());
+        let width = NonZeroUsize::new(16).unwrap();
+        let mut future = pin!(verify_sliced(&functions, &token, Some(&budget), width));
+        let mut yields = 0;
+        loop {
+            match future.as_mut().poll(&mut cx) {
+                Poll::Ready(value) => {
+                    value.unwrap();
+                    break;
+                }
+                Poll::Pending => yields += 1,
+            }
+        }
+        assert!(yields > 100);
+        assert_eq!(budget.usage(), reference.usage());
+        let interrupted = ResourceBudget::new(Default::default()).unwrap();
+        let mut future = pin!(verify_sliced(&functions, &token, Some(&interrupted), width));
+        while interrupted.usage().work_units <= functions[0].code.len() as u64 {
+            assert!(future.as_mut().poll(&mut cx).is_pending());
+        }
+        token.cancel();
+        assert!(
+            matches!(future.as_mut().poll(&mut cx), Poll::Ready(Err(e)) if e.kind == ErrorKind::Cancelled)
+        );
+        verify(&functions, &Cancellation::default(), None).unwrap();
+    }
+
     fn rejects(code: Vec<Op>) {
         let function = Function {
             code: code.into(),
@@ -338,6 +419,42 @@ mod tests {
             ErrorKind::Verify
         );
     }
+    #[test]
+    fn a_wide_case_lambda_yields_while_checking_its_clauses() {
+        use core::{
+            future::Future,
+            pin::pin,
+            task::{Context, Poll, Waker},
+        };
+        let clauses = 512;
+        let mut code = vec![Op::Closure(1); clauses];
+        code.extend([Op::CaseLambda(clauses), Op::Return]);
+        let functions = [function(code), child()];
+        let token = Cancellation::default();
+        let budget = ResourceBudget::new(Default::default()).unwrap();
+        let mut cx = Context::from_waker(Waker::noop());
+        let mut future = pin!(verify_sliced(
+            &functions,
+            &token,
+            Some(&budget),
+            NonZeroUsize::new(16).unwrap()
+        ));
+        let mut previous = 0;
+        loop {
+            let result = future.as_mut().poll(&mut cx);
+            let now = budget.usage().work_units;
+            // 函数入口一次计入指令总数，此后每片只检查有限个栈节点。
+            if previous >= functions[0].code.len() as u64 {
+                assert!(now - previous <= 16 + functions[1].code.len() as u64);
+            }
+            previous = now;
+            if let Poll::Ready(done) = result {
+                done.unwrap();
+                break;
+            }
+        }
+    }
+
     #[test]
     fn cancellation_during_parameter_checks_precedes_a_late_invalid_slot() {
         let mut f = function(vec![Op::Constant(Datum::Boolean(true)), Op::Return]);

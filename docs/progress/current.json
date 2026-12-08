@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T22:09:36.888941+00:00",
-  "scope_change": "新增小步 0。更新小步 T04-04.22。移除 0，父任务新增及移除均为 0。",
-  "headline": "更新 SDK 分配入口任务中的剩余位置数",
-  "current_task_id": "T04-04",
-  "current_detail": "按编译器共享表版发行 SDK 的 MIR 重新核对所有复制和格式化候选位置。std / no_std 中，98 / 89 处关联本版已核验的复制实现，704 / 594 处可追溯到同文件、同坐标的历史分类，491 / 489 处待逐项核验。替换或消失的旧位置另存清单。",
+  "updated": "2026-12-08T22:33:24.480410+00:00",
+  "scope_change": "新增小步 T04-03.193。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "绑定验证与安装合批后的九组同源码验收结果",
+  "current_task_id": "T04-03",
+  "current_detail": "字节码验证和安装支持在提交所属线程按步轮询。取消或主动释放可以撤回已写入的代码槽和库入口。双配置 3,523 / 2,946 项逐名通过，迁移断言 4,614 项、跨 VM 程序 1,372 项、标准义务 493 条、五组 M7 仿真及最低 Rust 版本验收通过。4,096 项 begin 的最长轮询中位值从 0.954 变为 0.609 ms。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,318 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-library-phases-worktree-r01-install-sliced-verified-source",
+      "title": "绑定验证与安装合批后的九组同源码验收结果",
+      "detail": "字节码验证和安装支持在提交所属线程按步轮询。取消或主动释放可以撤回已写入的代码槽和库入口。双配置 3,523 / 2,946 项逐名通过，迁移断言 4,614 项、跨 VM 程序 1,372 项、标准义务 493 条、五组 M7 仿真及最低 Rust 版本验收通过。4,096 项 begin 的最长轮询中位值从 0.954 变为 0.609 ms。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-install-sliced-verified-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "87add27f3046f2bfcbe21a880074ebcd255e5931194c0531f1686a878c087df3"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-install-sliced-differential",
+      "title": "逐项比较验证与安装合批修改后的语言输出与错误",
+      "detail": "差分 1372/1372 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-install-sliced-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2ab87ccdac3bf2d13f6c6a5894592e0cccc8fdc432a19a8d8265c64da17cfac8"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-install-sliced-public-rollback",
+      "title": "从公开接口在安装末段取消或放弃，再重用交互 VM",
+      "detail": "包外宿主先用完整提交测得最后一次 Pending，再在最后 1、2、3、6、11 次轮询处取消或释放同一输入。std 与 no_std 共 20 次均保留旧闭包，新增绑定不可见；GC 后同 VM 重试返回 42。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-install-sliced-public-rollback/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ac83ce32acc60bd1ddef2236195f0f9975e57bb21613e11f893b1d4aa91514f6"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-executionwaitkit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "执行身份与宿主等待 版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-executionwaitkit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0b244a74a5578e85edf24de9c4be1f32013eb9f51bf4b9dacec62a1d0fb37928"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-executionwaitkit-mcu-full-internal",
+      "title": "执行身份与宿主等待 版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-executionwaitkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b1e41999678e53453b70fc74ec2f3f5933e6818c637562e40628b180c4222d5b"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-executionwaitkit-mcu-full",
+      "title": "执行身份与宿主等待 版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-executionwaitkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "76840d498d99750d410d0759c41481825269fd034c15f7acce24c23d66a5b53b"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-executionwaitkit-cortex-m7-qemu",
+      "title": "执行身份与宿主等待 版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-executionwaitkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3b0a9aa119bcb962c536bbeffa86742f92038963c2a5bbfc97ac7a234b8b7861"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-install-sliced-standard",
+      "title": "核对验证与安装合批修改后的 R6RS 语法与语义义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-install-sliced-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c6749b8c9c4ae9db40f3daa5a1cf662546930164d6f451470dc0fc02848aa16f"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-install-sliced-migration",
+      "title": "复验验证与安装合批修改后的 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-install-sliced-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8ca3e60f06874bc5c75ccff231e6f93152ac595617d2958d626af5ce713f304e"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-install-sliced-core",
+      "title": "逐名核对安装及验证修改后的 core 工作区",
+      "detail": "自动测试 2946/2946 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-install-sliced-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "73ffb4d18b07970d11e62596390ed7ace6c034c6e910cd1703ead60cee6a4d67"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-install-sliced-std",
+      "title": "逐名核对安装及验证修改后的 std 工作区",
+      "detail": "自动测试 3523/3523 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-install-sliced-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "654d2ef4f552290f76d7d07f2f6bf54847c1a37f2dabeb53db4061191c184346"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-closed-sdk-cache-install-batch",
+      "title": "回收已完成发行验收的旧 SDK 调试缓存",
+      "detail": "从已完成 19 项软件验收的旧 SDK 重建目录回收 21 处 Cargo 调试缓存，合计 21.30 GiB。逐批核对发行包 SHA-256、重建记录、活动进程与构建锁。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-closed-sdk-cache-install-batch/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8a031d35d0c5a8228b5e99c113a3b51fa109503c7bf3b028f0e3dec63b85f85c"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-install-sliced-host-latency",
+      "title": "核对验证及安装合批后的主机轮询时延",
+      "detail": "在同一个主机 CPU 对照已发布编译器与验证和安装均可分片的候选，显式 begin、单个变长宏及嵌套 if 共 96 次运行返回 42。4,096 个元素的 begin 在 64 步轮询下，修改前后的最长单次轮询中位值为 0.954 / 0.609 ms。按输入公布最长片、轮询数及累计耗时。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-install-sliced-host-latency/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1a05e34785c3580f773c450c5a7aeca1fd6c9e103f0d08bdc07af218738682c1"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-install-sliced-quality",
+      "title": "核对安装候选的最低 Rust 版本和静态检查",
+      "detail": "远端核对格式、std / no_std 的 Rust 1.85 实际构建及两种配置的全目标 Clippy。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-install-sliced-quality/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bf738ed8e5d7b450d68e45f36f199b4bf4a4a4613d540b99f571fc559d781370"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-install-sliced-m7",
+      "title": "在 Cortex-M7 核对分片安装后的五种宏与库会话",
+      "detail": "1 MiB 固定堆的 Cortex-M7 仿真直接轮询顶层展开、验证与字节码安装，并执行顶层宏、局部宏、递归宏、枚举及库导入五种交互会话，已有宏值均保留，五次销毁后的活跃堆均为零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-install-sliced-m7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c5a0dcf1a8726d767902b7cdb89f8f0c9aebdeebe431e267dedb56717237c38c"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-install-sliced-focus",
+      "title": "核对安装中断后的槽、库和指令数并重试",
+      "detail": "验证器与字节码安装共享分片步数实现。安装可在寻找空槽、重定位、暂存和发布代码或库时让出。双配置代码回收与安装专项各通过 29 / 29 项，每种配置额外覆盖新增槽和复用槽各四个中断点，在主动释放和取消两种情况下撤回部分安装后重试成功。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-install-sliced-focus/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "86503993127f31e3921e009994e22b8a1b67ba7b96946ff6910be696e7c29a9b"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-verifier-sliced-host-latency",
+      "title": "比较分片验证前后的主机轮询与同步开销",
+      "detail": "在同一个主机 CPU 对照已发布编译器与分片验证器，显式 begin、单个变长宏及嵌套 if 共 96 次运行返回 42。4,096 个元素的 begin 在 64 步轮询下，修改前后的最长单次轮询中位值为 0.863 / 0.633 ms。按输入公布最长片、轮询数及累计耗时。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-verifier-sliced-host-latency/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7364f5f9b8bec764101537aab7a41102d85eaa23cfb1b8c8ea0a93aa00768b25"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-verifier-sliced-m7",
+      "title": "在 Cortex-M7 在 Cortex-M7 轮询含字节码验证的五种会话",
+      "detail": "1 MiB 固定堆的 Cortex-M7 仿真直接轮询顶层展开、指令生成及分片验证，并执行顶层宏、局部宏、递归宏、枚举及库导入五种交互会话，已有宏值均保留，五次销毁后的活跃堆均为零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-verifier-sliced-m7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "66f5f8c41928ae4a262b76018fc6c156e0ef8fbb5f842ae6505cdcf007dea3f2"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-executionwaitkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "执行身份与宿主等待 版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-executionwaitkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ee4f7c5941c45993e8eb31d29a052990aeb6814dea0b90753291e5c0e084a4c5"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-verifier-sliced-focus",
+      "title": "分片验证字节码并核对恢复、预算和栈深度",
+      "detail": "隔离候选的字节码验证器支持按步轮询。std 与 no_std 各通过 13 项验证器、2 项宿主分片启动和 1 项深层包装回归，包含暂停后取消、资源计数一致及 512 个 case-lambda 子句的单片工作上限。两种配置的 Rust 1.85 构建及全目标 Clippy 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-verifier-sliced-focus/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ac2d35e581faded78cffb7d9b8f978fca93fab18ee3bc767acf0a5d013d4fd29"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-executionwaitkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-executionwaitkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "624f96a12e906a6b300eb122d08cd0526a1a50cc7020d0095dc029a006e23657"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-executionwaitkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 35,416 / 32,356 条 MIR 调用。82 项源码位置检查通过，另对 25 个 Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-executionwaitkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e5f596babe50dfe6041ecf5d7a865b8fc04fc87cfe633f532632b157948a9241"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-executionwaitkit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "执行身份与宿主等待 版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-executionwaitkit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d280c31f82d89c3d59a9ff3a753a77d5af5c7ea068505611b69bba29e2fcb95e"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-executionwaitkit-sdk",
+      "title": "交付执行身份与宿主等待 版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-executionwaitkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b90dd3dc44236503acf11b8e326db7310135690cf802e55a2f64410677a5d17e"
+    },
     {
       "id": "jvm-library-phases-worktree-r01-compilersharedkit-copy-assignment-review",
       "title": "核对编译器共享表 SDK 的逐位置清单和移除记录",
