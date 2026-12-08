@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T01:18:51.489139+00:00",
-  "scope_change": "新增小步 T06-02.168、T06-02.169。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "百万链表查找修订版 Linux CLI 安装升级与回滚",
-  "current_task_id": "T06-02",
-  "current_detail": "Linux CLI 通过 32 项安装、升级和回滚验证。独立解包运行 97 个场景和 19 个当前 JVM 共享示例。",
+  "updated": "2026-12-08T01:26:46.672456+00:00",
+  "scope_change": "新增小步 T06-04.281。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "交付百万链表查找修订版的可复建源码 SDK",
+  "current_task_id": "T06-04",
+  "current_detail": "源码 SDK 已双次制包逐字节核对，空缓存重建再次逐名通过 3,397/2,841 项。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-search-3a6923d-r01-search-sdk",
+      "title": "交付百万链表查找修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "869d45cf357a15ad81741d94e8eb2c23de59ece897de708ddb1a6018aed7df7c"
+    },
+    {
+      "id": "jvm-precision-8de72ef-r01-precision-before",
+      "title": "修正任意精度的数值读写与复数后缀",
+      "detail": "指定 JVM 上游 8de72ef 的 569 个源文件逐项核对，16 个发生变更。测试目录有 1412 个方法和 4557 个断言位置。移除两个旧精度断言，增加两个新断言位置和一个共享程序。旧 Rust 在四个格式化输入上返回 restriction，三个精确字面量转换返回 #f。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-precision-8de72ef-r01-precision-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T01-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f06bb0259e04121ede26d119443ca3e161cff3610b775ba2f5808619a032fb9e"
+    },
+    {
+      "id": "jvm-precision-8de72ef-r01-scope",
+      "title": "冻结数值精度更新，逐项比对新增和移除的规范断言",
+      "detail": "指定 JVM 上游 8de72ef 的 569 个源文件逐项核对，16 个发生变更。测试目录有 1412 个方法和 4557 个断言位置。移除两个旧精度断言，增加两个新断言位置和一个共享程序。旧 Rust 在四个格式化输入上返回 restriction，三个精确字面量转换返回 #f。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-precision-8de72ef-r01-scope/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1b86d01bcf0eff2538f6a1aef61705f2975810fc2a1aac008f91df1ce3299bec"
+    },
     {
       "id": "jvm-search-3a6923d-r01-search-cli-archive",
       "title": "发布 Linux CLI 离线包并从归档复验",

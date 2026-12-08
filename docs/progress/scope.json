@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-search-3a6923d-r01-search-cli-kit",
+  "revision": "jvm-search-3a6923d-r01-search-sdk",
   "active_task_ids": [
     "T00-01",
     "T00-02",
