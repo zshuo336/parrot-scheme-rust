@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-reader-lexical-8968ea3-r01-expansion-trace-verified-source",
+  "revision": "jvm-overview-b147fad-r01-source",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "a6d2ea14378db3987c47e38caad13baccfad533ba214c706beba1f4f9361a6c8"
+  "current_jvm_archive_sha256": "f08b4adce34c1141467ecebb015f78c4803d1a740b82f661006d5d71ba82a9c4"
 }

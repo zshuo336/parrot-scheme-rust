@@ -20,6 +20,35 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def check_isolation_owner(consumer, cargo, env):
+    fixture = consumer / 'examples'
+    fixture.mkdir(exist_ok=True)
+    probe = fixture / 'foreign_owner.rs'
+    commands = {
+        'evaluate': 'engine.evaluate("2")',
+        'close': 'engine.close()',
+    }
+    errors = {}
+    for operation, call in commands.items():
+        probe.write_text(
+            'use parrot_scheme_rust::Engine;\nfn main() {\n'
+            '    let mut engine = Engine::default();\n'
+            '    engine.evaluate("1").unwrap();\n'
+            '    std::thread::spawn(move || { ' + call + '.unwrap(); }).join().unwrap();\n}\n')
+        checked = subprocess.run([*cargo, 'check', '--offline', '--locked', '--example', 'foreign_owner',
+                                  '--message-format=json'], cwd=consumer, env=env, text=True,
+                                 capture_output=True, timeout=120)
+        diagnostics = [entry['message'] for line in checked.stdout.splitlines()
+                       for entry in [json.loads(line)] if entry.get('reason') == 'compiler-message']
+        codes = [msg for msg in diagnostics if (msg.get('code') or {}).get('code') == 'E0277'
+                 and 'cannot be sent between threads safely' in msg['message']
+                 and 'Engine' in msg['rendered']]
+        if checked.returncode == 0 or not codes:
+            raise ValueError(f'Engine 跨线程操作 {operation} 缺少 Send 所有权诊断')
+        errors[operation] = [msg['message'] for msg in codes]
+    return errors
+
+
 def verify_host_contracts(root, stage, kit, env, result):
     consumer = stage / 'host-consumer'
     tests = consumer / 'tests'
@@ -119,6 +148,8 @@ def main():
             cases = [('EmbeddingExample','basic'), ('EmbeddingContracts','contracts'),
                      ('NativeCatalogExample','catalog')]
             available = {p.stem for p in (jvm/'examples/embedding/src/main/java').glob('*.java')}
+            if "EmbeddedIsolation" in available:
+                cases.append(("EmbeddedIsolation", "isolation"))
             if available != {klass for klass, _ in cases}:
                 raise ValueError(f'JVM 嵌入示例与 Rust 对照清单不符：{sorted(available)}')
             for _, name in cases:
@@ -133,7 +164,15 @@ def main():
                 row = dict(java_class=klass, java_source_sha256=sha(java_file),
                            rust_source_sha256=sha(consumer/f'{name}.rs'), rust_binary_sha256=sha(rust_bin))
                 result['cases'].append(row)
+                if name == 'isolation':
+                    row['rust_foreign_owner'] = check_isolation_owner(consumer, cargo, env)
                 for side, command in [('java',['java','-cp',str(jar),str(java_file)]), ('rust',[str(rust_bin)])]:
+                    if name == 'isolation':
+                        directory = stage / ('isolation-' + side)
+                        directory.mkdir()
+                        command.append(str(directory))
+                        if side == 'java':
+                            command.append(str(jar))
                     run = subprocess.run(command, cwd=consumer, capture_output=True, timeout=90)
                     row[side] = dict(exit_code=run.returncode, stdout=run.stdout.decode(), stderr=run.stderr.decode())
                 assert row['java'] == row['rust'] and row['rust']['exit_code'] == 0 and not row['rust']['stderr'], klass

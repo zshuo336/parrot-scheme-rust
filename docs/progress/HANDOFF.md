@@ -1,5 +1,11 @@
 # JVM 对标与 Rust 验收交接
 
+## 当前 JVM b147fad
+
+使用 `../languages/parrot-scheme-jvm`，冻结归档 SHA-256 为 `f08b4adce34c1141467ecebb015f78c4803d1a740b82f661006d5d71ba82a9c4`，共 588 个文件。新增的普通宿主示例在同线程运行两个引擎，又让 8 个工作线程在各自引擎里同时进入本地回调。Java、Rust 的 Scheme 值、标准输出、每线程相对文件和取消行为一致。Rust 的错误线程访问另经两个编译失败用例核验。[当前基线](evidence/jvm-overview-b147fad-r01-source/report.json)
+
+宽序列预留原型在 Cortex-M7 的固定 1 MiB 堆上完成 32 组验证。4,097 项和 8,193 项的列表和向量由资源错误变为成功，退出后活跃堆归零。原型仍在隔离候选中。[小堆结果](evidence/jvm-release-025-7efc097-r01-reader-capacity-m7/report.json)
+
 ## 2026-12-09 · JVM 8968ea3
 
 从 Rust 仓库根目录解析 `../languages/parrot-scheme-jvm`。本批工作树与 JVM 的 `main` 提交 `8968ea38434bd50e84cfef4965bc55618976a1d6` 一致。已逐个核对 586 个文件的内容和模式，快照归档 SHA-256 为 `a6d2ea14378db3987c47e38caad13baccfad533ba214c706beba1f4f9361a6c8`。[来源配置](../../compat/current-jvm-source.json) · [审查清单](../JVM-FILE-REVIEW.md)

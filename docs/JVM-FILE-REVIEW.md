@@ -1,5 +1,9 @@
 # JVM 实现文件逐项审查
 
+## b147fad 与 0.2.5 发行
+
+从 8968ea3 到 7efc097，10 个文件更新了正式版本、启动器和离线校验清单。远端离线重建的两个 JAR 和 SDK ZIP 与发布包逐字节一致。从 7efc097 到 b147fad，新增独立多实例 Java 示例与 20 条第一章义务，更新 SDK 说明。共 588 个文件，删除 0 个。[离线复建](progress/evidence/jvm-release-025-7efc097-r01-distribution/report.json) · [源码审查](progress/evidence/jvm-overview-b147fad-r01-review/report.json) · [多实例对照](progress/evidence/jvm-overview-b147fad-r01-embedded-isolation/report.json)
+
 ## 8968ea3 词法和程序入口
 
 相对 30f0904 核对全部 586 个文件及模式。新增逐标量 Reader 探针，更新 6 份规范义务、2 份核验工具和 1 份验证说明。Rust 使用相同官方数据逐标量检查四类规则，在 ASCII 和 Unicode 属性变化两侧实际解析源码，覆盖 6,366 个边界标量。[逐文件复核](progress/evidence/jvm-reader-lexical-8968ea3-r01-review/report.json) · [Rust 迁移](progress/evidence/jvm-reader-lexical-8968ea3-r01-rust-ucd/report.json)
