@@ -9,7 +9,7 @@ fn has_children(value: &Datum) -> bool {
         .is_some_and(|(items, tail)| !items.is_empty() || tail.is_some())
 }
 
-fn contents(root: &mut Datum, steps: &mut usize) -> bool {
+pub(super) fn contents(root: &mut Datum, steps: &mut usize) -> bool {
     while has_children(root) {
         if *steps == 0 {
             return false;
@@ -88,6 +88,13 @@ impl DatumReader {
     ) -> Poll<()> {
         let mut steps = limit.get();
         if let Some((_, state)) = &mut self.pending {
+            // Cleanup must still run after cancellation.
+            if !state
+                .retire_comment(&mut steps, None)
+                .expect("no cancellation source")
+            {
+                return Poll::Pending;
+            }
             if !state.copy.retire(&mut steps) {
                 return Poll::Pending;
             }

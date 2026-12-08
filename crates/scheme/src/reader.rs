@@ -296,6 +296,9 @@ impl DatumReader {
                 return Ok(Poll::Pending);
             }
             if matches!(phase, TextPhase::Between) {
+                if !state.retire_comment(remaining, parser.cancellation)? || *remaining == 0 {
+                    return Ok(Poll::Pending);
+                }
                 phase = match parser.skip_slice(0, &mut state.trivia)? {
                     Poll::Pending => {
                         *remaining -= 1;
@@ -310,9 +313,12 @@ impl DatumReader {
             parser.located = !discarded;
             match parser.datum_slice(usize::from(discarded), &mut state, remaining)? {
                 Poll::Pending => return Ok(Poll::Pending),
-                Poll::Ready(_) if discarded => {
+                Poll::Ready(item) if discarded => {
                     phase = TextPhase::Between;
-                    state = DatumState::default();
+                    state = DatumState {
+                        discarded: Some(item.value),
+                        ..DatumState::default()
+                    };
                 }
                 Poll::Ready(item) => return Ok(Poll::Ready(Some(item.into_located()))),
             }
@@ -955,8 +961,35 @@ struct DatumState {
     stack: Vec<ReadFrame>,
     discards: usize,
     resume_after_comment: bool,
+    discarded: Option<Datum>,
     attachment: Option<ParsedDatum>,
     copy: LocationCopy,
+}
+impl DatumState {
+    fn retire_comment(
+        &mut self,
+        remaining: &mut usize,
+        cancellation: Option<&crate::Cancellation>,
+    ) -> Result<bool> {
+        let Some(value) = &mut self.discarded else {
+            return Ok(true);
+        };
+        while *remaining > 0 {
+            if let Some(token) = cancellation {
+                token.check()?;
+            }
+            let chunk = (*remaining).min(256);
+            let mut available = chunk;
+            let empty = retirement::contents(value, &mut available);
+            *remaining -= chunk - available;
+            if empty && available > 0 {
+                self.discarded = None;
+                *remaining -= 1;
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
 }
 struct ParsedDatum {
     value: Datum,
@@ -1189,6 +1222,12 @@ impl Reader<'_> {
         loop {
             if *remaining == 0 {
                 return Ok(Poll::Pending);
+            }
+            if state.discarded.is_some() {
+                if !state.retire_comment(remaining, self.cancellation)? {
+                    return Ok(Poll::Pending);
+                }
+                continue;
             }
             if state.scalar.is_some() {
                 *remaining -= 1;
@@ -1475,6 +1514,7 @@ impl Reader<'_> {
                 Compound::Discard => {
                     stack.pop();
                     *discards -= 1;
+                    state.discarded = Some(value);
                     // Continue the datum whose work was charged before its comment.
                     *resume_after_comment = true;
                     return Ok(None);
@@ -3106,5 +3146,73 @@ mod position_boundary_tests {
         assert_eq!(reader.position.byte, 0);
         assert_eq!(reader.position.column, usize::MAX);
         assert_eq!(reader.input.consumed, 0);
+    }
+}
+
+#[cfg(test)]
+mod comment_cleanup_tests {
+    use super::*;
+
+    fn discarded_items(reader: &DatumReader) -> Option<usize> {
+        match reader.pending.as_ref()?.1.discarded.as_ref()? {
+            Datum::Vector(items) => Some(items.len()),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn sliced_comments_release_children_before_resuming_at_the_next_token() {
+        let vector = format!("#({})", "#t ".repeat(1024));
+        for (source, expected) in [
+            (format!("#;{vector} 42"), "42"),
+            (format!("(alpha #;{vector} . omega)"), "(alpha . omega)"),
+            (format!("#;#;{vector} ignore (a)"), "(a)"),
+        ] {
+            let mut reader = DatumReader::new("comment.ss", &source, Limits::default()).unwrap();
+            while discarded_items(&reader).is_none() {
+                assert!(reader.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+            }
+            assert_eq!(discarded_items(&reader), Some(1024));
+            let after_token = reader.at;
+            let budget = NonZeroUsize::new(7).unwrap();
+            for i in 1..=140 {
+                assert!(reader.read_slice(budget).unwrap().is_pending());
+                assert_eq!(discarded_items(&reader), Some(1024 - 7 * i));
+                assert_eq!(reader.at, after_token);
+            }
+            assert_eq!(reader.read_next().unwrap().unwrap().value.write(), expected);
+            assert!(reader.read_next().unwrap().is_none());
+        }
+    }
+
+    #[test]
+    fn cancelled_comment_cleanup_can_be_drained_with_the_original_budget() {
+        let source = format!("(#;#({}) never-read)", "#t ".repeat(1024));
+        let token = crate::Cancellation::default();
+        let mut reader =
+            DatumReader::with_cancellation("comment.ss", &source, Limits::default(), token.clone())
+                .unwrap();
+        while discarded_items(&reader).is_none() {
+            assert!(reader.read_with_budget(&mut 1, true).unwrap().is_pending());
+        }
+        token.cancel();
+        assert_eq!(
+            reader.read_with_budget(&mut 1, true).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
+        let mut forms = Vec::new();
+        for n in 1..=1024 {
+            assert!(
+                reader
+                    .retire_forms(&mut forms, NonZeroUsize::MIN)
+                    .is_pending()
+            );
+            assert_eq!(discarded_items(&reader), Some(1024 - n));
+        }
+        while reader
+            .retire_forms(&mut forms, NonZeroUsize::MIN)
+            .is_pending()
+        {}
+        assert!(reader.pending.is_none() && forms.is_empty());
     }
 }

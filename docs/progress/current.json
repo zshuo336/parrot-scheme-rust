@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T08:33:46.331806+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.439。移除 0，父任务新增及移除均为 0。",
-  "headline": "从注释分片修订的迁移结果重建 R6RS 索引",
-  "current_task_id": "T04-01",
-  "current_detail": "以注释分片修订的同源码报告重建 R6RS 索引。748 个声明、404 项义务、1162 个 Rust 测试入口及各条断言的映射均已逐项核对。",
+  "updated": "2026-12-08T08:37:43.652235+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.472。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐项核对当前发行包的 19 道软件检查",
+  "current_task_id": "T06-04",
+  "current_detail": "datum 输出及注释分片修订版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,123 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "datum 输出及注释分片修订版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "508dd478cc81a4358bf3ecd4ef237d55bf5aa54e5b3e98d8c7fd7e9205eb0c1a"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-workspace",
+      "title": "datum 输出及注释分片修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,434 项、排除 CLI 的无默认特性配置 2,877 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "43dcbdc32f95226f2b9f24f32c1b884041efdc8d29e34f4b0f1475ba0a11ece2"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ffa072c66186986ad39d5a52c6cc4201c9770ba3e7cf0f77a2ba566294bf3536"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "datum 输出及注释分片修订版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4060d13d10d02637302a3ae795ca9a84645bb8938f6bf97a1ada3c70fcae5e0c"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-reader-comment-public-index",
+      "title": "同步已验候选的可读 R6RS 索引",
+      "detail": "当前 R6RS 索引已切换到注释分片修订版。对外文档与远端复建的索引逐字节一致，规范、迁移报告和源码摘要形成对应关系。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-reader-comment-public-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "235864b48e33da1254449f1ea86e2e86ea727a80d478ab0436c5a64533734cc3"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-migration",
+      "title": "绑定 4565 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "03cb71f09ec677c41f1b58f71ebead2db764c51fb926bd040552da04f7faf06f"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-differential",
+      "title": "绑定 1343 个共享程序",
+      "detail": "差分 1343/1343 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0d506120ee70b3628f2aeb2b59da452ae66cfcdf9673670c56d937c2083697ba"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-reader-comment-source",
+      "title": "验收顶层与嵌套 datum 注释的分片释放",
+      "detail": "合入顶层与嵌套 datum 注释的分片释放。两套工作区逐名通过 3434/2877 项，迁移断言 4565 项、共享程序 1343 项、规范义务 404 项。两份 JVM 与三种端侧仿真另有 64 次专项核对。发行包和长稳按各自源码记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-reader-comment-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9148f0cb7aa7cb6871845cd0fd8bf65d10b54bd213418b327c6a400bae046aa8"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-reader-comment-differential",
+      "title": "比对注释分片释放修订版与 JVM 的 1343 个共享程序",
+      "detail": "差分 1343/1343 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-reader-comment-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2db4a412027031fed0858bb51c8b4b4b870ea6a1931456eec389ff2d569db27c"
+    },
     {
       "id": "jvm-macro-doc-187bd80-r01-debugkit-gates-19",
       "title": "核对该源码版本的 19 道软件发行检查",
