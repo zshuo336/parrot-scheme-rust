@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T12:57:36.576787+00:00",
-  "scope_change": "新增小步 T06-04.527、T06-04.528。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "开始验收语法模板常量尾部版的四份发行归档",
+  "updated": "2026-12-08T13:12:06.945446+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.506。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐项核对当前发行包的 19 道软件检查",
   "current_task_id": "T06-04",
-  "current_detail": "本次发行候选绑定 0b2b0af7 的原件，1345 个共享程序和 4584 个迁移断言均通过。",
+  "current_detail": "语法模板常量尾部版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,305 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录 UID 容量修订版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8c19f13bd9a599a48844a5092709749f824817a7a13d8973a3a3c99e9dca35b7"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-soak",
+      "title": "从记录 UID 容量修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "755639caf9a505fc33898b0b36ba4b46e51fa220b3f86c6903b2accf995f8f8c"
+    },
+    {
+      "id": "jvm-eval-condition-2cc8f37-r01-primitive-preview",
+      "title": "跟踪宏字面量的新上游工作树",
+      "detail": "上游未提交的 11 个基本语法程序已在 2cc8f37 对应的二进制上预检。修订后的输入在 Rust 上通过 11/11，旧 JVM 通过 9/11，差异集中于宏返回的可变字面量。此前调用顺序样例将导入的 log 重定义，两端均拒绝；上游改名后的样例两端均通过。等待新 JVM 快照正式验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-eval-condition-2cc8f37-r01-primitive-preview/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "504b1efc479fd231ed914b2955a7334390dde083212403411fbf27243b999836"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "语法模板常量尾部版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-suffixkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aa933ccbe77d40e234e5410aa2ea24c7ccca074db20e1f64337b5fb3f755601b"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-suffixkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "98f3fae24b29f7573a50e7bf2b828c70ff508a2ba33ac0a7fc5f2165276f63cd"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "语法模板常量尾部版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-suffixkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "164cbba08a0e5385d249c4b12f3b0d5872f61ba497cbf411753cc40bf63c89b1"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 34,580 / 31,539 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-suffixkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bbb7d47a18338b57680211c5c21d001e757df50a74ea2d08fbc2a4c1d80f2e70"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "语法模板常量尾部版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-suffixkit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "808058c97c7ddb6e422ca912041961eebe4869f06e23d209fdd2d75c4b5f6c3f"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-sdk",
+      "title": "交付语法模板常量尾部版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-suffixkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "963cce24ca87e70fac4e374478d8ba4f9aa00863bfdc44052b7ccfe0a8b674d3"
+    },
+    {
+      "id": "jvm-eval-condition-2cc8f37-r01-language-acceptance",
+      "title": "锁定 2cc8f37 候选的语言兼容性证据",
+      "detail": "指定 JVM 上游 2cc8f37，两种 JVM 均通过 1424/1424，Rust 两种配置通过 3461/3461 与 2899/2899，断言 4585/4585，语言差分 1346/1346，标准义务 420/420。发行制品和长稳另行验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-eval-condition-2cc8f37-r01-language-acceptance/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "41006e3a738038de305b0f65f39a3a5f17e688f187b4f67a4cdaeb0bf4b5f8b2"
+    },
+    {
+      "id": "jvm-eval-condition-2cc8f37-r01-final-differential",
+      "title": "完成 1346 个双 VM 共享程序的差分",
+      "detail": "差分 1346/1346 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-eval-condition-2cc8f37-r01-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c1e60274686424e94f6a910029664a34e8bd568c81859af5eb9fe8df05e55413"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "语法模板常量尾部版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-suffixkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2628c3e0fa16cee5c09c4d6d83c5c29eb7fe1abfc935fc77e979175e954c415f"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-suffixkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ce7ada09a719e59a047a8473fe0a1dedfca9b7a56ab2462a515d6c271c121c23"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-install",
+      "title": "语法模板常量尾部版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-suffixkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f187da3d17ac46b81bb37a131123f79032963b02e2488607fb9b9ee124381157"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "语法模板常量尾部版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-suffixkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c0dc2a8ffa223e22696f7eda795678068d1bc9b55b828fceef732237b3eb0924"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-linux-repeat",
+      "title": "核验语法模板常量尾部版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-suffixkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7d1c511a8ddf01befc845d4db63567f8e08ba55724b8222806bfd253176f7d3a"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-retired-cargo-cache",
+      "title": "为当前远端发行批次释放磁盘空间",
+      "detail": "已清理 75 个停用候选的 1320 份旧 Cargo 调试测试可执行文件，释放 32.7 GiB。清理涉及的文件名、大小和块数已保存在远端。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-retired-cargo-cache/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5919de7452c090af83a45b5ba24a50bf1c0970ae7417cac1f57a56fcd63c69bd"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "语法模板常量尾部版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-suffixkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a71e8e0f1d2cac142465d0d756a13a199b294f43b8bd37ba50fa7ef2a7acb083"
+    },
+    {
+      "id": "jvm-eval-condition-2cc8f37-r01-index",
+      "title": "导出eval 宏语法条件的双向索引",
+      "detail": "748 个声明、420 项义务和 1175 个 Rust 测试入口已关联。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-eval-condition-2cc8f37-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0830a9f0a999d754e6af6c9effdb58659f4051e12ed6c6e2fd35192438e614fe"
+    },
+    {
+      "id": "jvm-eval-condition-2cc8f37-r01-standard",
+      "title": "验证 420 项 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-eval-condition-2cc8f37-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8cd891c96deb8516c7ea8e700f59db7b3bb9b82289cd9a0ffa6cd368f8e65415"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-workspace",
+      "title": "语法模板常量尾部版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,457 项、排除 CLI 的无默认特性配置 2,895 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-suffixkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4ad9d0823522817f869513829dac733698da66e26237c6590c66ce7b59241682"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-suffixkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "86dc0c07334ee1477233bff71828577bceaaa356c04567644b7d0544245a67f3"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "语法模板常量尾部版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-suffixkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "977961f9d9b03df5885081df6cdb0b97efba91a032f2ce61c069f420e388fb6b"
+    },
     {
       "id": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-migration",
       "title": "绑定 4584 个迁移断言",
