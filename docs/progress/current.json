@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T05:03:43.377564+00:00",
-  "scope_change": "新增小步 T00-04.252。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-08T05:18:01.815838+00:00",
+  "scope_change": "新增小步 T06-04.360。更新小步 0。移除 0，父任务新增及移除均为 0。",
   "headline": "正式启用 baf5265 的 JVM 语言基线",
   "current_task_id": "T00-04",
   "current_detail": "正式语言对标切换至 baf5265 并采用异常条件分配恢复修订。原版与确定性 JVM 各通过 1413 个方法，Rust 核对 4560 个断言、1341 个共享程序及 404 项规范义务。",
@@ -67,6 +67,110 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-ownerkit-soak",
+      "title": "从检查器内存恢复修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-ownerkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "71b8e60095214d3828be0ee27b00edc694fba11810b9cade886f710098fa616e"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-retired-cache",
+      "title": "释放已停用候选的 Cargo 调试增量缓存",
+      "detail": "仅移除远端 2 个已闲置超过一天的候选 Cargo 调试增量缓存，合计 1.09 GiB。每次持有 Cargo 构建目录锁并核对进程，逐项复验源码摘要。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-retired-cache/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "564c84578d558a891ac00c63408ae27348a4635f8bffb0660f28bd4627709f16"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-order",
+      "title": "逐项实测并修订两个历史错误类别",
+      "detail": "原 JVM 和修订后 Rust 对 29 个字段错误顺序及恢复输入给出相同结果。新 JVM 将第 11 行判为非法端序断言，第 12 行判为范围错误。已保存旧期望和当前双端原件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-order/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c7a187b36b4434c35144d0f57d77ce610ce6fd6bf2757ec7cfd3f32afcbd1fa6"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-targets",
+      "title": "端侧仿真复验相同宽字段程序",
+      "detail": "大小端写入、空列表的大整数宽度和符号边界在 JVM、AArch64 仿真、M7 两种堆共 16 次符合预期。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-targets/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c9dd16e06312e50133b915c806a2eaa353be6c3408ca6a0010f2dd9061d37338"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-reference",
+      "title": "执行新版确定性 JVM 全套测试",
+      "detail": "JVM原始JUnit 1415项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d866ffd67f2a99bba085e71d6896b882e60c78a82cc36e6f44372a264f54dadd"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-original",
+      "title": "执行新版原版 JVM 全套测试",
+      "detail": "JVM原始JUnit 1415项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "57e8768ad6261c36ded088bfcd0061d9b2b136ea056c6043285d54e0f02e9eb4"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-scope",
+      "title": "核对指定 JVM 的宽字节字段实现与新用例",
+      "detail": "指定 JVM 上游 67462ce9 的 569 个文件已逐项核对，13 个有变更。新版本按有效整数位数处理宽字段，修订了 3 个 Java 测试方法并增加 2 个共享程序。Rust 的 8192 字节字段上限需要替换。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-scope/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6bddaef2cd0192d5cf2bf2c5e3bc825fec0842f054b6e6de6e88299dadad4a73"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-controlkit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录与续延修订版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-controlkit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4aaa0a17e394fcde2b5c29cde5f5aa132a7223861c0215e38d9024176830a623"
+    },
     {
       "id": "jvm-maven-baf5265-r01-source",
       "title": "切换唯一上游快照及当前规范索引",
