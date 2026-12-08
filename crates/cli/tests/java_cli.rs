@@ -322,6 +322,11 @@ fn base_expression_programs_match_the_upstream_outputs() {
     check_report_programs(include_str!("support/base-expression-forms.json"), 5);
 }
 
+#[test]
+fn arithmetic_report_programs_match_the_upstream_outputs() {
+    check_report_programs(include_str!("support/arithmetic-report.json"), 3);
+}
+
 fn check_report_programs(fixture: &str, expected: usize) {
     let corpus: serde_json::Value = serde_json::from_str(fixture).unwrap();
     let directory = Directory::new();

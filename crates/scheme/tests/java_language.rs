@@ -22381,3 +22381,33 @@ fn java_1566_coresyntaxcontrolcontracttest_derivedconditionalsrequireaclauseeven
         "42",
     );
 }
+
+#[test]
+fn java_1567_numericlibrarytest_signedzeroordinatedistinguishesallthreeorigins_1() {
+    check(
+        "NumericLibraryTest#signedZeroOrdinateDistinguishesAllThreeOrigins/1",
+        "(define (row y) (map (lambda (x) (atan y x)) '(0 +0.0 -0.0))) (map row '(+0.0 -0.0))",
+        "write",
+        "((1.5707963267948966 0.0 3.141592653589793) (-1.5707963267948966 -0.0 -3.141592653589793))",
+    );
+}
+
+#[test]
+fn java_1568_numericlibrarytest_signedzeroordinatedistinguishesallthreeorigins_2() {
+    check(
+        "NumericLibraryTest#signedZeroOrdinateDistinguishesAllThreeOrigins/2",
+        "(for-all (lambda (y) (for-all (lambda (x) (eqv? (angle (make-rectangular x y)) (atan y x))) '(0 +0.0 -0.0 1 -1))) '(+0.0 -0.0))",
+        "write",
+        "#t",
+    );
+}
+
+#[test]
+fn java_1569_numericlibrarytest_signedimaginaryoriginssurviveconversionsandtext_1() {
+    check(
+        "NumericLibraryTest#signedImaginaryOriginsSurviveConversionsAndText/1",
+        "(define (preserved y) (let ((z (make-rectangular 0 y))) (and (inexact? z) (eqv? (inexact z) z) (eqv? (exact z) 0) (eqv? (real-part z) 0) (eqv? (imag-part z) y) (for-all (lambda (r) (eqv? z (string->number (number->string z r) r))) '(2 8 10 16)) (eqv? z (string->number (number->string z 10 17))) (eqv? z (read (open-string-input-port  (call-with-string-output-port (lambda (p) (write z p))))))))) (for-all preserved '(+0.0 -0.0))",
+        "write",
+        "#t",
+    );
+}

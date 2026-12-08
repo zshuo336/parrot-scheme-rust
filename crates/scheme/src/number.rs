@@ -565,6 +565,18 @@ impl Number {
         precision: Option<u32>,
         charge: &mut impl FnMut(u64, u64) -> Result<()>,
     ) -> Result<String> {
+        if radix != 10
+            && let Self::Complex(parts) = self
+            && parts.0.is_exact()
+            && let Self::Inexact(y) = parts.1
+        {
+            // The pure-imaginary syntax leaves its real zero implicit and exact.
+            return crate::number_text::join(&[if y.is_sign_negative() {
+                "#i-0i"
+            } else {
+                "#i+0i"
+            }]);
+        }
         let body = self.write_body_checked(
             radix,
             precision.map(crate::decimal::Precision::Small),
@@ -991,6 +1003,11 @@ impl Number {
         im.real()?;
         if im.is_exact() && im.is_zero() {
             return Ok(re);
+        }
+        // An exact real zero with a signed inexact zero lies on the imaginary axis.
+        // Its real component distinguishes the two imaginary origins from the real-axis origins.
+        if re.is_exact() && re.is_zero() && im.is_zero() {
+            return Self::boxed_parts(re, im);
         }
         if !re.is_exact() || !im.is_exact() {
             re = Self::Inexact(re.as_f64());

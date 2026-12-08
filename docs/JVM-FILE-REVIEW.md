@@ -1,5 +1,9 @@
 # JVM 实现文件逐项审查
 
+## 虚轴原点的算术和读写
+
+快照 1c99966 含 585 个文件。Rust 在正负非精确零与精确零组成的虚轴原点保留方向，双参数 atan 与 angle 采用相同的象限规则。二、八、十和十六进制的 number->string 均可往返。原版 JVM 和确定性修正版各通过 1,442 项。Rust 两种配置各通过 3,495 和 2,927 项，迁移断言通过 4,614 项。Chez 在虚轴原点程序上输出不同，见逐项原件。[算术对照](progress/evidence/jvm-signed-origins-1c99966-r01-arithmetic/report.json) · [迁移断言](progress/evidence/jvm-signed-origins-1c99966-r01-migration/report.json)
+
 ## 基础表达式与精确角度恢复点
 
 快照 5fc2a22 含 584 个文件。条件语法在未调用的过程体中也要求 cond 和 case 各有至少一个子句。带合法子句的 case 继续要求键返回单个值。原版和确定性 JVM 各通过 1,440 个方法。Rust 工作区分别通过 3,491 和 2,924 项，4,611 个迁移断言逐项核对。5 个基础表达式程序同样纳入 CLI 测试。[完整程序](progress/evidence/jvm-base-forms-5fc2a22-r01-forms/report.json) · [迁移断言](progress/evidence/jvm-base-forms-5fc2a22-r01-migration/report.json)

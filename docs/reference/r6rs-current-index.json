@@ -1,8 +1,8 @@
 {
   "standard": "R6RS",
   "complete_conformance": false,
-  "jvm_commit": "5fc2a2255cb11606ffe831fb454f42e9283bb38f",
-  "jvm_archive_sha256": "360266545232389b53ed40518c80c61519d72a5bd4daca8fbf2bc38c80ac351e",
+  "jvm_commit": "1c999662651706469dba9093245b050489157c34",
+  "jvm_archive_sha256": "e31e3e42a6f4e5466090330dd382f3f7f0ce251b57e45fb9a302c9633e2cdbb5",
   "declarations": {
     "declaration-ca9907d525037e00baaf": {
       "signature": "<number> syntax",
@@ -13399,6 +13399,90 @@
         "MixedArithmeticContractTest#exactComplexDivisionBoundsThePublicResultAfterIntermediateCancellation"
       ]
     },
+    "BN-25": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.7",
+      "requirement": "通用算术按数值子类型分派，精确、非精确及复数实参均可按过程契约使用。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "分数与复数使用独立算术模型，混合实数覆盖精度边界。",
+      "negative": "对非数值参数和不适用的子类型检查调用条件。",
+      "bundle": "r6rs-base-numeric-obligations.json",
+      "methods": [
+        "BaseNumericContractTest#exactArithmeticMatchesIndependentReducedFractionEquations",
+        "BaseNumericContractTest#exactComplexArithmeticMatchesIndependentCartesianFractions",
+        "MixedArithmeticContractTest#trueInfinitiesRemainDifferentFromEveryFiniteExactOperand",
+        "MixedArithmeticContractTest#mixedZerosKeepIeeeSignsWithoutCreatingNaNFromExactOverflow",
+        "BaseNumericContractTest#everyBaseNumericCallShapeChecksArityAndEveryArgument"
+      ]
+    },
+    "BN-26": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.7.2",
+      "requirement": "本实现支持双精度无穷和 NaN，算术、源码及数字文本可读回可表示值。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "四种基数的外部表示和运行期运算涵盖非有限值。",
+      "negative": "有限的大精确数仍有别于无穷，NaN 比较和零除的约束分别验证。",
+      "bundle": "r6rs-base-numeric-obligations.json",
+      "methods": [
+        "MixedArithmeticContractTest#trueInfinitiesRemainDifferentFromEveryFiniteExactOperand",
+        "NumericRepresentationTest#allRadicesRoundTripNonFiniteComponentsWithoutANaNIdentityAssumption",
+        "BaseNumericContractTest#rationalizeClassifiesOriginalExactObjectsBeforeAnyBinary64Conversion"
+      ]
+    },
+    "BN-27": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.7.3.1",
+      "requirement": "商为整数，满足 x = q·y + r 和 0 ≤ r < |y|。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "分数模型独立计算商余，含负除数和正负被除数。",
+      "negative": "全精确输入除数为零时触发断言条件。",
+      "bundle": "r6rs-base-numeric-obligations.json",
+      "methods": [
+        "BaseNumericContractTest#euclideanAndBalancedRationalDivisionMatchIndependentIntervalModels",
+        "BaseNumericContractTest#divisionAndIntegerOnlyProceduresRaiseTheRequiredAssertionConditions"
+      ]
+    },
+    "BN-28": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.7.3.1",
+      "requirement": "平衡余数满足 −|y|/2 ≤ r < |y|/2，半整数边界取负端点。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "核对商余恒等式、半开区间及双返回值。",
+      "negative": "排除正半区间端点，负除数也遵从同一余数范围。",
+      "bundle": "r6rs-base-numeric-obligations.json",
+      "methods": [
+        "BaseNumericContractTest#euclideanAndBalancedRationalDivisionMatchIndependentIntervalModels",
+        "BaseNumericContractTest#divisionAndIntegerOnlyProceduresRaiseTheRequiredAssertionConditions"
+      ]
+    },
+    "BN-29": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.7.3.2",
+      "requirement": "非实复数对数的实部是模的对数，虚部取主辐角。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "负实轴两侧、四个象限及极端精确坐标按主值验证。",
+      "negative": "负实轴负零一侧应取负的主辐角。",
+      "bundle": "r6rs-base-numeric-obligations.json",
+      "methods": [
+        "BaseNumericContractTest#elementaryFunctionsAndComplexGeometryKeepPrincipalBranchesAndOptionalShapes",
+        "ExactComplexRangeTest#logarithmsUseTheExactNormAndPrincipalArgument",
+        "ExactComplexRangeTest#exactAngleAndTwoArgumentAtanRetainAllQuadrants"
+      ]
+    },
+    "BN-30": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.7.3.2",
+      "requirement": "在可区分有符号零的实现中，双参数 atan 须按表区分精确零和正负非精确零。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "六种原点组合、复数 angle、四基数回读及文本端口往返实测。",
+      "negative": "精确零横坐标的两项不能被合并进正零横坐标。",
+      "bundle": "r6rs-base-numeric-obligations.json",
+      "methods": [
+        "NumericLibraryTest#signedZeroOrdinateDistinguishesAllThreeOrigins",
+        "NumericLibraryTest#signedImaginaryOriginsSurviveConversionsAndText",
+        "ExactComplexRangeTest#exactAngleAndTwoArgumentAtanRetainAllQuadrants"
+      ]
+    },
     "BO-01": {
       "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.5",
       "requirement": "eqv?遵循布尔/符号/字符/精确性和存储位置，eq?不混淆不同存储对象。",
@@ -23700,6 +23784,19 @@
         "java_1014_mutableobjectcontracttest_symbolnamesareimmutableandexplicitcopiesremainmutable_3"
       ]
     },
+    "NumericLibraryTest#signedImaginaryOriginsSurviveConversionsAndText": {
+      "1": [
+        "java_1569_numericlibrarytest_signedimaginaryoriginssurviveconversionsandtext_1"
+      ]
+    },
+    "NumericLibraryTest#signedZeroOrdinateDistinguishesAllThreeOrigins": {
+      "1": [
+        "java_1567_numericlibrarytest_signedzeroordinatedistinguishesallthreeorigins_1"
+      ],
+      "2": [
+        "java_1568_numericlibrarytest_signedzeroordinatedistinguishesallthreeorigins_2"
+      ]
+    },
     "NumericMantissaWidthTest#decimalInputIsNotRoundedToDoubleBeforeTheRequestedWidth": {
       "1": [
         "java_reader_grammar::decimal_mantissa_input_is_not_prerounded_to_double"
@@ -26704,6 +26801,7 @@
       "BN-11",
       "BN-17",
       "BN-19",
+      "BN-25",
       "declaration-0152024d99e12748e9dd",
       "declaration-03af0a5f17c9652b4ec4",
       "declaration-062525a73b30fa19e178",
@@ -26790,6 +26888,7 @@
       "BN-01",
       "BN-08",
       "BN-18",
+      "BN-25",
       "TOWER-MODEL-2",
       "declaration-363e3f17a4d72ffb86ea",
       "declaration-3acd083812c093ebb9ff",
@@ -26801,6 +26900,7 @@
     "base_numeric_contract_tests::exact_fraction_arithmetic_matches_independent_equations": [
       "BN-01",
       "BN-08",
+      "BN-25",
       "TOWER-MODEL-2",
       "declaration-363e3f17a4d72ffb86ea",
       "declaration-3acd083812c093ebb9ff",
@@ -26824,6 +26924,8 @@
     ],
     "base_numeric_contract_tests::rational_division_matches_independent_interval_model": [
       "BN-10",
+      "BN-27",
+      "BN-28",
       "declaration-1477fdd3ad400f4b95d1",
       "declaration-363b53827f14b00e474b",
       "declaration-60287e0a8b1a199bee35",
@@ -26998,6 +27100,7 @@
     "java_0004_basenumericcontracttest_exactarithmeticmatchesindependentreducedfractionequations_4": [
       "BN-01",
       "BN-08",
+      "BN-25",
       "TOWER-MODEL-2",
       "declaration-363e3f17a4d72ffb86ea",
       "declaration-3acd083812c093ebb9ff",
@@ -27026,6 +27129,8 @@
     ],
     "java_0007_basenumericcontracttest_euclideanandbalancedrationaldivisionmatchindependentintervalmodels_10": [
       "BN-10",
+      "BN-27",
+      "BN-28",
       "declaration-1477fdd3ad400f4b95d1",
       "declaration-363b53827f14b00e474b",
       "declaration-60287e0a8b1a199bee35",
@@ -27044,6 +27149,7 @@
     ],
     "java_0009_basenumericcontracttest_rationalizeclassifiesoriginalexactobjectsbeforeanybinary64conversion_1": [
       "BN-14",
+      "BN-26",
       "declaration-f3eb3b540f30674cd61f"
     ],
     "java_0010_basenumericcontracttest_gcdandlcmmatchindependenteuclidandpreserveinexactcontagion_5": [
@@ -27063,6 +27169,7 @@
       "BN-15",
       "BN-16",
       "BN-18",
+      "BN-29",
       "declaration-0152024d99e12748e9dd",
       "declaration-062525a73b30fa19e178",
       "declaration-1c3afd049948e75d4f2a",
@@ -27084,6 +27191,7 @@
       "BN-15",
       "BN-16",
       "BN-18",
+      "BN-29",
       "declaration-0152024d99e12748e9dd",
       "declaration-062525a73b30fa19e178",
       "declaration-1c3afd049948e75d4f2a",
@@ -29615,27 +29723,36 @@
       "BN-16"
     ],
     "java_0461_exactcomplexrangetest_logarithmsusetheexactnormandprincipalargument_1": [
-      "BN-15"
+      "BN-15",
+      "BN-29"
     ],
     "java_0462_exactcomplexrangetest_logarithmsusetheexactnormandprincipalargument_2": [
-      "BN-15"
+      "BN-15",
+      "BN-29"
     ],
     "java_0463_exactcomplexrangetest_logarithmsusetheexactnormandprincipalargument_3": [
-      "BN-15"
+      "BN-15",
+      "BN-29"
     ],
     "java_0464_exactcomplexrangetest_logarithmsusetheexactnormandprincipalargument_4": [
-      "BN-15"
+      "BN-15",
+      "BN-29"
     ],
     "java_0465_exactcomplexrangetest_logarithmsusetheexactnormandprincipalargument_5": [
-      "BN-15"
+      "BN-15",
+      "BN-29"
     ],
     "java_0466_exactcomplexrangetest_exactangleandtwoargumentatanretainallquadrants_1": [
       "BN-15",
-      "BN-18"
+      "BN-18",
+      "BN-29",
+      "BN-30"
     ],
     "java_0467_exactcomplexrangetest_exactangleandtwoargumentatanretainallquadrants_2": [
       "BN-15",
-      "BN-18"
+      "BN-18",
+      "BN-29",
+      "BN-30"
     ],
     "java_0481_exactrangetest_shiftstorageischargedbeforematerializationandthenextevaluationcanrun_3": [
       "TOWER-MODEL-4"
@@ -31476,6 +31593,8 @@
     ],
     "java_1003_mixedarithmeticcontracttest_trueinfinitiesremaindifferentfromeveryfiniteexactoperand_1": [
       "BN-22",
+      "BN-25",
+      "BN-26",
       "declaration-363e3f17a4d72ffb86ea",
       "declaration-3acd083812c093ebb9ff",
       "declaration-5f9ae3c38d31ae6dd479",
@@ -31595,6 +31714,7 @@
     ],
     "java_1050_numericrepresentationtest_allradicesroundtripnonfinitecomponentswithoutananidentityassumption_1": [
       "BN-19",
+      "BN-26",
       "declaration-93fe0e7df60617347b1d",
       "declaration-e2864b6427a974b748e6",
       "declaration-f1f2a746340c4802047a",
@@ -34710,32 +34830,44 @@
     "java_1504_basenumericcontracttest_divisionandintegeronlyproceduresraisetherequiredassertionconditions_1": [
       "BN-06",
       "BN-09",
-      "BN-11"
+      "BN-11",
+      "BN-27",
+      "BN-28"
     ],
     "java_1505_basenumericcontracttest_divisionandintegeronlyproceduresraisetherequiredassertionconditions_2": [
       "BN-06",
       "BN-09",
-      "BN-11"
+      "BN-11",
+      "BN-27",
+      "BN-28"
     ],
     "java_1506_basenumericcontracttest_divisionandintegeronlyproceduresraisetherequiredassertionconditions_3": [
       "BN-06",
       "BN-09",
-      "BN-11"
+      "BN-11",
+      "BN-27",
+      "BN-28"
     ],
     "java_1507_basenumericcontracttest_divisionandintegeronlyproceduresraisetherequiredassertionconditions_4": [
       "BN-06",
       "BN-09",
-      "BN-11"
+      "BN-11",
+      "BN-27",
+      "BN-28"
     ],
     "java_1508_basenumericcontracttest_divisionandintegeronlyproceduresraisetherequiredassertionconditions_5": [
       "BN-06",
       "BN-09",
-      "BN-11"
+      "BN-11",
+      "BN-27",
+      "BN-28"
     ],
     "java_1509_basenumericcontracttest_divisionandintegeronlyproceduresraisetherequiredassertionconditions_6": [
       "BN-06",
       "BN-09",
-      "BN-11"
+      "BN-11",
+      "BN-27",
+      "BN-28"
     ],
     "java_1510_specializednumericcontracttest_fixnumdomainerrorsandunrepresentableresultsremaindifferentconditions_1": [
       "SN-03",
@@ -34950,6 +35082,15 @@
     "java_1566_coresyntaxcontrolcontracttest_derivedconditionalsrequireaclauseeveninuncalledcode_3": [
       "CORE-CASE-CLAUSES",
       "CORE-COND-CLAUSES"
+    ],
+    "java_1567_numericlibrarytest_signedzeroordinatedistinguishesallthreeorigins_1": [
+      "BN-30"
+    ],
+    "java_1568_numericlibrarytest_signedzeroordinatedistinguishesallthreeorigins_2": [
+      "BN-30"
+    ],
+    "java_1569_numericlibrarytest_signedimaginaryoriginssurviveconversionsandtext_1": [
+      "BN-30"
     ],
     "java_alignment_contracts::identifier_setters_accept_vector_dotted_and_nested_patterns_in_both_paths": [
       "ITP-001",
@@ -36857,6 +36998,7 @@
     ],
     "mixed_arithmetic_contract_tests::mixed_zeros_preserve_ieee_signs_without_exact_overflow_nan": [
       "BN-22",
+      "BN-25",
       "declaration-363e3f17a4d72ffb86ea",
       "declaration-3acd083812c093ebb9ff",
       "declaration-5f9ae3c38d31ae6dd479",
@@ -37243,6 +37385,6 @@
       "declaration-ee3db47ba37fbc24ed78"
     ]
   },
-  "standard_report_sha256": "989cb7817a799584ab1b6fa7f3ba3088d2c310c4600127455fc599a4f348fa5b",
-  "migration_report_sha256": "cf329e5273d4ef2610d05c63e72377cf83272a6aeb9edd47357ceaa0634618a1"
+  "standard_report_sha256": "c77d8fab3408710f3ec87d7ac75d81e361213a858f4f7cc5165d7c1c47536c0c",
+  "migration_report_sha256": "1de3c8035aca1b57e2fab180c70b6de422a6fed47fccb4fd42350d1b3abba6b1"
 }

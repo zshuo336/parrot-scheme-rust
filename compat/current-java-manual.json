@@ -79,7 +79,7 @@
     "core/src/test/java/parrot/lang/scheme/MutableObjectContractTest.java": "a785a9ccc0165f03664b3777e787fdcf9f9a08a36cdc5ba3d1cac9e48d914887",
     "core/src/test/java/parrot/lang/scheme/NativeLibraryTest.java": "541a19c6379daafcc7298d6a6e9c7e663b4f90576ef1609513510dd9cb3cfbb0",
     "core/src/test/java/parrot/lang/scheme/NumberResourceTest.java": "0083e6e10551a5568bfbfbc9b49f08bd38cbd9ef9c91fb73b5738d0685ac3a7c",
-    "core/src/test/java/parrot/lang/scheme/NumericLibraryTest.java": "cb1b16a4f05bfc81e39575c2bf38ce4ea0491d683c187e7d317f13ff402c857e",
+    "core/src/test/java/parrot/lang/scheme/NumericLibraryTest.java": "0064ebe859c7181c7c20876f2beec31a65c81685729e3e58f41105a4bc88126b",
     "core/src/test/java/parrot/lang/scheme/NumericMantissaWidthTest.java": "a17dc7c4fa3c9746774b807f2b8f4074de2366d5866da4b5d267667c89ecd66a",
     "core/src/test/java/parrot/lang/scheme/NumericRepresentationTest.java": "b0f604501de2f30f0e5cced4b38710bd2295f2161ed26e83bf172df3dd50827a",
     "core/src/test/java/parrot/lang/scheme/PatternBindingIdentityTest.java": "8bfc6011e6fdde22b27c23cb58adc78b0e00c24d9aa557fd1cd52fc301af844e",

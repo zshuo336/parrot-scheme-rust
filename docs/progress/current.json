@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T16:04:31.492887+00:00",
-  "scope_change": "新增小步 T00-02.36。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "采用基础表达式和可恢复角度的已验收源码",
-  "current_task_id": "T00-02",
-  "current_detail": "采用指定 JVM 的 5fc2a22 基础表达式修订和 Rust 可恢复精确角度计算。双 JVM 各通过 1,440 项。Rust 默认配置 3,491 项、无默认特性 2,924 项、迁移断言 4,611 项、共享程序 1,369 项和 447 项规范义务均已通过。",
+  "updated": "2026-12-08T16:14:53.887859+00:00",
+  "scope_change": "新增小步 T05-01.159。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "复验当前 SDK 的独立宿主消费者",
+  "current_task_id": "T05-01",
+  "current_detail": "基础表达式与角度分片版 SDK 通过 3 个 JVM 与 Rust 包外程序逐字节对照、36 个 Rust 宿主合同及 1 个编译器生存期反例。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,331 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cb6a19d81ffb4971999376ba41165c390e7d84620712232f8bab3e0f3ba9c8c4"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "基础表达式与角度分片版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "80363dab161dcb948140372e62b9dd9dca14644e2d575a3303df5c7522fb25a5"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-source-candidate",
+      "title": "核对 GitHub 待提交源码与十项远端证据",
+      "detail": "当前已取得 1c99966 语言源码验收。双 JVM 各 1,442 项，Rust 双配置 3,495/2,927 项，迁移断言 4,614 项，共享程序差分 1,372 项。64 组虚轴原点实测分配拒绝与同 VM 重试通过。独立源码可先提交；前一批次的归档仍在使用远端发行工作区。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-source-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "13bfdf46f610d61af4efdb40f73d1540afd9e042874d70d05b2cc3855abb86db"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 35,074 / 32,033 条 MIR 调用。56 项源码位置检查通过，另对 12 个十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "64f69eaa8cb1a46c084847b3a8ca5601838c58c2fb8e74b07ccd5084ff614f0a"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "基础表达式与角度分片版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fdece60e4da31ef73dc045097ffd45e6457e5f756f927ce14e105b6cfcc16d26"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-sdk",
+      "title": "交付基础表达式与角度分片版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1e608e7eceb66a23889f8cb5222461ef735cd15e4bf5346f6a81c37394c3972a"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-final-differential",
+      "title": "差分重放最新 JVM 和 Rust",
+      "detail": "差分 1372/1372 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a98bc09d01aa2894851a59734fed89f86b86ad9ae7586547e6950943c4ed5476"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-origin-allocation",
+      "title": "注入虚轴原点运算和读写中的分配故障",
+      "detail": "构造虚轴原点、双参数 atan 及不同进制读写共四个 CALL，std 和 no_std 均逐一拒绝实测到的分配序号，覆盖单次与持续拒绝。64/64 个子进程通过，验证结果或资源错误、绑定和原 VM 恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-origin-allocation/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5a1602e26ee450ceb20722eef87429e90b2e9ee1a8f5428e985a4ade48fe291c"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-index",
+      "title": "导出虚轴原点版规范双向索引",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cf0311cb8b0a72a90316cc237887dbfad5bfbd708fafce23a878333da4fd3be9"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-standard",
+      "title": "关联最新 JVM 和 Rust 的规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "223b6cfee22c1a69740ff4f45a404b6c462f76cc804219e1b390755457329492"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-migration",
+      "title": "验证最新 JVM 全部语言断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c4152e041f273ab53b1ac007196d483cb1ade902bdf7f07648a41cc08ebe8008"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "基础表达式与角度分片版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9574eea764dda69dc7e4c0efeec9235f4e510415b2c77f43cee2953304b70a2c"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 102 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "50cd903ce3dfc4ba45d9de37e7a7bee5a313d2e7a37a94bf43d345e3270749a3"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-install",
+      "title": "基础表达式与角度分片版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "81bbd51753b962f80c31711a0bcc03a7c45988909000ce9b53399129899b3f36"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "基础表达式与角度分片版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c50b7c2e7022e4983058986728c34ca7313589ee36f0922bbe766fd61d0334b4"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-linux-repeat",
+      "title": "核验基础表达式与角度分片版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "906c135960e1a13c2defbb879911462af261494aa06f294ec702f47b70b07170"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-m7-probe",
+      "title": "在 Cortex-M7 仿真复验三种原点和读写",
+      "detail": "单独编译内部堆 Cortex-M7 固件，默认回归加 7 个与当前双 JVM 比对的符号零和不同进制程序。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-m7-probe/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2ce1a9a1f5ee6c76c550775f5fa71249138923d08f9b812e1485fcfb31a384d2"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-core",
+      "title": "验证虚轴原点版完整工作区",
+      "detail": "自动测试 2927/2927 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "559fa7a9de0b64617828a6d836d01f726555de29556951df057475be9d45dc12"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-std",
+      "title": "验证虚轴原点版完整工作区",
+      "detail": "自动测试 3495/3495 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7a105af05059f4cfc13faf3dd33b9ea457c5f0c7a283b4bf976480d8f99adf5f"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "基础表达式与角度分片版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e684d32f969fa30129dbe0e5004956140681bb9be730c9e1c32979853913003e"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-workspace",
+      "title": "基础表达式与角度分片版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,491 项、排除 CLI 的无默认特性配置 2,924 项，复用了基础表达式与角度分片候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5429bab9d9ab5023147fd9bb755480a31c731e04ed4e3c8a710efef05bb4c3eb"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "21067b9e2b12ddbaa304f8894906df0d0f876d39a96ff177b68ddda17f9e38c8"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "基础表达式与角度分片版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6d4db1472266e713431465e6063d22b76bc737c0ff2deed6e4b9add905cce451"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-migration",
+      "title": "绑定 4611 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9d8963e9ebbb80100d3f98d73a38ce062bbfeb5becd7c60578f45d0cb80324d5"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-differential",
+      "title": "绑定 1369 个共享程序",
+      "detail": "差分 1369/1369 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5f5eb9741fa2be8325966167def98a4a9f22dcf37f7a6a0a9aaf072d8ade77ae"
+    },
     {
       "id": "jvm-base-forms-5fc2a22-r01-source",
       "title": "晋级基础表达式与可恢复角度实现",

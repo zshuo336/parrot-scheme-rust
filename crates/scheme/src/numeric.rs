@@ -211,6 +211,13 @@ fn real_inverse_circular(vm: &Vm, input: &Number, cosine: bool) -> Result<Number
     )
 }
 pub(crate) fn atan2(y: &Number, x: &Number) -> f64 {
+    if let Number::Inexact(ordinate) = y
+        && *ordinate == 0.0
+        && x.is_exact()
+        && x.is_zero()
+    {
+        return libm::copysign(core::f64::consts::FRAC_PI_2, *ordinate);
+    }
     if [y, x]
         .iter()
         .any(|n| matches!(n,Number::Inexact(v) if !v.is_finite()))

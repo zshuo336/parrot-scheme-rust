@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "standard": "R6RS",
+  "cases": [
+    {
+      "id": "arithmetic-report-signed-origins",
+      "sections": [
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.7.3.2",
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.7.4.3"
+      ],
+      "program": "(import (rnrs))\n(define pi (atan +0.0 -1))\n(define (row y) (map (lambda (x) (atan y x)) '(0 +0.0 -0.0)))\n(write (list (equal? (row +0.0) (list (/ pi 2) +0.0 pi))\n             (equal? (row -0.0) (list (/ pi -2) -0.0 (- pi)))\n             (for-all (lambda (y)\n                        (for-all (lambda (x)\n                                   (eqv? (atan y x) (angle (make-rectangular x y))))\n                                 '(0 +0.0 -0.0 1 -1)))\n                      '(+0.0 -0.0))))\n(newline)\n",
+      "stdout": "(#t #t #t)\n"
+    },
+    {
+      "id": "arithmetic-report-half-intervals",
+      "sections": [
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.7.3.1"
+      ],
+      "program": "(import (rnrs))\n(define (check x y)\n  (let-values (((q r) (div-and-mod x y)) ((q0 r0) (div0-and-mod0 x y)))\n    (let ((d (abs y)))\n      (and (= x (+ (* q y) r)) (<= 0 r) (< r d)\n           (= x (+ (* q0 y) r0)) (<= (/ d -2) r0) (< r0 (/ d 2))\n           (= q (div x y)) (= r (mod x y)) (= q0 (div0 x y)) (= r0 (mod0 x y))))))\n(write (for-all (lambda (x) (for-all (lambda (y) (check x y)) '(2 -2 3/2 -3/2)))\n                '(-123 -3/4 -1 0 3/4 1 123)))\n(newline)\n",
+      "stdout": "#t\n"
+    },
+    {
+      "id": "arithmetic-report-nonfinite",
+      "sections": [
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.7",
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.7.2"
+      ],
+      "program": "(import (rnrs))\n(define (check n) (let ((v (string->number (number->string n))))\n                    (if (nan? n) (nan? v) (= n v))))\n(write (list (for-all check (list +inf.0 -inf.0 +nan.0))\n             (nan? (- +inf.0 +inf.0))\n             (< (expt 2 1100) +inf.0)\n             (= (+ 1/2 1/4) 3/4)))\n(newline)\n",
+      "stdout": "(#t #t #t #t)\n"
+    }
+  ]
+}
