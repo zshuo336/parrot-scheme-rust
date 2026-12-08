@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T08:39:36.076575+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.472。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
-  "current_task_id": "T06-04",
-  "current_detail": "datum 输出及注释分片修订版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "updated": "2026-12-08T09:11:15.313612+00:00",
+  "scope_change": "新增小步 T04-01.172。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "更新对外发布的 R6RS 规范索引",
+  "current_task_id": "T04-01",
+  "current_detail": "当前 R6RS 索引已切换到宿主 I/O 错误恢复修订版。对外文档与远端复建的索引逐字节一致，规范、迁移报告和源码摘要形成对应关系。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,357 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-exit-10a338d-r01-io-cause-public-index",
+      "title": "同步已验候选的可读 R6RS 索引",
+      "detail": "当前 R6RS 索引已切换到宿主 I/O 错误恢复修订版。对外文档与远端复建的索引逐字节一致，规范、迁移报告和源码摘要形成对应关系。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-io-cause-public-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "10bd928a4f39f866d76874eb12f0d429106f596507d597c187bf114de1964ae7"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-io-cause-source",
+      "title": "验收宿主、异步流和文件关闭错误恢复",
+      "detail": "宿主 I/O 和文件关闭错误采用可失败的原因存储。15 组基线、162 次分配拒绝、三个端侧仿真配置通过。双配置逐名核对 3436/2878 项，迁移 4565 个断言、对照 1343 个共享程序并复核 404 项规范义务。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-io-cause-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "59776b350a91f048a86d0e438f24536f57511b583ddb4bf29ff9151152295c38"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "datum 输出及注释分片修订版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "22089a484fdf23843704e744d6f770083b0585d8d83673ba1d070d3db53395d8"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "99d5f359be48ab763eb1c4da98c8233d35209b8aa3952cdf306b8449de9bd114"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-native-registry-workspace",
+      "title": "逐名复验 原生错误诊断修订的两个完整工作区",
+      "detail": "原生错误诊断候选的默认配置 3438 项、无默认特性 2880 项按原清单及两个新测试逐名核对，全部通过。Clippy 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-native-registry-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5351ecb8205c5fc5ccdb6bdafc796f39004e1206515eb933b2191635f635f173"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-rk3576",
+      "title": "生成可独立执行的datum 输出及注释分片修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "296317f1281fc5c5134aadbcc183a3fcce1cbdee8fce6a7027e6ee39c78cba5c"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-arm",
+      "title": "datum 输出及注释分片修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a8d13747a6c948de6b97c891f3725ffb31abd9a85add2b2acaded66d0e8b3011"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-native-registry-targets",
+      "title": "复验原生调用的公开诊断和原 VM 恢复",
+      "detail": "通过三个仿真配置核对原生回调错误、过多结果、重复注册、参数个数和 VM 恢复。两种 M7 配置均通过基础固件 27 项检查，销毁后活跃堆为零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-native-registry-targets/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d167a4e81de539417e5421f553a2bdc2a08cfdbdd0ee8347651dd1ca1d4b1ac2"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-native-registry-matrix",
+      "title": "逐项拒绝原生注册错误消息分配",
+      "detail": "原生注册与调用的 24 处固定错误消息改用可失败分配。注册参数、函数名和运行状态等 7 种公开路径在两套配置逐项运行，14 组基线、28 次单次或持续拒绝均保留错误类别，原库仍可调用。首次用例假设导出名只有一次分配，实际解析发生四次；保留两份失败日志，按基线标记消息的实际分配序号后复验通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-native-registry-matrix/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "da28a9338778b8b4ffbfd7d68a191b3924f0f4a8f7c0899fb909b7260a1d436b"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "datum 输出及注释分片修订版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "67ecdb650d04afa1a926e284851c47e306bef2e24f51a0b3df5d83a1728685b7"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-mcu-full-internal",
+      "title": "datum 输出及注释分片修订版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1d6a79102c5f3c7b4c95823d47b086cfac5b9cb9ff341f40379d5ff5f9d3ebe1"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-mcu-full",
+      "title": "datum 输出及注释分片修订版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "924a524d9422e60d16e4fe50bf0760a1c45702618ffd789550a3ee73ac311126"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-cortex-m7-qemu",
+      "title": "datum 输出及注释分片修订版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "771ea92bc3e15a5d1fa21c5c96c202bfd6ff4b0a80e2f080cda2e40c62fe9d2f"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-native-name-recovery",
+      "title": "验证原生错误命名期间的单次及持续分配拒绝",
+      "detail": "原生函数主动报错或交回过多结果时，公开诊断包含库名和函数名。已验证 std 和无默认特性各 2 组基线、4 次定向分配拒绝，均保留 Host 类别且宿主原始消息未出现在公开文本中，GC 后同一 VM 仍返回 42。另有 12 项原生接口测试及 Clippy 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-native-name-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "40ca00e7da90edca3c1e58cc0a7d85b102b223514e0a15b3c32c8afd3bcf48e2"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-io-cause-index",
+      "title": "逐项核对当前候选的规范映射",
+      "detail": "以宿主 I/O 错误恢复修订的同源码报告重建 R6RS 索引。748 个声明、404 项义务、1162 个 Rust 测试入口及各条断言的映射均已逐项核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-io-cause-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dee6ab528c96f397f0119fedf77ccdb2ab7072d690354b5cfdd5c3310a1c1f33"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-io-cause-standard",
+      "title": "复核宿主 I/O 错误恢复修订版的 R6RS 义务及 JUnit 原件",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-io-cause-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aa1ff7c445545af9e8a30414897e65ed4128d4223a19a271ce370aeb258ada21"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-io-cause-migration",
+      "title": "核对宿主 I/O 错误恢复修订版的全部 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-io-cause-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "69fe977cc4a2cc71dbeee89bcb017c569c128cb8167a836623943f3d7284bdee"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-io-cause-workspace",
+      "title": "逐名复验 宿主 I/O 错误恢复修订的两个完整工作区",
+      "detail": "宿主 I/O 错误恢复候选的默认配置 3436 项、无默认特性 2878 项按原清单及两个新测试逐名核对，全部通过。Clippy 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-io-cause-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0fd70ac9ccef87e9945020e091e68caf1f8e5daf1c8fafc3230a60f684ee6bd7"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-io-cause-differential",
+      "title": "比对宿主 I/O 错误恢复修订版与 JVM 的 1343 个共享程序",
+      "detail": "差分 1343/1343 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-io-cause-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e5b9b73b12e1e82fa8e0941ce67308e124171e96db725449f4cde28e3f024eff"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-io-cause-targets",
+      "title": "验证宿主读写失败和 VM 恢复",
+      "detail": "使用公开宿主接口在 AArch64 Linux 和 Cortex-M7 内外堆三个仿真配置核对错误类别、具体原因、读写端口对象及同 VM 恢复。两种 M7 配置均通过基础固件 27 项检查，销毁后活跃堆为零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-io-cause-targets/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6fe665af257823bc81bf7965eafffcdb9a73a306b14ff776adfd2d1fd797acf5"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-io-cause-matrix",
+      "title": "复核宿主错误原因的转移与分配失败恢复",
+      "detail": "15 组宿主错误基线覆盖同步与异步读写、文件关闭、Error::host 和宿主注册取消。按各组实测分配序号，162 次单次或持续拒绝均正常返回，原 VM 回收后再次求值得到 42。另核对 6 份定向测试报告。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-io-cause-matrix/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "56517bf1187dfd16af9369f76a707977c1d316e73b2ba497cef757499e24fd6d"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-owned-io-recovery",
+      "title": "逐次拒绝宿主 I/O 错误报告的分配并重用 VM",
+      "detail": "宿主流及异步回调的错误原因改为转移所有权。24 项公开异步流测试通过，含 4 种读写和原因类型的组合。同步 std、无默认特性和异步 std 共 8 组基线，逐个分配点共 80 次单次或持续拒绝，均正常返回，载荷释放一次，回收后原 VM 可继续求值。首次测试工厂重复交回已关闭通道，改为每次创建新通道后复验通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-owned-io-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ce22157e023fd4a82b95c9eda3818666fb4a79bccf148ef70f0078d5a02f6998"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "datum 输出及注释分片修订版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3f40a200f6eae41d17923acfefe55a4922e850eef9b0a4a84eb80c3af62300bf"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cbd234ccc2c8a96e928912ee34380635fa39397c5c807cdd99052070bf01a2de"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "datum 输出及注释分片修订版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cf71c5c7cc5d9e61765349933919612fe9b0cfa917d8935536c2bb674933c4ca"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 34,468 / 31,447 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c8a756896cf2b36e6ea3c52a80e47c155765a716a182a282407a6b035b9ac8ca"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-sdk",
+      "title": "交付datum 输出及注释分片修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a896b7463627fc4bc776e6a1d1a720fbc5dbf52b9036cf80f8857dd008b35885"
+    },
     {
       "id": "jvm-exit-10a338d-r01-commentkit-gates-9",
       "title": "核对该源码版本的 19 道软件发行检查",

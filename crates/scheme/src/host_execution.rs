@@ -20,10 +20,8 @@ impl std::fmt::Display for EnrollmentCancelled {
 impl std::error::Error for EnrollmentCancelled {}
 
 pub(crate) fn enrollment_cancelled(message: &'static str) -> Error {
-    let mut error = Error::new(ErrorKind::Cancelled, message);
-    error.cause = Some(crate::ErrorCause::from_shared(Arc::new(
-        EnrollmentCancelled(message),
-    )));
+    let mut error = Error::try_message(ErrorKind::Cancelled, message);
+    error.set_owned_cause(EnrollmentCancelled(message));
     error
 }
 

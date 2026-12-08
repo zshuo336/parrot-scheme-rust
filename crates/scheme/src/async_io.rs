@@ -57,7 +57,7 @@ fn identity(channel: &Arc<dyn AsyncByteChannel>) -> usize {
     Arc::as_ptr(channel) as *const () as usize
 }
 fn io_error(message: &str) -> Error {
-    Error::new(ErrorKind::Io, message)
+    Error::try_message(ErrorKind::Io, message)
 }
 enum ChannelFailure {
     Entry(Error),
@@ -406,13 +406,16 @@ impl Vm {
             }
             Err(mut error) => {
                 let port = self.roots.get(&operation.requested)?;
-                let cause = error
-                    .cause
-                    .take()
-                    .unwrap_or_else(|| crate::ErrorCause::from_shared(Arc::new(error.clone())));
-                let mut failure =
-                    self.host_failure(port, operation.read, Box::new(SharedCause(cause.clone())));
-                failure.cause = Some(cause);
+                let mut failure = io_error("Host stream operation failed");
+                if let Some(cause) = error.cause.take() {
+                    failure.cause = Some(cause);
+                } else {
+                    failure.set_owned_cause(error);
+                }
+                // Keep the driver visible even when rooting its condition fails.
+                let cause = failure.cause.clone();
+                let mut failure = self.attach_io_condition(port, operation.read, failure);
+                failure.cause = cause;
                 return Err(failure);
             }
         };
@@ -466,15 +469,6 @@ impl Vm {
         ])?))
     }
 }
-#[derive(Debug)]
-struct SharedCause(crate::ErrorCause);
-impl core::fmt::Display for SharedCause {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        self.0.fmt(f)
-    }
-}
-impl core::error::Error for SharedCause {}
-
 #[cfg(test)]
 mod read_completion_tests {
     use super::*;

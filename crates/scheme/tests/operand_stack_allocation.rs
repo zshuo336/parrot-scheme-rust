@@ -1808,3 +1808,54 @@ fn host_argument_storage_failure_skips_callback_and_allows_retry() {
         assert_eq!(vm.eval("retained").unwrap().values, ["#t"]);
     }
 }
+
+#[test]
+fn host_error_allocation_failures_keep_the_category_and_release_the_payload_once() {
+    use parrot_scheme_rust::Error;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    #[derive(Debug)]
+    struct Cause(Arc<AtomicUsize>);
+    impl std::fmt::Display for Cause {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("driver")
+        }
+    }
+    impl std::error::Error for Cause {}
+    impl Drop for Cause {
+        fn drop(&mut self) {
+            self.0.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+
+    let count = Arc::new(AtomicUsize::new(0));
+    let make = |at, persistent| {
+        let driver = Cause(count.clone());
+        ACTIVE.set(Some(Injection {
+            at,
+            persistent,
+            ..Default::default()
+        }));
+        let error = Error::host(driver);
+        let observed = ACTIVE.replace(None).unwrap();
+        (error, observed)
+    };
+    let (error, baseline) = make(0, false);
+    assert_eq!(error.message, "Native operation failed");
+    assert!(error.cause.as_ref().unwrap().is::<Cause>());
+    drop(error);
+    assert_eq!(count.load(Ordering::SeqCst), 1);
+    assert!(baseline.requests > 0);
+    for n in 1..=baseline.requests {
+        for persistent in [false, true] {
+            count.store(0, Ordering::SeqCst);
+            let (error, observed) = make(n, persistent);
+            assert!(observed.denied > 0);
+            assert_eq!(error.kind, ErrorKind::Host);
+            assert!(error.cause.is_none());
+            drop(error);
+            assert_eq!(count.load(Ordering::SeqCst), 1);
+        }
+    }
+}

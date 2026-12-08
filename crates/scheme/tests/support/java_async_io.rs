@@ -965,3 +965,57 @@ fn localhost_socket_transfers_real_utf8_and_owned_eof() {
     assert!(!channel.is_open());
     assert_eq!(server.join().unwrap(), "回😀");
 }
+
+#[test]
+fn pending_stream_failure_transfers_owned_diagnostics_and_retires_the_operation() {
+    use parrot_scheme_rust::{Error, ErrorCause};
+    for read in [true, false] {
+        for driver_cause in [true, false] {
+            let host = OwnedChannels::new(
+                || {
+                    let channel = Channel::new("");
+                    channel.edit(|state| {
+                        state.block_read = true;
+                        state.block_write = true;
+                    });
+                    Ok(Channels::shared(channel))
+                },
+                Duration::from_secs(5),
+            )
+            .unwrap();
+            let mut engine = Engine::new(EngineConfig {
+                host_io: Some(Arc::new(host)),
+                ..Default::default()
+            });
+            let operation = if read {
+                "(get-u8 (standard-input-port))"
+            } else {
+                "(put-u8 (standard-output-port) 65)"
+            };
+            let fiber = engine.start(&(IMPORT.to_owned() + operation)).unwrap();
+            waiting(&fiber);
+            let token = fiber.pending_operation().unwrap();
+            let mut original = Error::new(ErrorKind::Io, "失".repeat(8192));
+            let buffer = original.message.as_ptr();
+            let driver =
+                driver_cause.then(|| ErrorCause::from_shared(Arc::new(io::Error::other("driver"))));
+            original.cause = driver.clone();
+            assert!(token.fail(original));
+            let failure = finish(&fiber).unwrap_err();
+            assert_eq!(failure.kind, ErrorKind::Io);
+            let cause = failure.cause.as_ref().unwrap();
+            if let Some(driver) = driver {
+                assert!(ErrorCause::ptr_eq(cause, &driver));
+            } else {
+                let inner = cause.downcast_ref::<Error>().unwrap();
+                assert_eq!(inner.message.as_ptr(), buffer);
+                assert_eq!(inner.message.chars().count(), 8192);
+            }
+            assert!(token.is_retired());
+            assert_eq!(
+                engine.evaluate(&(IMPORT.to_owned() + "42")).unwrap().values,
+                ["42"]
+            );
+        }
+    }
+}

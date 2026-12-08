@@ -168,6 +168,18 @@ impl PartialEq for Error {
 }
 
 impl Error {
+    pub(crate) fn set_owned_cause(
+        &mut self,
+        cause: impl core::error::Error + Send + Sync + 'static,
+    ) {
+        use fallible_collections::FallibleBox;
+        if !self.diagnostic_allocation_failed {
+            match <Box<_> as FallibleBox<_>>::try_new(cause) {
+                Ok(boxed) => self.set_boxed_cause(boxed),
+                Err(_) => self.diagnostic_allocation_failed = true,
+            }
+        }
+    }
     /// 尝试保存驱动交付的具体错误。分配失败时释放载荷并保留主错误类别和消息。
     pub fn set_boxed_cause(&mut self, cause: Box<HostError>) {
         if !self.diagnostic_allocation_failed {
@@ -320,8 +332,8 @@ impl Error {
         self.calls.as_deref().unwrap_or(&EMPTY)
     }
     pub fn host(cause: impl core::error::Error + Send + Sync + 'static) -> Self {
-        let mut error = Self::new(ErrorKind::Host, "Native operation failed");
-        error.cause = Some(ErrorCause::from_shared(Arc::new(cause)));
+        let mut error = Self::try_message(ErrorKind::Host, "Native operation failed");
+        error.set_owned_cause(cause);
         error
     }
     pub fn new(kind: ErrorKind, message: impl ToString) -> Self {

@@ -276,17 +276,21 @@ impl Drop for Session {
 }
 
 fn close_failure(vm: &mut Vm, port: Value, output: bool, cause: FileError) -> Error {
-    let mut error = Error::new(ErrorKind::Io, &cause.message);
-    error.cause = Some(crate::ErrorCause::from_shared(Arc::new(cause)));
+    let mut error = Error::try_message(ErrorKind::Io, &cause.message);
+    error.set_owned_cause(cause);
     let condition = (|| {
-        let category = vm.condition(if output { "&i/o-write" } else { "&i/o-read" }, vec![])?;
-        let port = vm.condition("&i/o-port", vec![port])?;
-        let message = vm
-            .heap
-            .alloc(Object::String(error.message.chars().collect(), false))?;
-        let message = vm.condition("&message", vec![message])?;
-        vm.heap
-            .alloc(Object::Condition(vec![category, port, message]))
+        let category = vm.condition(if output { "&i/o-write" } else { "&i/o-read" }, Vec::new())?;
+        let port = vm.condition("&i/o-port", crate::vm::return_bundle([port])?)?;
+        let mut chars = Vec::new();
+        chars
+            .try_reserve_exact(error.message.chars().count())
+            .map_err(|_| Error::allocation_failed("File condition message allocation failed"))?;
+        chars.extend(error.message.chars());
+        let message = vm.heap.alloc(Object::String(chars, false))?;
+        let message = vm.condition("&message", crate::vm::return_bundle([message])?)?;
+        vm.heap.alloc(Object::Condition(crate::vm::return_bundle([
+            category, port, message,
+        ])?))
     })();
     match condition.and_then(|condition| vm.roots.keep_condition(condition)) {
         Ok(condition) => error.condition = Some(condition),

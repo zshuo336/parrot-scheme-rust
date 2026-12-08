@@ -116,14 +116,24 @@ impl Vm {
             // CompilationInspector returns the original error stored by its collector.
             return Error::allocation_failed("Inspection output allocation failed");
         }
-        let mut error = Error::new(ErrorKind::Io, "Host stream operation failed");
+        let mut error = Error::try_message(ErrorKind::Io, "Host stream operation failed");
         error.set_boxed_cause(cause);
+        self.attach_io_condition(port, read, error)
+    }
+
+    pub(crate) fn attach_io_condition(
+        &mut self,
+        port: Value,
+        read: bool,
+        mut error: Error,
+    ) -> Error {
         let condition = (|| {
-            let port = self.condition("&i/o-port", alloc::vec![port])?;
+            let port = self.condition("&i/o-port", crate::vm::return_bundle([port])?)?;
             let operation =
                 self.condition(if read { "&i/o-read" } else { "&i/o-write" }, Vec::new())?;
-            self.heap
-                .alloc(Object::Condition(alloc::vec![port, operation]))
+            self.heap.alloc(Object::Condition(crate::vm::return_bundle([
+                port, operation,
+            ])?))
         })();
         if let Ok(condition) = condition {
             match self.roots.keep_condition(condition) {
