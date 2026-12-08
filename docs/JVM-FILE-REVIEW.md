@@ -1,5 +1,9 @@
 # JVM 实现文件逐项审查
 
+## ac0d489 发行验收说明
+
+逐文件核对全部 588 个文件。README.md 和 docs/VERIFICATION.md 增补 0.2.5 的独立验证结果及标签与主线的义务数量，其余 586 个文件摘要一致。该版本的 JVM 原版与确定性参考各通过 1,442 项测试。[文件差异](progress/evidence/jvm-verification-ac0d489-r01-review/report.json) · [测试原件](progress/evidence/jvm-verification-ac0d489-r01-junit-pair/report.json)
+
 ## b147fad 与 0.2.5 发行
 
 从 8968ea3 到 7efc097，10 个文件更新了正式版本、启动器和离线校验清单。远端离线重建的两个 JAR 和 SDK ZIP 与发布包逐字节一致。从 7efc097 到 b147fad，新增独立多实例 Java 示例与 20 条第一章义务，更新 SDK 说明。共 588 个文件，删除 0 个。[离线复建](progress/evidence/jvm-release-025-7efc097-r01-distribution/report.json) · [源码审查](progress/evidence/jvm-overview-b147fad-r01-review/report.json) · [多实例对照](progress/evidence/jvm-overview-b147fad-r01-embedded-isolation/report.json)
