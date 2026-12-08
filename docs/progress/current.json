@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T16:19:03.241710+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.569。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-08T16:21:55.502536+00:00",
+  "scope_change": "新增小步 T04-01.209。更新小步 0。移除 0，父任务新增及移除均为 0。",
   "headline": "逐项核对当前发行包的 19 道软件检查",
   "current_task_id": "T06-04",
   "current_detail": "基础表达式与角度分片版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-library-obligations-30f0904-r01-library-delta-index",
+      "title": "导出标准库新增条款与双向测试入口",
+      "detail": "导出 11 个新增或变更条款的章节、正反例、JVM 方法和 Rust 测试入口。与上一个完整索引合并后覆盖 464 个条款，删除 0 个。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-obligations-30f0904-r01-library-delta-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0ba66f6392c8c147d6f0d908192c59ce0102c054e9154e327f6f40b29252723d"
+    },
+    {
+      "id": "jvm-library-obligations-30f0904-r01-standard-delta",
+      "title": "逐条关联最新标准义务和已通过语义测试",
+      "detail": "对照 30f0904 与 1c99966 的全部 585 个文件及模式，变更限定为 8 份规范清单和 1 个核验器。复用原件中 1,442 个 JVM 方法与 4,614 个 Rust 断言，重新运行新核验器。规范义务由 453 项变为 464 项，新增 11、移除 0。每项均可回查已通过的 JVM 方法和 Rust 测试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-obligations-30f0904-r01-standard-delta/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b8dd02dfc3e805a6e7727a45be5aa9b78568600c5aef6d12394660b65e3c1c6c"
+    },
     {
       "id": "jvm-appendixd-3304fc5-r01-tablekit-gates-19",
       "title": "核对该源码版本的 19 道软件发行检查",

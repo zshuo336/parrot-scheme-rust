@@ -4,6 +4,10 @@
 
 当前索引来自指定 JVM 上游 1c99966，覆盖 748 个声明、453 条规范义务和 1,202 个可反向查询的 Rust 测试入口。[双向索引](r6rs-current-index.json) · [索引验收](../progress/evidence/jvm-signed-origins-1c99966-r01-index/report.json)
 
+## 标准库总则与跨阶段示例
+
+后续快照 30f0904 只改动八份规范清单和一个核验脚本。远端比较了全部 585 个文件的摘要和模式，复用 1c99966 的 JUnit 原始 XML 与 Rust 断言，执行了新核验脚本。新增的 11 项义务分别列出条文、正反例、JVM 方法和 Rust 测试入口。与下方完整索引合计 464 项义务。[新增条款及测试](r6rs-library-delta-30f0904.json) · [复验记录](../progress/evidence/jvm-library-obligations-30f0904-r01-standard-delta/report.json)
+
 **SN-07** 的 `fxbit-set?` 按符号扩展读取任意非负 fixnum 位号，包括 `(greatest-fixnum)`。`fxcopy-bit` 的位号满足 `0 ≤ 位号 < (fixnum-width) − 1`，写入值为 0 或 1。写符号位会引发断言条件。
 
 **SN-08** 的 `fxrotate-bit-field` 在半开区间内向高位旋转，次数可以从零取到位域宽度，含两个端点。空域旋转零次和旋转整域宽都返回原值。例如 `(fxrotate-bit-field 42 1 5 4)` 返回 `42`。原版 JVM、确定性 JVM、原生 Rust 与 AArch64 仿真运行了同一份 20 例边界程序。[官方勘误](https://www.r6rs.org/r6rs-errata.html) · [边界验收](../progress/evidence/jvm-fixnum-70823a5-r01-boundary-programs/report.json)

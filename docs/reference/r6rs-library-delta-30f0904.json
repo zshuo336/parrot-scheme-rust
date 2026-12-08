@@ -1,0 +1,291 @@
+{
+  "standard": "R6RS",
+  "jvm_revision": "30f0904c2900112a612fbb56c705b3b564e45d44",
+  "jvm_archive_sha256": "0c74ff75db9a9306d8b74235f37c44ed9b29e93cb93b2da4e29ac148604b3fc3",
+  "base_index_sha256": "42475f4192539c28eebef1e5526bb3c42c15717d490387c89cda3e9e899dbe5c",
+  "acceptance_sha256": "3fda3e19a0dbfc08f6e37ad43768713bb1e5136f7439fb0dde2eec51fd122d76",
+  "declarations": 748,
+  "obligations": 464,
+  "added": [
+    "BW-FINITE-FIELDS",
+    "CC-COMPOUND-SUBTYPING",
+    "CC-EXCEPTION-OBJECT",
+    "LIV-LIBRARY-EXAMPLES",
+    "PT-DIRECTION-DATA",
+    "PT-IO-LAYERS",
+    "REC-ANCESTRY",
+    "REC-INSPECTION-BARRIER",
+    "SN-LIBRARY",
+    "SYN-HYGIENE-CAPTURE",
+    "UC-LIBRARY"
+  ],
+  "removed": [],
+  "updated_entries": [
+    {
+      "id": "BW-FINITE-FIELDS",
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-12.html#node_sec_11.1",
+      "requirement": "按无限二进制补码从最低位编号，截取的位段有限，结果为非负整数。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "独立位数组对照抽取、旋转和反转。负数高位符号扩展按区间宽度截取。",
+      "negative": "空区间产生零，负下标及逆序端点按过程定义拒绝。",
+      "bundle": "r6rs-bitwise-obligations.json",
+      "methods": [
+        "BitwiseContractTest#fieldsCopiesRotationsAndReversalsMatchIndependentBitArrays",
+        "BitwiseContractTest#populationAndLengthMatchTextualTwosComplementModel",
+        "BitwiseContractTest#hugeNonnegativeIndexesQueryTheInfiniteSignExtension",
+        "BitwiseContractTest#fieldSlicesBeyondStoredBitsRetainFiniteAndSignExtendedResults",
+        "BitwiseContractTest#zeroWidthCallsStillValidateEveryOperand"
+      ],
+      "rust_tests": [
+        "bitwise_contract_tests::fields_copies_rotations_and_reversals_match_bit_arrays",
+        "bitwise_contract_tests::huge_indexes_and_all_signed_shift_counts",
+        "bitwise_contract_tests::malformed_ranges_and_zero_width_still_validate_all_operands",
+        "bitwise_contract_tests::population_length_and_first_bit_match_text_model",
+        "java_0074_bitwisecontracttest_fieldslicesbeyondstoredbitsretainfiniteandsignextendedresults_1"
+      ]
+    },
+    {
+      "id": "CC-EXCEPTION-OBJECT",
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-8.html",
+      "requirement": "动态建立的异常处理器收到抛出的对象。可继续抛出恢复时须保留上下文。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "捕获用户对象并复入处理器的续体。",
+      "negative": "非继续性抛出中处理器返回时按规范重新引发异常。",
+      "bundle": "r6rs-condition-control-obligations.json",
+      "methods": [
+        "ConditionContractTest#continuableHandlersUseThePreviousHandlerThenReinstallThemselves",
+        "ConditionContractTest#noncontinuableHandlerReturnRaisesForEveryReturnValueCount",
+        "ConditionContractTest#guardReraisesContinuableObjectsInTheOriginalWindEnvironment",
+        "ConditionContractTest#reenteringAHandlerContinuationReinstallsItsOriginalHandlerOnReturn"
+      ],
+      "rust_tests": [
+        "java_0175_conditioncontracttest_continuablehandlersusetheprevioushandlerthenreinstallthemselves_1",
+        "java_0176_conditioncontracttest_noncontinuablehandlerreturnraisesforeveryreturnvaluecount_1",
+        "java_0177_conditioncontracttest_reenteringahandlercontinuationreinstallsitsoriginalhandleronreturn_1",
+        "java_0179_conditioncontracttest_guardreraisescontinuableobjectsintheoriginalwindenvironment_1"
+      ]
+    },
+    {
+      "id": "CC-COMPOUND-SUBTYPING",
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-8.html#node_sec_7.2",
+      "requirement": "类型谓词和访问器可从复合条件识别子类型信息。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "嵌套复合条件展平并保持顺序，父谓词识别子条件。",
+      "negative": "缺少匹配组件时拒绝访问，不调用错误类型的访问器。",
+      "bundle": "r6rs-condition-control-obligations.json",
+      "methods": [
+        "ConditionContractTest#componentsFlattenWithoutCopyingOrReorderingSimpleConditions",
+        "ConditionContractTest#inheritedDuplicateFieldsRemainImmutableAndSelectTheFirstMatchingComponent",
+        "ConditionContractTest#standardConditionHierarchyMatchesIndependentParentChains",
+        "ConditionContractTest#conditionOperationDomainsRaiseAssertionsWithoutCallingAnAccessorOnMissingComponents"
+      ],
+      "rust_tests": [
+        "java_0163_conditioncontracttest_componentsflattenwithoutcopyingorreorderingsimpleconditions_1",
+        "java_0164_conditioncontracttest_componentsflattenwithoutcopyingorreorderingsimpleconditions_2",
+        "java_0166_conditioncontracttest_inheritedduplicatefieldsremainimmutableandselectthefirstmatchingcomponent_1",
+        "java_0167_conditioncontracttest_conditionoperationdomainsraiseassertionswithoutcallinganaccessoronmissingcomponents_1",
+        "java_0168_conditioncontracttest_conditionoperationdomainsraiseassertionswithoutcallinganaccessoronmissingcomponents_2",
+        "java_boundary_models::condition_hierarchy_matches_every_independent_parent_chain"
+      ]
+    },
+    {
+      "id": "LIV-LIBRARY-EXAMPLES",
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-10.html#node_sec_7.3",
+      "requirement": "参考例程在展开阶段使用辅助库，并经导入的宏引用其私有运行期过程。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "let-div 经 mvlet 使用展开期辅助过程并产生商和余数。",
+      "negative": "mvlet 头部含重复标识符时，在展开阶段拒绝。",
+      "bundle": "r6rs-library-invocation-obligations.json",
+      "methods": [
+        "LibraryPhaseTest#officialMvletAndLetDivExamplesUseTheExpansionHelperLibrary",
+        "LibraryInvocationTest#environmentAliasesAndReexportsRetainTheSameRuntimeLocations",
+        "LibraryInvocationTest#macrosIntroducePrivateTransitiveRuntimeDependenciesFromExpandOnlyImports",
+        "LibraryInvocationTest#negativeReexportLevelsShiftBackToAnExpansionHelperReference"
+      ],
+      "rust_tests": [
+        "java_0833_libraryinvocationtest_environmentaliasesandreexportsretainthesameruntimelocations_1",
+        "java_0834_libraryinvocationtest_macrosintroduceprivatetransitiveruntimedependenciesfromexpandonlyimports_1",
+        "java_0836_libraryinvocationtest_negativereexportlevelsshiftbacktoanexpansionhelperreference_1",
+        "java_0852_libraryphasetest_officialmvletandletdivexamplesusetheexpansionhelperlibrary_1",
+        "java_control::official_mvlet_rejects_duplicate_identifiers_through_expansion_helpers"
+      ]
+    },
+    {
+      "id": "PT-IO-LAYERS",
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-9.html",
+      "requirement": "简单 I/O 与端口库共享文本端口操作及 I/O 条件层次。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "经简单库写入和读取文本并验证回调返回多个值。",
+      "negative": "文件已存在或方向不合要求时保留可由标准库识别的条件。",
+      "bundle": "r6rs-port-obligations.json",
+      "methods": [
+        "FilePortTest#simpleWrappersPreserveValuesAndCloseOnlyWhenTheCallbackReturns",
+        "FilePortTest#dynamicDefaultPortsRestoreAfterNormalReturnExceptionAndEscape",
+        "FilePortTest#defaultOutputCreatesExclusivelyAndNeverTruncatesAnExistingFile",
+        "PackagedCliIT#packagedPortRangeAssertionsRemainCatchableAcrossLibrariesAndEval"
+      ],
+      "rust_tests": [
+        "java_files::callback_values_and_escape",
+        "java_files::default_ports_restore",
+        "java_files::exclusive_output",
+        "packaged::java_packaged_03"
+      ]
+    },
+    {
+      "id": "PT-DIRECTION-DATA",
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-9.html#node_sec_8.2",
+      "requirement": "输入、输出及双向端口均可按其文本或二进制能力使用。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "在一个已打开端口交替读写，检查自定义回调、二进制字节、文本标量和位置。",
+      "negative": "二进制操作拒绝不相容的文本端口，反向操作也检查端口类别。",
+      "bundle": "r6rs-port-obligations.json",
+      "methods": [
+        "FilePortTest#bidirectionalBinaryPortsSharePositionsAndOverwriteWithoutAppending",
+        "CustomPortTest#dualDirectionPortsComposeWithDatumWriterAndLineReader",
+        "PortTest#bytevectorPortsReadWriteSlicesAndPartialBuffers",
+        "PortTest#stringBuffersAndLinesHandleEmptyAndPartialReads",
+        "PortContractTest#nonPortsAndWrongKindsAreRejectedByAllReadWriteFamilies"
+      ],
+      "rust_tests": [
+        "java_0236_customporttest_dualdirectionportscomposewithdatumwriterandlinereader_1",
+        "java_1072_portcontracttest_nonportsandwrongkindsarerejectedbyallreadwritefamilies_1",
+        "java_1073_portcontracttest_nonportsandwrongkindsarerejectedbyallreadwritefamilies_2",
+        "java_1074_portcontracttest_nonportsandwrongkindsarerejectedbyallreadwritefamilies_3",
+        "java_1099_porttest_bytevectorportsreadwriteslicesandpartialbuffers_1",
+        "java_1100_porttest_bytevectorportsreadwriteslicesandpartialbuffers_2",
+        "java_1101_porttest_stringbuffersandlineshandleemptyandpartialreads_1",
+        "java_1102_porttest_stringbuffersandlineshandleemptyandpartialreads_2",
+        "java_files::duplex_positions"
+      ]
+    },
+    {
+      "id": "REC-ANCESTRY",
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-7.html",
+      "requirement": "单继承具有传递性。祖先谓词、访问器和修改器可处理后代实例。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "独立字段布局模型检查继承顺序、祖先字段访问及对象的独立存储。",
+      "negative": "拒绝不相容记录类型和无效字段下标。",
+      "bundle": "r6rs-record-obligations.json",
+      "methods": [
+        "RecordContractTest#inheritedFieldOffsetsAndMutationMatchAnIndependentLayoutOracle",
+        "RecordTest#defaultConstructorsInitializeInheritedFieldsInOrder",
+        "RecordContractTest#inheritedMutableFieldsGiveEachConstructorCallFreshStorage",
+        "RecordContractTest#descriptorDomainsAndIndexesAlwaysRaiseSchemeAssertions"
+      ],
+      "rust_tests": [
+        "java_1217_recordcontracttest_descriptordomainsandindexesalwaysraiseschemeassertions_1",
+        "java_1218_recordcontracttest_descriptordomainsandindexesalwaysraiseschemeassertions_2",
+        "java_1219_recordtest_defaultconstructorsinitializeinheritedfieldsinorder_1",
+        "java_1220_recordtest_defaultconstructorsinitializeinheritedfieldsinorder_2",
+        "java_1545_recordcontracttest_inheritedmutablefieldsgiveeachconstructorcallfreshstorage_1",
+        "java_alignment_contracts::inherited_field_offsets_match_independent_layout_oracle"
+      ]
+    },
+    {
+      "id": "REC-INSPECTION-BARRIER",
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-7.html",
+      "requirement": "不透明性在子类型中继承并阻止通过通用检查入口访问记录。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "类型自带谓词和访问器仍能处理其不透明实例。",
+      "negative": "通用检查操作无法取得不透明实例的描述符。",
+      "bundle": "r6rs-record-obligations.json",
+      "methods": [
+        "RecordTest#opacityIsInheritedButPredicatesAndAccessorsRemainUsable",
+        "DescriptorContractTest#descriptorInspectionDistinguishesLocalInheritedOpaqueAndSealedMetadata"
+      ],
+      "rust_tests": [
+        "java_0300_descriptorcontracttest_descriptorinspectiondistinguisheslocalinheritedopaqueandsealedmetadata_1",
+        "java_1228_recordtest_opacityisinheritedbutpredicatesandaccessorsremainusable_1",
+        "java_1229_recordtest_opacityisinheritedbutpredicatesandaccessorsremainusable_2",
+        "java_1230_recordtest_opacityisinheritedbutpredicatesandaccessorsremainusable_3"
+      ]
+    },
+    {
+      "id": "SN-LIBRARY",
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-12.html",
+      "requirement": "专用算术按 fixnum、flonum 的表示、入参域和溢出语义分别实现。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "覆盖 fixnum 边界位、浮点运算及特例。",
+      "negative": "精确整数超过 fixnum 范围与非 flonum 输入均有独立条件检查。",
+      "bundle": "r6rs-specialized-numeric-obligations.json",
+      "methods": [
+        "SpecializedNumericContractTest#fixnumLogicFieldsAndShiftsKeepSignBitAndOutsideBits",
+        "SpecializedNumericContractTest#fixnumDomainErrorsAndUnrepresentableResultsRemainDifferentConditions",
+        "SpecializedNumericContractTest#everyFixnumCallShapeChecksArityAndEveryOperand",
+        "SpecializedNumericContractTest#everyFlonumCallShapeChecksArityAndEveryOperand",
+        "SpecializedNumericContractTest#flonumElementaryFunctionsCoverExactIdentitiesDomainsAndBothOptionalShapes"
+      ],
+      "rust_tests": [
+        "java_1284_specializednumericcontracttest_fixnumlogicfieldsandshiftskeepsignbitandoutsidebits_17",
+        "java_1285_specializednumericcontracttest_fixnumlogicfieldsandshiftskeepsignbitandoutsidebits_18",
+        "java_1286_specializednumericcontracttest_fixnumdomainerrorsandunrepresentableresultsremaindifferentconditions_2",
+        "java_1495_specializednumericcontracttest_fixnumdomainerrorsandunrepresentableresultsremaindifferentconditions_3",
+        "java_1510_specializednumericcontracttest_fixnumdomainerrorsandunrepresentableresultsremaindifferentconditions_1",
+        "specialized_numeric_tests::every_fixnum_call_shape_and_operand",
+        "specialized_numeric_tests::every_flonum_call_shape_and_operand",
+        "specialized_numeric_tests::fixnum_logic_fields_and_shifts",
+        "specialized_numeric_tests::flonum_elementary_identities_domains_and_optional_arguments"
+      ]
+    },
+    {
+      "id": "SYN-HYGIENE-CAPTURE",
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-13.html",
+      "requirement": "syntax-case 转换器可拆解和重组带上下文的语法对象。卫生展开及显式上下文捕获均须保留绑定。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "沿用模板标识符的词法上下文生成名称，验证嵌套模板替换。",
+      "negative": "非法模式在执行前拒绝，新引入的临时名称不会捕获使用者变量。",
+      "bundle": "r6rs-syntax-object-obligations.json",
+      "methods": [
+        "SyntaxCaseTest#patternsCaptureWrappedValuesAndTemplatesSubstituteThem",
+        "SyntaxRulesTest#introducedBindingsCannotCaptureUseSiteVariables",
+        "SyntaxObjectTest#datumToSyntaxUsesTheTemplateContextAndPreservesEmbeddedContexts",
+        "SyntaxCaseTest#malformedPatternsAndTemplatesFailBeforeRuntime"
+      ],
+      "rust_tests": [
+        "java_1347_syntaxcasetest_patternscapturewrappedvaluesandtemplatessubstitutethem_1",
+        "java_1348_syntaxcasetest_patternscapturewrappedvaluesandtemplatessubstitutethem_2",
+        "java_1349_syntaxcasetest_patternscapturewrappedvaluesandtemplatessubstitutethem_3",
+        "java_1350_syntaxcasetest_patternscapturewrappedvaluesandtemplatessubstitutethem_4",
+        "java_1367_syntaxcasetest_malformedpatternsandtemplatesfailbeforeruntime_1",
+        "java_1368_syntaxcasetest_malformedpatternsandtemplatesfailbeforeruntime_2",
+        "java_1376_syntaxobjecttest_datumtosyntaxusesthetemplatecontextandpreservesembeddedcontexts_1",
+        "java_1389_syntaxrulestest_introducedbindingscannotcaptureusesitevariables_1",
+        "syntax::tests::datum_to_syntax_preserves_embedded_syntax_object_identity"
+      ]
+    },
+    {
+      "id": "UC-LIBRARY",
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-2.html",
+      "requirement": "Unicode 库须提供分类、忽略大小写的比较、大小写映射及标准正规化。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "验证包含补充平面的分类、整串折叠以及正规化幂等。",
+      "negative": "字符简单映射与多字符展开区分，比较不会暗中做正规化。",
+      "bundle": "r6rs-unicode-obligations.json",
+      "methods": [
+        "UnicodeLibraryTest#categoriesUseBinaryPropertiesAndIncludeNonDecimalNumericCharacters",
+        "UnicodeLibraryTest#comparisonsFoldFullyAndUseUnicodeScalarOrder",
+        "UnicodeContractTest#normalizationSatisfiesCanonicalCompatibilityAndIdempotenceIdentities",
+        "UnicodeContractTest#characterAndStringFoldingHaveDistinctExpansionAndNoImplicitNormalization"
+      ],
+      "rust_tests": [
+        "java_1454_unicodecontracttest_normalizationsatisfiescanonicalcompatibilityandidempotenceidentities_1",
+        "java_1455_unicodecontracttest_normalizationsatisfiescanonicalcompatibilityandidempotenceidentities_2",
+        "java_1456_unicodecontracttest_characterandstringfoldinghavedistinctexpansionandnoimplicitnormalization_1",
+        "java_1463_unicodelibrarytest_categoriesusebinarypropertiesandincludenondecimalnumericcharacters_1",
+        "java_1464_unicodelibrarytest_categoriesusebinarypropertiesandincludenondecimalnumericcharacters_2",
+        "java_1467_unicodelibrarytest_comparisonsfoldfullyanduseunicodescalarorder_1"
+      ]
+    }
+  ]
+}
