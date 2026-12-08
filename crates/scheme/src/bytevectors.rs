@@ -111,10 +111,8 @@ fn size(vm: &Vm, value: &Value) -> Result<usize> {
             "Integer field size must be positive",
         ));
     }
-    width
-        .to_usize()
-        .filter(|n| *n <= 8192)
-        .ok_or_else(|| error(ErrorKind::Restriction, "Integer field size limit exceeded"))
+    // The JVM saturates positive widths beyond any byte array it can represent.
+    Ok(width.to_i32().unwrap_or(i32::MAX) as usize)
 }
 fn range(bytes: &[u8], offset: usize, count: usize) -> Result<()> {
     if offset > bytes.len() || count > bytes.len() - offset {
@@ -131,10 +129,10 @@ pub(crate) fn integer(
     signed: bool,
 ) -> Result<BigInt> {
     range(bytes, offset, size)?;
-    crate::integer_input::binary_field(&bytes[offset..offset + size], little, signed)
+    crate::integer_input::binary_field(&bytes[offset..offset + size], little, signed, 8192)
 }
 fn check_integer(number: &BigInt, size: usize, signed: bool) -> Result<()> {
-    let bits = (size * 8 - usize::from(signed)) as u64;
+    let bits = size as u64 * 8 - u64::from(signed);
     let negative = number.sign() == Sign::Minus;
     // -2^bits is the only signed value with one extra magnitude bit.
     let minimum =
@@ -149,17 +147,25 @@ fn check_integer(number: &BigInt, size: usize, signed: bool) -> Result<()> {
 }
 fn put_integer(bytes: &mut [u8], little: bool, number: &BigInt) {
     let negative = number.sign() == Sign::Minus;
+    let used = bytes.len().min(number.bits().div_ceil(8) as usize);
+    let (field, padding) = if little {
+        bytes.split_at_mut(used)
+    } else {
+        let (padding, field) = bytes.split_at_mut(bytes.len() - used);
+        (field, padding)
+    };
+    padding.fill(if negative { 255 } else { 0 });
     let mut carry = negative;
     let mut digits = number.iter_u32_digits();
     let mut word = 0u32;
-    for i in 0..bytes.len() {
+    for i in 0..field.len() {
         if i % 4 == 0 {
             word = digits.next().unwrap_or(0);
             if negative {
                 (word, carry) = (!word).overflowing_add(u32::from(carry));
             }
         }
-        bytes[if little { i } else { bytes.len() - 1 - i }] = word as u8;
+        field[if little { i } else { field.len() - 1 - i }] = word as u8;
         word >>= 8;
     }
 }
@@ -530,6 +536,43 @@ mod field_tests {
                     }
                 }
             }
+        }
+    }
+
+    #[test]
+    fn wide_field_budget_failure_preserves_every_destination_byte() {
+        for endian in ["little", "big"] {
+            let mut vm = Vm::default();
+            let initial = vec![77; 8195];
+            let dest = vm
+                .heap
+                .alloc(Object::Bytevector(initial.clone(), true))
+                .unwrap();
+            let offset = vm.num(Number::integer(1)).unwrap();
+            let number = vm.num(Number::integer(-257)).unwrap();
+            let width = vm.num(Number::integer(8193)).unwrap();
+            let arguments = vec![
+                dest.clone(),
+                offset,
+                number,
+                Value::Symbol(endian.into()),
+                width,
+            ];
+            vm.attach_budget(Some(
+                ResourceBudget::new(ResourceLimits {
+                    work_units: 8192,
+                    ..ResourceLimits::default()
+                })
+                .unwrap(),
+            ));
+            assert_eq!(
+                call(&mut vm, "bytevector-sint-set!", arguments)
+                    .err()
+                    .unwrap()
+                    .kind,
+                ErrorKind::Resource
+            );
+            assert_eq!(bytevector(&vm, &dest).unwrap(), &initial);
         }
     }
 

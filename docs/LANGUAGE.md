@@ -7,6 +7,10 @@
 
 本实现以 R6RS 和指定 JVM 工作区的标准语言行为为合同。当前上游为 `../languages/parrot-scheme-jvm`。每次对照使用的提交和完整源码归档可从[JVM 来源配置](../compat/current-jvm-source.json)追溯。748 条标准声明、中文语义及关联示例见[标准语义清单](reference/R6RS-RUST-TRACEABILITY.md)。宿主接口见[API 合同](HOST-API-CONTRACT.md)。
 
+## 字节向量整数字段
+
+字段宽度须为正整数。空列表与空字节向量可以用任意正宽度相互转换。读取整数字段时先校验范围，再剥离高位的零或负数的符号扩展字节。默认配置接受 −2^65536 到 2^65536−1。写入时先检查工作预算，再改动目标字节。两种端序的 8193 字节示例见[端侧验收](progress/evidence/jvm-bytewidth-67462ce-r01-targets/report.json)。
+
 ## Unicode 15.1 的字符折叠
 
 `char-foldcase` 返回一个字符，使用 Unicode 15.1 的默认简单折叠。`char-ci<?` 等过程比较折叠后的码点。例如 `(char->integer (char-foldcase #\xAB70))` 返回 5024（U+13A0），`(char-ci<? #\xAB70 #\x3000)` 返回 `#t`。先对 U+AB70 调用 `char-upcase`，再调用 `char-downcase`，结果是 U+AB70。

@@ -2663,11 +2663,11 @@
     },
     {
       "id": "bytevector-field-limit-catchable",
-      "program": "(import (rnrs)) (guard (c ((implementation-restriction-violation? c) 'restriction) (else 'wrong)) (bytevector-uint-ref #vu8() 0 (endianness big) 8193) 'accepted)",
+      "program": "(import (rnrs)) (guard (c ((assertion-violation? c) 'assertion) (else 'wrong)) (bytevector-uint-ref #vu8() 0 (endianness big) 8193) 'accepted)",
       "java": {
         "output": "",
         "values": [
-          "restriction"
+          "assertion"
         ],
         "error": null,
         "exit_status": null

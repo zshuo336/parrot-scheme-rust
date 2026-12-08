@@ -218,10 +218,7 @@ mod tests {
                 "(uint-list->bytevector '(bad) 'unknown 8193)",
                 ErrorKind::Assertion,
             ),
-            (
-                "(uint-list->bytevector '(bad) 'big 8193)",
-                ErrorKind::Restriction,
-            ),
+            ("(uint-list->bytevector '(bad) 'big 8193)", ErrorKind::Type),
             ("(uint-list->bytevector '(bad) 'big 2)", ErrorKind::Type),
             (
                 "(uint-list->bytevector '(-1) 'little 2)",

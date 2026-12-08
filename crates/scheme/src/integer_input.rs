@@ -10,7 +10,12 @@ type NativeWord = u32;
 /// Decode a two's-complement or unsigned field using the native magnitude words.
 /// A field that fits in one word uses the inline representation, including
 /// arbitrarily long zero or sign extension.
-pub(crate) fn binary_field(bytes: &[u8], little: bool, signed: bool) -> Result<num_bigint::BigInt> {
+pub(crate) fn binary_field(
+    bytes: &[u8],
+    little: bool,
+    signed: bool,
+    max_significant_bytes: usize,
+) -> Result<num_bigint::BigInt> {
     use num_bigint::{BigInt, BigUint, Sign};
 
     let byte = |i: usize| bytes[if little { i } else { bytes.len() - 1 - i }];
@@ -19,6 +24,12 @@ pub(crate) fn binary_field(bytes: &[u8], little: bool, signed: bool) -> Result<n
     let mut len = bytes.len();
     while len > 0 && byte(len - 1) == extension {
         len -= 1;
+    }
+    if len > max_significant_bytes {
+        return Err(Error::new(
+            crate::ErrorKind::Restriction,
+            "Exact number size limit exceeded",
+        ));
     }
     // The extra sign byte absorbs the carry for inputs such as ff 00 00.
     if negative && len < bytes.len() {

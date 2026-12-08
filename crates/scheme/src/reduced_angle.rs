@@ -47,12 +47,12 @@ impl ReducedAngle {
             .max(128);
         while bits <= BITS {
             // BigInteger.bitLength excludes the sign bit for negative powers of two.
-            let n_width =
-                n.bits() - u64::from(n.is_negative() && n.trailing_zeros() == Some(n.bits() - 1));
+            let n_width = crate::integers::bit_length(n);
             crate::runtime_costs::integer_bits(n_width.max(d.bits()) + bits + 2, budget, cancel)?;
             let octets = bits.div_ceil(8) as usize;
             let (_, prefix) =
-                crate::integer_input::binary_field(&HALF_PI[..=octets], false, false)?.into_parts();
+                crate::integer_input::binary_field(&HALF_PI[..=octets], false, false, usize::MAX)?
+                    .into_parts();
             let prefix = prefix
                 .try_shift_magnitude(bits as i64 - (octets * 8) as i64)
                 .map_err(allocation)?;

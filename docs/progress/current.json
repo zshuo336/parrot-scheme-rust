@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T05:21:22.624798+00:00",
-  "scope_change": "新增小步 T04-03.105、T04-04.382。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "正式启用 baf5265 的 JVM 语言基线",
+  "updated": "2026-12-08T05:25:10.457031+00:00",
+  "scope_change": "新增小步 T00-04.262。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "正式启用指定 JVM 的宽字段语义",
   "current_task_id": "T00-04",
-  "current_detail": "正式语言对标切换至 baf5265 并采用异常条件分配恢复修订。原版与确定性 JVM 各通过 1413 个方法，Rust 核对 4560 个断言、1341 个共享程序及 404 项规范义务。",
+  "current_detail": "正式启用指定 JVM 67462ce9 的宽字段语义。两版 JVM 各通过 1415 个方法，Rust 两种配置通过 3421 和 2865 项，迁移断言 4565 项、共享程序 1343 个、规范义务 404 项。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-bytewidth-67462ce-r01-source",
+      "title": "启用宽字段语义与对应迁移和规范索引",
+      "detail": "正式启用指定 JVM 67462ce9 的宽字段语义。两版 JVM 各通过 1415 个方法，Rust 两种配置通过 3421 和 2865 项，迁移断言 4565 项、共享程序 1343 个、规范义务 404 项。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ea38cb23cbb22c93bb8e03cec58bfa1da54d15bcffceb497fe53bbfde447d64b"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-final-differential",
+      "title": "逐项比对 1343 个共享程序",
+      "detail": "差分 1343/1343 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "14b7ef485e4fd0fafeb1cf1f27f0b608c9d9b62463e277a5a7c1ef7d47a50e44"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slice-timing",
+      "title": "实测宽错误消息构造最长分片及累计耗时",
+      "detail": "在远端 Linux 同一核进行 96 次新旧交错测量。262144 个字符的错误从 1 片拆分为 1025 片；最长单片的中位数从 232.94 降至 51.81 微秒，所有片段执行时间之和的中位数从 232.94 变为 427.67 微秒。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slice-timing/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e245ec419237b4e53c88146a1aa3337e196ea8ba552e045d77a4b8b3a4828dfc"
+    },
     {
       "id": "jvm-bytewidth-67462ce-r01-sliced-conditions",
       "title": "验证宽消息和参数的分片、GC 与取消",

@@ -9,7 +9,7 @@
     "core/src/test/java/parrot/lang/scheme/BindingContextIdentityTest.java": "b65629bb8b3d6bea59f15213363e9eb590144e0a2225d58860348d4c99a6cd1e",
     "core/src/test/java/parrot/lang/scheme/BitwiseContractTest.java": "b9d022362442f0b3c59563c44bfc78e13dafabcae0c405da224cd33ec90868a7",
     "core/src/test/java/parrot/lang/scheme/BodyBindingRegionTest.java": "884affa82b7ecdd04acd623dd3f8c18b5995d995c6273b7c69845a5bacc74ccf",
-    "core/src/test/java/parrot/lang/scheme/BytevectorContractTest.java": "d5df35ca5addc5e73c8bb5db9177141158376d32defc23ec1bb479a71d21e82a",
+    "core/src/test/java/parrot/lang/scheme/BytevectorContractTest.java": "e7786d53f11dbf9e0f43af20f2dae6bc10d1a48bab217f65e28da801c614856f",
     "core/src/test/java/parrot/lang/scheme/BytevectorLibraryTest.java": "ca48ecb8a4469ca2ce3b2529dd338c34fe6fd55951f511e255e5152767dcf686",
     "core/src/test/java/parrot/lang/scheme/CallTraceTest.java": "4b3b6a1946f5cd0568803d420a2718dc598a5f03745f0d6c3188dfe039fbd3a8",
     "core/src/test/java/parrot/lang/scheme/CallbackDatumReaderTest.java": "dad22db6334b19fe0831dd8843ad930c6a63a5f40d8d18cfd462709eb8547f96",
@@ -1070,11 +1070,30 @@
     },
     {
       "rust_tests": [
-        "generic_field_widths_check_the_policy_before_narrowing_the_integer"
+        "empty_integer_lists_accept_any_positive_field_width"
       ],
       "assertions": [
-        "BytevectorContractTest#genericFieldWidthsCheckThePolicyBeforeNarrowingTheInteger/1",
-        "BytevectorContractTest#genericFieldWidthsCheckThePolicyBeforeNarrowingTheInteger/2"
+        "BytevectorContractTest#emptyIntegerListsAcceptEveryPositiveWidthWithoutAllocatingAField/1",
+        "BytevectorContractTest#emptyIntegerListsAcceptEveryPositiveWidthWithoutAllocatingAField/2"
+      ]
+    },
+    {
+      "rust_tests": [
+        "wide_fields_bound_significant_bits_in_both_byte_orders"
+      ],
+      "assertions": [
+        "BytevectorContractTest#wideFieldsUseTheSignificantIntegerBitsForTheRepresentationLimit/1"
+      ]
+    },
+    {
+      "rust_tests": [
+        "bytevectors::field_tests::wide_field_budget_failure_preserves_every_destination_byte"
+      ],
+      "assertions": [
+        "BytevectorContractTest#wideFieldWriteLeavesDestinationIntactWhenWorkBudgetRunsOut/1",
+        "BytevectorContractTest#wideFieldWriteLeavesDestinationIntactWhenWorkBudgetRunsOut/2",
+        "BytevectorContractTest#wideFieldWriteLeavesDestinationIntactWhenWorkBudgetRunsOut/3",
+        "BytevectorContractTest#wideFieldWriteLeavesDestinationIntactWhenWorkBudgetRunsOut/4"
       ]
     },
     {

@@ -427,7 +427,9 @@ impl Number {
             return Self::rectangular(parts.0.bounded(bits)?, parts.1.bounded(bits)?);
         }
         if let Self::Exact(v) = &self {
-            if v.numer().bits() > bits || v.denom().bits() > bits {
+            if (v.numer().bits() > bits && crate::integers::bit_length(v.numer()) > bits)
+                || v.denom().bits() > bits
+            {
                 return Err(Error::try_message(
                     ErrorKind::Restriction,
                     "Exact number size limit exceeded",

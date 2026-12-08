@@ -326,25 +326,51 @@ fn encoded_bytevectors_allow_access_through_their_actual_last_byte() {
 }
 
 #[test]
-fn generic_field_widths_check_the_policy_before_narrowing_the_integer() {
-    let mut vm = Vm::default();
+fn empty_integer_lists_accept_any_positive_field_width() {
     for width in ["8193", "1048576", "(expt 2 64)"] {
-        let source = format!(
-            "(guard (c ((implementation-restriction-violation? c) 'limit))
-            (uint-list->bytevector '() (endianness big) {width}))"
+        check(
+            &format!(
+                "(let ((w {width}) (bo 'big))
+            (list (bytevector-length (uint-list->bytevector '() bo w))
+                  (bytevector->sint-list #vu8() bo w)))"
+            ),
+            "(0 ())",
         );
-        assert_eq!(vm.eval(&source).unwrap().values, ["limit"]);
     }
-    for width in ["-1", "0"] {
-        let source = format!("(uint-list->bytevector '() (endianness big) {width})");
-        assert_eq!(vm.eval(&source).unwrap_err().kind, ErrorKind::Assertion);
+    for body in [
+        "(uint-list->bytevector '() 'big -1)",
+        "(uint-list->bytevector '() 'big 0)",
+        "(bytevector-uint-ref (make-bytevector 8193) 1 'little 8193)",
+        "(bytevector->sint-list #vu8(0) 'little (expt 2 64))",
+    ] {
+        check(
+            &format!("(guard (c ((assertion-violation? c) 'caught)) {body})"),
+            "caught",
+        );
     }
-    let caught = "(list
-        (guard (c ((assertion-violation? c) #t))
-          (uint-list->bytevector '() (endianness big) -1) #f)
-        (guard (c ((assertion-violation? c) #t))
-          (uint-list->bytevector '() (endianness big) 0) #f))";
-    assert_eq!(vm.eval(caught).unwrap().values, ["(#t #t)"]);
+}
+
+#[test]
+fn wide_fields_bound_significant_bits_in_both_byte_orders() {
+    for (order, top) in [("big", 0), ("little", 8192)] {
+        check(
+            &format!(
+                "(define b (make-bytevector 8193 255))
+            (define (limited f) (guard (c ((implementation-restriction-violation? c) 'limit)) (f)))
+            (bytevector-u8-set! b {top} 0)
+            (let ((maximum (bytevector-uint-ref b 0 '{order} 8193)))
+              (bytevector-fill! b 0) (bytevector-u8-set! b {top} 255)
+              (let ((minimum (bytevector-sint-ref b 0 '{order} 8193)))
+                (bytevector-sint-set! b 0 minimum '{order} 8193)
+                (list (bitwise-length maximum) (= minimum (bitwise-not maximum))
+                      (= minimum (bytevector-sint-ref b 0 '{order} 8193))
+                      (limited (lambda () (bytevector-uint-ref b 0 '{order} 8193)))
+                      (begin (bytevector-u8-set! b {top} 254)
+                             (limited (lambda () (bytevector-sint-ref b 0 '{order} 8193)))))))"
+            ),
+            "(65536 #t #t limit limit)",
+        );
+    }
 }
 
 fn check(source: &str, expected: &str) {

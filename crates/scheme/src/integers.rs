@@ -168,12 +168,9 @@ fn index(n: &BigInt, fixed: bool, limit: u64) -> Result<usize> {
         .filter(|i| (*i as u64) <= limit.min(65536))
         .ok_or_else(|| error(ErrorKind::Resource, "Bit index limit exceeded"))
 }
-fn bit_length(n: &BigInt) -> u64 {
-    if n.is_negative() {
-        (!n).bits()
-    } else {
-        n.bits()
-    }
+pub(crate) fn bit_length(n: &BigInt) -> u64 {
+    let bits = n.bits();
+    bits - u64::from(n.is_negative() && n.trailing_zeros() == Some(bits - 1))
 }
 fn nonnegative_index(n: &BigInt) -> Result<()> {
     if n.is_negative() {

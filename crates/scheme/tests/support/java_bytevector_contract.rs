@@ -58,24 +58,39 @@ fn utf8_replacement_consumes_jdk_malformed_groups_and_returns_mutable_independen
 fn intrinsic_bytevector_limits_are_catchable_and_leave_storage_and_vm_reusable() {
     let mut vm = Vm::default();
     for kind in ["uint", "sint"] {
-        for body in [
-            format!("(bytevector-{kind}-ref b 0 (endianness big) 8193)"),
-            format!("(bytevector-{kind}-set! b 0 0 (endianness little) 8193)"),
-            format!("(bytevector->{kind}-list b (endianness big) 8193)"),
-            format!("({kind}-list->bytevector '() (endianness little) 8193)"),
-            format!(
-                "({kind}-list->bytevector (vector->list (make-vector 129 0)) (endianness big) 8192)"
+        for (body, expect) in [
+            (
+                format!("(bytevector-{kind}-ref b 0 (endianness big) 8193)"),
+                "assertion",
+            ),
+            (
+                format!("(bytevector-{kind}-set! b 0 0 (endianness little) 8193)"),
+                "assertion",
+            ),
+            (
+                format!("(bytevector->{kind}-list b (endianness big) 8193)"),
+                "assertion",
+            ),
+            (
+                format!("({kind}-list->bytevector '() (endianness little) 8193)"),
+                "accepted",
+            ),
+            (
+                format!(
+                    "({kind}-list->bytevector (vector->list (make-vector 129 0)) (endianness big) 8192)"
+                ),
+                "restriction",
             ),
         ] {
             let source = format!(
                 "{IMPORT} (let ((b (make-bytevector 1 7)))
                    (list (guard (c ((implementation-restriction-violation? c) 'restriction)
-                                   (else 'wrong)) {body} 'accepted)
+                                   ((assertion-violation? c) 'assertion) (else 'wrong)) {body} 'accepted)
                          (bytevector->u8-list b)))"
             );
             assert_eq!(
                 vm.eval(&source).unwrap().values,
-                ["(restriction (7))"],
+                [format!("({expect} (7))")],
                 "{body}"
             );
             assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);

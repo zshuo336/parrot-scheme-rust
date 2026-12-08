@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-maven-baf5265-r01-source",
+  "revision": "jvm-bytewidth-67462ce-r01-source",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "a0cc3c690232f41270f84c806f1a4a9e1b11da6064fcd93f58d54fdc0fca276b"
+  "current_jvm_archive_sha256": "6f0aa1f3a126a1f10dc85695f6197722a969edaf3bcdbfb8fca805327e165b11"
 }
