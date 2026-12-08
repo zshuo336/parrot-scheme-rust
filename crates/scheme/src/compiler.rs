@@ -1,3 +1,4 @@
+use crate::env_bindings::{Node, OrderedBindings};
 use crate::{Datum as RuntimeDatum, Error, ErrorKind, Limits, Result};
 use alloc::{
     boxed::Box,
@@ -700,8 +701,8 @@ pub(crate) struct Compiler<'a> {
     count: usize,
     recursion: usize,
     nesting: usize,
-    identifiers: BTreeSet<String>,
-    pub(crate) introductions: BTreeMap<String, (String, String)>,
+    identifiers: OrderedBindings<String, ()>,
+    pub(crate) introductions: OrderedBindings<String, (String, String)>,
     introduction_contexts: BTreeMap<String, triomphe::Arc<crate::syntax::Context>>,
     fresh: usize,
     expansion_work: usize,
@@ -1142,8 +1143,8 @@ async fn compile_with_imports_sliced(
         count: 0,
         recursion: 0,
         nesting: 0,
-        identifiers: BTreeSet::new(),
-        introductions: BTreeMap::new(),
+        identifiers: OrderedBindings::default(),
+        introductions: OrderedBindings::default(),
         introduction_contexts: BTreeMap::new(),
         fresh: 0,
         expansion_work: 0,
@@ -1218,29 +1219,32 @@ async fn compile_with_imports_sliced(
                 .import_record(name, binding, &mut c.record_scopes[0], c.expansion)?;
         }
     }
-    fn identifiers(d: &RuntimeDatum, names: &mut BTreeSet<String>) {
+    fn identifiers(d: &RuntimeDatum, names: &mut OrderedBindings<String, ()>) -> Result<()> {
         match d {
             RuntimeDatum::Symbol(s) => {
-                names.insert(s.clone());
+                if names.get(s).is_none() {
+                    names.insert_owned(Compiler::copy_mark_text(s)?, ())?;
+                }
             }
             RuntimeDatum::List(xs, tail) => {
                 for x in xs {
-                    identifiers(x, names);
+                    identifiers(x, names)?;
                 }
                 if let Some(t) = tail {
-                    identifiers(t, names);
+                    identifiers(t, names)?;
                 }
             }
             RuntimeDatum::Vector(xs) => {
                 for x in xs {
-                    identifiers(x, names);
+                    identifiers(x, names)?;
                 }
             }
             _ => {}
         }
+        Ok(())
     }
     for form in forms {
-        identifiers(form, &mut c.identifiers);
+        identifiers(form, &mut c.identifiers)?;
     }
     if expression {
         c.expr(0, &syntax[0], true, 0)?;
@@ -1521,7 +1525,7 @@ impl Compiler<'_> {
             self.syntax_context()?
         };
         if let Some(group) = introduction {
-            for (key, (name, origin)) in &self.introductions {
+            for (key, (name, origin)) in self.introductions.iter() {
                 let compared = if origin.len() == group.len() {
                     group.len()
                 } else {
@@ -1551,7 +1555,7 @@ impl Compiler<'_> {
         let implicit_names = self.imports.is_none().then_some(&self.identifiers);
         if let Some(budget) = &self.expansion.budget {
             let entries = implicit_names
-                .map_or(0, BTreeSet::len)
+                .map_or(0, |names| names.iter().count())
                 .saturating_add(self.globals.len())
                 .saturating_add(self.scopes.iter().map(BTreeMap::len).sum::<usize>())
                 .saturating_add(
@@ -1564,7 +1568,7 @@ impl Compiler<'_> {
         }
         let mut names = BTreeSet::new();
         if let Some(implicit) = implicit_names {
-            names.extend(implicit);
+            names.extend(implicit.iter().map(|(name, ())| name));
         }
         names.extend(&self.globals);
         let mut local_slots = BTreeSet::new();
@@ -1698,9 +1702,16 @@ impl Compiler<'_> {
                 .reserve_binding_entry(0, core::mem::size_of::<(String, String)>())?;
             bindings.insert(name, self.reserve_generated_key(&mut cursor)?);
         }
+        let mut names = Vec::new();
+        names
+            .try_reserve_exact(bindings.len())
+            .map_err(|_| Error::allocation_failed("Cannot allocate scope identifier storage"))?;
+        for slot in bindings.values() {
+            names.push(Node::new(Self::copy_mark_text(slot)?, ())?);
+        }
         self.push_assigned_scope(bindings)?;
-        for slot in self.scopes.last().unwrap().values() {
-            self.identifiers.insert(slot.clone());
+        for node in names {
+            self.identifiers.publish(node);
         }
         self.fresh = cursor;
         Ok(())
@@ -1785,7 +1796,7 @@ impl Compiler<'_> {
         let Some((_, group)) = self.introductions.get(&id.key) else {
             return Ok(name.into());
         };
-        for (key, (original, origin)) in &self.introductions {
+        for (key, (original, origin)) in self.introductions.iter() {
             syntax_rules::copy_work::charge(self, 0, 1 + name.len().min(original.len()) as u64)?;
             if original == name {
                 syntax_rules::copy_work::charge(self, 0, 1 + group.len().min(origin.len()) as u64)?;
@@ -1799,7 +1810,10 @@ impl Compiler<'_> {
         syntax_rules::copy_work::entry(self, name)?;
         let group = group.clone();
         let key = self.fresh_syntax_key()?;
-        self.introductions.insert(key.clone(), (name.into(), group));
+        self.introductions.insert_owned(
+            Self::copy_mark_text(&key)?,
+            (Self::copy_mark_text(name)?, group),
+        )?;
         Ok(key)
     }
     fn symbol_name(d: &Datum) -> Result<String> {
@@ -2065,10 +2079,25 @@ impl Compiler<'_> {
         }
         Ok(out)
     }
-    fn fresh_candidate(cursor: &mut usize) -> String {
-        let name = alloc::format!("\0generated/{}", *cursor);
+    fn fresh_candidate(cursor: &mut usize) -> Result<String> {
+        use core::fmt::Write;
+        let digits = cursor.checked_ilog10().unwrap_or(0) as usize + 1;
+        let mut key = String::new();
+        key.try_reserve_exact("\0generated/".len() + digits)
+            .map_err(|_| Error::allocation_failed("Generated identifier storage unavailable"))?;
+        write!(&mut key, "\0generated/{}", *cursor)
+            .expect("writing an integer into a preallocated String");
         *cursor += 1;
-        name
+        Ok(key)
+    }
+
+    fn copy_mark_text(text: &str) -> Result<String> {
+        let mut owned = String::new();
+        owned
+            .try_reserve_exact(text.len())
+            .map_err(|_| Error::allocation_failed("Macro identifier copy unavailable"))?;
+        owned.push_str(text);
+        Ok(owned)
     }
     fn intrinsic(name: &'static str, args: Vec<Datum>) -> Datum {
         let mut call = vec![Datum::Builtin(name)];

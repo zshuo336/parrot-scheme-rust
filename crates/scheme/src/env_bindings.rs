@@ -1,24 +1,24 @@
 use crate::{Error, Result, heap::Value};
 use alloc::{boxed::Box, string::String};
-use core::cmp::Ordering;
+use core::{borrow::Borrow, cmp::Ordering, ops::Index};
 
 // Each new key has exactly one fallible node allocation. Publishing a prepared
 // node and rebalancing its AVL search path require no further allocations.
-type Link = Option<Box<Node>>;
+type Link<K = String, V = Option<Value>> = Option<Box<Node<K, V>>>;
 
 #[derive(Clone, Debug)]
-pub(crate) struct Node {
-    name: String,
-    value: Option<Value>,
-    children: [Link; 2],
+pub(crate) struct Node<K = String, V = Option<Value>> {
+    name: K,
+    value: V,
+    children: [Link<K, V>; 2],
     height: u8,
 }
 
 // The managed-heap charge includes 32 bytes per name for node bookkeeping.
 const _: () = assert!(size_of::<Node>() <= size_of::<(String, Option<Value>)>() + 32);
 
-impl Node {
-    fn new(name: String, value: Option<Value>) -> Result<Box<Self>> {
+impl<K, V> Node<K, V> {
+    pub(crate) fn new(name: K, value: V) -> Result<Box<Self>> {
         <Box<_> as fallible_collections::FallibleBox<_>>::try_new(Self {
             name,
             value,
@@ -37,12 +37,12 @@ impl Node {
     }
 }
 
-fn height(link: &Link) -> u8 {
+fn height<K, V>(link: &Link<K, V>) -> u8 {
     link.as_ref().map_or(0, |node| node.height)
 }
 
 // Promote the child on the heavy side, preserving the order of all keys.
-fn rotate(link: &mut Link, side: usize) {
+fn rotate<K, V>(link: &mut Link<K, V>, side: usize) {
     let mut root = link.take().unwrap();
     let mut pivot = root.children[side].take().unwrap();
     root.children[side] = pivot.children[1 - side].take();
@@ -52,7 +52,7 @@ fn rotate(link: &mut Link, side: usize) {
     *link = Some(pivot);
 }
 
-fn publish(link: &mut Link, entry: Box<Node>) {
+fn publish<K: Ord, V>(link: &mut Link<K, V>, entry: Box<Node<K, V>>) {
     let Some(node) = link else {
         *link = Some(entry);
         return;
@@ -78,14 +78,39 @@ fn publish(link: &mut Link, entry: Box<Node>) {
     }
 }
 
-#[derive(Clone, Debug, Default)]
-pub(crate) struct EnvBindings(Link);
+#[derive(Clone, Debug)]
+pub(crate) struct OrderedBindings<K, V>(Link<K, V>);
 
-impl EnvBindings {
-    pub fn get(&self, name: &str) -> Option<&Option<Value>> {
+pub(crate) type EnvBindings = OrderedBindings<String, Option<Value>>;
+
+impl<K, V> Default for OrderedBindings<K, V> {
+    fn default() -> Self {
+        Self(None)
+    }
+}
+
+impl<K: Ord, V, Q: Ord + ?Sized> Index<&Q> for OrderedBindings<K, V>
+where
+    K: Borrow<Q>,
+{
+    type Output = V;
+    fn index(&self, key: &Q) -> &V {
+        self.get(key).expect("existing binding")
+    }
+}
+
+impl<K: Ord, V> OrderedBindings<K, V> {
+    pub fn is_empty(&self) -> bool {
+        self.0.is_none()
+    }
+
+    pub fn get<Q: Ord + ?Sized>(&self, name: &Q) -> Option<&V>
+    where
+        K: Borrow<Q>,
+    {
         let mut next = self.0.as_deref();
         while let Some(node) = next {
-            match name.cmp(&node.name) {
+            match name.cmp(node.name.borrow()) {
                 Ordering::Equal => return Some(&node.value),
                 order => next = node.children[usize::from(order.is_gt())].as_deref(),
             }
@@ -93,10 +118,13 @@ impl EnvBindings {
         None
     }
 
-    pub fn get_mut(&mut self, name: &str) -> Option<&mut Option<Value>> {
+    pub fn get_mut<Q: Ord + ?Sized>(&mut self, name: &Q) -> Option<&mut V>
+    where
+        K: Borrow<Q>,
+    {
         let mut next = self.0.as_deref_mut();
         while let Some(node) = next {
-            match name.cmp(&node.name) {
+            match name.cmp(node.name.borrow()) {
                 Ordering::Equal => return Some(&mut node.value),
                 order => next = node.children[usize::from(order.is_gt())].as_deref_mut(),
             }
@@ -104,34 +132,16 @@ impl EnvBindings {
         None
     }
 
-    pub fn prepare(name: &str, value: Option<Value>) -> Result<Box<Node>> {
-        let mut owned = String::new();
-        owned
-            .try_reserve_exact(name.len())
-            .map_err(|_| Error::allocation_failed("Cannot allocate binding name"))?;
-        owned.push_str(name);
-        Node::new(owned, value)
-    }
-
-    pub fn publish(&mut self, entry: Box<Node>) {
+    pub fn publish(&mut self, entry: Box<Node<K, V>>) {
         publish(&mut self.0, entry);
     }
 
-    pub fn insert(&mut self, name: &str, value: Option<Value>) -> Result<()> {
-        if let Some(previous) = self.get_mut(name) {
-            *previous = value;
-        } else {
-            self.publish(Self::prepare(name, value)?);
-        }
-        Ok(())
-    }
-
-    pub fn insert_owned(&mut self, name: String, value: Option<Value>) -> Result<()> {
+    pub fn insert_owned(&mut self, name: K, value: V) -> Result<()> {
         self.publish(Node::new(name, value)?);
         Ok(())
     }
 
-    pub fn iter(&self) -> impl Iterator<Item = (&String, &Option<Value>)> {
+    pub fn iter(&self) -> impl Iterator<Item = (&K, &V)> {
         // The minimum AVL population doubles at least every two levels.
         // Even a tree containing usize::MAX nodes fits this traversal stack.
         let mut path = [None; 2 * usize::BITS as usize];
@@ -148,6 +158,26 @@ impl EnvBindings {
             next = node.children[1].as_deref();
             Some((&node.name, &node.value))
         })
+    }
+}
+
+impl EnvBindings {
+    pub fn prepare(name: &str, value: Option<Value>) -> Result<Box<Node>> {
+        let mut owned = String::new();
+        owned
+            .try_reserve_exact(name.len())
+            .map_err(|_| Error::allocation_failed("Cannot allocate binding name"))?;
+        owned.push_str(name);
+        Node::new(owned, value)
+    }
+
+    pub fn insert(&mut self, name: &str, value: Option<Value>) -> Result<()> {
+        if let Some(previous) = self.get_mut(name) {
+            *previous = value;
+        } else {
+            self.publish(Self::prepare(name, value)?);
+        }
+        Ok(())
     }
 }
 

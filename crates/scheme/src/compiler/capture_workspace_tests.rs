@@ -547,7 +547,7 @@ fn template_identity_reuses_one_key_within_expansion_only() {
         groups.push(a.key.clone());
     }
     assert_ne!(groups[0], groups[1]);
-    assert_eq!(c.introductions.len(), 2);
+    assert_eq!(c.introductions.iter().count(), 2);
     assert_eq!(c.introduction_contexts.len(), 2);
 }
 
@@ -569,14 +569,16 @@ fn compiler_generated_do_charges_collisions_and_preserves_existing_names() {
     let mut owner = expansion(1 << 20, 600);
     let mut c = compiler(&limits, &mut owner);
     for id in 0..200 {
-        c.identifiers.insert(alloc::format!("\0generated/{id}"));
+        c.identifiers
+            .insert_owned(alloc::format!("\0generated/{id}"), ())
+            .unwrap();
     }
     let result = c.lower_do(&[
         Datum::list(vec![]),
         Datum::list(vec![Datum::Boolean(true, None)]),
     ]);
     assert!(matches!(result, Err(e) if e.kind == ErrorKind::Resource));
-    assert_eq!(c.identifiers.len(), 200);
+    assert_eq!(c.identifiers.iter().count(), 200);
     assert!((1..200).contains(&c.fresh));
 }
 
@@ -587,11 +589,13 @@ fn template_identity_collision_retries_stop_before_inserting_a_name() {
     let mut owner = expansion(1 << 20, 600);
     let mut c = compiler(&limits, &mut owner);
     for id in 0..200 {
-        c.identifiers.insert(alloc::format!("\0generated/{id}"));
+        c.identifiers
+            .insert_owned(alloc::format!("\0generated/{id}"), ())
+            .unwrap();
     }
     let result = t.apply(&mut c, &r, &Datum::Boolean(true, None));
     assert!(matches!(result, Err(e) if e.kind == ErrorKind::Resource));
-    assert_eq!(c.identifiers.len(), 200);
+    assert_eq!(c.identifiers.iter().count(), 200);
     assert!(c.introductions.is_empty() && c.introduction_contexts.is_empty());
     assert!(c.fresh > 0 && c.fresh < 200);
 }
@@ -628,7 +632,8 @@ fn template_identity_different_names_share_the_first_introduction_group() {
     assert_ne!(second.key, third.key);
     assert!(
         c.introductions
-            .values()
+            .iter()
+            .map(|(_, binding)| binding)
             .all(|(_, group)| group == &first.key)
     );
     assert_eq!(c.introduction_contexts.len(), 1);
@@ -818,7 +823,9 @@ fn scope_construction_charges_collision_search_and_recovers_without_skipped_iden
     let mut owner = expansion(1 << 20, 100);
     let mut c = compiler(&limits, &mut owner);
     for id in 0..32 {
-        c.identifiers.insert(alloc::format!("\0generated/{id}"));
+        c.identifiers
+            .insert_owned(alloc::format!("\0generated/{id}"), ())
+            .unwrap();
     }
     let initial = scope_dimensions(&c);
     assert!(
@@ -826,11 +833,11 @@ fn scope_construction_charges_collision_search_and_recovers_without_skipped_iden
     );
     assert_eq!(scope_dimensions(&c), initial);
     assert_eq!(c.fresh, 0);
-    assert_eq!(c.identifiers.len(), 32);
+    assert_eq!(c.identifiers.iter().count(), 32);
     c.expansion.budget = expansion(1 << 20, 1 << 20).budget;
     c.push_scope(BTreeSet::from([String::from("x")])).unwrap();
     assert_eq!(c.slot_ref("x"), "\0generated/32");
-    assert_eq!(c.identifiers.len(), 33);
+    assert_eq!(c.identifiers.iter().count(), 33);
 }
 
 fn expansion_use_frame() -> crate::compiler::ExpansionUses {

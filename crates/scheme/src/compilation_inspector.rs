@@ -436,7 +436,7 @@ impl Collector {
             Datum::Identifier(id) => {
                 let reference =
                     self.identity(state, self.format(format_args!("reference:{}", id.key))?)?;
-                let introduced = c.introductions.contains_key(&id.key);
+                let introduced = c.introductions.get(&id.key).is_some();
                 let binding = if introduced {
                     self.format(format_args!("reference:{}", id.key))?
                 } else {

@@ -5,6 +5,8 @@ use crate::{
     vm::Vm,
 };
 
+type OutputMarks = OrderedBindings<(usize, String), String>;
+
 #[derive(Default)]
 pub(crate) struct Expansion {
     pub native_eol: crate::codecs::Eol,
@@ -707,7 +709,7 @@ impl Compiler<'_> {
                     "Transformer must return exactly one syntax value",
                 ));
             }
-            let mut marks = BTreeMap::new();
+            let mut marks = OutputMarks::default();
             c.transformer_output(vm, &values[0], &mut marks, &mut BTreeSet::new(), &mut 0, 0)
         });
         self.transformer_input = previous;
@@ -717,7 +719,7 @@ impl Compiler<'_> {
         self.expansion_tick()?;
         match datum {
             Datum::Identifier(id)
-                if id.reference.is_none() && self.introductions.contains_key(&id.key) =>
+                if id.reference.is_none() && self.introductions.get(&id.key).is_some() =>
             {
                 let mut context = self.syntax_context_for(datum)?;
                 context.input = true;
@@ -879,7 +881,7 @@ impl Compiler<'_> {
         &mut self,
         vm: &Vm,
         v: &Value,
-        marks: &mut BTreeMap<(usize, String), String>,
+        marks: &mut OutputMarks,
         active: &mut BTreeSet<usize>,
         work: &mut usize,
         depth: usize,
@@ -960,7 +962,7 @@ impl Compiler<'_> {
     }
     fn output_mark(
         &mut self,
-        marks: &mut BTreeMap<(usize, String), String>,
+        marks: &mut OutputMarks,
         epoch: usize,
         key: &str,
         spelling: &str,
@@ -968,34 +970,44 @@ impl Compiler<'_> {
         use syntax_rules::copy_work::{entry, text};
 
         text(self, key)?;
-        let lookup = (epoch, key.to_string());
+        let lookup = (epoch, Self::copy_mark_text(key)?);
         if let Some(mark) = marks.get(&lookup) {
             text(self, mark)?;
+            let result = Self::copy_mark_text(mark)?;
             if self.introductions[mark].0 != spelling {
                 text(self, spelling)?;
-                self.introductions.get_mut(mark).expect("existing mark").0 = spelling.into();
+                self.introductions.get_mut(mark).expect("existing mark").0 =
+                    Self::copy_mark_text(spelling)?;
             }
-            return Ok(mark.clone());
+            return Ok(result);
         }
 
         let mut cursor = self.fresh;
         let mark = self.reserve_generated_key(&mut cursor)?;
         // Each mark in this conversion belongs to the same application group.
         let group = marks
-            .first_key_value()
+            .iter()
+            .next()
             .map_or(&mark, |(_, first)| &self.introductions[first].1);
         entry(self, key)?;
         entry(self, &mark)?;
         text(self, &mark)?;
         text(self, spelling)?;
         text(self, group)?;
-        let group = group.clone();
+        let group = Self::copy_mark_text(group)?;
+        let introduced_name = Self::copy_mark_text(spelling)?;
+        let identifier_key = Self::copy_mark_text(&mark)?;
+        let introduction_key = Self::copy_mark_text(&mark)?;
+        let lookup_value = Self::copy_mark_text(&mark)?;
 
+        let identifier = Node::new(identifier_key, ())?;
+        let introduction = Node::new(introduction_key, (introduced_name, group))?;
+        let output = Node::new(lookup, lookup_value)?;
+
+        self.identifiers.publish(identifier);
+        self.introductions.publish(introduction);
+        marks.publish(output);
         self.fresh = cursor;
-        self.identifiers.insert(mark.clone());
-        self.introductions
-            .insert(mark.clone(), (spelling.into(), group));
-        marks.insert(lookup, mark.clone());
         Ok(mark)
     }
 
@@ -1005,7 +1017,7 @@ impl Compiler<'_> {
         vm: &Vm,
         d: &Datum,
         context: &Context,
-        marks: &mut BTreeMap<(usize, String), String>,
+        marks: &mut OutputMarks,
         active: &mut BTreeSet<usize>,
         work: &mut usize,
         depth: usize,
@@ -1197,7 +1209,9 @@ mod transformer_export_budget_tests {
         let mut c = compiler(&limits, &mut expansion);
         c.imports = Some(Arc::new(Default::default()));
         for i in 0..2048 {
-            c.identifiers.insert(alloc::format!("unused-{i}"));
+            c.identifiers
+                .insert_owned(alloc::format!("unused-{i}"), ())
+                .unwrap();
         }
         c.globals.insert("bound".into());
         c.macro_scopes[0].region = Some(7);
@@ -1259,7 +1273,8 @@ mod transformer_export_budget_tests {
         let name = "x".repeat(65536);
         c.globals.insert("bound".into());
         c.introductions
-            .insert("bound".into(), (name.clone(), "group".into()));
+            .insert_owned("bound".into(), (name.clone(), "group".into()))
+            .unwrap();
         c.introduction_contexts
             .insert("group".into(), triomphe::Arc::new(Context::default()));
         let d = output_identifier("bound", &name);
@@ -1277,7 +1292,9 @@ mod transformer_export_budget_tests {
         let limits = Limits::default();
         let mut expansion = Expansion::default();
         let mut c = compiler(&limits, &mut expansion);
-        c.introductions.insert("k".into(), ("k".into(), "g".into()));
+        c.introductions
+            .insert_owned("k".into(), ("k".into(), "g".into()))
+            .unwrap();
         c.introduction_contexts
             .insert("g".into(), triomphe::Arc::new(Context::default()));
         let budget = || {
@@ -1402,7 +1419,7 @@ mod transformer_export_budget_tests {
                     &vm,
                     &Datum::Literal(datum, None),
                     &Context::default(),
-                    &mut BTreeMap::new(),
+                    &mut OutputMarks::default(),
                     &mut BTreeSet::new(),
                     &mut 0,
                     0,
@@ -1411,7 +1428,7 @@ mod transformer_export_budget_tests {
                 compiler.transformer_output(
                     &vm,
                     &value,
-                    &mut BTreeMap::new(),
+                    &mut OutputMarks::default(),
                     &mut BTreeSet::new(),
                     &mut 0,
                     0,
@@ -1488,7 +1505,7 @@ mod transformer_export_budget_tests {
             reference: None,
             definition: None,
         }));
-        let mut marks = BTreeMap::new();
+        let mut marks = OutputMarks::default();
         let mut active = BTreeSet::new();
         let result =
             compiler.output_datum(&vm, &datum, &context, &mut marks, &mut active, &mut 0, 0);
@@ -1525,7 +1542,7 @@ mod transformer_export_budget_tests {
             ..Expansion::default()
         };
         let mut compiler = compiler(&limits, &mut expansion);
-        let mut marks = BTreeMap::new();
+        let mut marks = OutputMarks::default();
         let datum = output_identifier("x", &"x".repeat(6000));
         let result = compiler.output_datum(
             &vm,
@@ -1557,8 +1574,8 @@ mod transformer_export_budget_tests {
         let limits = Limits::default();
         let mut expansion = Expansion::default();
         let mut compiler = compiler(&limits, &mut expansion);
-        let mut marks = BTreeMap::new();
-        let mut emit = |marks: &mut BTreeMap<_, _>, key, name, epoch| {
+        let mut marks = OutputMarks::default();
+        let mut emit = |marks: &mut OutputMarks, key, name, epoch| {
             let context = Context {
                 epoch,
                 ..Context::default()
@@ -1584,7 +1601,7 @@ mod transformer_export_budget_tests {
         let other = emit(&mut marks, "a", "second", 1);
         let later = emit(&mut marks, "z", "original", 2);
         assert_eq!(first, emit(&mut marks, "z", "renamed", 1));
-        let separate = emit(&mut BTreeMap::new(), "z", "outer", 1);
+        let separate = emit(&mut OutputMarks::default(), "z", "outer", 1);
         assert_ne!(first, later);
         assert_ne!(first, separate);
         assert_eq!(
@@ -1625,7 +1642,7 @@ mod transformer_export_budget_tests {
                 .transformer_output(
                     &vm,
                     &value,
-                    &mut BTreeMap::new(),
+                    &mut OutputMarks::default(),
                     &mut BTreeSet::new(),
                     &mut 0,
                     0,
@@ -1655,7 +1672,7 @@ mod transformer_export_budget_tests {
             .transformer_output(
                 &vm,
                 &value,
-                &mut BTreeMap::new(),
+                &mut OutputMarks::default(),
                 &mut BTreeSet::new(),
                 &mut 0,
                 0,

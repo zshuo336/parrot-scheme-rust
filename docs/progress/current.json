@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T22:38:38.036552+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.729。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
-  "current_task_id": "T06-04",
-  "current_detail": "顶层分片编译 版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "updated": "2026-12-08T22:56:31.409036+00:00",
+  "scope_change": "新增小步 T04-04.651。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "绑定宏标记修复的八组同源码验收结果",
+  "current_task_id": "T04-04",
+  "current_detail": "卫生标记在发布编号前准备三个表节点。在双配置的 140 次实际内存拒绝后，同一编译器均成功重试。工作区 std 3,523 项、no_std 2,946 项、迁移断言 4,614 项、跨 VM 差分 1,372 项、R6RS 义务 493 项及五组 Cortex-M7 仿真通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,331 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-library-phases-worktree-r01-mark-nodes-verified-source",
+      "title": "绑定宏标记修复的八组同源码验收结果",
+      "detail": "卫生标记在发布编号前准备三个表节点。在双配置的 140 次实际内存拒绝后，同一编译器均成功重试。工作区 std 3,523 项、no_std 2,946 项、迁移断言 4,614 项、跨 VM 差分 1,372 项、R6RS 义务 493 项及五组 Cortex-M7 仿真通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-mark-nodes-verified-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "41f2c822cb6a8f5e21ffd31667f721a1208446f9f835024b845c86b28d3aebb7"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-mark-nodes-differential",
+      "title": "逐项比较宏标记修改后的语言输出与错误",
+      "detail": "差分 1372/1372 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-mark-nodes-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f3e7a578dfa7d232e7b3802e7d10a3a870a939cd54dece6e164e14c0806c165f"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-output-id-heap-recovery",
+      "title": "逐次拒绝复制宏输出标识符所需的每次分配",
+      "detail": "对引入项和已有的运行时、标准、语法、未绑定及宏绑定六种标识符逐次拒绝物理分配。std / no_std 合计 176/176 项返回资源错误，原编译器保留旧绑定与编号，经重试恢复相同的源位置、定义区域、拼写与绑定。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-output-id-heap-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "03b4c066bddba967a9e34283c53c6d816d2a104ba79c1406ebdbe318f5a4a468"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-output-id-fallible-copy",
+      "title": "修复宏转换器输出标识符的深复制",
+      "detail": "宏转换器输出从现有标识符复制拼写、绑定、定义区域和节点时改用可失败申请。对引入项在文本准备完成后再写入卫生标记。std 与 no_std 的 40 个导出回归已通过，实际堆拒绝另行验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-output-id-fallible-copy/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a29296f8c86facc68451c1340905a6cae10667225eb6c19bff7a50221d62f14e"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-mark-nodes-standard",
+      "title": "核对宏标记修改后的 R6RS 语法与语义义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-mark-nodes-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "83fd32cac9860b7a3a081a6922c73250304bc774bd60182340772abde3337af3"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-mark-nodes-migration",
+      "title": "复验宏标记修改后的 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-mark-nodes-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fea75a45a46c066efd3833eba08ab46b1e303cfd5ef5c59af05678d6a1b32f8a"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-mark-nodes-core",
+      "title": "逐名核对宏标记修改后的 core 工作区",
+      "detail": "自动测试 2946/2946 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-mark-nodes-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "04089046a03641b6b98aaaa7bb5a00567c67414468a4fbc4919df581e5baa6a5"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-mark-nodes-std",
+      "title": "逐名核对宏标记修改后的 std 工作区",
+      "detail": "自动测试 3523/3523 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-mark-nodes-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2f4eedd29897b020bb715c36101932d76ac347db5a636e512682c59a0cd70ca4"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-mark-tree-denials-resolved",
+      "title": "关闭宏标记首次写表触发进程退出的缺陷",
+      "detail": "原先三张表的节点分配中止共 12 例。修复后编译器 140/140 项逐次拒绝均可恢复，包外 Vm::eval 经两种配置对三个节点做单次和持续拒绝共 12/12 项通过。原始失败继续保存在 mark-tree-node-denials，工作区合批另列。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-mark-tree-denials-resolved/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "76b379a466cd4c4161c0d32b6c2f8e0723d1ed7aa1f69f366258da6dcd67c2e3"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-mark-nodes-public-vm",
+      "title": "从包外 Vm::eval 复验卫生标记内存不足后的交互会话",
+      "detail": "包外宿主通过 Vm::eval 运行 Scheme 过程宏，在三种真实节点分配处注入单次或持续内存不足。两种配置 12/12 组成功返回资源错误，GC 后原 VM 的旧值与旧宏仍可用，未完成宏不可见，原程序重试返回 42。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-mark-nodes-public-vm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "049b3adaae09aca70f15622c8fd59733088efced481ca353c1a440d6843e6325"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-mark-nodes-quality",
+      "title": "核对宏标记存储的最低 Rust 版本与静态检查",
+      "detail": "格式、Rust 1.85 std 与 no_std 构建和双配置全目标 Clippy 已通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-mark-nodes-quality/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "767ddadd2af7a451a1c3074897405e9d60b85d95ea99a334ccd8341dd933b9ce"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-mark-nodes-m7",
+      "title": "在 Cortex-M7 核对宏标记修改后的五种宏与库会话",
+      "detail": "1 MiB 固定堆的 Cortex-M7 仿真直接轮询顶层展开与指令生成，并执行顶层宏、局部宏、递归宏、枚举及库导入五种交互会话，已有宏值均保留，五次销毁后的活跃堆均为零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-mark-nodes-m7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "27199b3d9bdb102de0b23ad5d8ef94a6d449527ce3a56cf7e0017c878a15b5a8"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerbodykit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "顶层分片编译 版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerbodykit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "997e6ec1ef17d7c0da04f53a06dd8594479e1a00cb776e5681a64a66a0c247ba"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerbodykit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerbodykit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0c0253951d58bf383800dbaabb602e66afc654f1643e3e1169576828ffd94638"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerbodykit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 35,526 / 32,466 条 MIR 调用。82 项源码位置检查通过，另对 25 个 Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerbodykit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8f55bb8e7c4a527623f54495bfb664973af73ad5d822531b8835661513af298c"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerbodykit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "顶层分片编译 版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerbodykit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "783f6346d7c7ab5881886da569f9c0966a86a55c93c88241f102fafa04506ac8"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerbodykit-sdk",
+      "title": "交付顶层分片编译 版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerbodykit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a4a61ccbba34dd32404c7372c824b4d362f8cb18143f83885be0587eee8d9cbc"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-mark-nodes-recovery",
+      "title": "修复宏卫生标记首次发布中断并覆盖树旋转后的重试",
+      "detail": "编译器复用运行时的 AVL 插入和旋转。在发布卫生标记前准备全部字符串与三个表节点。新建、复用、改名、空表及 64 项旧表逐次实际拒绝，双配置单次和持续拒绝共 140/140 项返回资源错误，核对原编号及全部绑定后在同一编译器重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-mark-nodes-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fa9af23f4b1318d4778b744c9f8ea9047923cb911ac9c44cc385a235e8a8e78a"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-mark-tree-node-denials",
+      "title": "复现宏标记空表分配失败时进程退出",
+      "detail": "首次写入编译器三张有序表时共 12 组实际节点分配遭拒后进程退出。记录单次及持续拒绝，等待改为可失败容器插入。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-mark-tree-node-denials/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "80b95920e87d713bf37fd162e2df21da08b07d1935e75c0d6176a0c401f66177"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-mark-heap-text-denials",
+      "title": "逐次拒绝宏标记文本分配并在原编译器重试",
+      "detail": "宏卫生标记的新建、复用、改名及空表首次插入逐次拒绝物理分配。双配置共 76/88 项正常返回资源错误并在原编译器重试成功。保留失败时的编号、旧绑定、拼写和分组。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-mark-heap-text-denials/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "70fe65f4db7c532ad2643979783b8b8674be3f88cd4bed66c33b3945a56489ae"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerbodykit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "顶层分片编译 版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerbodykit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "13e9992278012ed98308a5449d74ed8a0c0ef538f98495a1ea0d5a29daae2917"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerbodykit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 20 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerbodykit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7ef4f46c4c2e66e7eed831ba7e0b950c82d4c7bb9a87815bd63717ef977c9984"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerbodykit-install",
+      "title": "顶层分片编译 版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerbodykit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c1b5b6fa58937c3674f5fd99f8df8e321e400841ad40e53a48dfff29a090cb38"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerbodykit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "顶层分片编译 版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerbodykit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ce1716649e5e56f50fc1a2c685135c332497506c9c978b2c721a800a54521695"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerbodykit-linux-repeat",
+      "title": "核验顶层分片编译 版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerbodykit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ad066d35635160c27de51f7d85fa5f8c7aea1676e85eac1e79d22e789dd65360"
+    },
     {
       "id": "jvm-library-phases-worktree-r01-compilerbodykit-gates-6",
       "title": "核对该源码版本的 19 道软件发行检查",

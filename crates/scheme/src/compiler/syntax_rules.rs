@@ -144,10 +144,16 @@ impl Compiler<'_> {
 
     pub(super) fn fresh_syntax_key(&mut self) -> Result<String> {
         let mut cursor = self.fresh;
-        let reserved = self.reserve_generated_key(&mut cursor);
+        let key = match self.reserve_generated_key(&mut cursor) {
+            Ok(key) => key,
+            Err(error) => {
+                self.fresh = cursor;
+                return Err(error);
+            }
+        };
+        self.identifiers
+            .insert_owned(Self::copy_mark_text(&key)?, ())?;
         self.fresh = cursor;
-        let key = reserved?;
-        self.identifiers.insert(key.clone());
         Ok(key)
     }
     pub(super) fn reserve_generated_key(&self, cursor: &mut usize) -> Result<String> {
@@ -159,8 +165,8 @@ impl Compiler<'_> {
                     "Template identifier space exhausted",
                 ));
             }
-            let candidate = Self::fresh_candidate(cursor);
-            if !self.identifiers.contains(&candidate) {
+            let candidate = Self::fresh_candidate(cursor)?;
+            if self.identifiers.get(&candidate).is_none() {
                 copy_work::entry(self, &candidate)?;
                 return Ok(candidate);
             }
@@ -1009,8 +1015,13 @@ impl Transformer {
                     Some((_, first)) => c.introductions[first].1.clone(),
                     None => key.clone(),
                 };
-                c.introductions
-                    .insert(key.clone(), (original.into(), group.clone()));
+                c.introductions.insert_owned(
+                    Compiler::copy_mark_text(&key)?,
+                    (
+                        Compiler::copy_mark_text(original)?,
+                        Compiler::copy_mark_text(&group)?,
+                    ),
+                )?;
                 c.introduction_contexts
                     .entry(group)
                     .or_insert_with(|| self.definition_context.clone());
