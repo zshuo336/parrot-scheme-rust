@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T14:02:54.574181+00:00",
-  "scope_change": "新增小步 T00-04.371。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
-  "current_task_id": "T06-04",
-  "current_detail": "基本语法版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "updated": "2026-12-08T14:08:50.083252+00:00",
+  "scope_change": "新增小步 T00-02.32。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "采用附录 D 快照与哈希表枚举修订",
+  "current_task_id": "T00-02",
+  "current_detail": "采用 JVM 3304fc5 和修订后 Rust 枚举实现。双 JVM 各 1430 项、默认配置 3469 项、无默认特性 2907 项、迁移断言 4591 项、共享程序 1357 项、规范义务 433 项通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-appendixd-3304fc5-r01-source",
+      "title": "将 3304fc5 与枚举修订升为已验源码",
+      "detail": "采用 JVM 3304fc5 和修订后 Rust 枚举实现。双 JVM 各 1430 项、默认配置 3469 项、无默认特性 2907 项、迁移断言 4591 项、共享程序 1357 项、规范义务 433 项通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c1a0ad205ddfe93a5a9cea3443521eca4f3c1a18cd4fcb06bbe64d4f5e64f16f"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-final-differential",
+      "title": "核对修订版双 VM 共享程序",
+      "detail": "差分 1357/1357 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a4a851f4838230e14c1b547ec883441ae1c058c9b3c80534b461cca8364741cb"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-index",
+      "title": "导出本轮 R6RS 可追溯索引",
+      "detail": "确认附录 D 的文字修订保留 748 个声明、433 项义务和 1181 个反向 Rust 测试入口的原有映射。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6dc10b323c83c9eee62805e3539f0f4f4b1e861bffda6f0e2cb60b0fdf90b0e9"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-standard",
+      "title": "复验附录 D 说明修订后的规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "98c1a9e24159b7544bbf065aab87162ec72259733ca6fb6bbf74c06a1a2c50b9"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-migration",
+      "title": "核对新枚举实现的迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0defc6ae8cf881e633e230e158b31839769c4cd4b685a75c33e611129d43a191"
+    },
     {
       "id": "jvm-appendixd-3304fc5-r01-core",
       "title": "完整工作区核对哈希表枚举修订",

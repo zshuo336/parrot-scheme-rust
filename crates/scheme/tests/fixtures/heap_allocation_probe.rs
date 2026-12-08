@@ -8,6 +8,9 @@ static ACTIVE: AtomicBool = AtomicBool::new(false);
 static THRESHOLD: AtomicUsize = AtomicUsize::new(0);
 static PAYLOAD_MULTIPLE: AtomicUsize = AtomicUsize::new(0);
 static PAYLOAD_ALIGNMENT: AtomicUsize = AtomicUsize::new(0);
+// 可先让特定大小的前置申请通过，再精确拒绝后续的目标申请。
+static PRELUDE_BYTES: AtomicUsize = AtomicUsize::new(0);
+static PRELUDE_REMAINING: AtomicUsize = AtomicUsize::new(0);
 static SKIP_EXACT_MATCHES: AtomicUsize = AtomicUsize::new(0);
 static EXACT_BYTES: AtomicUsize = AtomicUsize::new(0);
 static FAILED_BYTES: AtomicUsize = AtomicUsize::new(0);
@@ -37,6 +40,14 @@ fn reject(size: usize, alignment: usize) -> bool {
     if THREAD_FILTER_ENABLED.load(Ordering::Acquire)
         && !INJECTION_THREAD.try_with(|enabled| enabled.get()).unwrap_or(false)
     {
+        return false;
+    }
+    if PRELUDE_REMAINING.load(Ordering::Relaxed) != 0 {
+        if size == PRELUDE_BYTES.load(Ordering::Relaxed) {
+            let _ = PRELUDE_REMAINING.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
+                n.checked_sub(1)
+            });
+        }
         return false;
     }
     let persistent = PERSISTENT.load(Ordering::Relaxed);

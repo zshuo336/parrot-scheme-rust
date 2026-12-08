@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-primitive-review-222a657-r01-primitivekit-gates-18",
+  "revision": "jvm-appendixd-3304fc5-r01-source",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "ae16bada1448a8daa463adb2679fc0f250e3f370308930d975dfc3459a76d003"
+  "current_jvm_archive_sha256": "be35b223adca593372a5a1693d81169a71e6c43acfe62529d26af8712b834141"
 }

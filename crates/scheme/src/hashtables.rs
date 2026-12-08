@@ -3,7 +3,9 @@ use crate::{
     heap::{Object, Value},
     vm::Vm,
 };
-use alloc::{vec, vec::Vec};
+use alloc::vec::Vec;
+#[cfg(test)]
+use alloc::vec;
 use num_traits::ToPrimitive;
 
 mod text;
@@ -47,6 +49,11 @@ pub(crate) struct Table {
     entries: Vec<(Value, Value, Value)>,
 }
 impl Table {
+    fn charge_snapshot(&self, vm: &Vm) -> Result<()> {
+        let len = self.entries.len() as u64;
+        crate::runtime_costs::reserve(vm, len, 16 + len * 24)
+    }
+
     pub(crate) fn debug_mutable(&self) -> bool {
         self.mutable
     }
@@ -108,11 +115,7 @@ fn table(vm: &Vm, v: &Value) -> Result<Table> {
     match vm.heap.get(v) {
         Ok(Object::Hashtable(t)) => {
             let mut entries = Vec::new();
-            crate::runtime_costs::reserve(
-                vm,
-                t.entries.len() as u64,
-                16u64.saturating_add((t.entries.len() as u64).saturating_mul(24)),
-            )?;
+            t.charge_snapshot(vm)?;
             entries.try_reserve_exact(t.entries.len()).map_err(|_| {
                 Error::allocation_failed("Hashtable copy workspace allocation failed")
             })?;
@@ -131,6 +134,32 @@ fn table(vm: &Vm, v: &Value) -> Result<Table> {
         _ => Err(assertion("Expected hashtable")),
     }
 }
+fn enumerate(vm: &mut Vm, value: &Value, include_values: bool) -> Result<Value> {
+    let table = table_ref(vm, value)?;
+    table.charge_snapshot(vm)?;
+    let column = || -> Result<Vec<Value>> {
+        let mut result = Vec::new();
+        result.try_reserve_exact(table.entries.len()).map_err(|_| {
+            Error::allocation_failed("Hashtable enumeration buffer allocation failed")
+        })?;
+        Ok(result)
+    };
+    let mut keys = column()?;
+    let mut values = include_values.then(column).transpose()?;
+    for (_, key, value) in &table.entries {
+        vm.charge_work(0)?;
+        keys.push(key.clone());
+        if let Some(values) = &mut values {
+            values.push(value.clone());
+        }
+    }
+    let keys = vm.heap.alloc(Object::Vector(keys, true))?;
+    let Some(values) = values else { return Ok(keys) };
+    let values = vm.heap.alloc(Object::Vector(values, true))?;
+    let pair = crate::vm::return_bundle([keys, values])?;
+    vm.heap.alloc(Object::Vector(pair, true))
+}
+
 fn check(t: &Table, version: u64) -> Result<()> {
     if t.version != version {
         Err(assertion(
@@ -418,23 +447,11 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
         vm.heap.replace(&args[0], Object::Hashtable(empty))?;
         return Ok(Value::Unspecified);
     }
+    if matches!(name, "hashtable-keys" | "%table-entries") {
+        return enumerate(vm, &args[0], name == "%table-entries");
+    }
     let mut t = table(vm, &args[0])?;
     Ok(match name {
-        "hashtable-keys" => vm.heap.alloc(Object::Vector(
-            t.entries.iter().map(|e| e.1.clone()).collect(),
-            true,
-        ))?,
-        "%table-entries" => {
-            let keys = vm.heap.alloc(Object::Vector(
-                t.entries.iter().map(|e| e.1.clone()).collect(),
-                true,
-            ))?;
-            let values = vm.heap.alloc(Object::Vector(
-                t.entries.iter().map(|e| e.2.clone()).collect(),
-                true,
-            ))?;
-            vm.heap.alloc(Object::Vector(vec![keys, values], true))?
-        }
         "hashtable-copy" => {
             t.mutable = args.get(1).is_some_and(Value::truth);
             t.version = 0;

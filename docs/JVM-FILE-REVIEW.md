@@ -7,6 +7,10 @@
 上游提供的振荡器示例以及重复求同一流尾部的用例分别经原版 JVM、确定性 JVM 和归档对应的 Rust CLI 运行。六次输出逐字节核对通过。第二个用例中，创建流时导数调用次数为 0，第一次求尾后为 4，再求同一尾部后为 8。[附录 D 验收](progress/evidence/jvm-appendixd-3304fc5-r01-appendix-review/report.json)
 
 
+哈希表的 `hashtable-keys` 和 `hashtable-entries` 现在能向宿主返回结果列的分配错误。远端用 37 个条目分别注入单次和持续失败，旧实现 8 次均中止进程。修正版在两种配置下通过全部 16 次验证，覆盖原表内容、返回向量隔离、垃圾回收和同一 VM 重试。[专项故障注入](progress/evidence/jvm-appendixd-3304fc5-r01-hashtable-enumeration/report.json)
+
+同一份源码在默认配置通过 3,469 项，无默认特性配置通过 2,907 项。当前 JVM 的两个版本各通过 1,430 个方法，另核对 4,591 个迁移断言、1,357 个共享程序和 433 项规范义务。[源码验收](progress/evidence/jvm-appendixd-3304fc5-r01-source/report.json)
+
 ## 2026-12-08 基本语法和宏结果的不可变性
 
 指定上游的提交 `222a6579eae6fb56e56ef05d71f2d691e725dbe4` 包含 576 个文件。相对上一快照新增 3 个文件、修改 10 个文件。39034ce 的规范审计保留了一个已被逐条证据取代的旧条目，修订版移除该条目。Rust 工作区测试复用了同源码的原始执行报告，原版和确定性 JVM、迁移、标准审计与双 VM 差分按当前快照重新核对。宏输出的字符串和字节向量在常量化时与宏持有的可变对象脱离。新迁移的 6 个 Java 断言还覆盖变量位置、调用顺序、基本形式、字面量和错误类型，11 个共享程序在两端逐项回放。[上游审查](progress/evidence/jvm-primitive-review-222a657-r01-review/report.json) · [迁移报告](progress/evidence/jvm-primitive-review-222a657-r01-migration/report.json)

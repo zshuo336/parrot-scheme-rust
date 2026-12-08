@@ -4697,3 +4697,92 @@ fn file_lookup_recovers_after_filename_or_condition_allocation_denial() {
         [if condition { "(#t #t)" } else { "#t" }]
     );
 }
+
+#[test]
+fn hashtable_enumeration_recovers_after_column_allocation_fails() {
+    const NAME: &str = "hashtable_enumeration_recovers_after_column_allocation_fails";
+    const CHILD: &str = "PARROT_SCHEME_TABLE_COLUMN_OOM";
+    const WIDTH: usize = 37;
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &["keys", "entries-keys", "entries-values", "entries-pair"],
+        );
+        return;
+    };
+    limit_injection_to_current_thread();
+    let mut vm = Vm::default();
+    vm.eval(&format!(
+        "(define t (make-eqv-hashtable)) (define saved 'old)
+        (do ((n 0 (+ n 1))) ((= n {WIDTH})) (hashtable-set! t n (+ n 100)))"
+    ))
+    .unwrap();
+
+    // 用等长 Scheme 向量的实际申请量定位列缓冲区，兼容不同目标的 Value 布局。
+    vm.start(&format!("(make-vector {WIDTH})")).unwrap();
+    PAYLOAD_MULTIPLE.store(WIDTH, Ordering::Relaxed);
+    THRESHOLD.store(WIDTH * size_of::<usize>(), Ordering::Relaxed);
+    let run_to_denial = |vm: &mut Vm| {
+        ACTIVE.store(true, Ordering::Relaxed);
+        let outcome = loop {
+            match vm.run_slice(1) {
+                Ok(parrot_scheme_rust::RunState::Yielded) => (),
+                other => break other,
+            }
+        };
+        ACTIVE.store(false, Ordering::Relaxed);
+        outcome.expect_err("expected an allocation failure")
+    };
+    let error = run_to_denial(&mut vm);
+    assert_eq!(error.message, "Container buffer allocation failed");
+    let bytes = FAILED_BYTES.swap(0, Ordering::Relaxed);
+    let case = allocation_mode(&mode);
+    let enumerate = if case == "keys" {
+        "(set! saved (list (hashtable-keys t)))"
+    } else {
+        "(set! saved (call-with-values (lambda () (hashtable-entries t)) list))"
+    };
+    vm.start(enumerate).unwrap();
+    THRESHOLD.store(0, Ordering::Relaxed);
+    PAYLOAD_MULTIPLE.store(0, Ordering::Relaxed);
+    let (denied_size, diagnostic) = if case == "entries-pair" {
+        // 两列均已取得存储后，拒绝包含两个向量的返回容器。
+        PRELUDE_BYTES.store(bytes, Ordering::Relaxed);
+        PRELUDE_REMAINING.store(2, Ordering::Relaxed);
+        (2 * (bytes / WIDTH), "Return values allocation failed")
+    } else {
+        (bytes, "Hashtable enumeration buffer allocation failed")
+    };
+    EXACT_BYTES.store(denied_size, Ordering::Relaxed);
+    SKIP_EXACT_MATCHES.store(usize::from(case == "entries-values"), Ordering::Relaxed);
+    let error = run_to_denial(&mut vm);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), denied_size);
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some(diagnostic));
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(
+        vm.eval("(list saved (hashtable-size t) (hashtable-ref t 7 #f))")
+            .unwrap()
+            .values,
+        ["(old 37 107)"]
+    );
+    vm.eval(enumerate).unwrap();
+    assert_eq!(
+        vm.eval("(vector-length (car saved))").unwrap().values,
+        ["37"]
+    );
+    if case != "keys" {
+        assert_eq!(
+            vm.eval("(equal? (vector-map (lambda (k) (+ 100 k)) (car saved)) (cadr saved))")
+                .unwrap()
+                .values,
+            ["#t"]
+        );
+    }
+    vm.eval("(vector-set! (car saved) 0 'changed)").unwrap();
+    assert_eq!(
+        vm.eval("(hashtable-contains? t 'changed)").unwrap().values,
+        ["#f"]
+    );
+}
