@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T03:18:15.242528+00:00",
-  "scope_change": "新增小步 T05-01.75。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "复验当前 SDK 的独立宿主消费者",
-  "current_task_id": "T05-01",
-  "current_detail": "检查器内存恢复修订版 SDK 通过 3 个 JVM 与 Rust 包外程序逐字节对照、36 个 Rust 宿主合同及 1 个编译器生存期反例。",
+  "updated": "2026-12-08T03:27:29.630645+00:00",
+  "scope_change": "新增小步 T06-04.285。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "回收远端已结束批次的增量编译缓存",
+  "current_task_id": "T06-04",
+  "current_detail": "核对历史工程验证的 23 道检查原件，清理 10 个已结束构建目录的 Rust 增量编译缓存，共 56150 个文件，按唯一占用释放 17.79 GiB。保留测试二进制、完整 stdout/stderr、源码和发行归档。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-search-3a6923d-r01-search-soak",
+      "title": "从百万链表查找修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "755ea83df57de3ef15a67a4f7a00f36a77cd38a3eef4e40aca06a4eba3e29701"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-verifier-incremental-cleanup",
+      "title": "释放历史工程验收的增量编译缓存",
+      "detail": "核对历史工程验证的 23 道检查原件，清理 10 个已结束构建目录的 Rust 增量编译缓存，共 56150 个文件，按唯一占用释放 17.79 GiB。保留测试二进制、完整 stdout/stderr、源码和发行归档。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-verifier-incremental-cleanup/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e8e1659e88b292e945edb443e20ba0c6983a24bc4cddd75c41e052b8bfc64b60"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radix-targets",
+      "title": "逐字节核对 JVM、AArch64 与 Cortex-M7 的宽数输出",
+      "detail": "负大整数、分数及正负虚部精确复数共 4 个脚本，在当前确定性 JVM、AArch64 用户态与 Cortex-M7 两种堆配置分别执行，16 次实际文本输出均与独立生成的每一位数字吻合。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radix-targets/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "35b4d89c023b0ff3cfd797bdf12c035a65f7984dd756982c59b6087f026ff8cd"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radix-recovery",
+      "title": "逐次拒绝宽数打印的分配并检查取消、回收及重试",
+      "detail": "std 与无默认特性下逐一检查三种基数、单次及持续拒绝，12 组共 36 次实际拒绝均返回资源错误。每组含 1 个挂起后的分配点，旧绑定保留，GC 后重试得到相同数字。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radix-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "23c62c0c800c16e7423b58e79b5ced5fcb3e7b9716762928c8d2f02ce1712a0f"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radix-slices",
+      "title": "分片输出宽整数、分数及精确复数并实测三种进制",
+      "detail": "9 组输入各轮换 16 次比较两版，共 288 次。65536 位二进制输出分为 66 片，最长单片中位数从 92.03 降到 16.02 微秒，运行片合计中位数由 92.03 增至 96.57 微秒。这是构建机测量。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radix-slices/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "79fe0169f7121938fda9429503fa369f36903670b21bfceb4afb574224111826"
+    },
     {
       "id": "jvm-rc5-1dedf37-r01-ownerkit-host",
       "title": "复验当前 SDK 的独立宿主消费者",
