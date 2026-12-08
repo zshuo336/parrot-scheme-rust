@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-record-05952c0-r01-record-errors-verified",
+  "revision": "jvm-record-05952c0-r01-reader-blocks-observation",
   "active_task_ids": [
     "T00-01",
     "T00-02",

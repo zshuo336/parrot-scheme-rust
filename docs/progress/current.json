@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T11:20:17.352467+00:00",
-  "scope_change": "新增小步 T00-04.326、T04-04.442。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "复验记录参数个数及两类上限在内存拒绝时的恢复",
-  "current_task_id": "T04-04",
-  "current_detail": "记录 UID、继承深度及记录过程参数个数三种错误，在诊断字符串分配失败时均保留错误分类并允许复用 VM。默认与无默认特性工作区逐名通过 3445 和 2884 项，1344 个共享程序通过。此前在已发布源码的 4 次及后续候选的 2 次进程终止保留在原件中。",
+  "updated": "2026-12-08T11:28:39.542655+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.482。移除 0，父任务新增及移除均为 0。",
+  "headline": "核对分块 Reader 的语义并测量最慢分片内的释放",
+  "current_task_id": "T04-03",
+  "current_detail": "列表、点尾、向量的 8 种宽度在 3 种分片预算下通过 72/72 项，核对各项和源位置。32768 元素、预算 32 时，最长分片中位数为 328.96 微秒，对照为 43.42 微秒。另一次带分配器计时的 16 次测量中，最慢分片内耗时最长的分配器调用均释放 20480 字节。原型留在隔离目录，继续减小释放时延。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-exit-10a338d-r01-nativekit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宿主 I/O 及原生错误诊断修订版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-nativekit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "035d394358dd6abf6d914c179b9f37b21b74e40f2b2e59ec1e833de7ee21b8b5"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-nativekit-soak",
+      "title": "从宿主 I/O 及原生错误诊断修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-nativekit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "109f7076dca01f55d6edd8b74ae690b3f077f9ed06269b93d7270edef73c3c3a"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-reader-blocks-observation",
+      "title": "核对分块 Reader 的语义并测量最慢分片内的释放",
+      "detail": "列表、点尾、向量的 8 种宽度在 3 种分片预算下通过 72/72 项，核对各项和源位置。32768 元素、预算 32 时，最长分片中位数为 328.96 微秒，对照为 43.42 微秒。另一次带分配器计时的 16 次测量中，最慢分片内耗时最长的分配器调用均释放 20480 字节。原型留在隔离目录，继续减小释放时延。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-reader-blocks-observation/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6c9996160c2d42ecc49b0cdf17e90052c591b292e78142fccecefa209f9713aa"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录 UID 容量修订版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dbd843f3460f1155dff441accdb3679b529c19d6ed3ab31c173ac82bf2a0695f"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-mcu-full-internal",
+      "title": "记录 UID 容量修订版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "333b65ada5193f8a430d0e1373a9fa948ecc237543d39f52b19ca4a0d591d75c"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-mcu-full",
+      "title": "记录 UID 容量修订版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ea6df4a83947da3b39e26eadcdbcb82725362b139c8670db4106a5bbc625329d"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-cortex-m7-qemu",
+      "title": "记录 UID 容量修订版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5e77875ec242bd1f31e12e879bba15866056402fa1d1feb9c5f70adf22c8258d"
+    },
     {
       "id": "jvm-record-05952c0-r01-record-errors-verified",
       "title": "复验记录参数个数及两类上限在内存拒绝时的恢复",
