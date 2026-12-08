@@ -4409,3 +4409,82 @@ fn native_table_registration_survives_each_denied_allocation() {
     }
     println!("registered {shape}: {calls} allocation sites");
 }
+
+#[test]
+fn record_errors_survive_diagnostic_allocation_failure() {
+    const NAME: &str = "record_errors_survive_diagnostic_allocation_failure";
+    const CHILD: &str = "PARROT_SCHEME_RECORD_LIMIT_DIAGNOSTIC";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["uid", "depth", "arity"]);
+        return;
+    };
+    let mut vm = Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.eval(
+        "(import (rnrs)) (define saved 41)
+             (define (descriptor parent uid)
+               (make-record-type-descriptor 'event parent uid #f #f '#()))",
+    )
+    .unwrap();
+    let (call, message, kind) = match allocation_mode(&mode) {
+        "uid" => {
+            vm.eval(
+                "(do ((i 0 (+ i 1))) ((= i 4096))
+                        (descriptor #f (string->symbol (number->string i))))",
+            )
+            .unwrap();
+            (
+                "(descriptor #f 'extra)",
+                "Record UID registry limit exceeded",
+                ErrorKind::Restriction,
+            )
+        }
+        "depth" => {
+            vm.eval(
+                "(define deepest (do ((i 0 (+ i 1)) (p #f (descriptor p #f)))
+                                        ((= i 128) p)))",
+            )
+            .unwrap();
+            (
+                "(descriptor deepest #f)",
+                "Record descriptor limit exceeded",
+                ErrorKind::Restriction,
+            )
+        }
+        "arity" => {
+            vm.eval("(define is-event? (record-predicate (descriptor #f #f)))")
+                .unwrap();
+            (
+                "(is-event?)",
+                "Record procedure arity mismatch",
+                ErrorKind::Arity,
+            )
+        }
+        _ => unreachable!(),
+    };
+    vm.start(call).unwrap();
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(message.len(), Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = loop {
+        let result = vm.run_slice(32);
+        if !matches!(result, Ok(parrot_scheme_rust::RunState::Yielded)) {
+            break result;
+        }
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result.unwrap_err();
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), message.len());
+    assert_eq!(error.kind, kind);
+    assert!(error.message.is_empty());
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("(+ saved 1)").unwrap().values, ["42"]);
+    assert_eq!(vm.eval(call).unwrap_err().message, message);
+    assert_eq!(
+        vm.eval("(record-type-generative? (descriptor #f #f))")
+            .unwrap()
+            .values,
+        ["#t"]
+    );
+}

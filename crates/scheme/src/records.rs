@@ -127,7 +127,7 @@ fn count(args: &[Value], expected: usize) -> Result<()> {
     if args.len() == expected {
         Ok(())
     } else {
-        Err(Error::new(
+        Err(Error::try_message(
             ErrorKind::Arity,
             "Record procedure arity mismatch",
         ))
@@ -237,7 +237,7 @@ pub(crate) fn make_type(vm: &mut Vm, mut t: RecordType) -> Result<Value> {
         }
     }
     if t.depth > 128 || t.total() > 65536 {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Restriction,
             "Record descriptor limit exceeded",
         ));
@@ -245,7 +245,7 @@ pub(crate) fn make_type(vm: &mut Vm, mut t: RecordType) -> Result<Value> {
     let insert = t.uid.clone().zip(vacant);
     if insert.is_some() {
         if vm.record_uids.len() >= 4096 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Record UID registry limit exceeded",
             ));

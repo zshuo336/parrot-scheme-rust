@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T11:03:24.151822+00:00",
-  "scope_change": "新增小步 T06-04.506。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
-  "current_task_id": "T06-04",
-  "current_detail": "记录 UID 容量修订版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "updated": "2026-12-08T11:20:17.352467+00:00",
+  "scope_change": "新增小步 T00-04.326、T04-04.442。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "复验记录参数个数及两类上限在内存拒绝时的恢复",
+  "current_task_id": "T04-04",
+  "current_detail": "记录 UID、继承深度及记录过程参数个数三种错误，在诊断字符串分配失败时均保留错误分类并允许复用 VM。默认与无默认特性工作区逐名通过 3445 和 2884 项，1344 个共享程序通过。此前在已发布源码的 4 次及后续候选的 2 次进程终止保留在原件中。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,292 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-record-05952c0-r01-record-errors-verified",
+      "title": "复验记录参数个数及两类上限在内存拒绝时的恢复",
+      "detail": "记录 UID、继承深度及记录过程参数个数三种错误，在诊断字符串分配失败时均保留错误分类并允许复用 VM。默认与无默认特性工作区逐名通过 3445 和 2884 项，1344 个共享程序通过。此前在已发布源码的 4 次及后续候选的 2 次进程终止保留在原件中。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-record-errors-verified/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5f8b1dec4061d79e767409e8b0bcb59ac9cb174e5e5e27823d14ebcb6a831433"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-record-errors-differential",
+      "title": "复验记录错误修订版两个 VM 的 1344 个共享程序",
+      "detail": "差分 1344/1344 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-record-errors-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0745e6ba267b8580eb3cc62dffda3c2adeb6379d6731fdb70d7de9be01e89159"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-retired-cache",
+      "title": "回收停用候选的 14 份调试增量缓存",
+      "detail": "已在各 Cargo 构建锁下清理 14 份闲置的调试增量缓存，缓存目录合计 10.53 GiB，结束时可用 41.02 GiB。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-retired-cache/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f86b630b592a5c4fd79b8ab6302aa9467d6a1a4f7b3e399b07824a3a875b35a8"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-record-errors-arm",
+      "title": "逐个复验 AArch64 的 12 种记录诊断分配拒绝",
+      "detail": "AArch64 musl 二进制在 Cortex-A72 用户态仿真中通过 12 条记录错误恢复用例。两种配置各覆盖 UID 满表、描述符深度、调用参数个数，每种错误单次及持续拒绝诊断分配，并在同一 VM 上回收、再次求值和重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-record-errors-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e6efcc63534ad1814dfdfbbeaea9e76c0c9540eeb9287cd046b51510eca2e8fe"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-record-errors-standard",
+      "title": "在记录错误恢复修订版复核 404 项 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-record-errors-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "da46165fcbf804e973c317b56b18ca5851d72532bc3a08011599e5ea8dd04561"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-record-errors-migration",
+      "title": "逐项复验三项记录错误恢复修正的迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-record-errors-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3daf3a39b21e9e5a9e98b4d7231ee35992d1c16276ef7c6b7d044c6eed83461e"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录 UID 容量修订版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f29f771772f0f8acebeb868c5910fdeaaa0641b33288c06903a124fe83ec3afa"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "805bdc2b8464f5240f6f8d1790d0d3438f51a4b9a02476ee62b2349cd46d7755"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录 UID 容量修订版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ce5207fbbb1e81b5a0a78ff3077b05a8aa18f3d81a6b4ed8582220c26c99cd4a"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 34,558 / 31,517 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4397e2b348b9dcc97a24fd6a98ba2a73714a5add8ed1f99442b0a3dc7f00f997"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录 UID 容量修订版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f5cef25095b81cd647161ab534fc2f53f9bfac090929f099929f4cfd683733d1"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-sdk",
+      "title": "交付记录 UID 容量修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "95802c17941eeb4fccaaa5c7175c23a87b6edeedcad1d4d93345c7977ad8c3c6"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-record-diagnostic-recovery",
+      "title": "复验记录限制错误遇到分配拒绝时的 VM 恢复",
+      "detail": "记录 UID 容量和描述符深度错误改用可失败的诊断构造，保留 restriction 条件。两种配置各覆盖单次、持续拒绝和同一 VM 重试。完整分配恢复套件分别通过 83/83 项和 81/81 项。修正位于独立候选，发行复验仍按源码摘要跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-record-diagnostic-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "204918d04f62ba98d921c19c469ead31baa68f593039ea7cabae5a1f7bd472b9"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-record-diagnostic-before",
+      "title": "复现登记容量和描述符深度诊断的四次进程终止",
+      "detail": "在已登记满 4096 个 UID 或达到 128 层父类型时，拒绝诊断字符串的 34 或 32 字节分配。单次和持续拒绝共 4 个独立子进程全部因 SIGABRT 退出。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-record-diagnostic-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f4fd4ddd6715ee9e2602428397454724b297b7f1dc6196dac556284e0dc5b6f7"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录 UID 容量修订版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e83641b61ed275b1eec920e4473d4784e1530ead31f66f223d1c3ebe28cd15c9"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "045025dbc0b112f839b81774c7059863a8249d48e44c7c2892312eebe3a99081"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-install",
+      "title": "记录 UID 容量修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6e68f07dde4a01a6a8da62a06c0004e481b9af20d4f7374c5cf843d6356fed11"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录 UID 容量修订版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e72abad0d485424140965e10ed37c9309606073d8fe6596ee8f131e32bab5002"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-linux-repeat",
+      "title": "核验记录 UID 容量修订版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "67cde5fcb82fd6cc7301cbc61b3b3d92ab260da238f2b96bc800f6196a428880"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录 UID 容量修订版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e642ce0a1ce6027ec0747cd051e844779b3b11bf34375ef00da7f468e71d1f30"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-workspace",
+      "title": "记录 UID 容量修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,444 项、排除 CLI 的无默认特性配置 2,883 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "258b4236fdbfb5aa486bd0d76158e9f12516cdebb85f930123d589f7eec5fe67"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "69e511c0c54eb40067c92ba87c68593e2b967b3bf8c82229d37cd412d633d7e2"
+    },
     {
       "id": "jvm-record-05952c0-r01-recordkit-gates-4",
       "title": "核对该源码版本的 19 道软件发行检查",
