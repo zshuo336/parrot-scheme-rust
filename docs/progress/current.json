@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T02:15:59.051678+00:00",
-  "scope_change": "新增小步 T06-04.304、T04-04.275、T04-04.276。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "数值精度和复数整数幂合批修订版 Cortex-M7 离线固件包重放",
-  "current_task_id": "T06-04",
-  "current_detail": "两个堆配置各完成 1,368 项，含 1,341 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
+  "updated": "2026-12-08T02:17:53.586236+00:00",
+  "scope_change": "新增小步 T04-03.97。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "复验长精度后缀在 AArch64 与 Cortex-M7 的行为",
+  "current_task_id": "T04-03",
+  "current_detail": "同一组三个精度后缀程序在确定性 JVM、AArch64 用户态仿真及 Cortex-M7 两种堆配置执行，共 12 次通过。覆盖超出 u64 的精度、零宽、精确复数分量和非法后缀。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-width-targets",
+      "title": "在两种端侧架构复验超宽精度输入",
+      "detail": "同一组三个精度后缀程序在确定性 JVM、AArch64 用户态仿真及 Cortex-M7 两种堆配置执行，共 12 次通过。覆盖超出 u64 的精度、零宽、精确复数分量和非法后缀。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-width-targets/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "20007b81f026da39e23ae6abbc2bade7f351375757f31ddc6dc9fbe8cfcfdbf8"
+    },
     {
       "id": "jvm-complex-power-b71efb8-r01-numeric-mcu-full-internal",
       "title": "数值精度和复数整数幂合批修订版 M7 内部堆运行完整语料",
