@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T10:43:11.620369+00:00",
-  "scope_change": "新增小步 0。更新小步 T04-03.127。移除 0，父任务新增及移除均为 0。",
-  "headline": "完成宽容器候选的双 VM 差分",
+  "updated": "2026-12-08T10:46:34.095218+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.472。移除 0，父任务新增及移除均为 0。",
+  "headline": "宽序列装配故障测试完成双配置复验",
   "current_task_id": "T04-03",
-  "current_detail": "宽容器候选与 0.2.4 确定性参考的 1343 个共享程序输出完全一致。两套工作区各有一项装配故障注入测试未通过；32768 元素的最长分片中位数上升。源码保持独立。",
+  "current_detail": "装配故障用例改为在同一输入前缀测得 EOF 边界，再完成闭括号及前 2047 个子项的位置复制，在父节点装配处拒绝分配。两种 Rust 配置各通过引号、点对和列表的单次及持续拒绝共六个子进程，保留了大子树分片回收与原 VM 重用断言。仅修改候选测试；32768 元素样本的时延回退仍待处理。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "datum 输出及注释分片修订版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0822561d80efaf1dfa35a128c7a835c39dfa8bb944d7e3a291f1893e353c835a"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-commentkit-soak",
+      "title": "从datum 输出及注释分片修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-commentkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bc3ddd92eec3e939c0b88182923a5a4af2b0dffa4bbc76a59f270d216f9ef2b2"
+    },
+    {
+      "id": "jvm-release-024-773bb52-r02-reader-growth-fault-boundary",
+      "title": "在宽序列扩容期间按步迁移元素与位置树",
+      "detail": "装配故障用例改为在同一输入前缀测得 EOF 边界，再完成闭括号及前 2047 个子项的位置复制，在父节点装配处拒绝分配。两种 Rust 配置各通过引号、点对和列表的单次及持续拒绝共六个子进程，保留了大子树分片回收与原 VM 重用断言。仅修改候选测试；32768 元素样本的时延回退仍待处理。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-024-773bb52-r02-reader-growth-fault-boundary/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2a1a6fda908166cf9a6908bf2682884abcec748d65498a97c7cd38ea123342c8"
+    },
     {
       "id": "jvm-release-024-773bb52-r02-reader-growth-differential",
       "title": "在宽序列扩容期间按步迁移元素与位置树",
