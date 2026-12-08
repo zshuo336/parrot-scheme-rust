@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T07:11:26.099429+00:00",
-  "scope_change": "新增小步 T00-04.286。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "正式启用 49959c45 的 JVM 语言基线",
-  "current_task_id": "T00-04",
-  "current_detail": "正式语言对标切换至 49959c45 ，同步离线勘误原文并采用通过跨架构验证的长非精确十进制分片转换。原版与确定性 JVM 各通过 1415 个方法，Rust 核对 4565 个断言、1343 个共享程序及 404 项规范义务。",
+  "updated": "2026-12-08T07:42:34.846833+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.428。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐项核对当前发行包的 19 道软件检查",
+  "current_task_id": "T06-04",
+  "current_detail": "长十进制读取修订版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,513 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "异常分片修订版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "75a68aa11c89f10937f4bca1b61c72115b52e9519f59b81f419c91122d408d57"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-soak",
+      "title": "从异常分片修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5831e3dd3b8d82d8f4f111ce919283ac14febc419096323567399e6e1d49eef7"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "长十进制读取修订版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5d75d960f12be88372341cfe1e7d4049a66cfa032a87528743dbac9aba31a32d"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ef3717164221189cf6b8ce5093be432ea1454df05866ac5a7717ceecaeeb742d"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-gates-17",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "长十进制读取修订版已有 17/19 道发行检查取得同源码通过证据。待验收项目为四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-gates-17/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b9d23ee3a1133bb2f2522e3e8fd853d2ddb9f03f2a899738a771f515a9adbeed"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-rk3576",
+      "title": "生成可独立执行的长十进制读取修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8d0b471315a12e847df8d21a3c236b11d2029a94e05c7c4a9acd3b84fd8bb409"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-arm",
+      "title": "长十进制读取修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "41e66971ba5002562a839e05e7198bd296013bec84a40c6cf6e89fcde5229cbc"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-idle-dependency-cache",
+      "title": "清理停用构建中的可重建库和元数据缓存",
+      "detail": "在 11 个停用超过一天的构建目录中，回收 990 个由 Cargo 生成的 .rlib 与 .rmeta 调试缓存，唯一磁盘占用 3.46 GiB。逐目录核对进程、文件引用及 Cargo 锁，限定单硬链接的归档与元数据缓存。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-idle-dependency-cache/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7044fc3efd55fc4d3b524521cb3d742725b5ae83b6a0439a74d3d289f74a3623"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "长十进制读取修订版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5929398c4cad7f9b8f76beabe3112f3fa0306d5d726be1e628e981adc857b9a8"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-mcu-full-internal",
+      "title": "长十进制读取修订版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6e8bd62a7f536ae11710186827e4c2abc62118a6685946671be533a5e06ad915"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-mcu-full",
+      "title": "长十进制读取修订版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2f8781870878fae90ff60a02ead05f201e6240a1b68a458cd390bd930461a876"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-cortex-m7-qemu",
+      "title": "长十进制读取修订版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d27434428ad729ad08b190eae5c6e33ffa38435f9fe3e436058803f92c608264"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-encoding-exit",
+      "title": "按字符分片编码宿主错误并核对延迟",
+      "detail": "宿主错误正文、调试快照、条件及真实分配拒绝的 5 个测试在当前源码两种配置分别通过。已核实本版和此前 192 次时延样本、8 路拒绝及 40 次跨端执行之间的源码差异仅涉及 Reader。编码和调试快照小步已验收。目标板时延继续在 T04-03.07 跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-encoding-exit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0f4b8ae4697716dea29d40ac1704d14e5722cb720a9ba1e25cf5e2c85fde550a"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-format-open-sites",
+      "title": "归并剩余分配入口",
+      "detail": "已逐位置覆盖实际 SDK 检查器的 11 个格式化调用。10 处使用公开 Scheme 输入，另 1 处在隔离夹具中提供缺少源标识的指令位置。两种编译配置分别注入单次与持续拒绝，44 次均返回资源错误，随后重试的反汇编与宏展开结果同基准一致。std 和无默认特性分别尚余 171 和 162 个复制或格式化位置待分类。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-format-open-sites/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5d4edd69e0f97cee18371b24525a62a7b6d5c929297d5243afe9a930c2620e8f"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-inspection-format-oom",
+      "title": "按真实格式化调用位置注入单次和持续分配拒绝",
+      "detail": "已逐位置覆盖实际 SDK 检查器的 11 个格式化调用。10 处使用公开 Scheme 输入，另 1 处在隔离夹具中提供缺少源标识的指令位置。两种编译配置分别注入单次与持续拒绝，44 次均返回资源错误，随后重试的反汇编与宏展开结果同基准一致。std 和无默认特性分别尚余 171 和 162 个复制或格式化位置待分类。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-inspection-format-oom/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cb5866a06491240bd9b42437f879d40255053ff551eea3c5c58703fbc51a0b93"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-native-targets",
+      "title": "在三种端侧仿真配置复验原生分派快照",
+      "detail": "相同 Rust 宿主代码在 AArch64 用户态、Cortex-M7 外部堆及附加内部堆三处运行。每次先用旧库展开为 40，经 GC 注册新库后结果为 42，再次用旧库展开得到 40。两种 M7 仿真均报告销毁后活跃堆为零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-native-targets/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "973822825a793ed0266aa8cc69766af76cf95ee48104a48bf0d40c9b61386308"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-native-table-denial",
+      "title": "原生注册失败后保留旧库并恢复展开与调用",
+      "detail": "测试空表、独占表和宏展开已持有快照的表，逐个实际分配位置注入故障。std 和无默认特性合计 12 次单次拒绝、12 次持续拒绝，均得到资源错误并在原 VM 重试成功。原生相关单测另通过 33/24 项。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-native-table-denial/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d5aec9709e9b0dd13c2bc81239717fd60455f37f1a01642db2ec1b0a0abe7d55"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-native-start-cost",
+      "title": "实测原生注册表候选的四种宿主启动开销",
+      "detail": "正式源码与注册表候选在单核交错执行。每个输入、每个版本各预热一次并测量 16 次，128 次有效启动均核对结果 42。加载 256 KiB 库源码及 256 个原生函数时，累计申请少 274593 字节、少 6 次，耗时中位数从 19.93 ms 变为 20.09 ms。512 个导出的首次探针超出公开上限，已保留失败日志。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-native-start-cost/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "18f0ef1ae12d6f437c67e667b4d445e3389faf0a898c53359304bf45a89f3187"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "长十进制读取修订版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "56aab9022723b601e9f4d010b3279b885434155bc5e254527a29d0fe3e97ac51"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3bee85ae74c7caad2c2674033eee3f9749bc39e38bb6b8ba73bba733fb50f2e1"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-open-handles",
+      "title": "归并剩余分配入口",
+      "detail": "从本版本实际 SDK 重建 MIR 并重放 258 个分配探针。std 与无默认特性分别还有 182、173 个复制或格式化调用待按位置分类。本计数仅包括该组类型探针结果，另有格式化调用的实际故障注入清单。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-open-handles/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f1dac03cb012221f51676904b2972758923e70faecc577b16f20caa0cff85ae7"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-handles",
+      "title": "复验两份编译器清单的类型分配探针",
+      "detail": "从本版本实际 SDK 重建 MIR 并重放 258 个分配探针。std 与无默认特性分别还有 182、173 个复制或格式化调用待按位置分类。本计数仅包括该组类型探针结果，另有格式化调用的实际故障注入清单。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-handles/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ce32aedfb1b9fa3ad75eaf7fa6b39bb5f82e6c225bb209e054a63c84cb5314c8"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 34,485 / 31,463 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b2adc6f383f484fe1c68412a2ca0b2dbe772be2a098a0d59d3028be33669cb54"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "长十进制读取修订版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a6483b4c450ebc1429e232c33ca89a1fb378c9de125a6f71d099629c1b16a1c6"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-sdk",
+      "title": "交付长十进制读取修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3f7fa108b0e5134b41ad41772c1ab2a207b60930ec6344520797d0bc61396104"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-reader-open-subtrees",
+      "title": "单棵大型子树跨片复制",
+      "detail": "当前 SDK 源码复测九种数据，每种预热一次、记录十二次。含 32000 个零的小数最长单片中位数 6.40 微秒，8192 项向量最长单片 33.90 微秒，完整结果直接释放 97.95 微秒。96 层列表与向量最长单片分别 2.75 和 3.11 微秒。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-reader-open-subtrees/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c30b28190ce3a32559032c10a15dbfbf9b79183a097c38b27d0091bc820f44d9"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-reader-open-tokens",
+      "title": "宽列表及长标记的 Reader 边界",
+      "detail": "当前 SDK 源码复测九种数据，每种预热一次、记录十二次。含 32000 个零的小数最长单片中位数 6.40 微秒，8192 项向量最长单片 33.90 微秒，完整结果直接释放 97.95 微秒。96 层列表与向量最长单片分别 2.75 和 3.11 微秒。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-reader-open-tokens/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "071e52d4973ca706e83ae1285d3d7a6e87b675b7a1d264a27c3f6bec82d8a9f5"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-reader-survey",
+      "title": "复测当前源码的九类数据与位置树",
+      "detail": "当前 SDK 源码复测九种数据，每种预热一次、记录十二次。含 32000 个零的小数最长单片中位数 6.40 微秒，8192 项向量最长单片 33.90 微秒，完整结果直接释放 97.95 微秒。96 层列表与向量最长单片分别 2.75 和 3.11 微秒。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-reader-survey/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5d123c42823edbc090be78b1156cdb57a3436fdd901640e3a8fe6745d45af8e9"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "长十进制读取修订版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7dbdc7cdf1f9f77273bc921f0071636be74f616bb4e0b0aa65ba5aa85dedfffe"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1e86a946a746e9626ea4796ea0454a19e4b06859bacdbd97e332df4b9fe21c3f"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-install",
+      "title": "长十进制读取修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b9b0b81cdb4ac14f66fcad808d93e9fd291b5254b1197fecc380b8e9240542bc"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "长十进制读取修订版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "99cde43428a82d203d37f0c801bc352105a8fa173f9abcf6ffa8d618ca50d616"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-linux-repeat",
+      "title": "核验长十进制读取修订版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cd4632200a96cd580e926fecac6638b984670ae2b46ca08ced9291c93039bba2"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "长十进制读取修订版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b57396e28b148dcdfb0405214cdfb107b1cd9b8de88239ec4d7342835d9a7549"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-workspace",
+      "title": "长十进制读取修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,431 项、排除 CLI 的无默认特性配置 2,874 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "229b6237353a5975d7d5e273a349a470e718dfac5c98b603196298da9599b797"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d19297aef00f0878ea9b4847c87010b02186d194d85de09d0f8d8384904b78ce"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "长十进制读取修订版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e94b2ce3b6ae79ccec762db5a4c992c2d38c4e287b2f45a3a5d70aadd0f3cc80"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-migration",
+      "title": "绑定 4565 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "53da1ebcce7b2f6529b7fcb85d42fb5762d6bbb1607e4df010987ba589014237"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimalreadkit-differential",
+      "title": "绑定 1343 个共享程序",
+      "detail": "差分 1343/1343 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimalreadkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d777240c0929a97e84a2103d3055c41fbc8f1580ff7239bf9df1416e68cd4fb8"
+    },
     {
       "id": "jvm-errata-49959c4-r01-source",
       "title": "切换唯一上游快照及当前规范索引",
