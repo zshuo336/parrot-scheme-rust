@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T05:32:29.494330+00:00",
-  "scope_change": "新增小步 T04-04.383。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "采用通过验收的异常分片实现",
-  "current_task_id": "T04-04",
-  "current_detail": "当前远端正式源码采用已验证的分片异常构造。两配置全量 3424 与 2868 项全部通过，另核对 4565 个迁移断言、1343 个共享程序、24 次跨目标执行和 56 次真实分配拒绝。",
+  "updated": "2026-12-08T05:36:25.849018+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.428。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐项核对当前发行包的 19 道软件检查",
+  "current_task_id": "T06-04",
+  "current_detail": "异常分片修订版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,188 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "异常分片修订版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eb65f7c34d52ebbbed2d90d64bcbd4d512e46cccbeebb237552c18f8b1947f3e"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "053b497ba6c7f15c43ad6a16a6cfa6b1515e3953ae14d3195f14d6ba8e4e8743"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-install",
+      "title": "异常分片修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9b1cc9c7230c9c448d3b421ab55fa38a2da1498115be0cdc5323ae49a3c2d31e"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "异常分片修订版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "34f34804d3b351a6b0d663b6979a951b1fa6b622fcfe4e59c61be2007ed05387"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-linux-repeat",
+      "title": "核验异常分片修订版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aa0d700e71765c023ff9674c548ec1b665959b16950d50930f5de04ba472797d"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "异常分片修订版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3314d9852bfc55592a1fe0da2de073630383199f8ab10b6095bb2e3074d143b7"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-workspace",
+      "title": "异常分片修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,424 项、排除 CLI 的无默认特性配置 2,868 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5e83660ef5640f0da1d774e82e5b8c8b1a7c9346c074a0f66229215dcf0ec8f1"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a938dd334b3b7d6f6b0550e85b6fab3e49e36141ab5ce0417a70298e3cb735dd"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "异常分片修订版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c9692294e38a82e7ade18b30615496334e8962f24de4ef5a4194e9661709dd82"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slices-open",
+      "title": "每个未覆盖入口单次拒绝",
+      "detail": "在远端 Linux 同一核进行 96 次新旧交错测量。262144 个字符的错误从 1 片拆分为 1025 片；最长单片的中位数从 232.94 降至 51.81 微秒，所有片段执行时间之和的中位数从 232.94 变为 427.67 微秒。 已有捕获与未捕获的语义检查。当前时延样本覆盖有处理器的调用，未捕获条件导出为宿主错误消息的耗时尚待实测。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slices-open/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c70f2803f02b0b0747f7ff0fb12c350843b8777ccd6c7dfe423fc73ed14b0cc5"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-index",
+      "title": "按本次 SDK 重建标准声明和测试索引",
+      "detail": "异常分片 SDK 的规范索引关联 748 个声明、404 项义务与 1162 个 Rust 入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1e50b43a78e3365aa76ab535f5a7f1155efc47f1615bc50275c4b749435ad1b5"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-standard",
+      "title": "核验异常分片 SDK 的 404 项规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "20c1fef1613953e401b860b7535d89e00b6002fee2456a52905d455ad4aa1709"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-migration",
+      "title": "绑定本次发行的 4565 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9d2c0b26f320cfadcd818efc580e1acbccf52bf6e6d87f41179fc2e300247aee"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-differential",
+      "title": "绑定本次发行的 1343 个双 VM 共享程序",
+      "detail": "差分 1343/1343 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7c3327a5535f0d586dd536c56a6de1cc4b87925d4391cde5e4ef5bf086d383b5"
+    },
     {
       "id": "jvm-bytewidth-67462ce-r01-slices-source",
       "title": "将同源码恢复与语言回归修订纳入正式工作区",
