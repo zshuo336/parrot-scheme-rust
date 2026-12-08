@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T03:51:42.691747+00:00",
-  "scope_change": "新增小步 T04-04.338。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "核对两种端侧架构上的 R6RS 记录与条件行为",
+  "updated": "2026-12-08T03:52:49.373586+00:00",
+  "scope_change": "新增小步 0。更新小步 T04-04.08、T04-04.09。移除 0，父任务新增及移除均为 0。",
+  "headline": "同步单次和持续拒绝两项任务的实际进展",
   "current_task_id": "T04-04",
-  "current_detail": "4 个 R6RS 脚本检查继承记录的字段与别名、描述符字段名向量的独立性、复合条件顺序及自定义条件。确定性 JVM、AArch64、Cortex-M7 两种堆共执行 16 次，输出逐字节符合各自期望。",
+  "current_detail": "T04-04.08 与 .09 已分别核对 46 次单次和 46 次持续拒绝，全部由记录与条件的 16 个调用在双配置产生。其他 VM 分配入口仍在核查。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-records-open-denials",
+      "title": "每个未覆盖入口单次拒绝",
+      "detail": "T04-04.08 与 .09 已分别核对 46 次单次和 46 次持续拒绝，全部由记录与条件的 16 个调用在双配置产生。其他 VM 分配入口仍在核查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-records-open-denials/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fe37476e43e168553990f4b57daa0836b9bceface29bf07a56742d0c97688bc4"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b02d1af054b0c6a226b61e8318a88a2444594e3469e200acfe2442e6ac752ea1"
+    },
     {
       "id": "jvm-rc5-1dedf37-r01-records-targets",
       "title": "核对两种端侧架构上的 R6RS 记录与条件行为",
