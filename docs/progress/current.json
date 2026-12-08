@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T08:24:40.755620+00:00",
-  "scope_change": "新增小步 T04-04.411。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "合入已完成双配置和跨运行时复验的输出优化",
-  "current_task_id": "T04-04",
-  "current_detail": "合入 datum 文本的单缓冲区写出和 write-char 的栈缓冲。两套工作区逐名通过 3432/2875 项、迁移断言 4565 项、共享程序 1343 项、规范义务 404 项。三种端侧仿真另通过 18 次专项输出核对。发行包和长稳按各自源码记录。",
+  "updated": "2026-12-08T08:33:46.331806+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.439。移除 0，父任务新增及移除均为 0。",
+  "headline": "从注释分片修订的迁移结果重建 R6RS 索引",
+  "current_task_id": "T04-01",
+  "current_detail": "以注释分片修订的同源码报告重建 R6RS 索引。748 个声明、404 项义务、1162 个 Rust 测试入口及各条断言的映射均已逐项核对。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宿主异常与诊断修订版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3849f76c21b35ed70f3fd7ecf077b3c8e68ba934b07f1f2d150ecea6fee3cf57"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-soak",
+      "title": "从宿主异常与诊断修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "93201ace311b5f90ce01650f5b9ee8647d11f0b9868bafab5e0918408ec17751"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-reader-comment-index",
+      "title": "逐项核对当前候选的规范映射",
+      "detail": "以注释分片修订的同源码报告重建 R6RS 索引。748 个声明、404 项义务、1162 个 Rust 测试入口及各条断言的映射均已逐项核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-reader-comment-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b30f8902e7de28cab0ad49db28109dabb8013f87d220370dffece444bc2ae694"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-reader-comment-standard",
+      "title": "复核注释分片释放修订版的 R6RS 义务及 JUnit 原件",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-reader-comment-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1fd6e56fde2f4d7eca0da5a2f0ee97402f3a42ac5d3f7d2c5b4ab0bb0b41f409"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-reader-comment-migration",
+      "title": "核对注释分片释放修订版的全部 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-reader-comment-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9f215c55498566fe777d33fdb2ae0db78d9b6ce9d643a83e72be6b0f0a79668a"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-reader-comment-workspace",
+      "title": "逐名复验 注释分片释放修订的两个完整工作区",
+      "detail": "注释分片释放候选的默认配置 3434 项、无默认特性 2877 项按原清单及两个新测试逐名核对，全部通过。Clippy 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-reader-comment-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "82a1a219e93629272ab087ca2f73db19ec50872bd6b63d885454437a2d29e37d"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-reader-comment-targets",
+      "title": "复验分片释放注释的跨平台读取与错误行为",
+      "detail": "8 类输入含顶层及嵌套注释、仅含注释的 EOF 和无效字节向量。两份 JVM 各复核 8 项，AArch64、M7 内外堆按 1 步和 32 步预算分别执行 16 项，共 64 次。M7 两次运行的销毁后活跃堆均为零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-reader-comment-targets/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d06c8a85a014111181c58471f0ebf21ac11e8ef6f1a2c7265bc684a83d5e20dc"
+    },
     {
       "id": "jvm-exit-10a338d-r01-datum-render-source",
       "title": "合入 datum 输出优化并绑定同源码复验结果",
