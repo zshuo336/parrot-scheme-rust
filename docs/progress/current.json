@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T03:43:12.486461+00:00",
-  "scope_change": "新增小步 T06-02.268、T06-02.269。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "宽精确数分片输出修订版 Linux CLI 安装升级与回滚",
-  "current_task_id": "T06-02",
-  "current_detail": "Linux CLI 通过 32 项安装、升级和回滚验证。独立解包运行 97 个场景和 19 个当前 JVM 共享示例。",
+  "updated": "2026-12-08T03:45:45.979945+00:00",
+  "scope_change": "新增小步 T04-04.336。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "修复记录元数据与构造描述符在真实分配拒绝时中止",
+  "current_task_id": "T04-04",
+  "current_detail": "8 种 R6RS 记录元数据查询及构造描述符创建在两配置、单次与持续拒绝下曾全部中止。改为借用描述符、共享不可变标识符后，36 组共 48 次实际分配拒绝返回资源错误，原绑定保留，同 VM 回收后重试成功。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-record-metadata",
+      "title": "重放 9 个记录接口的单次与持续拒绝",
+      "detail": "8 种 R6RS 记录元数据查询及构造描述符创建在两配置、单次与持续拒绝下曾全部中止。改为借用描述符、共享不可变标识符后，36 组共 48 次实际分配拒绝返回资源错误，原绑定保留，同 VM 回收后重试成功。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-record-metadata/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d4de310e1c00dc6f08aff8835077884ead0fa2b9d5833875775f95fbb9f2b253"
+    },
     {
       "id": "jvm-rc5-1dedf37-r01-radixkit-cli-archive",
       "title": "发布 Linux CLI 离线包并从归档复验",
