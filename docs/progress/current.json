@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T01:31:41.245935+00:00",
-  "scope_change": "新增小步 T06-04.292。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "共享分片预算修订通过完整语言差分",
+  "updated": "2026-12-08T01:39:51.733301+00:00",
+  "scope_change": "新增小步 T06-04.230。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "从精确取整修订版 SDK 执行两小时压力验收",
   "current_task_id": "T06-04",
-  "current_detail": "复核列表分片及分配恢复源码，全部 1339 个共享程序的输出、值、错误和退出状态与确定性 JVM 一致。下一候选合并 8de72ef 的数值精度改动后验收发行归档。",
+  "current_detail": "本版本 SDK 完成实足两小时压力测试，共 54770 轮。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-soak",
+      "title": "从精确取整修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8d35dbf67f88917ed7ea978e6f26eec149b534e939d2eca63fdce09e392ea9b9"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-power-before",
+      "title": "按约分后分子分母的大小处理精确整数幂",
+      "detail": "指定 JVM 目录更新到 b71efb8，逐项核对 569 个来源文件，16 个变化。原始及确定性 JVM 各通过 1413 个方法。新增三个断言和一个共享程序，目前共有 4560 个断言位置。上一版 Rust 在可表示的复数整数幂上报指数超限，现与精度读写合批修订和验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-power-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T01-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "928590428bbabd4e4ce1866e5599cc07c3ee13080cff0d42f46e8293347a65a2"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-reference",
+      "title": "复核 1413 项确定性参考测试",
+      "detail": "JVM原始JUnit 1413项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "51cee67daca1378c7a0362f5a670928bfb9c08d0ed66ac05f1aae8ce4f4006dc"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-original",
+      "title": "复核 1413 项原版 JVM 测试",
+      "detail": "JVM原始JUnit 1413项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5b8a0b27b652d5d158f506a954f7f09666905bb0f9ea78c34a3f016b68337179"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-scope",
+      "title": "核对复数整数幂上游的 16 项变更",
+      "detail": "指定 JVM 目录更新到 b71efb8，逐项核对 569 个来源文件，16 个变化。原始及确定性 JVM 各通过 1413 个方法。新增三个断言和一个共享程序，目前共有 4560 个断言位置。上一版 Rust 在可表示的复数整数幂上报指数超限，现与精度读写合批修订和验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-scope/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eeb76fa73b57d7830057e882cd15328bd97e40424987377b1e734d92a13bc0a3"
+    },
+    {
+      "id": "jvm-precision-8de72ef-r01-finished-incremental-cleanup",
+      "title": "移除已验收候选的可重建增量缓存",
+      "detail": "远端清理 10 份已封存源码的 Cargo 调试增量缓存，按实际占用合计 12.77 GiB。逐项核对已通过报告、源码摘要及进程使用情况。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-precision-8de72ef-r01-finished-incremental-cleanup/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c4bcb6f1ef85c9ab89b433aec8b7c30733fb406e9c2ecd37095d30b1249d7475"
+    },
     {
       "id": "jvm-search-3a6923d-r01-search-recovery-diff",
       "title": "对同一份修订代码复验全部共享程序",
