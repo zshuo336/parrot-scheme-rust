@@ -11,7 +11,7 @@ use num_rational::BigRational;
 
 enum Phase {
     Scan,
-    ScanWidth(usize),
+    ScanWidth { start: usize, value: u64 },
     Numerator,
     Denominator(BigInt),
     Reduction(Box<LiteralReduction>),
@@ -87,11 +87,20 @@ impl ExactDecimal {
     // Return false for compound or malformed forms. The caller then uses the
     // general parser, which owns their diagnostic and resource-charge ordering.
     fn scan_byte(&mut self, byte: u8) -> bool {
-        if matches!(self.phase, Phase::ScanWidth(_)) {
-            return byte.is_ascii_digit();
+        if let Phase::ScanWidth { value, .. } = &mut self.phase {
+            if !byte.is_ascii_digit() {
+                return false;
+            }
+            *value = value
+                .saturating_mul(10)
+                .saturating_add(u64::from(byte - b'0'));
+            return true;
         }
         if byte == b'|' {
-            self.phase = Phase::ScanWidth(self.cursor + 1);
+            self.phase = Phase::ScanWidth {
+                start: self.cursor + 1,
+                value: 0,
+            };
         } else if let Some(start) = self.exponent_start {
             if self.cursor == start && matches!(byte, b'+' | b'-') {
                 self.exponent_negative = byte == b'-';
@@ -136,13 +145,13 @@ impl ExactDecimal {
         if self.cursor < raw.len() {
             return Ok(Poll::Pending);
         }
-        let width_start = match self.phase {
-            Phase::ScanWidth(start) => Some(start),
+        let suffix = match self.phase {
+            Phase::ScanWidth { start, value } => Some((start, value)),
             _ => None,
         };
         if self.digits == 0
-            || (self.point.is_none() && self.exponent_start.is_none() && width_start.is_none())
-            || width_start == Some(raw.len())
+            || (self.point.is_none() && self.exponent_start.is_none() && suffix.is_none())
+            || suffix.is_some_and(|(start, _)| start == raw.len())
             || (self.exponent_start.is_some() && self.exponent_digits == 0)
         {
             return Ok(Poll::Ready(None));
@@ -152,9 +161,13 @@ impl ExactDecimal {
         if self.body_start != 0 {
             Number::charge_parse(raw, reader.budget, reader.cancellation)?;
         }
-        let body_end = if let Some(start) = width_start {
-            let width =
-                crate::number::mantissa_width(&raw[start..], reader.budget, reader.cancellation)?;
+        let body_end = if let Some((start, width)) = suffix {
+            // Charge only after the complete grammar is known, as in the scalar parser.
+            crate::number::charge_mantissa_width(
+                raw.len() - start,
+                reader.budget,
+                reader.cancellation,
+            )?;
             let Some(width) = core::num::NonZeroU64::new(width) else {
                 return Ok(Poll::Ready(Some(Number::integer(0))));
             };
@@ -197,7 +210,7 @@ impl ExactDecimal {
                 Poll::Pending => return Ok(Poll::Pending),
                 Poll::Ready(value) => value,
             },
-            Phase::Scan | Phase::ScanWidth(_) => return self.scan(raw, reader),
+            Phase::Scan | Phase::ScanWidth { .. } => return self.scan(raw, reader),
             Phase::Numerator => {
                 let significant = self.digits - self.leading_zeros;
                 let zeros = if self.scale < 0 {

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T02:13:48.066586+00:00",
-  "scope_change": "新增小步 T06-04.242。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "从宽哈希键与宿主结果修订版 SDK 执行两小时压力验收",
+  "updated": "2026-12-08T02:15:59.051678+00:00",
+  "scope_change": "新增小步 T06-04.304、T04-04.275、T04-04.276。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "数值精度和复数整数幂合批修订版 Cortex-M7 离线固件包重放",
   "current_task_id": "T06-04",
-  "current_detail": "本版本 SDK 完成实足两小时压力测试，共 53655 轮。",
+  "current_detail": "两个堆配置各完成 1,368 项，含 1,341 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-mcu-full-internal",
+      "title": "数值精度和复数整数幂合批修订版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "11ab5e517b62744bb1a41e5c291e742bf44f600e5d25eabb6f6e425a0753d079"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-mcu-full",
+      "title": "数值精度和复数整数幂合批修订版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "81177279214344a0e5a60b0334c31eff1fd063874075f0383ea014979be48c3a"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-cortex-m7-qemu",
+      "title": "数值精度和复数整数幂合批修订版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fcf022621b90f468808348e693d3b93a2e1ed5fb3ab58abf22a3dd68671b588a"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-width-language",
+      "title": "对最新 JVM 复验长后缀解析、资源顺序及同源整合测试",
+      "detail": "单批验收长精度后缀的分片解析、边界与非法输入、复数双分量、取消和分片前后资源账本。最新 JVM 1dedf37 的 4560 个迁移断言和 1341 个共享程序通过，std 工作区 3405 项、无默认特性工作区 2849 项及 Clippy 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-width-language/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "06a4c0cdad7672c69fb909f4b8186b54b6075508dec5f3b5a7056fd6837f461e"
+    },
     {
       "id": "jvm-wide-577bb6f-r01-wide-soak",
       "title": "从宽哈希键与宿主结果修订版 SDK 执行两小时压力验收",

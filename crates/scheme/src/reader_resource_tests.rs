@@ -545,6 +545,79 @@ fn short_exact_exponents_yield_while_building_the_magnitude() {
 }
 
 #[test]
+fn long_mantissa_width_keeps_the_same_budget_and_cancels_between_digits() {
+    let zeros = "0".repeat(8192);
+    let source = alloc::format!("#e1.25|{zeros}53-2.5|{zeros}53i");
+    let mut vm = crate::Vm::default();
+    let form =
+        alloc::format!("(and (= {source} 5/4-5/2i) (eqv? {source} (string->number \"{source}\")))");
+    assert_eq!(vm.eval(&form).unwrap().values, ["#t"]);
+
+    let mut whole = DatumReader::with_resources(
+        "width.ss",
+        &source,
+        Limits::default(),
+        Cancellation::default(),
+    )
+    .unwrap();
+    let expected = whole.read_next().unwrap();
+    let usage = whole.budget.unwrap().usage();
+    let token = Cancellation::default();
+    let mut sliced =
+        DatumReader::with_resources("width.ss", &source, Limits::default(), token.clone()).unwrap();
+    loop {
+        if let Poll::Ready(value) = sliced.read_slice(NonZeroUsize::MIN).unwrap() {
+            assert_eq!(value, expected);
+            break;
+        }
+    }
+    assert_eq!(sliced.budget.unwrap().usage(), usage);
+    // A scalar token uses one lexical pass before validating the precision digits.
+    let scalar = alloc::format!("#e1.25|{zeros}53");
+    let mut interrupted =
+        DatumReader::with_resources("width.ss", &scalar, Limits::default(), token.clone()).unwrap();
+    assert!(
+        interrupted
+            .read_slice(NonZeroUsize::new(49).unwrap())
+            .unwrap()
+            .is_pending()
+    );
+    token.cancel();
+    assert_eq!(
+        interrupted.read_slice(NonZeroUsize::MIN).unwrap_err().kind,
+        ErrorKind::Cancelled
+    );
+}
+
+#[test]
+fn long_mantissa_width_agrees_across_sliced_and_string_readers() {
+    let zeros = "0".repeat(1024);
+    let mut vm = crate::Vm::default();
+    for (digits, expected) in [
+        ("0", "0"),
+        ("2", "1"),
+        ("53", "5/4"),
+        ("18446744073709551615", "5/4"),
+        ("18446744073709551616", "5/4"),
+    ] {
+        let token = alloc::format!("#e1.25|{zeros}{digits}");
+        let form = alloc::format!("(list {token} (string->number \"{token}\"))");
+        assert_eq!(
+            vm.eval(&form).unwrap().values,
+            [alloc::format!("({expected} {expected})")]
+        );
+    }
+    let bad = alloc::format!("#e1.25|{zeros}x");
+    assert_eq!(vm.eval(&bad).unwrap_err().kind, ErrorKind::Reader);
+    assert_eq!(
+        vm.eval(&alloc::format!("(string->number \"{bad}\")"))
+            .unwrap()
+            .values,
+        ["#f"]
+    );
+}
+
+#[test]
 fn precision_suffix_yields_after_scanning_long_exact_decimal() {
     let source = alloc::format!("#e0.{}|53", "7".repeat(4096));
     let token = Cancellation::default();

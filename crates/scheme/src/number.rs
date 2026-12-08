@@ -274,16 +274,20 @@ pub(crate) fn check_decimal_order(significant: usize, scale: i32, bits: u64) -> 
     Ok(())
 }
 
-pub(crate) fn mantissa_width(
+pub(crate) fn charge_mantissa_width(
+    digits: usize,
+    budget: Option<&crate::resources::ResourceBudget>,
+    cancellation: Option<&crate::Cancellation>,
+) -> Result<()> {
+    crate::runtime_costs::integer_bits((digits as u64).saturating_mul(4), budget, cancellation)
+}
+
+fn mantissa_width(
     digits: &str,
     budget: Option<&crate::resources::ResourceBudget>,
     cancellation: Option<&crate::Cancellation>,
 ) -> Result<u64> {
-    crate::runtime_costs::integer_bits(
-        (digits.len() as u64).saturating_mul(4),
-        budget,
-        cancellation,
-    )?;
+    charge_mantissa_width(digits.len(), budget, cancellation)?;
     let requested = digits.trim_start_matches('0');
     if requested.is_empty() {
         return Ok(0);
