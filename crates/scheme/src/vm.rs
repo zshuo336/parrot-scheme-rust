@@ -1578,7 +1578,12 @@ impl Vm {
                     .map_err(|e| e.at_source_start(name))?;
             }
         }
-        Ok(())
+        crate::reader::check_source_limit(
+            name,
+            source,
+            self.limits.source_bytes,
+            Some(&self.cancellation),
+        )
     }
     /// 预览与执行共享交互会话账本；不改变绑定、执行结果或调试状态。
     pub fn inspect_input(&mut self, name: &str, source: &str) -> Result<crate::InputStatus> {
@@ -1673,12 +1678,12 @@ impl Vm {
         if !self.interactive {
             self.close_files()?;
         }
-        if source.text().len() > self.limits.source_bytes {
-            return Err(Error::try_message(
-                ErrorKind::Restriction,
-                "Source exceeds byte limit",
-            ));
-        }
+        crate::reader::check_source_limit(
+            &source.identity().name,
+            source.text(),
+            self.limits.source_bytes,
+            Some(&self.cancellation),
+        )?;
         let mut reader =
             crate::DatumReader::from_source(source, self.limits.clone(), self.cancellation.clone());
         reader.budget = self.heap.budget.clone();

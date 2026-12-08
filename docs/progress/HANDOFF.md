@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## e1548c3 的语言验收
+
+e1548c3 的 597 个源码文件与检测制品已绑定。std 3,526 项、no_std 2,949 项、4,631 条迁移断言、1,372 个共享程序、493 条标准义务、212 个模型输入、五组 M7 仿真及 JVM SDK 的三个升级回退阶段均已通过。 官方模型第 434 行在 Chez 返回过程，Rust 和 JVM 均得到模型预期的 assertion。[合批证据](evidence/jvm-model-e1548c3-r01-certified/report.json)
+
 ## 宏输出复制和编译输入的分片预检
 
 宏输出标识符在分配失败时保留原绑定。编译器在登记轮次前按宿主步数预检输入，4,096 项向量可中途取消并重试。合批源码的内存拒绝 176/176 项、std 3,524 项、no_std 2,947 项、迁移断言 4,614 项、差分 1,372 项、R6RS 义务 493 项及五组 Cortex-M7 仿真通过。 [验收原件](evidence/jvm-library-phases-worktree-r01-input-preflight-verified-source/report.json)

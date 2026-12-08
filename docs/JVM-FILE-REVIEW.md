@@ -1,5 +1,9 @@
 # JVM 实现文件逐项审查
 
+## e1548c3 的 Reader、模型与 SDK
+
+从指定 JVM 工作区冻结 597 个文件，相对 6cfad4a 修改 12 个、新增 2 个、删除 0 个。Reader 报告首个被拒绝的 Unicode 标量及其字节和行列。原版与确定性 JVM 各通过 1,444 个方法。同一个 Java 客户端通过 0.2.5、0.2.6 和回退的三个阶段。[逐文件变化](progress/evidence/jvm-model-e1548c3-r01-snapshot/report.json) · [SDK 验收](progress/evidence/jvm-model-e1548c3-r01-sdk-upgrade-replay/report.json)
+
 ## 6cfad4a 的六库示例
 
 从指定 JVM 工作区采集 595 个文件。与 ac0d489 比较，示例文档和驱动有修改，新增六个 Scheme 库与一个主程序。两个 CLI 的 13 个示例场景逐字节相同。六库场景验证运行期导入、展开期宏、私有绑定及调用者作用域。[逐文件审查](progress/evidence/jvm-library-phases-worktree-r01-review/report.json) · [运行记录](progress/evidence/jvm-library-phases-worktree-r01-examples/report.json)

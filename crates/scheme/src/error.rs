@@ -373,11 +373,22 @@ impl Error {
         self.offset = Some(offset);
         self
     }
-    pub(crate) fn at_source_start(mut self, name: &str) -> Self {
-        self.offset = Some(0);
+    pub(crate) fn at_source_start(self, name: &str) -> Self {
+        self.at_source_position(name, 0, 1, 1)
+    }
+    pub(crate) fn at_source_position(
+        mut self,
+        name: &str,
+        byte: usize,
+        line: usize,
+        column: usize,
+    ) -> Self {
+        self.offset = Some(byte);
         if !self.diagnostic_allocation_failed {
             if let Some(name) = crate::SourceName::try_copy(name) {
-                return self.with_span(crate::SourceSpan::synthetic_shared(name, 0, 0, 1, 1));
+                return self.with_span(crate::SourceSpan::synthetic_shared(
+                    name, byte, byte, line, column,
+                ));
             }
             self.diagnostic_allocation_failed = true;
         }

@@ -449,3 +449,108 @@ fn reader_limits_before_stack_overflow_and_linear_token_work() {
         Datum::Boolean(true)
     ));
 }
+
+#[test]
+fn invalid_source_points_to_first_rejected_scalar() {
+    let prefix = ";😀\r\n;中\r\u{85};😀";
+    let mut cases = Vec::new();
+    for suffix in [&[0xd800][..], &[0xdc00], &[0xd800, b'x' as u16]] {
+        let units = prefix
+            .encode_utf16()
+            .chain(suffix.iter().copied())
+            .collect::<Vec<_>>();
+        let error = DatumReader::from_utf16("bad.ss", &units, Limits::default())
+            .err()
+            .unwrap();
+        cases.push((error, ErrorKind::Reader, 19, 3, 3));
+    }
+    let bytes = [prefix.as_bytes(), &[0xff]].concat();
+    cases.push((
+        DatumReader::from_utf8("bad.ss", &bytes, Limits::default())
+            .err()
+            .unwrap(),
+        ErrorKind::Reader,
+        19,
+        3,
+        3,
+    ));
+    let oversized = " ".repeat(1_048_570) + "\r\n中😀";
+    for error in [
+        DatumReader::new("large.ss", &oversized, Limits::default())
+            .err()
+            .unwrap(),
+        DatumReader::from_utf8("large.ss", oversized.as_bytes(), Limits::default())
+            .err()
+            .unwrap(),
+        DatumReader::from_utf16(
+            "large.ss",
+            &oversized.encode_utf16().collect::<Vec<_>>(),
+            Limits::default(),
+        )
+        .err()
+        .unwrap(),
+    ] {
+        cases.push((error, ErrorKind::Restriction, 1_048_575, 2, 2));
+    }
+    let mut vm = parrot_scheme_rust::Vm::default();
+    let error = vm.eval_named("large.ss", &oversized).unwrap_err();
+    cases.push((error, ErrorKind::Restriction, 1_048_575, 2, 2));
+    assert_eq!(vm.eval("42").unwrap().values, ["42"]);
+
+    // The rejected supplementary scalar follows a compacted stream prefix.
+    let position = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let input = StreamInput {
+        chars: "1\r\n中 😀".chars().collect(),
+        taken: position.clone(),
+        cancellation: Cancellation::default(),
+        cancel_at: usize::MAX,
+    };
+    let mut stream = parrot_scheme_rust::StreamDatumReader::new(
+        "stream.ss",
+        input,
+        Limits {
+            source_bytes: 8,
+            ..Limits::default()
+        },
+        Cancellation::default(),
+    )
+    .unwrap();
+    assert!(stream.read_next().unwrap().is_some());
+    assert!(stream.read_next().unwrap().is_some());
+    let rejected = stream.read_next().unwrap_err();
+    cases.push((rejected, ErrorKind::Restriction, 7, 2, 3));
+    for (error, kind, byte, line, column) in cases {
+        assert_eq!(error.kind, kind);
+        assert_eq!(error.offset, Some(byte));
+        let span = error.span.unwrap();
+        assert_eq!(
+            (span.start_byte, span.end_byte, span.line, span.column),
+            (byte, byte, line, column)
+        );
+        assert!(span.source.is_none());
+    }
+}
+
+#[test]
+fn source_ending_exactly_at_the_byte_limit_keeps_its_revision_and_coordinates() {
+    let text = " ".repeat(1_048_569) + "\r\n中 7";
+    let units = text.encode_utf16().collect::<Vec<_>>();
+    for mut reader in [
+        DatumReader::new("boundary.ss", &text, Limits::default()).unwrap(),
+        DatumReader::from_utf8("boundary.ss", text.as_bytes(), Limits::default()).unwrap(),
+        DatumReader::from_utf16("boundary.ss", &units, Limits::default()).unwrap(),
+    ] {
+        let forms = reader.read_all().unwrap();
+        assert_eq!(forms.len(), 2);
+        let span = &forms[1].span;
+        assert_eq!(
+            (span.start_byte, span.end_byte, span.line, span.column),
+            (1_048_575, 1_048_576, 2, 3)
+        );
+        assert_eq!(span.text().unwrap(), Some("7"));
+        assert_eq!(
+            span.source.as_ref().unwrap().sha256,
+            reader.source().identity().sha256
+        );
+    }
+}

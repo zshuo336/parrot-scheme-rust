@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "origin_archive_sha256": "4eb086554621a4803bf8a625c0449b3b3a032594b48e4f4fbe8c590b71878d91",
+  "origin_archive_sha256": "a61bbddb8ea8f7626ec48f7a48750b3f2050e8c72b79f17a233b5267fa060e8e",
   "previous_coverage_sha256": "48d3a136018ed5522b95297478443280d869d993a368b67bdad89b7bade323b9",
   "java_files": {
     "core/src/test/java/parrot/lang/scheme/AsyncHostIOTest.java": "28bca1efeb19e8b96425d55a23c341addc775b22fb38bd4a89312277c60c4a80",
@@ -95,7 +95,7 @@
     "core/src/test/java/parrot/lang/scheme/R6rsLexicalBoundaryTest.java": "5c9b52e82cc7973ac54df97f0263292f864c05373baca9bc6fad393312b14d02",
     "core/src/test/java/parrot/lang/scheme/R6rsLexicalExamplesTest.java": "062836696a9abc62b12d0a794548a652cd90fb5b05fdc5b92bf4a773fa52931a",
     "core/src/test/java/parrot/lang/scheme/R6rsReaderGrammarTest.java": "ab5d422665609544ed6d545e91c5f9585fa5214d9d8ce2d59f2121b47a675a20",
-    "core/src/test/java/parrot/lang/scheme/ReaderTest.java": "e022592838fbee80a6f71233b9b8772f74b4d3d0069ef8becf15b35996869c67",
+    "core/src/test/java/parrot/lang/scheme/ReaderTest.java": "f5093fea76408309d84d430dce500135c04bd02efe302b19cf88aa0208c498b6",
     "core/src/test/java/parrot/lang/scheme/ReaderToolBudgetTest.java": "a0243f1b79e34fe04abdf4f1f14e9362eb98bda21e827fdb391bc3550e7892b5",
     "core/src/test/java/parrot/lang/scheme/RecordContractTest.java": "f313dd9dfedeb54d90af1e3038d92bdfefe99e852b39f692bf2c7e0808ad7e3f",
     "core/src/test/java/parrot/lang/scheme/RecordTest.java": "d81bb04bc42924e8b68862740af1a04d0483d89488d26c7ec7eee6cd7392eaad",
@@ -8723,6 +8723,37 @@
         "WideAngleTest#dynamicSeriesPollsHostCancellation/1",
         "WideAngleTest#dynamicSeriesPollsHostCancellation/2",
         "WideAngleTest#dynamicSeriesPollsHostCancellation/3"
+      ]
+    },
+    {
+      "assertions": [
+        "ReaderTest#invalidSourcePointsToFirstRejectedScalar/1",
+        "ReaderTest#invalidSourcePointsToFirstRejectedScalar/2",
+        "ReaderTest#invalidSourcePointsToFirstRejectedScalar/3",
+        "ReaderTest#invalidSourcePointsToFirstRejectedScalar/4",
+        "ReaderTest#invalidSourcePointsToFirstRejectedScalar/5",
+        "ReaderTest#invalidSourcePointsToFirstRejectedScalar/6",
+        "ReaderTest#invalidSourcePointsToFirstRejectedScalar/7",
+        "ReaderTest#invalidSourcePointsToFirstRejectedScalar/8",
+        "ReaderTest#invalidSourcePointsToFirstRejectedScalar/9",
+        "ReaderTest#invalidSourcePointsToFirstRejectedScalar/10",
+        "ReaderTest#invalidSourcePointsToFirstRejectedScalar/11",
+        "ReaderTest#invalidSourcePointsToFirstRejectedScalar/12"
+      ],
+      "rust_tests": [
+        "java_source::invalid_source_points_to_first_rejected_scalar"
+      ]
+    },
+    {
+      "assertions": [
+        "ReaderTest#sourceEndingExactlyAtTheByteLimitKeepsItsRevisionAndCoordinates/1",
+        "ReaderTest#sourceEndingExactlyAtTheByteLimitKeepsItsRevisionAndCoordinates/2",
+        "ReaderTest#sourceEndingExactlyAtTheByteLimitKeepsItsRevisionAndCoordinates/3",
+        "ReaderTest#sourceEndingExactlyAtTheByteLimitKeepsItsRevisionAndCoordinates/4",
+        "ReaderTest#sourceEndingExactlyAtTheByteLimitKeepsItsRevisionAndCoordinates/5"
+      ],
+      "rust_tests": [
+        "java_source::source_ending_exactly_at_the_byte_limit_keeps_its_revision_and_coordinates"
       ]
     }
   ]

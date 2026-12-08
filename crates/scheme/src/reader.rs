@@ -78,6 +78,46 @@ impl StreamPosition {
         crate::SourceSpan::synthetic_shared(name.clone(), self.byte, end, line, column)
     }
 }
+pub(crate) fn preflight_error(
+    name: &str,
+    accepted: &str,
+    token: Option<&crate::Cancellation>,
+    error: Error,
+) -> Error {
+    let mut position = StreamPosition::default();
+    for (index, scalar) in accepted.chars().enumerate() {
+        if index % 256 == 0 {
+            if let Some(cancelled) = token.and_then(|token| token.check().err()) {
+                return cancelled.at_source_start(name);
+            }
+        }
+        if let Err(overflow) = position.advance(scalar) {
+            return overflow;
+        }
+    }
+    error.at_source_position(name, position.byte, position.line, position.column)
+}
+
+pub(crate) fn check_source_limit(
+    name: &str,
+    text: &str,
+    limit: usize,
+    token: Option<&crate::Cancellation>,
+) -> Result<()> {
+    if text.len() <= limit {
+        return Ok(());
+    }
+    let mut end = limit;
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    Err(preflight_error(
+        name,
+        &text[..end],
+        token,
+        Error::try_message(ErrorKind::Restriction, "Source exceeds byte limit"),
+    ))
+}
 pub(crate) fn port_coordinates(consumed: &str) -> Result<(usize, usize)> {
     let mut position = StreamPosition::default();
     for c in consumed.chars() {
@@ -165,7 +205,9 @@ impl<I: DatumInput> StreamDatumReader<I> {
         };
         self.cancellation.check().map_err(|e| e.with_span(span()))?;
         parsed.map_err(|e: Error| {
-            if e.diagnostic_allocation_failed {
+            if e.span.is_some() || (e.diagnostic_allocation_failed && e.offset.is_some()) {
+                e
+            } else if e.diagnostic_allocation_failed {
                 e.at(self.position.byte)
             } else {
                 e.with_span(span())
@@ -200,6 +242,28 @@ impl DatumReader {
         reader.budget = Some(budget);
         Ok(reader)
     }
+    /// 接收宿主的 UTF-16 源码，错误位置使用 UTF-8 字节偏移和 Unicode 标量列。
+    pub fn from_utf16(name: impl Into<String>, units: &[u16], limits: Limits) -> Result<Self> {
+        Self::from_utf16_with_cancellation(name, units, limits, crate::Cancellation::default())
+    }
+
+    pub fn from_utf16_with_cancellation(
+        name: impl Into<String>,
+        units: &[u16],
+        limits: Limits,
+        cancellation: crate::Cancellation,
+    ) -> Result<Self> {
+        let name = name.into();
+        let text = crate::source::decode_source_utf16(
+            &name,
+            units,
+            limits.source_bytes,
+            Some(&cancellation),
+        )?;
+        let source = crate::SourceText::from_owned_text(name, text, &cancellation)?;
+        Self::from_source(source, limits, cancellation).standalone()
+    }
+
     pub fn from_utf8(name: impl Into<String>, bytes: &[u8], limits: Limits) -> Result<Self> {
         Self::from_utf8_with_cancellation(name, bytes, limits, crate::Cancellation::default())
     }
@@ -240,12 +304,7 @@ impl DatumReader {
     ) -> Result<Self> {
         let name = name.into();
         cancellation.check().map_err(|e| e.at_source_start(&name))?;
-        if text.len() > limits.source_bytes {
-            return Err(Error::try_message(
-                ErrorKind::Restriction,
-                "Source exceeds byte limit",
-            ));
-        }
+        check_source_limit(&name, text, limits.source_bytes, Some(&cancellation))?;
         Ok(Self::from_source(
             crate::SourceText::with_cancellation(name, text, &cancellation)?,
             limits,
@@ -781,12 +840,7 @@ pub(crate) fn read_controlled(
         token.check()?;
     }
     let result = (|| {
-        if source.len() > limits.source_bytes {
-            return Err(Error::try_message(
-                ErrorKind::Restriction,
-                "Source exceeds byte limit",
-            ));
-        }
+        check_source_limit("<string>", source, limits.source_bytes, cancellation)?;
         let budget = crate::resources::ResourceBudget::new(limits.resources)?;
         let mut reader = Reader {
             source: Cow::Borrowed(source),
@@ -1100,10 +1154,15 @@ impl Reader<'_> {
                 .checked_add(self.source.len())
                 .and_then(|n| n.checked_add(c.len_utf8()));
             if length.is_none_or(|n| n > self.limits.source_bytes) {
-                return Err(Error::try_message(
-                    ErrorKind::Restriction,
-                    "Source exceeds byte limit",
-                ));
+                let error = Error::try_message(ErrorKind::Restriction, "Source exceeds byte limit");
+                if let Some(stream) = &self.stream {
+                    let mut position = stream.position;
+                    for scalar in self.source[self.at..].chars() {
+                        position.advance(scalar)?;
+                    }
+                    return Err(error.with_span(position.span(stream.name, position.byte, None)));
+                }
+                return Err(error);
             }
             let buffer = self.source.to_mut();
             buffer
@@ -1141,8 +1200,16 @@ impl Reader<'_> {
         Ok(Some(c))
     }
     fn starts(&mut self, s: &str) -> Result<bool> {
-        self.ensure(s.chars().count())?;
-        Ok(self.source[self.at..].starts_with(s))
+        if self.input.is_none() {
+            return Ok(self.source[self.at..].starts_with(s));
+        }
+        for (count, (byte, scalar)) in s.char_indices().enumerate() {
+            self.ensure(count + 1)?;
+            if !self.source[self.at + byte..].starts_with(scalar) {
+                return Ok(false);
+            }
+        }
+        Ok(true)
     }
     fn after(&mut self, ascii_bytes: usize) -> Result<Option<char>> {
         self.ensure(ascii_bytes + 1)?;

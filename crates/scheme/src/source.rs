@@ -64,12 +64,8 @@ impl SourceIdentity {
         }
     }
     pub fn from_utf16(name: impl Into<String>, units: &[u16]) -> crate::Result<Self> {
-        let text = String::from_utf16(units).map_err(|_| {
-            crate::Error::try_message(
-                crate::ErrorKind::Reader,
-                "Source contains an unpaired Unicode surrogate",
-            )
-        })?;
+        let name = name.into();
+        let text = decode_source_utf16(&name, units, usize::MAX, None)?;
         Ok(Self::text(name, &text))
     }
     pub fn content(&self) -> &str {
@@ -349,6 +345,51 @@ impl PositionBlock {
     }
 }
 
+pub(crate) fn decode_source_utf16(
+    name: &str,
+    units: &[u16],
+    limit: usize,
+    token: Option<&crate::Cancellation>,
+) -> crate::Result<String> {
+    let mut text = String::new();
+    if let Some(token) = token {
+        SourceText::check_input(name, token)?;
+    }
+    for (i, scalar) in char::decode_utf16(units.iter().copied()).enumerate() {
+        if i % 256 == 0 {
+            if let Some(token) = token {
+                SourceText::check_input(name, token)?;
+            }
+        }
+        let ch = scalar.map_err(|_| {
+            crate::reader::preflight_error(
+                name,
+                &text,
+                token,
+                crate::Error::try_message(
+                    crate::ErrorKind::Reader,
+                    "Source contains an unpaired Unicode surrogate",
+                ),
+            )
+        })?;
+        if ch.len_utf8() > limit - text.len() {
+            return Err(crate::reader::preflight_error(
+                name,
+                &text,
+                token,
+                crate::Error::try_message(
+                    crate::ErrorKind::Restriction,
+                    "Source exceeds byte limit",
+                ),
+            ));
+        }
+        text.try_reserve(ch.len_utf8())
+            .map_err(|_| crate::Error::allocation_failed("Cannot allocate source text"))?;
+        text.push(ch);
+    }
+    Ok(text)
+}
+
 impl SourceText {
     pub fn new(name: impl Into<String>, text: impl Into<Arc<str>>) -> Self {
         Self::build(name.into(), SourceContent::Shared(text.into()), None)
@@ -365,7 +406,14 @@ impl SourceText {
             Self::check_input(&name, token)?;
             owned.push_str(chunk);
         }
-        Self::build(name, SourceContent::Owned(Arc::new(owned)), Some(token))
+        Self::from_owned_text(name, owned, token)
+    }
+    pub(crate) fn from_owned_text(
+        name: String,
+        text: String,
+        token: &crate::Cancellation,
+    ) -> crate::Result<Self> {
+        Self::build(name, SourceContent::Owned(Arc::new(text)), Some(token))
     }
     pub(crate) fn from_utf8(
         name: String,
@@ -393,11 +441,14 @@ impl SourceText {
                 }
                 Err(error) => {
                     let invalid = offset + error.valid_up_to();
-                    return Err(crate::Error::try_message(
-                        crate::ErrorKind::Reader,
-                        "Invalid UTF-8 source",
-                    )
-                    .with_span(SourceSpan::synthetic(name, invalid, invalid, 1, 1)));
+                    let accepted =
+                        core::str::from_utf8(&bytes[..invalid]).expect("validated UTF-8 prefix");
+                    return Err(crate::reader::preflight_error(
+                        &name,
+                        accepted,
+                        Some(token),
+                        crate::Error::try_message(crate::ErrorKind::Reader, "Invalid UTF-8 source"),
+                    ));
                 }
             };
             if let Some(text) = &mut owned {
@@ -406,10 +457,21 @@ impl SourceText {
             offset += chunk.len();
         }
         Self::check_input(&name, token)?;
-        let text = owned.ok_or_else(|| {
-            crate::Error::try_message(crate::ErrorKind::Restriction, "Source exceeds byte limit")
-        })?;
-        Self::build(name, SourceContent::Owned(Arc::new(text)), Some(token))
+        if let Some(text) = owned {
+            return Self::from_owned_text(name, text, token);
+        }
+        // Byte input validates encoding first, including invalid sequences beyond the source limit.
+        let mut end = limit;
+        while end > 0 && bytes[end] & 0xc0 == 0x80 {
+            end -= 1;
+        }
+        let prefix = core::str::from_utf8(&bytes[..end]).expect("validated UTF-8 prefix");
+        Err(crate::reader::preflight_error(
+            &name,
+            prefix,
+            Some(token),
+            crate::Error::try_message(crate::ErrorKind::Restriction, "Source exceeds byte limit"),
+        ))
     }
     fn check_input(name: &str, token: &crate::Cancellation) -> crate::Result<()> {
         token.check().map_err(|e| e.at_source_start(name))

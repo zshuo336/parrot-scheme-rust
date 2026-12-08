@@ -1,5 +1,15 @@
 # 测试、证据和目标平台验收
 
+## R6RS 附录 A 模型对照
+
+在指定构建机准备官方模型归档和已核验的 Chez 运行时，为每次执行选择新的输出目录。
+
+```sh
+bash tools/env-run.sh python3 tools/run_r6rs_model.py --archive "$MODEL_ARCHIVE" --chez-runtime "$CHEZ_RUNTIME" --output "$MODEL_RESULTS"
+```
+
+当前快照包含 188 个值及异常输入和 24 个动态环境输入。命令离线构建当前 Rust CLI，核验 JVM 制品，逐项保存程序摘要、实际输出与退出状态。Chez 在值套件第 434 行返回过程，Rust 和 JVM 均报告预期的 assertion。[三方对照](progress/evidence/jvm-model-e1548c3-r01-model-replay/report.json)
+
 ## 当前 JVM 对照入口
 
 基础对象、数值工作区、数值词法、浮点打印预算和源码位置五个专项直接执行当前 JUnit 验证过的 CLI JAR。宿主 I/O、UTF-8 捕获、调试状态、检查器、Unicode 语料和 Unicode 词法六个专项使用同一 JAR 及其经过摘要校验的依赖来编译探针。原始报告的 `jvm_reference` 记录实际提交、源码归档、JUnit 报告以及运行制品。历史测试中以 UTF-16 宽度推导字符串拼接上限的预期已按当前 JVM 的 1,048,576 个 Unicode 标量上限修订。
