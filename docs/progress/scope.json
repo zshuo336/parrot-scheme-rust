@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-reader-lexical-8968ea3-r01-debug-storage-verified-source",
+  "revision": "jvm-reader-lexical-8968ea3-r01-inspector-format-recovery",
   "active_task_ids": [
     "T00-01",
     "T00-02",

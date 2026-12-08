@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T18:35:59.604691+00:00",
-  "scope_change": "新增小步 T04-04.555。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "完成过程断点修订的同源码验收",
+  "updated": "2026-12-08T18:42:01.331053+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.629。移除 0，父任务新增及移除均为 0。",
+  "headline": "验证编译检查器多个格式化位置的分配失败恢复",
   "current_task_id": "T04-04",
-  "current_detail": "过程断点修复涉及 5 个 Rust 文件。按 381 个源码摘要核对七份远端报告。std 3,504 项、no_std 2,932 项、共享程序 1,372 个、迁移断言 4,614 项、规范义务 473 条均通过。调试器专项通过 51 项，内部堆 Cortex-M7 仿真通过 29 项。",
+  "current_detail": "编译检查器通过宏展开与反汇编的公开入口触发格式化。在 std 和 no_std 配置分别对 9 和 9 个调用位置持续拒绝分配，均返回资源错误，同进程重试成功。该版 SDK 的待分类位置剩余 43 和 48 个。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,201 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-signed-origins-1c99966-r01-originkit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "虚轴原点与算术版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-originkit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "62422f55285462d6334f73187eab894d77cd5d0025df1e15d41b26070de9de40"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-originkit-soak",
+      "title": "从虚轴原点与算术版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-originkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "086b472dcc1dd86d66dfb7729f2a8a60c3f9f15af46cbc8db2c33c5680898bd3"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-inspector-format-recovery",
+      "title": "归并剩余分配入口",
+      "detail": "编译检查器通过宏展开与反汇编的公开入口触发格式化。在 std 和 no_std 配置分别对 9 和 9 个调用位置持续拒绝分配，均返回资源错误，同进程重试成功。该版 SDK 的待分类位置剩余 43 和 48 个。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-inspector-format-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "006d33b8005461cb44320f50e3be5633676728de2f146a8e1349f279dc438c88"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-breakpointkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "过程断点修复版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-breakpointkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e81609d89567ec5dbc72a8839a150aa16005c7b0e6e888857420fd590ac20804"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-breakpointkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-breakpointkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "47a462cb0b9fc73f72a3fbe6c0ac020c8668c0f8e7bbc214073130c305a8ca3b"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-breakpointkit-install",
+      "title": "过程断点修复版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-breakpointkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0cadca4a22e4ab6eae1873874e976285269cbb5f5270e35b820d0d24af755ec6"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-breakpointkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "过程断点修复版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-breakpointkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8f161371e737d27247fbca6c9c3c64f444f044ca9d97332fb7946baec6515f52"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-breakpointkit-linux-repeat",
+      "title": "核验过程断点修复版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-breakpointkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d57454b04b03c827c45c6c5df33a20b454b54660f9b41db6089121ccfd44ba34"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-breakpointkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "过程断点修复版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-breakpointkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2efc9845f4943f4905ba4394d74e647a6b806ecd88fca5605150c19ecd7fe074"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-breakpointkit-workspace",
+      "title": "过程断点修复版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,504 项、排除 CLI 的无默认特性配置 2,932 项，复用了过程断点修复候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-breakpointkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "02fd7ec303b20cd292d8a6a65a0c334234e42d365f68fea4b4bf74c34cfde890"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-breakpointkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-breakpointkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ba86b0375fae3a8511fe086482631ba4073543f991b5687a002ee5f80dd4cc6e"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-breakpointkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "过程断点修复版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-breakpointkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dc52ed5e5effd897cc676c72ec136365f0f0757e31c4b71a4ce48e52360437d9"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-breakpointkit-migration",
+      "title": "绑定 4614 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-breakpointkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1020ae8481ea8453c6fcdb6fd75675c846a7281bed07cacdd5c6da35ab8532f5"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-breakpointkit-differential",
+      "title": "绑定 1372 个共享程序",
+      "detail": "差分 1372/1372 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-breakpointkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3289fbf11c4081146b081776942b42b905336ee38e0d9ef1f518c97eed54fe2b"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-debug-storage-promoted",
+      "title": "核对构建根目录与已验收的隔离源码一致",
+      "detail": "上一版四份发行归档均已完成读取后，指定构建根目录已切换到过程断点修订。381 个源码摘要及规范索引和通过七组验收的隔离工作区一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-debug-storage-promoted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1fb44ef3188f5d98103e4a45c40f6fa5c7d19b459226c7bc1fb5c8be18becbed"
+    },
     {
       "id": "jvm-reader-lexical-8968ea3-r01-debug-storage-verified-source",
       "title": "绑定过程断点修订的七份远端报告",
