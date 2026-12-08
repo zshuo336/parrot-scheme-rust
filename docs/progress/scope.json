@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-rc5-1dedf37-r01-control-targets",
+  "revision": "jvm-rc5-1dedf37-r01-radixkit-arm-kit",
   "active_task_ids": [
     "T00-01",
     "T00-02",

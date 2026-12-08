@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T04:08:40.022096+00:00",
-  "scope_change": "新增小步 T04-04.342。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "在两种端侧架构上复验多次续延恢复与记录 UID",
-  "current_task_id": "T04-04",
-  "current_detail": "4 个 R6RS 脚本检查多次恢复、相邻续延、多值接收及非生成式 UID。确定性 JVM、AArch64、Cortex-M7 两种堆共执行 16 次，输出逐字节符合各自期望。",
+  "updated": "2026-12-08T04:14:55.925855+00:00",
+  "scope_change": "新增小步 T06-04.397、T06-04.398。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "宽精确数分片输出修订版 AArch64 仿真全部共享语料",
+  "current_task_id": "T06-04",
+  "current_detail": "AArch64 双配置仿真合计 7,111 项通过，含 1,341 个共享程序，板测包已重新构建校验。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-rk3576",
+      "title": "生成可独立执行的宽精确数分片输出修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2f64a39a7cc945b4e9428ea91aa015e8f932297bff587531262da4fa207a66fd"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-arm",
+      "title": "宽精确数分片输出修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8edd6a9675c4eabdf211ec162a8d6b7fb61171b2fecf2ebfffd32bce41645925"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-boundary-programs",
+      "title": "核对 fixnum 符号扩展与旋转次数的端点",
+      "detail": "20 个 fixnum 边界分别在原版 JVM、确定性 JVM、Rust 原生与 AArch64 仿真验证。输出逐字节比对，4/4 种入口与期望一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-boundary-programs/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b2170c78858feeb011e73d40e5fc863910caf1a64814e59266138c2ff1882700"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-reference",
+      "title": "复验 70823a5 确定性 JVM",
+      "detail": "JVM原始JUnit 1413项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0726b97606f2e4c513c71abab945c471792398c20241de6558da142b6a8f446c"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-original",
+      "title": "复验 70823a5 原版 JVM",
+      "detail": "JVM原始JUnit 1413项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d5dd8598c2b243f82b4f115ff0c7ced12120634a0f1812734eff9ee5f654e505"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-scope",
+      "title": "逐文件核对 70823a5 的两项 fixnum 勘误",
+      "detail": "核对 569 个文件的内容与权限，568 个内容相同。唯一变更是专项规范 JSON，涉及 SN-07 的位号边界及 SN-08 的旋转次数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-scope/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "895874a82c63648b813deb3ead168c0c5fff043d3027403cf048cedcdbb8da21"
+    },
     {
       "id": "jvm-rc5-1dedf37-r01-control-targets",
       "title": "在两种端侧架构上复验多次续延恢复与记录 UID",
