@@ -1,0 +1,1466 @@
+(rnrs)	&assertion	syntax
+(rnrs)	&condition	syntax
+(rnrs)	&error	syntax
+(rnrs)	&i/o	syntax
+(rnrs)	&i/o-decoding	syntax
+(rnrs)	&i/o-encoding	syntax
+(rnrs)	&i/o-file-already-exists	syntax
+(rnrs)	&i/o-file-does-not-exist	syntax
+(rnrs)	&i/o-file-is-read-only	syntax
+(rnrs)	&i/o-file-protection	syntax
+(rnrs)	&i/o-filename	syntax
+(rnrs)	&i/o-invalid-position	syntax
+(rnrs)	&i/o-port	syntax
+(rnrs)	&i/o-read	syntax
+(rnrs)	&i/o-write	syntax
+(rnrs)	&implementation-restriction	syntax
+(rnrs)	&irritants	syntax
+(rnrs)	&lexical	syntax
+(rnrs)	&message	syntax
+(rnrs)	&no-infinities	syntax
+(rnrs)	&no-nans	syntax
+(rnrs)	&non-continuable	syntax
+(rnrs)	&serious	syntax
+(rnrs)	&syntax	syntax
+(rnrs)	&undefined	syntax
+(rnrs)	&violation	syntax
+(rnrs)	&warning	syntax
+(rnrs)	&who	syntax
+(rnrs)	*	values
+(rnrs)	+	values
+(rnrs)	-	values
+(rnrs)	...	syntax
+(rnrs)	/	values
+(rnrs)	<	values
+(rnrs)	<=	values
+(rnrs)	=	values
+(rnrs)	=>	syntax
+(rnrs)	>	values
+(rnrs)	>=	values
+(rnrs)	_	syntax
+(rnrs)	abs	values
+(rnrs)	acos	values
+(rnrs)	and	syntax
+(rnrs)	angle	values
+(rnrs)	append	values
+(rnrs)	apply	values
+(rnrs)	asin	values
+(rnrs)	assert	syntax
+(rnrs)	assertion-violation	values
+(rnrs)	assertion-violation?	values
+(rnrs)	assoc	values
+(rnrs)	assp	values
+(rnrs)	assq	values
+(rnrs)	assv	values
+(rnrs)	atan	values
+(rnrs)	begin	syntax
+(rnrs)	binary-port?	values
+(rnrs)	bitwise-and	values
+(rnrs)	bitwise-arithmetic-shift	values
+(rnrs)	bitwise-arithmetic-shift-left	values
+(rnrs)	bitwise-arithmetic-shift-right	values
+(rnrs)	bitwise-bit-count	values
+(rnrs)	bitwise-bit-field	values
+(rnrs)	bitwise-bit-set?	values
+(rnrs)	bitwise-copy-bit	values
+(rnrs)	bitwise-copy-bit-field	values
+(rnrs)	bitwise-first-bit-set	values
+(rnrs)	bitwise-if	values
+(rnrs)	bitwise-ior	values
+(rnrs)	bitwise-length	values
+(rnrs)	bitwise-not	values
+(rnrs)	bitwise-reverse-bit-field	values
+(rnrs)	bitwise-rotate-bit-field	values
+(rnrs)	bitwise-xor	values
+(rnrs)	boolean=?	values
+(rnrs)	boolean?	values
+(rnrs)	bound-identifier=?	values
+(rnrs)	buffer-mode	syntax
+(rnrs)	buffer-mode?	values
+(rnrs)	bytevector->sint-list	values
+(rnrs)	bytevector->string	values
+(rnrs)	bytevector->u8-list	values
+(rnrs)	bytevector->uint-list	values
+(rnrs)	bytevector-copy	values
+(rnrs)	bytevector-copy!	values
+(rnrs)	bytevector-fill!	values
+(rnrs)	bytevector-ieee-double-native-ref	values
+(rnrs)	bytevector-ieee-double-native-set!	values
+(rnrs)	bytevector-ieee-double-ref	values
+(rnrs)	bytevector-ieee-double-set!	values
+(rnrs)	bytevector-ieee-single-native-ref	values
+(rnrs)	bytevector-ieee-single-native-set!	values
+(rnrs)	bytevector-ieee-single-ref	values
+(rnrs)	bytevector-ieee-single-set!	values
+(rnrs)	bytevector-length	values
+(rnrs)	bytevector-s16-native-ref	values
+(rnrs)	bytevector-s16-native-set!	values
+(rnrs)	bytevector-s16-ref	values
+(rnrs)	bytevector-s16-set!	values
+(rnrs)	bytevector-s32-native-ref	values
+(rnrs)	bytevector-s32-native-set!	values
+(rnrs)	bytevector-s32-ref	values
+(rnrs)	bytevector-s32-set!	values
+(rnrs)	bytevector-s64-native-ref	values
+(rnrs)	bytevector-s64-native-set!	values
+(rnrs)	bytevector-s64-ref	values
+(rnrs)	bytevector-s64-set!	values
+(rnrs)	bytevector-s8-ref	values
+(rnrs)	bytevector-s8-set!	values
+(rnrs)	bytevector-sint-ref	values
+(rnrs)	bytevector-sint-set!	values
+(rnrs)	bytevector-u16-native-ref	values
+(rnrs)	bytevector-u16-native-set!	values
+(rnrs)	bytevector-u16-ref	values
+(rnrs)	bytevector-u16-set!	values
+(rnrs)	bytevector-u32-native-ref	values
+(rnrs)	bytevector-u32-native-set!	values
+(rnrs)	bytevector-u32-ref	values
+(rnrs)	bytevector-u32-set!	values
+(rnrs)	bytevector-u64-native-ref	values
+(rnrs)	bytevector-u64-native-set!	values
+(rnrs)	bytevector-u64-ref	values
+(rnrs)	bytevector-u64-set!	values
+(rnrs)	bytevector-u8-ref	values
+(rnrs)	bytevector-u8-set!	values
+(rnrs)	bytevector-uint-ref	values
+(rnrs)	bytevector-uint-set!	values
+(rnrs)	bytevector=?	values
+(rnrs)	bytevector?	values
+(rnrs)	caaaar	values
+(rnrs)	caaadr	values
+(rnrs)	caaar	values
+(rnrs)	caadar	values
+(rnrs)	caaddr	values
+(rnrs)	caadr	values
+(rnrs)	caar	values
+(rnrs)	cadaar	values
+(rnrs)	cadadr	values
+(rnrs)	cadar	values
+(rnrs)	caddar	values
+(rnrs)	cadddr	values
+(rnrs)	caddr	values
+(rnrs)	cadr	values
+(rnrs)	call-with-bytevector-output-port	values
+(rnrs)	call-with-current-continuation	values
+(rnrs)	call-with-input-file	values
+(rnrs)	call-with-output-file	values
+(rnrs)	call-with-port	values
+(rnrs)	call-with-string-output-port	values
+(rnrs)	call-with-values	values
+(rnrs)	call/cc	values
+(rnrs)	car	values
+(rnrs)	case	syntax
+(rnrs)	case-lambda	syntax
+(rnrs)	cdaaar	values
+(rnrs)	cdaadr	values
+(rnrs)	cdaar	values
+(rnrs)	cdadar	values
+(rnrs)	cdaddr	values
+(rnrs)	cdadr	values
+(rnrs)	cdar	values
+(rnrs)	cddaar	values
+(rnrs)	cddadr	values
+(rnrs)	cddar	values
+(rnrs)	cdddar	values
+(rnrs)	cddddr	values
+(rnrs)	cdddr	values
+(rnrs)	cddr	values
+(rnrs)	cdr	values
+(rnrs)	ceiling	values
+(rnrs)	char->integer	values
+(rnrs)	char-alphabetic?	values
+(rnrs)	char-ci<=?	values
+(rnrs)	char-ci<?	values
+(rnrs)	char-ci=?	values
+(rnrs)	char-ci>=?	values
+(rnrs)	char-ci>?	values
+(rnrs)	char-downcase	values
+(rnrs)	char-foldcase	values
+(rnrs)	char-general-category	values
+(rnrs)	char-lower-case?	values
+(rnrs)	char-numeric?	values
+(rnrs)	char-title-case?	values
+(rnrs)	char-titlecase	values
+(rnrs)	char-upcase	values
+(rnrs)	char-upper-case?	values
+(rnrs)	char-whitespace?	values
+(rnrs)	char<=?	values
+(rnrs)	char<?	values
+(rnrs)	char=?	values
+(rnrs)	char>=?	values
+(rnrs)	char>?	values
+(rnrs)	char?	values
+(rnrs)	close-input-port	values
+(rnrs)	close-output-port	values
+(rnrs)	close-port	values
+(rnrs)	command-line	values
+(rnrs)	complex?	values
+(rnrs)	cond	syntax
+(rnrs)	condition	values
+(rnrs)	condition-accessor	values
+(rnrs)	condition-irritants	values
+(rnrs)	condition-message	values
+(rnrs)	condition-predicate	values
+(rnrs)	condition-who	values
+(rnrs)	condition?	values
+(rnrs)	cons	values
+(rnrs)	cons*	values
+(rnrs)	cos	values
+(rnrs)	current-error-port	values
+(rnrs)	current-input-port	values
+(rnrs)	current-output-port	values
+(rnrs)	datum->syntax	values
+(rnrs)	define	syntax
+(rnrs)	define-condition-type	syntax
+(rnrs)	define-enumeration	syntax
+(rnrs)	define-record-type	syntax
+(rnrs)	define-syntax	syntax
+(rnrs)	delete-file	values
+(rnrs)	denominator	values
+(rnrs)	display	values
+(rnrs)	div	values
+(rnrs)	div-and-mod	values
+(rnrs)	div0	values
+(rnrs)	div0-and-mod0	values
+(rnrs)	do	syntax
+(rnrs)	dynamic-wind	values
+(rnrs)	else	syntax
+(rnrs)	endianness	syntax
+(rnrs)	enum-set->list	values
+(rnrs)	enum-set-complement	values
+(rnrs)	enum-set-constructor	values
+(rnrs)	enum-set-difference	values
+(rnrs)	enum-set-indexer	values
+(rnrs)	enum-set-intersection	values
+(rnrs)	enum-set-member?	values
+(rnrs)	enum-set-projection	values
+(rnrs)	enum-set-subset?	values
+(rnrs)	enum-set-union	values
+(rnrs)	enum-set-universe	values
+(rnrs)	enum-set=?	values
+(rnrs)	eof-object	values
+(rnrs)	eof-object?	values
+(rnrs)	eol-style	syntax
+(rnrs)	eq?	values
+(rnrs)	equal-hash	values
+(rnrs)	equal?	values
+(rnrs)	eqv?	values
+(rnrs)	error	values
+(rnrs)	error-handling-mode	syntax
+(rnrs)	error?	values
+(rnrs)	even?	values
+(rnrs)	exact	values
+(rnrs)	exact-integer-sqrt	values
+(rnrs)	exact?	values
+(rnrs)	exists	values
+(rnrs)	exit	values
+(rnrs)	exp	values
+(rnrs)	expt	values
+(rnrs)	fields	syntax
+(rnrs)	file-exists?	values
+(rnrs)	file-options	syntax
+(rnrs)	filter	values
+(rnrs)	find	values
+(rnrs)	finite?	values
+(rnrs)	fixnum->flonum	values
+(rnrs)	fixnum-width	values
+(rnrs)	fixnum?	values
+(rnrs)	fl*	values
+(rnrs)	fl+	values
+(rnrs)	fl-	values
+(rnrs)	fl/	values
+(rnrs)	fl<=?	values
+(rnrs)	fl<?	values
+(rnrs)	fl=?	values
+(rnrs)	fl>=?	values
+(rnrs)	fl>?	values
+(rnrs)	flabs	values
+(rnrs)	flacos	values
+(rnrs)	flasin	values
+(rnrs)	flatan	values
+(rnrs)	flceiling	values
+(rnrs)	flcos	values
+(rnrs)	fldenominator	values
+(rnrs)	fldiv	values
+(rnrs)	fldiv-and-mod	values
+(rnrs)	fldiv0	values
+(rnrs)	fldiv0-and-mod0	values
+(rnrs)	fleven?	values
+(rnrs)	flexp	values
+(rnrs)	flexpt	values
+(rnrs)	flfinite?	values
+(rnrs)	flfloor	values
+(rnrs)	flinfinite?	values
+(rnrs)	flinteger?	values
+(rnrs)	fllog	values
+(rnrs)	flmax	values
+(rnrs)	flmin	values
+(rnrs)	flmod	values
+(rnrs)	flmod0	values
+(rnrs)	flnan?	values
+(rnrs)	flnegative?	values
+(rnrs)	flnumerator	values
+(rnrs)	flodd?	values
+(rnrs)	flonum?	values
+(rnrs)	floor	values
+(rnrs)	flpositive?	values
+(rnrs)	flround	values
+(rnrs)	flsin	values
+(rnrs)	flsqrt	values
+(rnrs)	fltan	values
+(rnrs)	fltruncate	values
+(rnrs)	flush-output-port	values
+(rnrs)	flzero?	values
+(rnrs)	fold-left	values
+(rnrs)	fold-right	values
+(rnrs)	for-all	values
+(rnrs)	for-each	values
+(rnrs)	free-identifier=?	values
+(rnrs)	fx*	values
+(rnrs)	fx*/carry	values
+(rnrs)	fx+	values
+(rnrs)	fx+/carry	values
+(rnrs)	fx-	values
+(rnrs)	fx-/carry	values
+(rnrs)	fx<=?	values
+(rnrs)	fx<?	values
+(rnrs)	fx=?	values
+(rnrs)	fx>=?	values
+(rnrs)	fx>?	values
+(rnrs)	fxand	values
+(rnrs)	fxarithmetic-shift	values
+(rnrs)	fxarithmetic-shift-left	values
+(rnrs)	fxarithmetic-shift-right	values
+(rnrs)	fxbit-count	values
+(rnrs)	fxbit-field	values
+(rnrs)	fxbit-set?	values
+(rnrs)	fxcopy-bit	values
+(rnrs)	fxcopy-bit-field	values
+(rnrs)	fxdiv	values
+(rnrs)	fxdiv-and-mod	values
+(rnrs)	fxdiv0	values
+(rnrs)	fxdiv0-and-mod0	values
+(rnrs)	fxeven?	values
+(rnrs)	fxfirst-bit-set	values
+(rnrs)	fxif	values
+(rnrs)	fxior	values
+(rnrs)	fxlength	values
+(rnrs)	fxmax	values
+(rnrs)	fxmin	values
+(rnrs)	fxmod	values
+(rnrs)	fxmod0	values
+(rnrs)	fxnegative?	values
+(rnrs)	fxnot	values
+(rnrs)	fxodd?	values
+(rnrs)	fxpositive?	values
+(rnrs)	fxreverse-bit-field	values
+(rnrs)	fxrotate-bit-field	values
+(rnrs)	fxxor	values
+(rnrs)	fxzero?	values
+(rnrs)	gcd	values
+(rnrs)	generate-temporaries	values
+(rnrs)	get-bytevector-all	values
+(rnrs)	get-bytevector-n	values
+(rnrs)	get-bytevector-n!	values
+(rnrs)	get-bytevector-some	values
+(rnrs)	get-char	values
+(rnrs)	get-datum	values
+(rnrs)	get-line	values
+(rnrs)	get-string-all	values
+(rnrs)	get-string-n	values
+(rnrs)	get-string-n!	values
+(rnrs)	get-u8	values
+(rnrs)	greatest-fixnum	values
+(rnrs)	guard	syntax
+(rnrs)	hashtable-clear!	values
+(rnrs)	hashtable-contains?	values
+(rnrs)	hashtable-copy	values
+(rnrs)	hashtable-delete!	values
+(rnrs)	hashtable-entries	values
+(rnrs)	hashtable-equivalence-function	values
+(rnrs)	hashtable-hash-function	values
+(rnrs)	hashtable-keys	values
+(rnrs)	hashtable-mutable?	values
+(rnrs)	hashtable-ref	values
+(rnrs)	hashtable-set!	values
+(rnrs)	hashtable-size	values
+(rnrs)	hashtable-update!	values
+(rnrs)	hashtable?	values
+(rnrs)	i/o-decoding-error?	values
+(rnrs)	i/o-encoding-error-char	values
+(rnrs)	i/o-encoding-error?	values
+(rnrs)	i/o-error-filename	values
+(rnrs)	i/o-error-port	values
+(rnrs)	i/o-error-position	values
+(rnrs)	i/o-error?	values
+(rnrs)	i/o-file-already-exists-error?	values
+(rnrs)	i/o-file-does-not-exist-error?	values
+(rnrs)	i/o-file-is-read-only-error?	values
+(rnrs)	i/o-file-protection-error?	values
+(rnrs)	i/o-filename-error?	values
+(rnrs)	i/o-invalid-position-error?	values
+(rnrs)	i/o-port-error?	values
+(rnrs)	i/o-read-error?	values
+(rnrs)	i/o-write-error?	values
+(rnrs)	identifier-syntax	syntax
+(rnrs)	identifier?	values
+(rnrs)	if	syntax
+(rnrs)	imag-part	values
+(rnrs)	immutable	syntax
+(rnrs)	implementation-restriction-violation?	values
+(rnrs)	inexact	values
+(rnrs)	inexact?	values
+(rnrs)	infinite?	values
+(rnrs)	input-port?	values
+(rnrs)	integer->char	values
+(rnrs)	integer-valued?	values
+(rnrs)	integer?	values
+(rnrs)	irritants-condition?	values
+(rnrs)	lambda	syntax
+(rnrs)	latin-1-codec	values
+(rnrs)	lcm	values
+(rnrs)	least-fixnum	values
+(rnrs)	length	values
+(rnrs)	let	syntax
+(rnrs)	let*	syntax
+(rnrs)	let*-values	syntax
+(rnrs)	let-syntax	syntax
+(rnrs)	let-values	syntax
+(rnrs)	letrec	syntax
+(rnrs)	letrec*	syntax
+(rnrs)	letrec-syntax	syntax
+(rnrs)	lexical-violation?	values
+(rnrs)	list	values
+(rnrs)	list->string	values
+(rnrs)	list->vector	values
+(rnrs)	list-ref	values
+(rnrs)	list-sort	values
+(rnrs)	list-tail	values
+(rnrs)	list?	values
+(rnrs)	log	values
+(rnrs)	lookahead-char	values
+(rnrs)	lookahead-u8	values
+(rnrs)	magnitude	values
+(rnrs)	make-assertion-violation	values
+(rnrs)	make-bytevector	values
+(rnrs)	make-custom-binary-input-port	values
+(rnrs)	make-custom-binary-input/output-port	values
+(rnrs)	make-custom-binary-output-port	values
+(rnrs)	make-custom-textual-input-port	values
+(rnrs)	make-custom-textual-input/output-port	values
+(rnrs)	make-custom-textual-output-port	values
+(rnrs)	make-enumeration	values
+(rnrs)	make-eq-hashtable	values
+(rnrs)	make-eqv-hashtable	values
+(rnrs)	make-error	values
+(rnrs)	make-hashtable	values
+(rnrs)	make-i/o-decoding-error	values
+(rnrs)	make-i/o-encoding-error	values
+(rnrs)	make-i/o-error	values
+(rnrs)	make-i/o-file-already-exists-error	values
+(rnrs)	make-i/o-file-does-not-exist-error	values
+(rnrs)	make-i/o-file-is-read-only-error	values
+(rnrs)	make-i/o-file-protection-error	values
+(rnrs)	make-i/o-filename-error	values
+(rnrs)	make-i/o-invalid-position-error	values
+(rnrs)	make-i/o-port-error	values
+(rnrs)	make-i/o-read-error	values
+(rnrs)	make-i/o-write-error	values
+(rnrs)	make-implementation-restriction-violation	values
+(rnrs)	make-irritants-condition	values
+(rnrs)	make-lexical-violation	values
+(rnrs)	make-message-condition	values
+(rnrs)	make-no-infinities-violation	values
+(rnrs)	make-no-nans-violation	values
+(rnrs)	make-non-continuable-violation	values
+(rnrs)	make-polar	values
+(rnrs)	make-record-constructor-descriptor	values
+(rnrs)	make-record-type-descriptor	values
+(rnrs)	make-rectangular	values
+(rnrs)	make-serious-condition	values
+(rnrs)	make-string	values
+(rnrs)	make-syntax-violation	values
+(rnrs)	make-transcoder	values
+(rnrs)	make-undefined-violation	values
+(rnrs)	make-variable-transformer	values
+(rnrs)	make-vector	values
+(rnrs)	make-violation	values
+(rnrs)	make-warning	values
+(rnrs)	make-who-condition	values
+(rnrs)	map	values
+(rnrs)	max	values
+(rnrs)	member	values
+(rnrs)	memp	values
+(rnrs)	memq	values
+(rnrs)	memv	values
+(rnrs)	message-condition?	values
+(rnrs)	min	values
+(rnrs)	mod	values
+(rnrs)	mod0	values
+(rnrs)	mutable	syntax
+(rnrs)	nan?	values
+(rnrs)	native-endianness	values
+(rnrs)	native-eol-style	values
+(rnrs)	native-transcoder	values
+(rnrs)	negative?	values
+(rnrs)	newline	values
+(rnrs)	no-infinities-violation?	values
+(rnrs)	no-nans-violation?	values
+(rnrs)	non-continuable-violation?	values
+(rnrs)	nongenerative	syntax
+(rnrs)	not	values
+(rnrs)	null?	values
+(rnrs)	number->string	values
+(rnrs)	number?	values
+(rnrs)	numerator	values
+(rnrs)	odd?	values
+(rnrs)	opaque	syntax
+(rnrs)	open-bytevector-input-port	values
+(rnrs)	open-bytevector-output-port	values
+(rnrs)	open-file-input-port	values
+(rnrs)	open-file-input/output-port	values
+(rnrs)	open-file-output-port	values
+(rnrs)	open-input-file	values
+(rnrs)	open-output-file	values
+(rnrs)	open-string-input-port	values
+(rnrs)	open-string-output-port	values
+(rnrs)	or	syntax
+(rnrs)	output-port-buffer-mode	values
+(rnrs)	output-port?	values
+(rnrs)	pair?	values
+(rnrs)	parent	syntax
+(rnrs)	parent-rtd	syntax
+(rnrs)	partition	values
+(rnrs)	peek-char	values
+(rnrs)	port-eof?	values
+(rnrs)	port-has-port-position?	values
+(rnrs)	port-has-set-port-position!?	values
+(rnrs)	port-position	values
+(rnrs)	port-transcoder	values
+(rnrs)	port?	values
+(rnrs)	positive?	values
+(rnrs)	procedure?	values
+(rnrs)	protocol	syntax
+(rnrs)	put-bytevector	values
+(rnrs)	put-char	values
+(rnrs)	put-datum	values
+(rnrs)	put-string	values
+(rnrs)	put-u8	values
+(rnrs)	quasiquote	syntax
+(rnrs)	quasisyntax	syntax
+(rnrs)	quote	syntax
+(rnrs)	raise	values
+(rnrs)	raise-continuable	values
+(rnrs)	rational-valued?	values
+(rnrs)	rational?	values
+(rnrs)	rationalize	values
+(rnrs)	read	values
+(rnrs)	read-char	values
+(rnrs)	real->flonum	values
+(rnrs)	real-part	values
+(rnrs)	real-valued?	values
+(rnrs)	real?	values
+(rnrs)	record-accessor	values
+(rnrs)	record-constructor	values
+(rnrs)	record-constructor-descriptor	syntax
+(rnrs)	record-field-mutable?	values
+(rnrs)	record-mutator	values
+(rnrs)	record-predicate	values
+(rnrs)	record-rtd	values
+(rnrs)	record-type-descriptor	syntax
+(rnrs)	record-type-descriptor?	values
+(rnrs)	record-type-field-names	values
+(rnrs)	record-type-generative?	values
+(rnrs)	record-type-name	values
+(rnrs)	record-type-opaque?	values
+(rnrs)	record-type-parent	values
+(rnrs)	record-type-sealed?	values
+(rnrs)	record-type-uid	values
+(rnrs)	record?	values
+(rnrs)	remove	values
+(rnrs)	remp	values
+(rnrs)	remq	values
+(rnrs)	remv	values
+(rnrs)	reverse	values
+(rnrs)	round	values
+(rnrs)	sealed	syntax
+(rnrs)	serious-condition?	values
+(rnrs)	set!	syntax
+(rnrs)	set-port-position!	values
+(rnrs)	simple-conditions	values
+(rnrs)	sin	values
+(rnrs)	sint-list->bytevector	values
+(rnrs)	sqrt	values
+(rnrs)	standard-error-port	values
+(rnrs)	standard-input-port	values
+(rnrs)	standard-output-port	values
+(rnrs)	string	values
+(rnrs)	string->bytevector	values
+(rnrs)	string->list	values
+(rnrs)	string->number	values
+(rnrs)	string->symbol	values
+(rnrs)	string->utf16	values
+(rnrs)	string->utf32	values
+(rnrs)	string->utf8	values
+(rnrs)	string-append	values
+(rnrs)	string-ci-hash	values
+(rnrs)	string-ci<=?	values
+(rnrs)	string-ci<?	values
+(rnrs)	string-ci=?	values
+(rnrs)	string-ci>=?	values
+(rnrs)	string-ci>?	values
+(rnrs)	string-copy	values
+(rnrs)	string-downcase	values
+(rnrs)	string-foldcase	values
+(rnrs)	string-for-each	values
+(rnrs)	string-hash	values
+(rnrs)	string-length	values
+(rnrs)	string-normalize-nfc	values
+(rnrs)	string-normalize-nfd	values
+(rnrs)	string-normalize-nfkc	values
+(rnrs)	string-normalize-nfkd	values
+(rnrs)	string-ref	values
+(rnrs)	string-titlecase	values
+(rnrs)	string-upcase	values
+(rnrs)	string<=?	values
+(rnrs)	string<?	values
+(rnrs)	string=?	values
+(rnrs)	string>=?	values
+(rnrs)	string>?	values
+(rnrs)	string?	values
+(rnrs)	substring	values
+(rnrs)	symbol->string	values
+(rnrs)	symbol-hash	values
+(rnrs)	symbol=?	values
+(rnrs)	symbol?	values
+(rnrs)	syntax	syntax
+(rnrs)	syntax->datum	values
+(rnrs)	syntax-case	syntax
+(rnrs)	syntax-rules	syntax
+(rnrs)	syntax-violation	values
+(rnrs)	syntax-violation-form	values
+(rnrs)	syntax-violation-subform	values
+(rnrs)	syntax-violation?	values
+(rnrs)	tan	values
+(rnrs)	textual-port?	values
+(rnrs)	transcoded-port	values
+(rnrs)	transcoder-codec	values
+(rnrs)	transcoder-eol-style	values
+(rnrs)	transcoder-error-handling-mode	values
+(rnrs)	truncate	values
+(rnrs)	u8-list->bytevector	values
+(rnrs)	uint-list->bytevector	values
+(rnrs)	undefined-violation?	values
+(rnrs)	unless	syntax
+(rnrs)	unquote	syntax
+(rnrs)	unquote-splicing	syntax
+(rnrs)	unsyntax	syntax
+(rnrs)	unsyntax-splicing	syntax
+(rnrs)	utf-16-codec	values
+(rnrs)	utf-8-codec	values
+(rnrs)	utf16->string	values
+(rnrs)	utf32->string	values
+(rnrs)	utf8->string	values
+(rnrs)	values	values
+(rnrs)	vector	values
+(rnrs)	vector->list	values
+(rnrs)	vector-fill!	values
+(rnrs)	vector-for-each	values
+(rnrs)	vector-length	values
+(rnrs)	vector-map	values
+(rnrs)	vector-ref	values
+(rnrs)	vector-set!	values
+(rnrs)	vector-sort	values
+(rnrs)	vector-sort!	values
+(rnrs)	vector?	values
+(rnrs)	violation?	values
+(rnrs)	warning?	values
+(rnrs)	when	syntax
+(rnrs)	who-condition?	values
+(rnrs)	with-exception-handler	values
+(rnrs)	with-input-from-file	values
+(rnrs)	with-output-to-file	values
+(rnrs)	with-syntax	syntax
+(rnrs)	write	values
+(rnrs)	write-char	values
+(rnrs)	zero?	values
+(rnrs base)	*	values
+(rnrs base)	+	values
+(rnrs base)	-	values
+(rnrs base)	...	syntax
+(rnrs base)	/	values
+(rnrs base)	<	values
+(rnrs base)	<=	values
+(rnrs base)	=	values
+(rnrs base)	=>	syntax
+(rnrs base)	>	values
+(rnrs base)	>=	values
+(rnrs base)	_	syntax
+(rnrs base)	abs	values
+(rnrs base)	acos	values
+(rnrs base)	and	syntax
+(rnrs base)	angle	values
+(rnrs base)	append	values
+(rnrs base)	apply	values
+(rnrs base)	asin	values
+(rnrs base)	assert	syntax
+(rnrs base)	assertion-violation	values
+(rnrs base)	atan	values
+(rnrs base)	begin	syntax
+(rnrs base)	boolean=?	values
+(rnrs base)	boolean?	values
+(rnrs base)	caaaar	values
+(rnrs base)	caaadr	values
+(rnrs base)	caaar	values
+(rnrs base)	caadar	values
+(rnrs base)	caaddr	values
+(rnrs base)	caadr	values
+(rnrs base)	caar	values
+(rnrs base)	cadaar	values
+(rnrs base)	cadadr	values
+(rnrs base)	cadar	values
+(rnrs base)	caddar	values
+(rnrs base)	cadddr	values
+(rnrs base)	caddr	values
+(rnrs base)	cadr	values
+(rnrs base)	call-with-current-continuation	values
+(rnrs base)	call-with-values	values
+(rnrs base)	call/cc	values
+(rnrs base)	car	values
+(rnrs base)	case	syntax
+(rnrs base)	cdaaar	values
+(rnrs base)	cdaadr	values
+(rnrs base)	cdaar	values
+(rnrs base)	cdadar	values
+(rnrs base)	cdaddr	values
+(rnrs base)	cdadr	values
+(rnrs base)	cdar	values
+(rnrs base)	cddaar	values
+(rnrs base)	cddadr	values
+(rnrs base)	cddar	values
+(rnrs base)	cdddar	values
+(rnrs base)	cddddr	values
+(rnrs base)	cdddr	values
+(rnrs base)	cddr	values
+(rnrs base)	cdr	values
+(rnrs base)	ceiling	values
+(rnrs base)	char->integer	values
+(rnrs base)	char<=?	values
+(rnrs base)	char<?	values
+(rnrs base)	char=?	values
+(rnrs base)	char>=?	values
+(rnrs base)	char>?	values
+(rnrs base)	char?	values
+(rnrs base)	complex?	values
+(rnrs base)	cond	syntax
+(rnrs base)	cons	values
+(rnrs base)	cos	values
+(rnrs base)	define	syntax
+(rnrs base)	define-syntax	syntax
+(rnrs base)	denominator	values
+(rnrs base)	div	values
+(rnrs base)	div-and-mod	values
+(rnrs base)	div0	values
+(rnrs base)	div0-and-mod0	values
+(rnrs base)	dynamic-wind	values
+(rnrs base)	else	syntax
+(rnrs base)	eq?	values
+(rnrs base)	equal?	values
+(rnrs base)	eqv?	values
+(rnrs base)	error	values
+(rnrs base)	even?	values
+(rnrs base)	exact	values
+(rnrs base)	exact-integer-sqrt	values
+(rnrs base)	exact?	values
+(rnrs base)	exp	values
+(rnrs base)	expt	values
+(rnrs base)	finite?	values
+(rnrs base)	floor	values
+(rnrs base)	for-each	values
+(rnrs base)	gcd	values
+(rnrs base)	identifier-syntax	syntax
+(rnrs base)	if	syntax
+(rnrs base)	imag-part	values
+(rnrs base)	inexact	values
+(rnrs base)	inexact?	values
+(rnrs base)	infinite?	values
+(rnrs base)	integer->char	values
+(rnrs base)	integer-valued?	values
+(rnrs base)	integer?	values
+(rnrs base)	lambda	syntax
+(rnrs base)	lcm	values
+(rnrs base)	length	values
+(rnrs base)	let	syntax
+(rnrs base)	let*	syntax
+(rnrs base)	let*-values	syntax
+(rnrs base)	let-syntax	syntax
+(rnrs base)	let-values	syntax
+(rnrs base)	letrec	syntax
+(rnrs base)	letrec*	syntax
+(rnrs base)	letrec-syntax	syntax
+(rnrs base)	list	values
+(rnrs base)	list->string	values
+(rnrs base)	list->vector	values
+(rnrs base)	list-ref	values
+(rnrs base)	list-tail	values
+(rnrs base)	list?	values
+(rnrs base)	log	values
+(rnrs base)	magnitude	values
+(rnrs base)	make-polar	values
+(rnrs base)	make-rectangular	values
+(rnrs base)	make-string	values
+(rnrs base)	make-vector	values
+(rnrs base)	map	values
+(rnrs base)	max	values
+(rnrs base)	min	values
+(rnrs base)	mod	values
+(rnrs base)	mod0	values
+(rnrs base)	nan?	values
+(rnrs base)	negative?	values
+(rnrs base)	not	values
+(rnrs base)	null?	values
+(rnrs base)	number->string	values
+(rnrs base)	number?	values
+(rnrs base)	numerator	values
+(rnrs base)	odd?	values
+(rnrs base)	or	syntax
+(rnrs base)	pair?	values
+(rnrs base)	positive?	values
+(rnrs base)	procedure?	values
+(rnrs base)	quasiquote	syntax
+(rnrs base)	quote	syntax
+(rnrs base)	rational-valued?	values
+(rnrs base)	rational?	values
+(rnrs base)	rationalize	values
+(rnrs base)	real-part	values
+(rnrs base)	real-valued?	values
+(rnrs base)	real?	values
+(rnrs base)	reverse	values
+(rnrs base)	round	values
+(rnrs base)	set!	syntax
+(rnrs base)	sin	values
+(rnrs base)	sqrt	values
+(rnrs base)	string	values
+(rnrs base)	string->list	values
+(rnrs base)	string->number	values
+(rnrs base)	string->symbol	values
+(rnrs base)	string-append	values
+(rnrs base)	string-copy	values
+(rnrs base)	string-for-each	values
+(rnrs base)	string-length	values
+(rnrs base)	string-ref	values
+(rnrs base)	string<=?	values
+(rnrs base)	string<?	values
+(rnrs base)	string=?	values
+(rnrs base)	string>=?	values
+(rnrs base)	string>?	values
+(rnrs base)	string?	values
+(rnrs base)	substring	values
+(rnrs base)	symbol->string	values
+(rnrs base)	symbol=?	values
+(rnrs base)	symbol?	values
+(rnrs base)	syntax-rules	syntax
+(rnrs base)	tan	values
+(rnrs base)	truncate	values
+(rnrs base)	unquote	syntax
+(rnrs base)	unquote-splicing	syntax
+(rnrs base)	values	values
+(rnrs base)	vector	values
+(rnrs base)	vector->list	values
+(rnrs base)	vector-fill!	values
+(rnrs base)	vector-for-each	values
+(rnrs base)	vector-length	values
+(rnrs base)	vector-map	values
+(rnrs base)	vector-ref	values
+(rnrs base)	vector-set!	values
+(rnrs base)	vector?	values
+(rnrs base)	zero?	values
+(rnrs unicode)	char-alphabetic?	values
+(rnrs unicode)	char-ci<=?	values
+(rnrs unicode)	char-ci<?	values
+(rnrs unicode)	char-ci=?	values
+(rnrs unicode)	char-ci>=?	values
+(rnrs unicode)	char-ci>?	values
+(rnrs unicode)	char-downcase	values
+(rnrs unicode)	char-foldcase	values
+(rnrs unicode)	char-general-category	values
+(rnrs unicode)	char-lower-case?	values
+(rnrs unicode)	char-numeric?	values
+(rnrs unicode)	char-title-case?	values
+(rnrs unicode)	char-titlecase	values
+(rnrs unicode)	char-upcase	values
+(rnrs unicode)	char-upper-case?	values
+(rnrs unicode)	char-whitespace?	values
+(rnrs unicode)	string-ci<=?	values
+(rnrs unicode)	string-ci<?	values
+(rnrs unicode)	string-ci=?	values
+(rnrs unicode)	string-ci>=?	values
+(rnrs unicode)	string-ci>?	values
+(rnrs unicode)	string-downcase	values
+(rnrs unicode)	string-foldcase	values
+(rnrs unicode)	string-normalize-nfc	values
+(rnrs unicode)	string-normalize-nfd	values
+(rnrs unicode)	string-normalize-nfkc	values
+(rnrs unicode)	string-normalize-nfkd	values
+(rnrs unicode)	string-titlecase	values
+(rnrs unicode)	string-upcase	values
+(rnrs bytevectors)	bytevector->sint-list	values
+(rnrs bytevectors)	bytevector->u8-list	values
+(rnrs bytevectors)	bytevector->uint-list	values
+(rnrs bytevectors)	bytevector-copy	values
+(rnrs bytevectors)	bytevector-copy!	values
+(rnrs bytevectors)	bytevector-fill!	values
+(rnrs bytevectors)	bytevector-ieee-double-native-ref	values
+(rnrs bytevectors)	bytevector-ieee-double-native-set!	values
+(rnrs bytevectors)	bytevector-ieee-double-ref	values
+(rnrs bytevectors)	bytevector-ieee-double-set!	values
+(rnrs bytevectors)	bytevector-ieee-single-native-ref	values
+(rnrs bytevectors)	bytevector-ieee-single-native-set!	values
+(rnrs bytevectors)	bytevector-ieee-single-ref	values
+(rnrs bytevectors)	bytevector-ieee-single-set!	values
+(rnrs bytevectors)	bytevector-length	values
+(rnrs bytevectors)	bytevector-s16-native-ref	values
+(rnrs bytevectors)	bytevector-s16-native-set!	values
+(rnrs bytevectors)	bytevector-s16-ref	values
+(rnrs bytevectors)	bytevector-s16-set!	values
+(rnrs bytevectors)	bytevector-s32-native-ref	values
+(rnrs bytevectors)	bytevector-s32-native-set!	values
+(rnrs bytevectors)	bytevector-s32-ref	values
+(rnrs bytevectors)	bytevector-s32-set!	values
+(rnrs bytevectors)	bytevector-s64-native-ref	values
+(rnrs bytevectors)	bytevector-s64-native-set!	values
+(rnrs bytevectors)	bytevector-s64-ref	values
+(rnrs bytevectors)	bytevector-s64-set!	values
+(rnrs bytevectors)	bytevector-s8-ref	values
+(rnrs bytevectors)	bytevector-s8-set!	values
+(rnrs bytevectors)	bytevector-sint-ref	values
+(rnrs bytevectors)	bytevector-sint-set!	values
+(rnrs bytevectors)	bytevector-u16-native-ref	values
+(rnrs bytevectors)	bytevector-u16-native-set!	values
+(rnrs bytevectors)	bytevector-u16-ref	values
+(rnrs bytevectors)	bytevector-u16-set!	values
+(rnrs bytevectors)	bytevector-u32-native-ref	values
+(rnrs bytevectors)	bytevector-u32-native-set!	values
+(rnrs bytevectors)	bytevector-u32-ref	values
+(rnrs bytevectors)	bytevector-u32-set!	values
+(rnrs bytevectors)	bytevector-u64-native-ref	values
+(rnrs bytevectors)	bytevector-u64-native-set!	values
+(rnrs bytevectors)	bytevector-u64-ref	values
+(rnrs bytevectors)	bytevector-u64-set!	values
+(rnrs bytevectors)	bytevector-u8-ref	values
+(rnrs bytevectors)	bytevector-u8-set!	values
+(rnrs bytevectors)	bytevector-uint-ref	values
+(rnrs bytevectors)	bytevector-uint-set!	values
+(rnrs bytevectors)	bytevector=?	values
+(rnrs bytevectors)	bytevector?	values
+(rnrs bytevectors)	endianness	syntax
+(rnrs bytevectors)	make-bytevector	values
+(rnrs bytevectors)	native-endianness	values
+(rnrs bytevectors)	sint-list->bytevector	values
+(rnrs bytevectors)	string->utf16	values
+(rnrs bytevectors)	string->utf32	values
+(rnrs bytevectors)	string->utf8	values
+(rnrs bytevectors)	u8-list->bytevector	values
+(rnrs bytevectors)	uint-list->bytevector	values
+(rnrs bytevectors)	utf16->string	values
+(rnrs bytevectors)	utf32->string	values
+(rnrs bytevectors)	utf8->string	values
+(rnrs lists)	assoc	values
+(rnrs lists)	assp	values
+(rnrs lists)	assq	values
+(rnrs lists)	assv	values
+(rnrs lists)	cons*	values
+(rnrs lists)	exists	values
+(rnrs lists)	filter	values
+(rnrs lists)	find	values
+(rnrs lists)	fold-left	values
+(rnrs lists)	fold-right	values
+(rnrs lists)	for-all	values
+(rnrs lists)	member	values
+(rnrs lists)	memp	values
+(rnrs lists)	memq	values
+(rnrs lists)	memv	values
+(rnrs lists)	partition	values
+(rnrs lists)	remove	values
+(rnrs lists)	remp	values
+(rnrs lists)	remq	values
+(rnrs lists)	remv	values
+(rnrs sorting)	list-sort	values
+(rnrs sorting)	vector-sort	values
+(rnrs sorting)	vector-sort!	values
+(rnrs control)	case-lambda	syntax
+(rnrs control)	do	syntax
+(rnrs control)	unless	syntax
+(rnrs control)	when	syntax
+(rnrs records syntactic)	define-record-type	syntax
+(rnrs records syntactic)	fields	syntax
+(rnrs records syntactic)	immutable	syntax
+(rnrs records syntactic)	mutable	syntax
+(rnrs records syntactic)	nongenerative	syntax
+(rnrs records syntactic)	opaque	syntax
+(rnrs records syntactic)	parent	syntax
+(rnrs records syntactic)	parent-rtd	syntax
+(rnrs records syntactic)	protocol	syntax
+(rnrs records syntactic)	record-constructor-descriptor	syntax
+(rnrs records syntactic)	record-type-descriptor	syntax
+(rnrs records syntactic)	sealed	syntax
+(rnrs records procedural)	make-record-constructor-descriptor	values
+(rnrs records procedural)	make-record-type-descriptor	values
+(rnrs records procedural)	record-accessor	values
+(rnrs records procedural)	record-constructor	values
+(rnrs records procedural)	record-mutator	values
+(rnrs records procedural)	record-predicate	values
+(rnrs records procedural)	record-type-descriptor?	values
+(rnrs records inspection)	record-field-mutable?	values
+(rnrs records inspection)	record-rtd	values
+(rnrs records inspection)	record-type-field-names	values
+(rnrs records inspection)	record-type-generative?	values
+(rnrs records inspection)	record-type-name	values
+(rnrs records inspection)	record-type-opaque?	values
+(rnrs records inspection)	record-type-parent	values
+(rnrs records inspection)	record-type-sealed?	values
+(rnrs records inspection)	record-type-uid	values
+(rnrs records inspection)	record?	values
+(rnrs exceptions)	=>	syntax
+(rnrs exceptions)	else	syntax
+(rnrs exceptions)	guard	syntax
+(rnrs exceptions)	raise	values
+(rnrs exceptions)	raise-continuable	values
+(rnrs exceptions)	with-exception-handler	values
+(rnrs conditions)	&assertion	syntax
+(rnrs conditions)	&condition	syntax
+(rnrs conditions)	&error	syntax
+(rnrs conditions)	&implementation-restriction	syntax
+(rnrs conditions)	&irritants	syntax
+(rnrs conditions)	&lexical	syntax
+(rnrs conditions)	&message	syntax
+(rnrs conditions)	&non-continuable	syntax
+(rnrs conditions)	&serious	syntax
+(rnrs conditions)	&syntax	syntax
+(rnrs conditions)	&undefined	syntax
+(rnrs conditions)	&violation	syntax
+(rnrs conditions)	&warning	syntax
+(rnrs conditions)	&who	syntax
+(rnrs conditions)	assertion-violation?	values
+(rnrs conditions)	condition	values
+(rnrs conditions)	condition-accessor	values
+(rnrs conditions)	condition-irritants	values
+(rnrs conditions)	condition-message	values
+(rnrs conditions)	condition-predicate	values
+(rnrs conditions)	condition-who	values
+(rnrs conditions)	condition?	values
+(rnrs conditions)	define-condition-type	syntax
+(rnrs conditions)	error?	values
+(rnrs conditions)	implementation-restriction-violation?	values
+(rnrs conditions)	irritants-condition?	values
+(rnrs conditions)	lexical-violation?	values
+(rnrs conditions)	make-assertion-violation	values
+(rnrs conditions)	make-error	values
+(rnrs conditions)	make-implementation-restriction-violation	values
+(rnrs conditions)	make-irritants-condition	values
+(rnrs conditions)	make-lexical-violation	values
+(rnrs conditions)	make-message-condition	values
+(rnrs conditions)	make-non-continuable-violation	values
+(rnrs conditions)	make-serious-condition	values
+(rnrs conditions)	make-syntax-violation	values
+(rnrs conditions)	make-undefined-violation	values
+(rnrs conditions)	make-violation	values
+(rnrs conditions)	make-warning	values
+(rnrs conditions)	make-who-condition	values
+(rnrs conditions)	message-condition?	values
+(rnrs conditions)	non-continuable-violation?	values
+(rnrs conditions)	serious-condition?	values
+(rnrs conditions)	simple-conditions	values
+(rnrs conditions)	syntax-violation-form	values
+(rnrs conditions)	syntax-violation-subform	values
+(rnrs conditions)	syntax-violation?	values
+(rnrs conditions)	undefined-violation?	values
+(rnrs conditions)	violation?	values
+(rnrs conditions)	warning?	values
+(rnrs conditions)	who-condition?	values
+(rnrs io ports)	&i/o	syntax
+(rnrs io ports)	&i/o-decoding	syntax
+(rnrs io ports)	&i/o-encoding	syntax
+(rnrs io ports)	&i/o-file-already-exists	syntax
+(rnrs io ports)	&i/o-file-does-not-exist	syntax
+(rnrs io ports)	&i/o-file-is-read-only	syntax
+(rnrs io ports)	&i/o-file-protection	syntax
+(rnrs io ports)	&i/o-filename	syntax
+(rnrs io ports)	&i/o-invalid-position	syntax
+(rnrs io ports)	&i/o-port	syntax
+(rnrs io ports)	&i/o-read	syntax
+(rnrs io ports)	&i/o-write	syntax
+(rnrs io ports)	binary-port?	values
+(rnrs io ports)	buffer-mode	syntax
+(rnrs io ports)	buffer-mode?	values
+(rnrs io ports)	bytevector->string	values
+(rnrs io ports)	call-with-bytevector-output-port	values
+(rnrs io ports)	call-with-port	values
+(rnrs io ports)	call-with-string-output-port	values
+(rnrs io ports)	close-port	values
+(rnrs io ports)	current-error-port	values
+(rnrs io ports)	current-input-port	values
+(rnrs io ports)	current-output-port	values
+(rnrs io ports)	eof-object	values
+(rnrs io ports)	eof-object?	values
+(rnrs io ports)	eol-style	syntax
+(rnrs io ports)	error-handling-mode	syntax
+(rnrs io ports)	file-options	syntax
+(rnrs io ports)	flush-output-port	values
+(rnrs io ports)	get-bytevector-all	values
+(rnrs io ports)	get-bytevector-n	values
+(rnrs io ports)	get-bytevector-n!	values
+(rnrs io ports)	get-bytevector-some	values
+(rnrs io ports)	get-char	values
+(rnrs io ports)	get-datum	values
+(rnrs io ports)	get-line	values
+(rnrs io ports)	get-string-all	values
+(rnrs io ports)	get-string-n	values
+(rnrs io ports)	get-string-n!	values
+(rnrs io ports)	get-u8	values
+(rnrs io ports)	i/o-decoding-error?	values
+(rnrs io ports)	i/o-encoding-error-char	values
+(rnrs io ports)	i/o-encoding-error?	values
+(rnrs io ports)	i/o-error-filename	values
+(rnrs io ports)	i/o-error-port	values
+(rnrs io ports)	i/o-error-position	values
+(rnrs io ports)	i/o-error?	values
+(rnrs io ports)	i/o-file-already-exists-error?	values
+(rnrs io ports)	i/o-file-does-not-exist-error?	values
+(rnrs io ports)	i/o-file-is-read-only-error?	values
+(rnrs io ports)	i/o-file-protection-error?	values
+(rnrs io ports)	i/o-filename-error?	values
+(rnrs io ports)	i/o-invalid-position-error?	values
+(rnrs io ports)	i/o-port-error?	values
+(rnrs io ports)	i/o-read-error?	values
+(rnrs io ports)	i/o-write-error?	values
+(rnrs io ports)	input-port?	values
+(rnrs io ports)	latin-1-codec	values
+(rnrs io ports)	lookahead-char	values
+(rnrs io ports)	lookahead-u8	values
+(rnrs io ports)	make-custom-binary-input-port	values
+(rnrs io ports)	make-custom-binary-input/output-port	values
+(rnrs io ports)	make-custom-binary-output-port	values
+(rnrs io ports)	make-custom-textual-input-port	values
+(rnrs io ports)	make-custom-textual-input/output-port	values
+(rnrs io ports)	make-custom-textual-output-port	values
+(rnrs io ports)	make-i/o-decoding-error	values
+(rnrs io ports)	make-i/o-encoding-error	values
+(rnrs io ports)	make-i/o-error	values
+(rnrs io ports)	make-i/o-file-already-exists-error	values
+(rnrs io ports)	make-i/o-file-does-not-exist-error	values
+(rnrs io ports)	make-i/o-file-is-read-only-error	values
+(rnrs io ports)	make-i/o-file-protection-error	values
+(rnrs io ports)	make-i/o-filename-error	values
+(rnrs io ports)	make-i/o-invalid-position-error	values
+(rnrs io ports)	make-i/o-port-error	values
+(rnrs io ports)	make-i/o-read-error	values
+(rnrs io ports)	make-i/o-write-error	values
+(rnrs io ports)	make-transcoder	values
+(rnrs io ports)	native-eol-style	values
+(rnrs io ports)	native-transcoder	values
+(rnrs io ports)	open-bytevector-input-port	values
+(rnrs io ports)	open-bytevector-output-port	values
+(rnrs io ports)	open-file-input-port	values
+(rnrs io ports)	open-file-input/output-port	values
+(rnrs io ports)	open-file-output-port	values
+(rnrs io ports)	open-string-input-port	values
+(rnrs io ports)	open-string-output-port	values
+(rnrs io ports)	output-port-buffer-mode	values
+(rnrs io ports)	output-port?	values
+(rnrs io ports)	port-eof?	values
+(rnrs io ports)	port-has-port-position?	values
+(rnrs io ports)	port-has-set-port-position!?	values
+(rnrs io ports)	port-position	values
+(rnrs io ports)	port-transcoder	values
+(rnrs io ports)	port?	values
+(rnrs io ports)	put-bytevector	values
+(rnrs io ports)	put-char	values
+(rnrs io ports)	put-datum	values
+(rnrs io ports)	put-string	values
+(rnrs io ports)	put-u8	values
+(rnrs io ports)	set-port-position!	values
+(rnrs io ports)	standard-error-port	values
+(rnrs io ports)	standard-input-port	values
+(rnrs io ports)	standard-output-port	values
+(rnrs io ports)	string->bytevector	values
+(rnrs io ports)	textual-port?	values
+(rnrs io ports)	transcoded-port	values
+(rnrs io ports)	transcoder-codec	values
+(rnrs io ports)	transcoder-eol-style	values
+(rnrs io ports)	transcoder-error-handling-mode	values
+(rnrs io ports)	utf-16-codec	values
+(rnrs io ports)	utf-8-codec	values
+(rnrs io simple)	&i/o	syntax
+(rnrs io simple)	&i/o-file-already-exists	syntax
+(rnrs io simple)	&i/o-file-does-not-exist	syntax
+(rnrs io simple)	&i/o-file-is-read-only	syntax
+(rnrs io simple)	&i/o-file-protection	syntax
+(rnrs io simple)	&i/o-filename	syntax
+(rnrs io simple)	&i/o-invalid-position	syntax
+(rnrs io simple)	&i/o-port	syntax
+(rnrs io simple)	&i/o-read	syntax
+(rnrs io simple)	&i/o-write	syntax
+(rnrs io simple)	call-with-input-file	values
+(rnrs io simple)	call-with-output-file	values
+(rnrs io simple)	close-input-port	values
+(rnrs io simple)	close-output-port	values
+(rnrs io simple)	current-error-port	values
+(rnrs io simple)	current-input-port	values
+(rnrs io simple)	current-output-port	values
+(rnrs io simple)	display	values
+(rnrs io simple)	eof-object	values
+(rnrs io simple)	eof-object?	values
+(rnrs io simple)	i/o-error-filename	values
+(rnrs io simple)	i/o-error-port	values
+(rnrs io simple)	i/o-error-position	values
+(rnrs io simple)	i/o-error?	values
+(rnrs io simple)	i/o-file-already-exists-error?	values
+(rnrs io simple)	i/o-file-does-not-exist-error?	values
+(rnrs io simple)	i/o-file-is-read-only-error?	values
+(rnrs io simple)	i/o-file-protection-error?	values
+(rnrs io simple)	i/o-filename-error?	values
+(rnrs io simple)	i/o-invalid-position-error?	values
+(rnrs io simple)	i/o-port-error?	values
+(rnrs io simple)	i/o-read-error?	values
+(rnrs io simple)	i/o-write-error?	values
+(rnrs io simple)	input-port?	values
+(rnrs io simple)	make-i/o-error	values
+(rnrs io simple)	make-i/o-file-already-exists-error	values
+(rnrs io simple)	make-i/o-file-does-not-exist-error	values
+(rnrs io simple)	make-i/o-file-is-read-only-error	values
+(rnrs io simple)	make-i/o-file-protection-error	values
+(rnrs io simple)	make-i/o-filename-error	values
+(rnrs io simple)	make-i/o-invalid-position-error	values
+(rnrs io simple)	make-i/o-port-error	values
+(rnrs io simple)	make-i/o-read-error	values
+(rnrs io simple)	make-i/o-write-error	values
+(rnrs io simple)	newline	values
+(rnrs io simple)	open-input-file	values
+(rnrs io simple)	open-output-file	values
+(rnrs io simple)	output-port?	values
+(rnrs io simple)	peek-char	values
+(rnrs io simple)	read	values
+(rnrs io simple)	read-char	values
+(rnrs io simple)	with-input-from-file	values
+(rnrs io simple)	with-output-to-file	values
+(rnrs io simple)	write	values
+(rnrs io simple)	write-char	values
+(rnrs files)	&i/o	syntax
+(rnrs files)	&i/o-file-already-exists	syntax
+(rnrs files)	&i/o-file-does-not-exist	syntax
+(rnrs files)	&i/o-file-is-read-only	syntax
+(rnrs files)	&i/o-file-protection	syntax
+(rnrs files)	&i/o-filename	syntax
+(rnrs files)	&i/o-invalid-position	syntax
+(rnrs files)	&i/o-port	syntax
+(rnrs files)	&i/o-read	syntax
+(rnrs files)	&i/o-write	syntax
+(rnrs files)	delete-file	values
+(rnrs files)	file-exists?	values
+(rnrs files)	i/o-error-filename	values
+(rnrs files)	i/o-error-port	values
+(rnrs files)	i/o-error-position	values
+(rnrs files)	i/o-error?	values
+(rnrs files)	i/o-file-already-exists-error?	values
+(rnrs files)	i/o-file-does-not-exist-error?	values
+(rnrs files)	i/o-file-is-read-only-error?	values
+(rnrs files)	i/o-file-protection-error?	values
+(rnrs files)	i/o-filename-error?	values
+(rnrs files)	i/o-invalid-position-error?	values
+(rnrs files)	i/o-port-error?	values
+(rnrs files)	i/o-read-error?	values
+(rnrs files)	i/o-write-error?	values
+(rnrs files)	make-i/o-error	values
+(rnrs files)	make-i/o-file-already-exists-error	values
+(rnrs files)	make-i/o-file-does-not-exist-error	values
+(rnrs files)	make-i/o-file-is-read-only-error	values
+(rnrs files)	make-i/o-file-protection-error	values
+(rnrs files)	make-i/o-filename-error	values
+(rnrs files)	make-i/o-invalid-position-error	values
+(rnrs files)	make-i/o-port-error	values
+(rnrs files)	make-i/o-read-error	values
+(rnrs files)	make-i/o-write-error	values
+(rnrs programs)	command-line	values
+(rnrs programs)	exit	values
+(rnrs arithmetic fixnums)	fixnum-width	values
+(rnrs arithmetic fixnums)	fixnum?	values
+(rnrs arithmetic fixnums)	fx*	values
+(rnrs arithmetic fixnums)	fx*/carry	values
+(rnrs arithmetic fixnums)	fx+	values
+(rnrs arithmetic fixnums)	fx+/carry	values
+(rnrs arithmetic fixnums)	fx-	values
+(rnrs arithmetic fixnums)	fx-/carry	values
+(rnrs arithmetic fixnums)	fx<=?	values
+(rnrs arithmetic fixnums)	fx<?	values
+(rnrs arithmetic fixnums)	fx=?	values
+(rnrs arithmetic fixnums)	fx>=?	values
+(rnrs arithmetic fixnums)	fx>?	values
+(rnrs arithmetic fixnums)	fxand	values
+(rnrs arithmetic fixnums)	fxarithmetic-shift	values
+(rnrs arithmetic fixnums)	fxarithmetic-shift-left	values
+(rnrs arithmetic fixnums)	fxarithmetic-shift-right	values
+(rnrs arithmetic fixnums)	fxbit-count	values
+(rnrs arithmetic fixnums)	fxbit-field	values
+(rnrs arithmetic fixnums)	fxbit-set?	values
+(rnrs arithmetic fixnums)	fxcopy-bit	values
+(rnrs arithmetic fixnums)	fxcopy-bit-field	values
+(rnrs arithmetic fixnums)	fxdiv	values
+(rnrs arithmetic fixnums)	fxdiv-and-mod	values
+(rnrs arithmetic fixnums)	fxdiv0	values
+(rnrs arithmetic fixnums)	fxdiv0-and-mod0	values
+(rnrs arithmetic fixnums)	fxeven?	values
+(rnrs arithmetic fixnums)	fxfirst-bit-set	values
+(rnrs arithmetic fixnums)	fxif	values
+(rnrs arithmetic fixnums)	fxior	values
+(rnrs arithmetic fixnums)	fxlength	values
+(rnrs arithmetic fixnums)	fxmax	values
+(rnrs arithmetic fixnums)	fxmin	values
+(rnrs arithmetic fixnums)	fxmod	values
+(rnrs arithmetic fixnums)	fxmod0	values
+(rnrs arithmetic fixnums)	fxnegative?	values
+(rnrs arithmetic fixnums)	fxnot	values
+(rnrs arithmetic fixnums)	fxodd?	values
+(rnrs arithmetic fixnums)	fxpositive?	values
+(rnrs arithmetic fixnums)	fxreverse-bit-field	values
+(rnrs arithmetic fixnums)	fxrotate-bit-field	values
+(rnrs arithmetic fixnums)	fxxor	values
+(rnrs arithmetic fixnums)	fxzero?	values
+(rnrs arithmetic fixnums)	greatest-fixnum	values
+(rnrs arithmetic fixnums)	least-fixnum	values
+(rnrs arithmetic flonums)	&no-infinities	syntax
+(rnrs arithmetic flonums)	&no-nans	syntax
+(rnrs arithmetic flonums)	fixnum->flonum	values
+(rnrs arithmetic flonums)	fl*	values
+(rnrs arithmetic flonums)	fl+	values
+(rnrs arithmetic flonums)	fl-	values
+(rnrs arithmetic flonums)	fl/	values
+(rnrs arithmetic flonums)	fl<=?	values
+(rnrs arithmetic flonums)	fl<?	values
+(rnrs arithmetic flonums)	fl=?	values
+(rnrs arithmetic flonums)	fl>=?	values
+(rnrs arithmetic flonums)	fl>?	values
+(rnrs arithmetic flonums)	flabs	values
+(rnrs arithmetic flonums)	flacos	values
+(rnrs arithmetic flonums)	flasin	values
+(rnrs arithmetic flonums)	flatan	values
+(rnrs arithmetic flonums)	flceiling	values
+(rnrs arithmetic flonums)	flcos	values
+(rnrs arithmetic flonums)	fldenominator	values
+(rnrs arithmetic flonums)	fldiv	values
+(rnrs arithmetic flonums)	fldiv-and-mod	values
+(rnrs arithmetic flonums)	fldiv0	values
+(rnrs arithmetic flonums)	fldiv0-and-mod0	values
+(rnrs arithmetic flonums)	fleven?	values
+(rnrs arithmetic flonums)	flexp	values
+(rnrs arithmetic flonums)	flexpt	values
+(rnrs arithmetic flonums)	flfinite?	values
+(rnrs arithmetic flonums)	flfloor	values
+(rnrs arithmetic flonums)	flinfinite?	values
+(rnrs arithmetic flonums)	flinteger?	values
+(rnrs arithmetic flonums)	fllog	values
+(rnrs arithmetic flonums)	flmax	values
+(rnrs arithmetic flonums)	flmin	values
+(rnrs arithmetic flonums)	flmod	values
+(rnrs arithmetic flonums)	flmod0	values
+(rnrs arithmetic flonums)	flnan?	values
+(rnrs arithmetic flonums)	flnegative?	values
+(rnrs arithmetic flonums)	flnumerator	values
+(rnrs arithmetic flonums)	flodd?	values
+(rnrs arithmetic flonums)	flonum?	values
+(rnrs arithmetic flonums)	flpositive?	values
+(rnrs arithmetic flonums)	flround	values
+(rnrs arithmetic flonums)	flsin	values
+(rnrs arithmetic flonums)	flsqrt	values
+(rnrs arithmetic flonums)	fltan	values
+(rnrs arithmetic flonums)	fltruncate	values
+(rnrs arithmetic flonums)	flzero?	values
+(rnrs arithmetic flonums)	make-no-infinities-violation	values
+(rnrs arithmetic flonums)	make-no-nans-violation	values
+(rnrs arithmetic flonums)	no-infinities-violation?	values
+(rnrs arithmetic flonums)	no-nans-violation?	values
+(rnrs arithmetic flonums)	real->flonum	values
+(rnrs arithmetic bitwise)	bitwise-and	values
+(rnrs arithmetic bitwise)	bitwise-arithmetic-shift	values
+(rnrs arithmetic bitwise)	bitwise-arithmetic-shift-left	values
+(rnrs arithmetic bitwise)	bitwise-arithmetic-shift-right	values
+(rnrs arithmetic bitwise)	bitwise-bit-count	values
+(rnrs arithmetic bitwise)	bitwise-bit-field	values
+(rnrs arithmetic bitwise)	bitwise-bit-set?	values
+(rnrs arithmetic bitwise)	bitwise-copy-bit	values
+(rnrs arithmetic bitwise)	bitwise-copy-bit-field	values
+(rnrs arithmetic bitwise)	bitwise-first-bit-set	values
+(rnrs arithmetic bitwise)	bitwise-if	values
+(rnrs arithmetic bitwise)	bitwise-ior	values
+(rnrs arithmetic bitwise)	bitwise-length	values
+(rnrs arithmetic bitwise)	bitwise-not	values
+(rnrs arithmetic bitwise)	bitwise-reverse-bit-field	values
+(rnrs arithmetic bitwise)	bitwise-rotate-bit-field	values
+(rnrs arithmetic bitwise)	bitwise-xor	values
+(rnrs syntax-case)	...	syntax
+(rnrs syntax-case)	_	syntax
+(rnrs syntax-case)	bound-identifier=?	values
+(rnrs syntax-case)	datum->syntax	values
+(rnrs syntax-case)	free-identifier=?	values
+(rnrs syntax-case)	generate-temporaries	values
+(rnrs syntax-case)	identifier?	values
+(rnrs syntax-case)	make-variable-transformer	values
+(rnrs syntax-case)	quasisyntax	syntax
+(rnrs syntax-case)	syntax	syntax
+(rnrs syntax-case)	syntax->datum	values
+(rnrs syntax-case)	syntax-case	syntax
+(rnrs syntax-case)	syntax-violation	values
+(rnrs syntax-case)	unsyntax	syntax
+(rnrs syntax-case)	unsyntax-splicing	syntax
+(rnrs syntax-case)	with-syntax	syntax
+(rnrs hashtables)	equal-hash	values
+(rnrs hashtables)	hashtable-clear!	values
+(rnrs hashtables)	hashtable-contains?	values
+(rnrs hashtables)	hashtable-copy	values
+(rnrs hashtables)	hashtable-delete!	values
+(rnrs hashtables)	hashtable-entries	values
+(rnrs hashtables)	hashtable-equivalence-function	values
+(rnrs hashtables)	hashtable-hash-function	values
+(rnrs hashtables)	hashtable-keys	values
+(rnrs hashtables)	hashtable-mutable?	values
+(rnrs hashtables)	hashtable-ref	values
+(rnrs hashtables)	hashtable-set!	values
+(rnrs hashtables)	hashtable-size	values
+(rnrs hashtables)	hashtable-update!	values
+(rnrs hashtables)	hashtable?	values
+(rnrs hashtables)	make-eq-hashtable	values
+(rnrs hashtables)	make-eqv-hashtable	values
+(rnrs hashtables)	make-hashtable	values
+(rnrs hashtables)	string-ci-hash	values
+(rnrs hashtables)	string-hash	values
+(rnrs hashtables)	symbol-hash	values
+(rnrs enums)	define-enumeration	syntax
+(rnrs enums)	enum-set->list	values
+(rnrs enums)	enum-set-complement	values
+(rnrs enums)	enum-set-constructor	values
+(rnrs enums)	enum-set-difference	values
+(rnrs enums)	enum-set-indexer	values
+(rnrs enums)	enum-set-intersection	values
+(rnrs enums)	enum-set-member?	values
+(rnrs enums)	enum-set-projection	values
+(rnrs enums)	enum-set-subset?	values
+(rnrs enums)	enum-set-union	values
+(rnrs enums)	enum-set-universe	values
+(rnrs enums)	enum-set=?	values
+(rnrs enums)	make-enumeration	values
+(rnrs eval)	environment	values
+(rnrs eval)	eval	values
+(rnrs mutable-pairs)	set-car!	values
+(rnrs mutable-pairs)	set-cdr!	values
+(rnrs mutable-strings)	string-fill!	values
+(rnrs mutable-strings)	string-set!	values
+(rnrs r5rs)	delay	syntax
+(rnrs r5rs)	exact->inexact	values
+(rnrs r5rs)	force	values
+(rnrs r5rs)	inexact->exact	values
+(rnrs r5rs)	modulo	values
+(rnrs r5rs)	null-environment	values
+(rnrs r5rs)	quotient	values
+(rnrs r5rs)	remainder	values
+(rnrs r5rs)	scheme-report-environment	values

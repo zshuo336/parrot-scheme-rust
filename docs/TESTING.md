@@ -458,3 +458,7 @@ bash tools/env-run.sh python3 tools/compat.py --frozen --java-home "$PWD/.env/jd
 ```
 
 Rust 的 `sparse_symbols` 集成测试直接迁移上游两个方法，检查 65,536 个 UTF-16 单位边界、超限错误和普通及自定义端口往返。差分集还逐字核对特殊符号、首字符转义和词内转义。上游文件和方法对应关系见[补丁清单](../compat/jvm-sparse-symbol-20261202.json)。
+
+## 标准库导出与求值阶段
+
+在远端独立环境运行 `cargo test --offline --locked -p parrot-scheme-rust --test r6rs_exports`，追加 `--no-default-features` 可覆盖无默认特性配置。测试从 Chez 版本 6 环境枚举的 1,466 项绑定构造 54 个程序，检查 26 个库中同一标识符两次前缀导入的身份，并在运行期、展开期和 `eval` 环境确认过程绑定。三端的逐程序输出和输入摘要见[导出验收](progress/evidence/jvm-exports-eb2c918-r01-exports/report.json)。
