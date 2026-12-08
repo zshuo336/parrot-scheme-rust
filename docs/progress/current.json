@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T00:32:52.498024+00:00",
-  "scope_change": "新增小步 T06-02.162。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "精确链表下标与宽向量比较修订版 Linux 双构建逐字节核对",
-  "current_task_id": "T06-02",
-  "current_detail": "两份隔离的 Linux release 构建生成完全相同的 CLI 和两份 rlib。两个 CLI 均在工作区外返回 42。",
+  "updated": "2026-12-08T00:42:43.694531+00:00",
+  "scope_change": "新增小步 T06-04.270、T06-04.271。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "修订两个循环链表历史期望并复跑共享程序",
+  "current_task_id": "T06-04",
+  "current_detail": "首次全量有 2 个共享程序仍将超大循环下标的预期固定为断言错误。新版 JVM 和 Rust 对同一节点分别返回 #t 和 7，另 1,336 项通过。已逐项核对新 JVM 的源码合同、程序和原预期；修正测试数据，保留全部原始输出。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-corpus-review",
+      "title": "与 JVM 合同核对并更新两个固定期望",
+      "detail": "首次全量有 2 个共享程序仍将超大循环下标的预期固定为断言错误。新版 JVM 和 Rust 对同一节点分别返回 #t 和 7，另 1,336 项通过。已逐项核对新 JVM 的源码合同、程序和原预期；修正测试数据，保留全部原始输出。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-corpus-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4bee041b98d50a136f50a1711edd76b9d536db255e789f18b919288ab21a498b"
+    },
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-differential-before",
+      "title": "记录首次差分中两个过时的期望",
+      "detail": "差分 1336/1338 通过，2 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-differential-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "accda3dd3887aeb5821ec51dfcfc898124dc91e5a24f01a0faacad857220bf16"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-review",
+      "title": "复验六个查找过程的环、长链、分片与恢复",
+      "detail": "六种查找使用固定数量的链表指针判环，在命中时返回原始元素或尾部。旧版在环中查询缺失键耗尽指令预算，修订后两种配置各通过 32 个列表合同。百万节点程序在 JVM、x86_64、AArch64 上 18 次结果全对。std 库和分配回归 822/69，no_std 756/67；分片 GC、取消和同 VM 恢复均已实际覆盖。4,557 个断言已全部映射。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T01-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "503f35404f495cff8f225cb2b0a9a1d6c74f4dfea60c4bdc38f17023d1993fd0"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-release-decision",
+      "title": "裁定旧宽结构键版本未发行",
+      "detail": "此快照的 SDK、Linux CLI 与 RK3576 仿真包已核对原件。M7 全量在宽结构键用例失败，故本快照裁定为未发行，四件归档未齐，未生成发行清单。独立 SDK 压力测试继续保留自己的收据。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-release-decision/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fef17fabe7123ed8136a3a28712b6b65e37444df2a95e465e29eb29d835a95ef"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-reference",
+      "title": "验证确定性参考的全部 1,411 个方法",
+      "detail": "JVM原始JUnit 1411项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3e22973c83bc8f372196e14e6244cf2401560d558293441b031f7bd77834297b"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-original",
+      "title": "验证最新原始 JVM 的 1,411 个方法",
+      "detail": "JVM原始JUnit 1411项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "35600a2e9535e2d0f0256aa9a71bd89c4a5d0346c9b6e291affa6a3450c44a83"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-scope",
+      "title": "核对最新上游六个列表查找过程的变更",
+      "detail": "指定 JVM 上游更新到 3a6923d。569 个文件中 13 个变更。原版与确定性参考各通过 1,411 个具名方法，新增 1 个方法、4 个断言位置、12 个调用输入及 1 个超过百万节点的共享程序。现有 Rust 在循环链表上查找缺失键会耗尽指令预算，正在复验修订。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-scope/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3a982ff66ce516b13db40e80641c54b042c5f27cdb5c14ae183bb0ccc0ae727e"
+    },
     {
       "id": "jvm-update-083cc3d-r01-cycle-linux-repeat",
       "title": "精确链表下标与宽向量比较修订版 Linux 双构建逐字节核对",

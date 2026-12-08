@@ -2475,7 +2475,7 @@
       "java": {
         "output": "",
         "values": [
-          "assertion"
+          "#t"
         ],
         "error": null,
         "exit_status": null
@@ -2487,7 +2487,7 @@
       "java": {
         "output": "",
         "values": [
-          "assertion"
+          "7"
         ],
         "error": null,
         "exit_status": null

@@ -4,6 +4,6 @@
   "archive_sha256": "2939e877238b8381922bd7e757928a3729206a1169116ec9813bb93b22c67b64",
   "manifest_sha256": "96431e61a680976655dd33743079bbd0dfe2a24c05dab316450cc933e224517a",
   "regression_corpus": "compat/regression-corpus.json",
-  "regression_corpus_sha256": "8cb11194c79b6d9b7ae370f085292839bc9e4f5779103f08a8d04c66391d2592",
+  "regression_corpus_sha256": "f422b31cc900963e14942820e9c231337db56ffc8bdce1375466106a25b31414",
   "math_recipe": "compat/jvm-math-a0f518b.json"
 }
