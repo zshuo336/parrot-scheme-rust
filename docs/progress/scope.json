@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-search-3a6923d-r01-search-clone-review",
+  "revision": "jvm-complex-power-b71efb8-r01-numeric-software-exit-initial",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "4886c364961e18e339d2f154428646f0e3cac2d89b1e199e4f27a9237cdfebbb"
+  "current_jvm_archive_sha256": "7a902305e780c8cbf6a12fb52a6ec115f59dfc6b9ba68b82dbbd3b95ff2a24bc"
 }

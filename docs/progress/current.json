@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T01:48:06.348490+00:00",
-  "scope_change": "新增小步 T06-04.296。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "精度和复数整数幂合批通过完整双运行时差分",
+  "updated": "2026-12-08T01:51:42.101636+00:00",
+  "scope_change": "新增小步 T06-04.310。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "核对本次数值修订候选各项软件退出条件与遗留问题",
   "current_task_id": "T06-04",
-  "current_detail": "b71efb8 的全部 1341 个共享程序由 Rust 与确定性 JVM 分别执行，输出、返回值、错误分类与退出状态逐项一致。",
+  "current_detail": "逐项核对 61 个父任务及关闭记录。本次数值修订候选的 19 道软件发行检查当前已有 0 道同源码通过报告。该 JVM 批次登记的 1 份失败报告中，1 份已关联专项复验，0 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。 上版精度和资源恢复报告另含原异常、旧契约与后续实测，均可从任务记录追溯。 循环下标批次的首次差分已关联更正后的完整报告。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-software-exit-initial",
+      "title": "软件退出与遗留问题逐条裁定",
+      "detail": "逐项核对 61 个父任务及关闭记录。本次数值修订候选的 19 道软件发行检查当前已有 0 道同源码通过报告。该 JVM 批次登记的 1 份失败报告中，1 份已关联专项复验，0 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。 上版精度和资源恢复报告另含原异常、旧契约与后续实测，均可从任务记录追溯。 循环下标批次的首次差分已关联更正后的完整报告。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-software-exit-initial/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "50cf9bd4af0b944d4ee3f7bb5a2d1701530f070fc1c0fd6c34ebbb185e009c27"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-source",
+      "title": "启用 b71efb8 的正式软件验收工作区",
+      "detail": "正式工作区切换至 b71efb8，将列表分片、精度读写及精确复数整数幂合批。完整语言测试按同源码报告复用，四种发行归档与两种仿真从该版本构建。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a9b8ce2dd5d67ccca75ad90d99704edf0e6fc982003feb697f64d3cca17d1d40"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bb03546f5b976edb38523e75deb7462ce497e9695921507a198b7c20eba862e7"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-rk3576",
+      "title": "生成可独立执行的百万链表查找修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6c19f49f44681304671528d68575532232f4706edcc73e8d04e2267b162e7b6b"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-arm",
+      "title": "百万链表查找修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ea7e79a4232215320cc1dfcd60cac96dbf81cd438a9009682540d29e7d3d77cb"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-m7-selected",
+      "title": "在两份 Cortex-M7 固件上重放精度和复数幂",
+      "detail": "Cortex-M7 的两种堆配置分别执行任意精度读写和大指数精确复数幂，4/4 通过。两份固件的栈保护均完好，销毁后活跃堆为 0 字节。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-m7-selected/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a384eb4402ba8ddd06da25e30c2901e981e34582577be6c0a3c38afe8691c249"
+    },
     {
       "id": "jvm-complex-power-b71efb8-r01-power-differential",
       "title": "精度和复数整数幂合批通过完整双运行时差分",
