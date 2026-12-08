@@ -2,7 +2,9 @@
 
 ## 当前 JVM
 
-当前索引来自指定 JVM 上游 30f0904，覆盖 748 个声明、464 条规范义务和 1,204 个可反向查询的 Rust 测试入口。原版 JVM 与应用确定性数学补丁的 JVM 各通过 1,442 个方法。Rust 重新提取并校对了 4,614 个断言，复用了同一源码的 3,495 项工作区测试日志，并重跑了宿主合同及嵌入探针。[双向索引](r6rs-current-index.json) · [索引验收](../progress/evidence/jvm-library-obligations-30f0904-r01-index/report.json) · [迁移断言](../progress/evidence/jvm-library-obligations-30f0904-r01-migration/report.json)
+当前索引来自指定 JVM 上游 8968ea3，覆盖 748 个声明、473 条规范义务和 1,204 个 Rust 测试入口。相对 30f0904 新增 9 条义务，移除 0 条。原版 JVM 和确定性参考版各通过 1,442 个测试，Rust 迁移断言通过 4,614 项，共享程序通过 1,372 项。[双向索引](r6rs-current-index.json) · [索引验收](../progress/evidence/jvm-reader-lexical-8968ea3-r01-index/report.json) · [共享程序](../progress/evidence/jvm-reader-lexical-8968ea3-r01-final-differential/report.json)
+
+针对 R6RS §4.1 和 §4.2.1，JVM 和 Rust 均以 Unicode 15.1 官方数据核对每个标量的空白、分隔符、字符串续行空白和行尾规则，并实际读取标识符及相邻整数。逐标量分类 4,448,256 项，源码边界 19,098 项。[Rust 探针](../../tools/official_unicode_reader_probe.rs) · [验收记录](../progress/evidence/jvm-reader-lexical-8968ea3-r01-rust-ucd/report.json)
 
 ## 标准库总则与跨阶段示例
 

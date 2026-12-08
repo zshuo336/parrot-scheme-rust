@@ -1,5 +1,9 @@
 # JVM 实现文件逐项审查
 
+## 8968ea3 词法和程序入口
+
+相对 30f0904 核对全部 586 个文件及模式。新增逐标量 Reader 探针，更新 6 份规范义务、2 份核验工具和 1 份验证说明。Rust 使用相同官方数据逐标量检查四类规则，在 ASCII 和 Unicode 属性变化两侧实际解析源码，覆盖 6,366 个边界标量。[逐文件复核](progress/evidence/jvm-reader-lexical-8968ea3-r01-review/report.json) · [Rust 迁移](progress/evidence/jvm-reader-lexical-8968ea3-r01-rust-ucd/report.json)
+
 ## 虚轴原点的算术和读写
 
 快照 1c99966 含 585 个文件。Rust 在正负非精确零与精确零组成的虚轴原点保留方向，双参数 atan 与 angle 采用相同的象限规则。二、八、十和十六进制的 number->string 均可往返。原版 JVM 和确定性修正版各通过 1,442 项。Rust 两种配置各通过 3,495 和 2,927 项，迁移断言通过 4,614 项。Chez 在虚轴原点程序上输出不同，见逐项原件。[算术对照](progress/evidence/jvm-signed-origins-1c99966-r01-arithmetic/report.json) · [迁移断言](progress/evidence/jvm-signed-origins-1c99966-r01-migration/report.json)

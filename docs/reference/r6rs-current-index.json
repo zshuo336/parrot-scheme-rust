@@ -1,8 +1,8 @@
 {
   "standard": "R6RS",
   "complete_conformance": false,
-  "jvm_commit": "30f0904c2900112a612fbb56c705b3b564e45d44",
-  "jvm_archive_sha256": "0c74ff75db9a9306d8b74235f37c44ed9b29e93cb93b2da4e29ac148604b3fc3",
+  "jvm_commit": "8968ea38434bd50e84cfef4965bc55618976a1d6",
+  "jvm_archive_sha256": "a6d2ea14378db3987c47e38caad13baccfad533ba214c706beba1f4f9361a6c8",
   "declarations": {
     "declaration-ca9907d525037e00baaf": {
       "signature": "<number> syntax",
@@ -13755,6 +13755,18 @@
         "ListUtilityContractTest#callbackArityAndSingleValueContextsAreCheckedOnInvocation"
       ]
     },
+    "ENTRY-EXAMPLE-SCALAR": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-9.html#node_sec_6.6",
+      "requirement": "integer->char 的示例要求代理码点产生断言条件。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "合法标量与字符相互转换。",
+      "negative": "拒绝 #xD800、其余代理区间和超出 Unicode 标量范围的整数。",
+      "bundle": "r6rs-base-object-obligations.json",
+      "methods": [
+        "BaseObjectContractTest#characterConversionChecksTheEntireScalarDomainAndAllComparands"
+      ]
+    },
     "BW-01": {
       "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-12.html#node_sec_11.4",
       "requirement": "全部17过程检查精确整数类型及调用arity。",
@@ -15108,6 +15120,46 @@
         "CoreSyntaxControlContractTest#everyRequiredTailCallContextUsesABoundedNumberOfFrames",
         "CoreSyntaxControlContractTest#allStandardTailContextsPropagateZeroOneAndManyValues",
         "DerivedSyntaxTest#condEvaluatesTestOnceAndSupportsReceiverAndMultipleValues"
+      ]
+    },
+    "ENTRY-SYNTAX-SHAPE": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-9.html#node_sec_6.1",
+      "requirement": "宏展开终止时，核心语法按模板检查子形式形状。通过 eval 可观察到语法条件。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "合法的绑定和条件在相应上下文正常展开和运行。",
+      "negative": "缺少正文、非法绑定或错误的条件形状在展开时引发语法条件。",
+      "bundle": "r6rs-core-syntax-obligations.json",
+      "methods": [
+        "CoreSyntaxControlContractTest#missingBodiesAndMalformedCoreFormsAreSyntaxConditions",
+        "CoreSyntaxControlContractTest#allStandardTailContextsPropagateZeroOneAndManyValues"
+      ]
+    },
+    "ENTRY-CHECK-RESPONSIBILITY": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-9.html#node_sec_6.3",
+      "requirement": "明确规定的特殊检查时机适用于列出的参数，其余参数仍按各自的调用契约检查。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "before 逃逸时可跳过 thunk 和 after 的类型检查。",
+      "negative": "若确实调用了错误类型的 thunk 或 after，应在该调用处得到断言条件。",
+      "bundle": "r6rs-core-syntax-obligations.json",
+      "methods": [
+        "CoreSyntaxControlContractTest#dynamicWindDoesNotInspectThunkOrAfterWhenBeforeEscapes",
+        "CoreSyntaxControlContractTest#dynamicWindChecksDelayedCallsAndDoesNotEnterANonexistentThunk",
+        "CoreSyntaxControlContractTest#controlProceduresCheckPublicArityAndActualCallbackRestrictions"
+      ]
+    },
+    "ENTRY-AUXILIARY-SYNTAX": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-9.html#node_sec_6.4",
+      "requirement": "辅助语法依绑定身份只能出现在其指定的外围结构内。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "else 和 => 在 cond 中按语法使用，同名词法变量按其自己的绑定使用。",
+      "negative": "将辅助关键字单独当作值或调用头引发语法条件。",
+      "bundle": "r6rs-core-syntax-obligations.json",
+      "methods": [
+        "CoreSyntaxControlContractTest#standardAuxiliarySyntaxCannotBeUsedIndependently",
+        "DerivedSyntaxTest#auxiliaryCondKeywordsRespectLexicalBindings"
       ]
     },
     "ENS-001": {
@@ -17011,6 +17063,35 @@
         "R6rsLexicalExamplesTest#datumExamplesDistinguishDataFromEvaluationAndRequireMatchingDelimiters"
       ]
     },
+    "LEX-REPORT-GRAMMAR": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-7.html",
+      "requirement": "源码和文本端口遵循报告的词法与 datum 文法，识别 #!r6rs 注释。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "括号或方括号的配对列表可正常读取，#!r6rs 后可紧接 datum。",
+      "negative": "拒绝非法标识符和未被分隔的原子。",
+      "bundle": "r6rs-lexical-obligations.json",
+      "methods": [
+        "R6rsLexicalExamplesTest#datumExamplesDistinguishDataFromEvaluationAndRequireMatchingDelimiters",
+        "R6rsLexicalBoundaryTest#abbreviationPrefixesDoNotTerminateIdentifiersNumbersBooleansCharactersOrDots",
+        "R6rsReaderGrammarTest#r6rsCommentRequiresNoDelimiterAfterItsLastCharacter",
+        "R6rsReaderGrammarTest#identifiersPreserveCaseAndAcceptOnlyTheSpecifiedUnicodeCategories"
+      ]
+    },
+    "LEX-NAMED-SCALARS": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-7.html#node_sec_4.1",
+      "requirement": "文法中的制表、换行、换页、回车、空格、NEL、行与段分隔符按指明的标量解释。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "不同空白可分隔两个词素，CR+LF 和 CR+NEL 均可构成一个行尾。",
+      "negative": "段分隔符可结束行注释，但不满足字符串续行的物理行尾条件。",
+      "bundle": "r6rs-lexical-obligations.json",
+      "methods": [
+        "R6rsReaderGrammarTest#unicodeWhitespaceAndLineCommentsUseAllStandardSeparators",
+        "R6rsReaderGrammarTest#stringsNormalizePhysicalLineEndingsButPreserveExplicitEscapes",
+        "R6rsLexicalBoundaryTest#actualDelimitersAndCompoundBoundariesStillSeparateData"
+      ]
+    },
     "LIM-001": {
       "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-10.html#node_sec_7.1",
       "requirement": "库名按标识符组件序列与版本识别；一个含转义空格的组件不能与多个组件混淆。标准和原生库同样按完整组件序列匹配。",
@@ -17280,6 +17361,20 @@
         "LibraryPhaseTest#compositeExportsExactlyTheComponentBindingsAtRunAndExpand"
       ]
     },
+    "ENTRY-EQUIVALENT-EXPORTS": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-9.html#node_sec_6.5",
+      "requirement": "两个库同名导出的等价条目可以同时导入，并保留同一绑定。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "标准复合库与各子库的同一绑定可共同导入；同一重导出可合并阶段。",
+      "negative": "来源不同的绑定共享一个导入名时仍报冲突。",
+      "bundle": "r6rs-library-import-obligations.json",
+      "methods": [
+        "LibraryPhaseTest#compositeExportsExactlyTheComponentBindingsAtRunAndExpand",
+        "LibraryImportIdentityTest#repeatedReexportsCombineEffectiveLevelsWithoutChangingBindingIdentity",
+        "LibraryTest#malformedExportsCyclesAndImportConflictsAreRejectedBeforeExecution"
+      ]
+    },
     "LIV-001": {
       "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-10.html#node_sec_7.1",
       "requirement": "定义RHS与后续正文分别从左至右运行，定义先于所有正文。",
@@ -17541,6 +17636,21 @@
         "LibraryInvocationTest#environmentAliasesAndReexportsRetainTheSameRuntimeLocations",
         "LibraryInvocationTest#macrosIntroducePrivateTransitiveRuntimeDependenciesFromExpandOnlyImports",
         "LibraryInvocationTest#negativeReexportLevelsShiftBackToAnExpansionHelperReference"
+      ]
+    },
+    "LIB-REPORT-ENTRY": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-10.html",
+      "requirement": "独立库允许导出宏，并在展开与执行时使用相应阶段的导入。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "导出宏可以引用定义库中的私有绑定，阶段移位可以跨库组合。",
+      "negative": "私有名只能通过允许的作用域使用，错误阶段或未导出的导入不构成可见绑定。",
+      "bundle": "r6rs-library-invocation-obligations.json",
+      "methods": [
+        "LibraryInvocationTest#macrosIntroducePrivateTransitiveRuntimeDependenciesFromExpandOnlyImports",
+        "LibraryInvocationTest#nestedReexportLevelSumsRetainAllPairsAndOriginalBindingIdentity",
+        "LibraryInvocationTest#thirdPhaseTransformersUseExplicitPureHelpers",
+        "LibraryPhaseTest#officialMvletAndLetDivExamplesUseTheExpansionHelperLibrary"
       ]
     },
     "LSP-001": {
@@ -19875,6 +19985,21 @@
         "TopLevelProgramTest#forwardReferencesKeepTheWholeProgramRegionAndUninitializedChecks",
         "TopLevelProgramTest#syntaxDefinitionsAndMacroGeneratedDefinitionsCanFollowExpressions",
         "TopLevelProgramTest#nonfinalExpressionsDiscardAnyValueCountAndFinalExpressionsPreserveIt",
+        "PackagedCliIT#topLevelInterleavingSurvivesPackagedLibraryMacroExpansion"
+      ]
+    },
+    "TOP-REPORT-ENTRY": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-11.html",
+      "requirement": "入口按声明导入可用绑定，按展开后的正文顺序执行定义和表达式。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "仓外文件入口和 Java Engine 可运行包含宏生成定义的顶层程序。",
+      "negative": "重复顶层定义在执行首个正文副作用前拒绝。",
+      "bundle": "r6rs-top-level-obligations.json",
+      "methods": [
+        "TopLevelProgramTest#variableDefinitionsAndExpressionsMayBeInterleavedInSourceOrder",
+        "TopLevelProgramTest#syntaxDefinitionsAndMacroGeneratedDefinitionsCanFollowExpressions",
+        "TopLevelProgramTest#topLevelFlexibilityDoesNotPermitDuplicateOrImportedBindings",
         "PackagedCliIT#topLevelInterleavingSurvivesPackagedLibraryMacroExpansion"
       ]
     },
@@ -27200,12 +27325,14 @@
       "PBI-002"
     ],
     "compiler::tests::nested_reexports_retain_all_eight_phase_sums_and_original_binding": [
+      "LIB-REPORT-ENTRY",
       "LIV-006"
     ],
     "compiler::tests::reexports_add_huge_exact_integer_phase_levels": [
       "LIM-012"
     ],
     "compiler::tests::repeated_reexports_union_levels_without_changing_canonical_identity": [
+      "ENTRY-EQUIVALENT-EXPORTS",
       "LIM-003",
       "LIM-008",
       "LIM-012"
@@ -27597,6 +27724,7 @@
     "java_0033_baseobjectcontracttest_characterconversioncheckstheentirescalardomainandallcomparands_2": [
       "BO-13",
       "BO-14",
+      "ENTRY-EXAMPLE-SCALAR",
       "declaration-016f9db319f1118a1a03",
       "declaration-0401b7543d43a3eb90ab",
       "declaration-29b263a1505d7608bae3",
@@ -27609,6 +27737,7 @@
     "java_0034_baseobjectcontracttest_characterconversioncheckstheentirescalardomainandallcomparands_3": [
       "BO-13",
       "BO-14",
+      "ENTRY-EXAMPLE-SCALAR",
       "declaration-016f9db319f1118a1a03",
       "declaration-0401b7543d43a3eb90ab",
       "declaration-29b263a1505d7608bae3",
@@ -27621,6 +27750,7 @@
     "java_0035_baseobjectcontracttest_characterconversioncheckstheentirescalardomainandallcomparands_4": [
       "BO-13",
       "BO-14",
+      "ENTRY-EXAMPLE-SCALAR",
       "declaration-016f9db319f1118a1a03",
       "declaration-0401b7543d43a3eb90ab",
       "declaration-29b263a1505d7608bae3",
@@ -28637,6 +28767,7 @@
     ],
     "java_0193_coresyntaxcontrolcontracttest_dynamicwinddoesnotinspectthunkorafterwhenbeforeescapes_1": [
       "CORE-WIND-LAZY",
+      "ENTRY-CHECK-RESPONSIBILITY",
       "declaration-b8f4f8a7d43e13ed848f"
     ],
     "java_0194_coresyntaxcontrolcontracttest_dynamicwindchecksdelayedcallsanddoesnotenteranonexistentthunk_1": [
@@ -28644,6 +28775,7 @@
       "CORE-CONTINUATION",
       "CORE-VALUES",
       "CORE-WIND-LAZY",
+      "ENTRY-CHECK-RESPONSIBILITY",
       "declaration-b8f4f8a7d43e13ed848f"
     ],
     "java_0195_coresyntaxcontrolcontracttest_dynamicwindchecksdelayedcallsanddoesnotenteranonexistentthunk_2": [
@@ -28651,6 +28783,7 @@
       "CORE-CONTINUATION",
       "CORE-VALUES",
       "CORE-WIND-LAZY",
+      "ENTRY-CHECK-RESPONSIBILITY",
       "declaration-b8f4f8a7d43e13ed848f"
     ],
     "java_0196_coresyntaxcontrolcontracttest_dynamicwindchecksdelayedcallsanddoesnotenteranonexistentthunk_3": [
@@ -28658,6 +28791,7 @@
       "CORE-CONTINUATION",
       "CORE-VALUES",
       "CORE-WIND-LAZY",
+      "ENTRY-CHECK-RESPONSIBILITY",
       "declaration-b8f4f8a7d43e13ed848f"
     ],
     "java_0197_coresyntaxcontrolcontracttest_siblingcontinuationtransfersleavethecommonwindextentinplace_1": [
@@ -28678,6 +28812,7 @@
       "CORE-CONTINUATION",
       "CORE-VALUES",
       "CORE-WIND-LAZY",
+      "ENTRY-CHECK-RESPONSIBILITY",
       "GEN-04",
       "declaration-003966be137640e033e4",
       "declaration-31fbd84460162bf7755c",
@@ -28692,6 +28827,7 @@
       "CORE-CONTINUATION",
       "CORE-VALUES",
       "CORE-WIND-LAZY",
+      "ENTRY-CHECK-RESPONSIBILITY",
       "GEN-04",
       "declaration-003966be137640e033e4",
       "declaration-31fbd84460162bf7755c",
@@ -28706,6 +28842,7 @@
       "CORE-CONTINUATION",
       "CORE-VALUES",
       "CORE-WIND-LAZY",
+      "ENTRY-CHECK-RESPONSIBILITY",
       "GEN-04",
       "declaration-003966be137640e033e4",
       "declaration-31fbd84460162bf7755c",
@@ -28724,6 +28861,7 @@
       "CORE-CONTROL-BODY",
       "CORE-IF",
       "CORE-QUOTE-DATUM",
+      "ENTRY-SYNTAX-SHAPE",
       "declaration-037f5a2ef8ca1ed0320c",
       "declaration-0dd23d1411c36d8999ee",
       "declaration-142e79dc937aa099f3c6",
@@ -29488,11 +29626,13 @@
       "BOD-001"
     ],
     "java_0295_derivedsyntaxtest_auxiliarycondkeywordsrespectlexicalbindings_1": [
+      "ENTRY-AUXILIARY-SYNTAX",
       "declaration-142e79dc937aa099f3c6",
       "declaration-75e5d9a92c876ac9577a",
       "declaration-a5b20840f7e5545cc243"
     ],
     "java_0296_derivedsyntaxtest_auxiliarycondkeywordsrespectlexicalbindings_2": [
+      "ENTRY-AUXILIARY-SYNTAX",
       "declaration-142e79dc937aa099f3c6",
       "declaration-75e5d9a92c876ac9577a",
       "declaration-a5b20840f7e5545cc243"
@@ -30777,11 +30917,13 @@
       "LIV-LIBRARY-EXAMPLES"
     ],
     "java_0834_libraryinvocationtest_macrosintroduceprivatetransitiveruntimedependenciesfromexpandonlyimports_1": [
+      "LIB-REPORT-ENTRY",
       "LIV-002",
       "LIV-003",
       "LIV-LIBRARY-EXAMPLES"
     ],
     "java_0835_libraryinvocationtest_thirdphasetransformersuseexplicitpurehelpers_1": [
+      "LIB-REPORT-ENTRY",
       "LIV-004"
     ],
     "java_0836_libraryinvocationtest_negativereexportlevelsshiftbacktoanexpansionhelperreference_1": [
@@ -30819,6 +30961,7 @@
       "LIM-013"
     ],
     "java_0852_libraryphasetest_officialmvletandletdivexamplesusetheexpansionhelperlibrary_1": [
+      "LIB-REPORT-ENTRY",
       "LIV-LIBRARY-EXAMPLES"
     ],
     "java_0857_librarytest_standardlibrarieshaverealexportboundaries_1": [
@@ -30998,24 +31141,31 @@
       "LIV-012"
     ],
     "java_0902_librarytest_malformedexportscyclesandimportconflictsarerejectedbeforeexecution_1": [
+      "ENTRY-EQUIVALENT-EXPORTS",
       "LIM-003"
     ],
     "java_0903_librarytest_malformedexportscyclesandimportconflictsarerejectedbeforeexecution_2": [
+      "ENTRY-EQUIVALENT-EXPORTS",
       "LIM-003"
     ],
     "java_0904_librarytest_malformedexportscyclesandimportconflictsarerejectedbeforeexecution_3": [
+      "ENTRY-EQUIVALENT-EXPORTS",
       "LIM-003"
     ],
     "java_0905_librarytest_malformedexportscyclesandimportconflictsarerejectedbeforeexecution_4": [
+      "ENTRY-EQUIVALENT-EXPORTS",
       "LIM-003"
     ],
     "java_0906_librarytest_malformedexportscyclesandimportconflictsarerejectedbeforeexecution_5": [
+      "ENTRY-EQUIVALENT-EXPORTS",
       "LIM-003"
     ],
     "java_0907_librarytest_malformedexportscyclesandimportconflictsarerejectedbeforeexecution_6": [
+      "ENTRY-EQUIVALENT-EXPORTS",
       "LIM-003"
     ],
     "java_0908_librarytest_malformedexportscyclesandimportconflictsarerejectedbeforeexecution_7": [
+      "ENTRY-EQUIVALENT-EXPORTS",
       "LIM-003"
     ],
     "java_0913_listprefixtraversaltest_officialforallexampleandexistsdonotinspectunuseddottedsuffixes_1": [
@@ -34595,7 +34745,8 @@
       "TOP-001",
       "TOP-002",
       "TOP-003",
-      "TOP-INTERLEAVED-EVALUATION"
+      "TOP-INTERLEAVED-EVALUATION",
+      "TOP-REPORT-ENTRY"
     ],
     "java_1427_toplevelprogramtest_recordsconditionsandenumerationscanfollowexpressions_1": [
       "TOP-001",
@@ -34606,10 +34757,12 @@
       "TOP-INTERLEAVED-EVALUATION"
     ],
     "java_1429_toplevelprogramtest_toplevelflexibilitydoesnotpermitduplicateorimportedbindings_1": [
-      "TOP-006"
+      "TOP-006",
+      "TOP-REPORT-ENTRY"
     ],
     "java_1430_toplevelprogramtest_toplevelflexibilitydoesnotpermitduplicateorimportedbindings_2": [
-      "TOP-006"
+      "TOP-006",
+      "TOP-REPORT-ENTRY"
     ],
     "java_1431_toplevelprogramtest_libraryandinternalbodiesstillrequiredefinitionsbeforeexpressions_1": [
       "TOP-001",
@@ -35224,6 +35377,7 @@
       "REC-INSTANCE-EQUIVALENCE"
     ],
     "java_1547_libraryphasetest_compositeexportsexactlythecomponentbindingsatrunandexpand_6": [
+      "ENTRY-EQUIVALENT-EXPORTS",
       "LIB-COMPOSITE"
     ],
     "java_1548_syntaxcasetest_literallistsuffixusesthesamewrapasastandaloneconstanttemplate_1": [
@@ -35356,6 +35510,7 @@
     "java_base_objects::character_conversion_matches_independent_scalar_values": [
       "BO-13",
       "BO-14",
+      "ENTRY-EXAMPLE-SCALAR",
       "declaration-016f9db319f1118a1a03",
       "declaration-0401b7543d43a3eb90ab",
       "declaration-29b263a1505d7608bae3",
@@ -35715,7 +35870,8 @@
       "TOP-001",
       "TOP-004",
       "TOP-005",
-      "TOP-INTERLEAVED-EVALUATION"
+      "TOP-INTERLEAVED-EVALUATION",
+      "TOP-REPORT-ENTRY"
     ],
     "java_boundary_models::version_matching_preserves_every_boolean_grammar_shape": [
       "LIV-008",
@@ -36158,6 +36314,7 @@
       "declaration-ec3d43855c62ba76ed14"
     ],
     "java_control::official_mvlet_rejects_duplicate_identifiers_through_expansion_helpers": [
+      "LIB-REPORT-ENTRY",
       "LIV-LIBRARY-EXAMPLES"
     ],
     "java_core_control::all_tail_contexts_preserve_zero_one_and_many_values": [
@@ -36174,6 +36331,7 @@
       "CORE-TAIL-CONTEXTS",
       "CORE-TAIL-TRANSFER",
       "CORE-VALUES",
+      "ENTRY-SYNTAX-SHAPE",
       "GEN-08",
       "declaration-003966be137640e033e4",
       "declaration-0dd23d1411c36d8999ee",
@@ -36217,6 +36375,7 @@
       "CORE-COND",
       "CORE-CONTROL-BODY",
       "CORE-IF",
+      "ENTRY-AUXILIARY-SYNTAX",
       "SYN-DERIVED",
       "declaration-037f5a2ef8ca1ed0320c",
       "declaration-0781bf859a0363e4896c",
@@ -36270,6 +36429,7 @@
       "CORE-CONTINUATION",
       "CORE-VALUES",
       "CORE-WIND-LAZY",
+      "ENTRY-CHECK-RESPONSIBILITY",
       "GEN-04",
       "declaration-003966be137640e033e4",
       "declaration-31fbd84460162bf7755c",
@@ -36889,6 +37049,7 @@
       "DATUM-BOOLEAN",
       "LEX-002",
       "LEX-019",
+      "LEX-REPORT-GRAMMAR",
       "declaration-565496ccea9138535622",
       "declaration-82e936acbf35b412c795",
       "declaration-8d34af064c56df2ffade",
@@ -36899,6 +37060,7 @@
       "LEX-002",
       "LEX-003",
       "LEX-008",
+      "LEX-NAMED-SCALARS",
       "declaration-565496ccea9138535622",
       "declaration-82e936acbf35b412c795",
       "declaration-8d34af064c56df2ffade",
@@ -36931,7 +37093,8 @@
       "LEX-013",
       "LEX-014",
       "LEX-015",
-      "LEX-016"
+      "LEX-016",
+      "LEX-REPORT-GRAMMAR"
     ],
     "java_reader_grammar::mantissa_exponent_extremes_and_large_available_precision": [
       "LEX-026",
@@ -36990,7 +37153,8 @@
       "DAT-006",
       "DATUM-COMPOUND",
       "DATUM-OCTETS",
-      "DATUM-VECTOR"
+      "DATUM-VECTOR",
+      "LEX-REPORT-GRAMMAR"
     ],
     "java_reader_grammar::official_string_rejections_keep_lexical_and_port_conditions": [
       "LEX-001",
@@ -37004,7 +37168,8 @@
       "LEX-020"
     ],
     "java_reader_grammar::r6rs_comments_need_no_following_delimiter": [
-      "LEX-012"
+      "LEX-012",
+      "LEX-REPORT-GRAMMAR"
     ],
     "java_reader_grammar::requested_mantissa_bits_round_to_even_midpoints": [
       "BN-20",
@@ -37013,14 +37178,16 @@
     "java_reader_grammar::strings_normalize_physical_endings_and_preserve_escapes": [
       "LEX-006",
       "LEX-007",
-      "LEX-021"
+      "LEX-021",
+      "LEX-NAMED-SCALARS"
     ],
     "java_reader_grammar::unicode_whitespace_and_all_line_comment_separators": [
       "LEX-005",
       "LEX-008",
       "LEX-009",
       "LEX-010",
-      "LEX-011"
+      "LEX-011",
+      "LEX-NAMED-SCALARS"
     ],
     "java_source::invalid_utf8_and_synthetic_spans_have_no_digest": [
       "LEX-016"
@@ -37218,6 +37385,7 @@
       "declaration-f926f51bfc8420b9e48c"
     ],
     "libraries::composite_tests::exports_exact_component_bindings_at_run_and_expand": [
+      "ENTRY-EQUIVALENT-EXPORTS",
       "LIB-COMPOSITE"
     ],
     "mixed_arithmetic_contract_tests::all_180_seeded_samples_match_independent_1800_digit_decimal_oracle": [
@@ -37332,7 +37500,8 @@
     "packaged::java_packaged_28": [
       "TOP-002",
       "TOP-004",
-      "TOP-INTERLEAVED-EVALUATION"
+      "TOP-INTERLEAVED-EVALUATION",
+      "TOP-REPORT-ENTRY"
     ],
     "packaged::java_packaged_40": [
       "LIM-001",
@@ -37633,6 +37802,6 @@
       "declaration-ee3db47ba37fbc24ed78"
     ]
   },
-  "standard_report_sha256": "a7356cecb3baa56228c76e9c6cddd5637b24845e2e9da6051cecf1bbcbca53fd",
-  "migration_report_sha256": "5cc8fcae96382ffd3784bd56e3a9d147a3477615af8ba5864ffe24e5e90cff14"
+  "standard_report_sha256": "817cb38f9442fabc2caf1258e6ffba8f290fe312ccee98266b341a9803797122",
+  "migration_report_sha256": "78472700725df5376f50a547dc1e03d1a3dee48660d69071b712b4046c7f4ee1"
 }

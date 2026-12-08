@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-signed-origins-1c99966-r01-originkit-gates-12",
+  "revision": "jvm-reader-lexical-8968ea3-r01-portable-runner",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "e31e3e42a6f4e5466090330dd382f3f7f0ce251b57e45fb9a302c9633e2cdbb5"
+  "current_jvm_archive_sha256": "a6d2ea14378db3987c47e38caad13baccfad533ba214c706beba1f4f9361a6c8"
 }
