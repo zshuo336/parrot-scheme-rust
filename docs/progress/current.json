@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T01:10:24.399521+00:00",
-  "scope_change": "新增小步 T04-03.94。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "测出列表嵌套比较的单片工作峰值",
-  "current_task_id": "T04-03",
-  "current_detail": "两个嵌套循环各自允许 64 次推进。远端逐片测量 150 个 48 字节键的查找，member 与 assoc 的单片峰值分别为 1633、1633 个工作单位。当前候选能返回正确结果，时间片仍需在搜索和结构比较之间共享。",
+  "updated": "2026-12-08T01:16:46.356206+00:00",
+  "scope_change": "新增小步 T00-04.157。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "启动长链查找修订的合批验收",
+  "current_task_id": "T00-04",
+  "current_detail": "正式验收切换到 3a6923d，六个列表查找过程和百万节点长链专项已通过。启动最新源码的一次合批语言、SDK 和两种仿真验收。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-search-3a6923d-r01-search-source",
+      "title": "切换长链查找版本并执行完整合批验收",
+      "detail": "正式验收切换到 3a6923d，六个列表查找过程和百万节点长链专项已通过。启动最新源码的一次合批语言、SDK 和两种仿真验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "93e2b23384327779a9c7a3337101133ea11200b9476d5000b6acc389ccbc11db"
+    },
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "236ed672f643693381400540102f90718c36c62e0107c12ec69c8099c4b325d2"
+    },
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-rk3576",
+      "title": "生成可独立执行的精确链表下标与宽向量比较修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "89b5848de476c86ea61b171782fa6e3c6c727be4ec9d0e26fa0f75afa1f12a69"
+    },
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-arm",
+      "title": "精确链表下标与宽向量比较修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "19a5592d9e3affca4cd2d452f2985eaf672bc96fb4fe7a16941993343da60afd"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-budget-fixed",
+      "title": "统一查找与结构比较的单片推进额度",
+      "detail": "150 个末字节不同的候选键，member 和 assoc 在每次 run_slice(1) 的工作单位峰值均从 1633 降为 65，各用 122 个活动片返回原始对象。std 的库与分配测试通过 823 和 69 项，no_std 通过 757 和 67 项。两种配置各通过 32 个 JVM 列表断言，Clippy 通过。这次测量记录工作量，板级时延待测。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-budget-fixed/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e7222e85ad9ae874721356327d75fb194cbc5b79f6a7ef5cd3061f56c7987f34"
+    },
     {
       "id": "jvm-search-3a6923d-r01-search-budget-before",
       "title": "统一查找与结构比较的单片推进额度",

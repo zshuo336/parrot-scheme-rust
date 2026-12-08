@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-update-083cc3d-r01-cycle-close-m7-failure",
+  "revision": "jvm-search-3a6923d-r01-search-source",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "2939e877238b8381922bd7e757928a3729206a1169116ec9813bb93b22c67b64"
+  "current_jvm_archive_sha256": "4886c364961e18e339d2f154428646f0e3cac2d89b1e199e4f27a9237cdfebbb"
 }
