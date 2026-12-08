@@ -8,7 +8,7 @@
 bash tools/env-run.sh python3 tools/run_r6rs_model.py --archive "$MODEL_ARCHIVE" --chez-runtime "$CHEZ_RUNTIME" --output "$MODEL_RESULTS"
 ```
 
-当前快照包含 188 个值及异常输入和 24 个动态环境输入。命令离线构建当前 Rust CLI，核验 JVM 制品，逐项保存程序摘要、实际输出与退出状态。Chez 在值套件第 434 行返回过程，Rust 和 JVM 均报告预期的 assertion。[三方对照](progress/evidence/jvm-model-e1548c3-r01-model-replay/report.json)
+当前快照包含 188 个值及异常输入、24 个动态环境输入和 24 个具有可判定终态的递归绑定输入。另有两个递归绑定输入的终态未指定，保存在 `letrec/unspecified.json`。使用 `--suite letrec` 可单独重跑递归绑定。命令分别核对模型允许的结果和 Rust/JVM 的实际输出。Chez 在值组第 434 行返回过程，在递归绑定组有三处选择了另一合法结果。[三组模型原件](progress/evidence/jvm-model-letrec-worktree-r01-letrec-driver/report.json)
 
 ## 当前 JVM 对照入口
 

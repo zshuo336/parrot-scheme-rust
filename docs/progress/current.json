@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T23:26:56.885714+00:00",
-  "scope_change": "新增小步 T00-04.468。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-08T23:37:42.679719+00:00",
+  "scope_change": "新增小步 T00-04.475。更新小步 0。移除 0，父任务新增及移除均为 0。",
   "headline": "逐项核对当前发行包的 19 道软件检查",
   "current_task_id": "T06-04",
-  "current_detail": "分片验证和安装 版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "current_detail": "分片验证和安装 版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,227 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-model-5d2845d-r01-accepted",
+      "title": "将 5d2845d 与已测模型和标准语言输入逐项关联",
+      "detail": "5d2845d 的 598 个文件与已测工作区快照逐字节一致。两种 JVM 各通过 1,444 个方法。正式提交重验 4,631 条迁移断言及 493 条规范义务。Rust 与 JVM 的三组模型共 236 个可判定结果一致，另有 2 个未规定终态。1,372 项共享程序沿用前一批执行，已核对程序输入、全部 JVM JAR 条目和 Rust 源码。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5c46c45cf44d50a6bb61cd0c6c0dde93676c9e4fcc385cbf0979da2f658e4cb9"
+    },
+    {
+      "id": "jvm-model-5d2845d-r01-standard",
+      "title": "从正式提交重建 R6RS 声明与规范索引",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "10d410c7d698e2229bf3472f8d1a0825c5e318b1f6dd4e4ebd383b9ccffd250c"
+    },
+    {
+      "id": "jvm-model-5d2845d-r01-migration",
+      "title": "按正式提交重建 4,631 项迁移断言的执行映射",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "186f4b5bf33c76b6d269ebe39a0d651108171d4964ee3a1ee7a8a8305e43e1f4"
+    },
+    {
+      "id": "jvm-model-5d2845d-r01-reference-junit",
+      "title": "运行 5d2845d 的 reference JUnit",
+      "detail": "JVM原始JUnit 1444项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-reference-junit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c11a736c51146572847a9b841af82ecab90773df8d9ccce459d6ce61ab07fa59"
+    },
+    {
+      "id": "jvm-model-5d2845d-r01-original-junit",
+      "title": "运行 5d2845d 的 original JUnit",
+      "detail": "JVM原始JUnit 1444项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-original-junit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "78defe70048e92385b7a0c1566a1bd7319890c0610aab40643e52572ecddf103"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerinstallkit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "分片验证和安装 版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerinstallkit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c9ba78770c965b68641093d917c6cebe00117cb8aa6651f882dc955b2a504327"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerinstallkit-mcu-full-internal",
+      "title": "分片验证和安装 版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerinstallkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a122a773dc86c6adb067919a25e74da71822091e14f572be9cd0c812ac17cd4f"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerinstallkit-mcu-full",
+      "title": "分片验证和安装 版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerinstallkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7aa079a3ba48b74cf3fa931f4fbf3957e52c0968dae3f3c435eb632442d625b6"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerinstallkit-cortex-m7-qemu",
+      "title": "分片验证和安装 版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerinstallkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "58adedc90272f4db99338b04e395f4f5836b36da79f62709e413314301064163"
+    },
+    {
+      "id": "jvm-model-letrec-worktree-r01-letrec-driver",
+      "title": "使用可复验命令覆盖三组模型和两类结果检查",
+      "detail": "公开模型驱动从冻结工具发现递归绑定组，逐行同时验证模型允许结果及 Rust/JVM 的实际输出。三组共 236 个可判定输入通过，另有两项未指定终态留有原件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-letrec-worktree-r01-letrec-driver/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e2e2116cc4c523d362ddc797314a32c1cd5c3cd6618e6dbce280f16b58a78db9"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerinstallkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "分片验证和安装 版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerinstallkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d9215ef356f310936a82bbfe381a9dc2cb624da2e44997bfc72808e5a5a0248b"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerinstallkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerinstallkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2ebcf8d2d33fa9f1efde794c92601c08a2eb79a5fca8f810de460f1a5ee67547"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerinstallkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 35,723 / 32,663 条 MIR 调用。82 项源码位置检查通过，另对 25 个 Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerinstallkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aeee022590436500dcdf209cba39f957ac740390f23289dcda08ae0a66d78dd7"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerinstallkit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "分片验证和安装 版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerinstallkit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "728f54b5a6292f042bacb471b377adfc43ddab20a4304fd036e920f4f50613ed"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerinstallkit-sdk",
+      "title": "交付分片验证和安装 版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerinstallkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "983a614108c4ab1f7db36d28dec2c7b05996a27345449c3929804f69f70f41f5"
+    },
+    {
+      "id": "jvm-model-letrec-worktree-r01-letrec-results",
+      "title": "区分递归绑定的合法结果与 Rust/JVM 实际输出",
+      "detail": "26 个递归绑定模型输入中，24/24 个有规范终态的程序通过 Rust 模型核对，24/24 与 JVM 的实际输出一致。另有 2 个输入的模型结果未指定，逐项保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-letrec-worktree-r01-letrec-results/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fce419d931f1e27055f774deea16f3e38bb86ef8adf7f128926a9522b48c7194"
+    },
+    {
+      "id": "jvm-model-letrec-worktree-r01-letrec-review",
+      "title": "核对唯一上游新增的递归绑定模型",
+      "detail": "最新工作区修改两份文件并新增递归绑定模型生成器。598 个文件已冻结，全部 Java 实现、JUnit、资源、构建配置和 Rust 二进制与前一已验收批次逐一核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-letrec-worktree-r01-letrec-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f2d17cbe02ed3a96a5c42f927345456fe3c8ea21e981a0691f3c304f421b8c5d"
+    },
     {
       "id": "jvm-model-e1548c3-r01-certified",
       "title": "核对新版 Reader、官方模型与 SDK 升级的完整证据",

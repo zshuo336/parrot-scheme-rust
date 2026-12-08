@@ -1,5 +1,9 @@
 # JVM 实现文件逐项审查
 
+## 5d2845d 的递归绑定模型
+
+5d2845d 的 598 个文件与已测工作区快照逐字节一致。两种 JVM 各通过 1,444 个方法。正式提交重验 4,631 条迁移断言及 493 条规范义务。Rust 与 JVM 的三组模型共 236 个可判定结果一致，另有 2 个未规定终态。1,372 项共享程序沿用前一批执行，已核对程序输入、全部 JVM JAR 条目和 Rust 源码。[远端验收](progress/evidence/jvm-model-5d2845d-r01-accepted/report.json)
+
 ## e1548c3 的 Reader、模型与 SDK
 
 从指定 JVM 工作区冻结 597 个文件，相对 6cfad4a 修改 12 个、新增 2 个、删除 0 个。Reader 报告首个被拒绝的 Unicode 标量及其字节和行列。原版与确定性 JVM 各通过 1,444 个方法。同一个 Java 客户端通过 0.2.5、0.2.6 和回退的三个阶段。[逐文件变化](progress/evidence/jvm-model-e1548c3-r01-snapshot/report.json) · [SDK 验收](progress/evidence/jvm-model-e1548c3-r01-sdk-upgrade-replay/report.json)

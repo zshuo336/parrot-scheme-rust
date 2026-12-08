@@ -20,7 +20,7 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def run_suite(name, upstream, archive, chez, jar, rust, output):
+def run_suite(name, expected_count, upstream, archive, chez, jar, rust, output):
     from run_r6rs_differential import execute
 
     directory = output / name
@@ -37,20 +37,29 @@ def run_suite(name, upstream, archive, chez, jar, rust, output):
         if sha(program) != case["program_sha256"] or case["line"] != int(report.parent.name):
             raise ValueError("模型程序或行号与 JVM 记录不同")
         result = execute([str(rust), str(program)], report.parent, timeout=30)
+        allowed = case["expected"] if isinstance(case["expected"], list) else [case["expected"]]
         result["matched"] = (result["exit_code"] == 0 and result["limit"] is None
                              and result["utf8_valid"] and not result["stderr"]
-                             and result["stdout"] == case["expected"] + "\n")
+                             and result["stdout"] in {value + "\n" for value in allowed})
+        result["same_jvm_stdout"] = result["stdout"] == case["runs"]["jvm"]["stdout"]
         case["runs"]["rust"] = result
         cases.append(case)
     summary["mismatches"]["rust"] = [case["line"] for case in cases if not case["runs"]["rust"]["matched"]]
-    passed = (summary["passed"] and summary["cases"] == len(cases) == SUITES[name]
+    summary["rust_jvm_differences"] = [case["line"] for case in cases
+                                       if not case["runs"]["rust"]["same_jvm_stdout"]]
+    unspecified = directory / "unspecified.json"
+    unknown = json.loads(unspecified.read_bytes()) if unspecified.exists() else []
+    passed = (not summary["rust_jvm_differences"] and summary["passed"] and summary["cases"] == len(cases) == expected_count
+              and len(unknown) == (2 if name == "letrec" else 0)
               and not summary["mismatches"]["rust"]
               and all(not case["runs"]["jvm"]["stderr"] for case in cases))
-    return {"success": passed, "summary": summary, "cases": cases}
+    return {"success": passed, "summary": summary, "cases": cases, "unspecified": unknown}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--suite", action="append", choices=(*SUITES, "letrec"),
+                        help="限制本次核验的模型组，可重复指定。默认执行快照提供的全部组。")
     parser.add_argument("--archive", required=True, type=Path, help="官方模型归档，摘要由冻结的 JVM 脚本核验")
     parser.add_argument("--chez-runtime", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path, help="新建逐项结果目录")
@@ -74,9 +83,16 @@ def main():
             raise ValueError("JVM 制品与模型工具使用的源码不同")
         upstream = tree / "tools"
         sys.path.insert(0, str(upstream))
-        with ThreadPoolExecutor(max_workers=len(SUITES)) as pool:
-            jobs = {name: pool.submit(run_suite, name, upstream, archive, chez, jar, rust, output)
-                    for name in SUITES}
+        available = dict(SUITES)
+        if (upstream / "reference_r6rs_letrec.ss").is_file():
+            available["letrec"] = 24
+        selected = dict.fromkeys(args.suite or available)
+        missing = selected.keys() - available.keys()
+        if missing:
+            parser.error("当前快照缺少模型组 " + ", ".join(sorted(missing)))
+        with ThreadPoolExecutor(max_workers=len(selected)) as pool:
+            jobs = {name: pool.submit(run_suite, name, available[name], upstream, archive, chez, jar, rust, output)
+                    for name in selected}
             results = {name: job.result() for name, job in jobs.items()}
     passed = all(suite["success"] for suite in results.values())
     unchanged = (sha(rust) == binary_hash and sources == source_digests(ROOT)
