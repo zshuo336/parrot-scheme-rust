@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T00:01:33.041661+00:00",
-  "scope_change": "新增小步 T04-03.92、T04-03.93。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "修复独立计时工程的依赖并复验七种工作负载",
-  "current_task_id": "T04-03",
-  "current_detail": "旧计时工具创建的独立工程遗漏本地数值依赖，编译失败且未取得样本。修订后通过 Cargo 元数据核对实际依赖。8 轮执行共 32 次取消与恢复，13,760 个 64 指令时间片的中位数为 15.71 微秒，P95 为 68.97 微秒，最大 759.28 微秒。该数据来自 Linux 构建机。",
+  "updated": "2026-12-08T00:06:08.040597+00:00",
+  "scope_change": "新增小步 T04-01.49。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "宽哈希键与宿主结果修订版 R6RS 规范义务复核",
+  "current_task_id": "T04-01",
+  "current_detail": "按577bb6f 快照核验 404 项 R6RS 规范义务，并与本次实际通过的 Rust 迁移断言关联。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-standard",
+      "title": "宽哈希键与宿主结果修订版 R6RS 规范义务复核",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "873a94c6213f44e2fbf15f34123a14e79fd21be426d8094bac7503f9b284b6ba"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-workspace",
+      "title": "宽哈希键与宿主结果修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,389 项、排除 CLI 的无默认特性配置 2,833 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2c667c7d52f9733a5fae58dfbee962e03c089c1645646a119b215f58c9c76b76"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-license",
+      "title": "宽哈希键与宿主结果修订版重放数值依赖补丁及许可清单",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5b1e0040dc9da308a696ed0601c8bee06f86f17dfb1be511f6e7c64d33c99899"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-differential",
+      "title": "宽哈希键与宿主结果修订版重放全部共享程序",
+      "detail": "差分 1337/1337 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b9c48d4e4d9475fb61739f4b7ba02b1d57e76c0c5e6144fdcfe43ecdda4e6dd1"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-migration",
+      "title": "按当前 JVM 核验宽哈希键与宿主结果修订版全部迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "09674bedb64c3c9fc386b92958009984f1f0364a2164335fe5ea483bc8c3263e"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-current-page",
+      "title": "校正两条旧快照的展示状态",
+      "detail": "两个旧快照的连接超时记录已标明为历史记录。当前构建机完成 4,552 个迁移断言，两个任务的当前状态与小步仍引用各自的最新证据。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-current-page/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7d9e412b30d263975095fbc86437dafcea4f971e833e302038591596a9599d21"
+    },
     {
       "id": "jvm-wide-577bb6f-r01-latency-review",
       "title": "复验取消、分片、回收和离线依赖",
