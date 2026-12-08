@@ -20,8 +20,8 @@ pub(crate) struct Expansion {
     pub filesystem: Option<alloc::sync::Arc<dyn crate::files::FileSystem>>,
     pub cancellation: crate::Cancellation,
     pub native_functions: Vec<crate::native::Registration>,
-    pub host_io: Option<alloc::sync::Arc<dyn crate::HostIo>>,
-    pub inspector: Option<alloc::sync::Arc<crate::compilation_inspector::Collector>>,
+    pub host_io: Option<crate::host_io::HostStreams>,
+    pub inspector: Option<triomphe::Arc<crate::compilation_inspector::Collector>>,
 }
 
 fn append_capture(

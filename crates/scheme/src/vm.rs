@@ -544,7 +544,7 @@ pub struct Vm {
     pub(crate) cleanup_failures: Vec<Error>,
     #[cfg(feature = "std")]
     pub(crate) cleanup_failure_count: usize,
-    pub(crate) host_io: Option<alloc::sync::Arc<dyn crate::HostIo>>,
+    pub(crate) host_io: Option<crate::host_io::HostStreams>,
     pub(crate) capture_bytes: [crate::host_io::CaptureTail; 2],
     pub(crate) error_output: String,
     library_locations: Vec<crate::LocatedDatum>,

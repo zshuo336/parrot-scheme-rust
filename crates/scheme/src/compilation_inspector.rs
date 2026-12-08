@@ -1,7 +1,7 @@
 use crate::compiler::{self, Datum};
 use crate::resources::ResourceBudget;
 use crate::{Cancellation, Error, HostIo, HostIoResult, HostStream, Limits, Result, SourceSpan};
-use alloc::{collections::BTreeMap, string::String, sync::Arc, vec::Vec};
+use alloc::{collections::BTreeMap, string::String, vec::Vec};
 use core::fmt;
 use sha2::{Digest, Sha256};
 use spin::Mutex;
@@ -99,18 +99,19 @@ impl CompilationInspector {
         crate::native::check_entry()?;
         cancellation.check()?;
         let budget = ResourceBudget::new(limits.resources)?;
-        let collector = Arc::new(Collector {
+        let collector = triomphe::Arc::try_new(Collector {
             state: Mutex::new(State::default()),
             budget: budget.clone(),
             cancellation: cancellation.clone(),
-        });
+        })
+        .map_err(|_| Error::allocation_failed("Inspection collector allocation failed"))?;
         // 输出由收集器逐标量限长，VM不再把诊断截断误判为程序资源失败。
         limits.output_bytes = usize::MAX;
         let mut expansion = compiler::Expansion::default();
         expansion.native_eol = crate::codecs::Eol::from_separator(line_separator);
         expansion.budget = Some(budget.clone());
         expansion.cancellation = cancellation.clone();
-        expansion.host_io = Some(collector.clone());
+        expansion.host_io = Some(crate::host_io::HostStreams::Inspection(collector.clone()));
         expansion.inspector = Some(collector.clone());
         let result = (|| {
             let mut library_forms = Vec::new();
@@ -187,7 +188,31 @@ impl fmt::Display for OutputAllocationFailure {
 }
 impl core::error::Error for OutputAllocationFailure {}
 
+#[derive(Debug)]
+pub(crate) struct OutputCancelled;
+
+impl fmt::Display for OutputCancelled {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("Evaluation cancelled")
+    }
+}
+impl core::error::Error for OutputCancelled {}
+
 impl State {
+    fn write_failure(&mut self, primary: Error) -> HostIoResult<()> {
+        use alloc::boxed::Box;
+        use fallible_collections::FallibleBox;
+
+        let cancelled = primary.kind == crate::ErrorKind::Cancelled;
+        let diagnostic = primary.diagnostic_copy();
+        self.failure = Some(primary);
+        match <Box<Error> as FallibleBox<_>>::try_new(diagnostic) {
+            Ok(cause) => Err(cause),
+            Err(_) if cancelled => Err(Box::new(OutputCancelled)),
+            Err(_) => Err(Box::new(OutputAllocationFailure)),
+        }
+    }
+
     fn allocation_failure(&mut self, message: &str) -> HostIoResult<()> {
         self.failure = Some(Error::allocation_failed(message));
         Err(alloc::boxed::Box::new(OutputAllocationFailure))
@@ -589,26 +614,23 @@ impl HostIo for Collector {
             .check()
             .and_then(|()| self.budget.work(bytes.len() as u64))
         {
-            state.failure = Some(error.clone());
-            return Err(alloc::boxed::Box::new(error));
+            return state.write_failure(error);
         }
         if bytes.is_empty() {
             return Ok(());
         }
         if state.pending.capacity() < 4 {
             if let Err(error) = self.budget.allocate(8) {
-                state.failure = Some(error.clone());
-                return Err(alloc::boxed::Box::new(error));
+                return state.write_failure(error);
             }
             if state.pending.try_reserve(4).is_err() {
                 return state.allocation_failure("Inspection decoder allocation failed");
             }
         }
         for byte in bytes {
-            self.cancellation.check().map_err(|error| {
-                alloc::boxed::Box::new(error)
-                    as alloc::boxed::Box<dyn core::error::Error + Send + Sync>
-            })?;
+            if let Err(error) = self.cancellation.check() {
+                return state.write_failure(error);
+            }
             state.pending.push(*byte);
             while let Some((scalar, count)) = crate::utf8_capture::next(&state.pending, false) {
                 state.pending.drain(..count);
@@ -618,8 +640,7 @@ impl HostIo for Collector {
                     continue;
                 }
                 if let Err(error) = self.budget.allocate(4 * units as u64) {
-                    state.failure = Some(error.clone());
-                    return Err(alloc::boxed::Box::new(error));
+                    return state.write_failure(error);
                 }
                 if state.printed.try_reserve(scalar.len_utf8()).is_err() {
                     return state.allocation_failure("Inspection output allocation failed");

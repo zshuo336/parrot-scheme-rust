@@ -75,6 +75,23 @@ pub trait HostIo: Send + Sync {
         }
     }
 }
+#[derive(Clone)]
+pub(crate) enum HostStreams {
+    External(Arc<dyn HostIo>),
+    Inspection(triomphe::Arc<crate::compilation_inspector::Collector>),
+}
+
+impl core::ops::Deref for HostStreams {
+    type Target = dyn HostIo;
+
+    fn deref(&self) -> &Self::Target {
+        match self {
+            Self::External(host) => &**host,
+            Self::Inspection(collector) => &**collector,
+        }
+    }
+}
+
 impl Vm {
     pub fn set_host_io(&mut self, host: Option<Arc<dyn HostIo>>) -> Result<()> {
         if self.is_running() {
@@ -83,7 +100,7 @@ impl Vm {
                 "Cannot change host streams while running",
             ));
         }
-        self.host_io = host;
+        self.host_io = host.map(HostStreams::External);
         Ok(())
     }
     pub(crate) fn host_failure(
@@ -92,6 +109,9 @@ impl Vm {
         read: bool,
         cause: Box<dyn core::error::Error + Send + Sync>,
     ) -> Error {
+        if cause.is::<crate::compilation_inspector::OutputCancelled>() {
+            return Error::try_message(ErrorKind::Cancelled, "Evaluation cancelled");
+        }
         if cause.is::<crate::compilation_inspector::OutputAllocationFailure>() {
             // CompilationInspector returns the original error stored by its collector.
             return Error::allocation_failed("Inspection output allocation failed");

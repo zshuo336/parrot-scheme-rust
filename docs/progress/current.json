@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T02:57:56.941032+00:00",
-  "scope_change": "新增小步 T06-04.267。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "从精确链表下标与宽向量比较修订版 SDK 执行两小时压力验收",
+  "updated": "2026-12-08T03:08:23.162442+00:00",
+  "scope_change": "新增小步 T06-04.365。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "核对本次检查器内存恢复候选各项软件退出条件与遗留问题",
   "current_task_id": "T06-04",
-  "current_detail": "本版本 SDK 完成实足两小时压力测试，共 51781 轮。",
+  "current_detail": "逐项核对 61 个父任务及关闭记录。本次检查器内存恢复候选的 19 道软件发行检查当前已有 0 道同源码通过报告。该 JVM 批次登记的 0 份失败报告中，0 份已关联专项复验，0 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。 上版精度和资源恢复报告另含原异常、旧契约与后续实测，均可从任务记录追溯。 循环下标批次的首次差分已关联更正后的完整报告。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-ownerkit-software-exit-initial",
+      "title": "软件退出与遗留问题逐条裁定",
+      "detail": "逐项核对 61 个父任务及关闭记录。本次检查器内存恢复候选的 19 道软件发行检查当前已有 0 道同源码通过报告。该 JVM 批次登记的 0 份失败报告中，0 份已关联专项复验，0 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。 上版精度和资源恢复报告另含原异常、旧契约与后续实测，均可从任务记录追溯。 循环下标批次的首次差分已关联更正后的完整报告。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-ownerkit-software-exit-initial/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b95602f071122717e774ce08ec66f9af21adc8aa24459a093dde650c8bcb8092"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-ownerkit-source",
+      "title": "启用 1dedf37 的正式软件验收工作区",
+      "detail": "正式远端工作区采用已核对 1dedf37 的检查器收尾、宿主输出与初始化修正。完整语言测试按同源码报告复用，四种发行归档与两种仿真从该版本构建。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-ownerkit-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "279efe798777aa7cf34aefba257ef8327706b1ec1d6a80dcd2784b8989bfc2a0"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-owner-language",
+      "title": "合并宿主输出与检查器初始化修复并通过双 VM 回归",
+      "detail": "合并检查器宿主输出、所有者分配恢复及嵌套 transformer 共享收集器后，std 3410 项、无默认特性 2854 项、JVM 的 4560 个迁移断言及 1341 个共享程序全部通过，Clippy 通过。公开宿主接口仍接收原有的 Arc<dyn HostIo>。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-owner-language/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d3532a31411948cb1789723d182b3f79564251e723e6d425a3fa11deb25d97a1"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-sdk-debug-cleanup",
+      "title": "远端构建机磁盘清理",
+      "detail": "复核 13 个已结束的 SDK 构建批次，清理 3738 个可重建调试产物，按唯一占用释放 30.78 GiB。清理前检查进程、Cargo 锁和文件年龄，清理后逐一复验原发行归档与证据收据的 SHA-256。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-sdk-debug-cleanup/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2f1d6e6b1aa73cd4f6219a1281350e6f0bf5c78910f2d3985450a3757ca5e412"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-owner-radix-profile",
+      "title": "计时 4096 至 65536 位整数的四种进制打印",
+      "detail": "在同一固定 x86_64 核心上运行 12 个整数打印样本，每个重复 13 次，逐片计时并验证打印出的每一位。65536 位整数转二、八、十、十六进制时，各片中位耗时的最大值依次为 84.7 微秒、51.8 微秒、318.1 微秒、57.4 微秒。二、八、十六进制仍需审查单片随输入线性增长的转换。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-owner-radix-profile/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c24d66e3d1c5fbc7e89173c4d53969285a744616310252aed92e80283c16c13e"
+    },
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-software-exit-release",
+      "title": "软件退出与遗留问题逐条裁定",
+      "detail": "逐项核对 61 个父任务及关闭记录。RC2 循环链表与宽向量候选的 19 道软件发行检查当前已有 19 道同源码通过报告。该 JVM 批次登记的 1 份失败报告中，1 份已关联专项复验，0 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。 上版 M7 的真实失败已关联 RC2 的双堆专项，完整双堆结果分别列出。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-software-exit-release/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "81dab97bc4ad009f31772786071cdd86d81a8e00144a626b01efb7eba986166a"
+    },
     {
       "id": "jvm-update-083cc3d-r01-cycle-soak",
       "title": "从精确链表下标与宽向量比较修订版 SDK 执行两小时压力验收",

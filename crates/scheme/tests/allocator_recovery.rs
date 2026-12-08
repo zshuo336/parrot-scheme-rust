@@ -3927,3 +3927,54 @@ fn inspection_returns_resource_errors_through_disassembly_and_finalization() {
         last - first + 1
     );
 }
+
+#[test]
+fn inspection_shares_transformer_output_after_rejected_setup_allocations() {
+    use parrot_scheme_rust::{Cancellation, CompilationInspector, Limits};
+    const TEST: &str = "inspection_shares_transformer_output_after_rejected_setup_allocations";
+    const CHILD: &str = "PARROT_SCHEME_INSPECTION_SETUP_DENIAL";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["inspect", "disassemble"]);
+        return;
+    };
+    let bytecode = allocation_mode(&mode) == "disassemble";
+    let compile = if bytecode {
+        CompilationInspector::disassemble
+    } else {
+        CompilationInspector::inspect
+    };
+    let source = "(import (for (rnrs) run expand))
+                  (define-syntax inner (lambda (s) (display \"seen\") #'42))
+                  (define-syntax outer (syntax-rules () ((_ ) (inner))))
+                  (outer)";
+    let libraries = BTreeMap::new();
+    for (ordinal, reason) in [
+        (1, "Resource ledger allocation failed"),
+        (2, "Inspection collector allocation failed"),
+    ] {
+        let token = Cancellation::default();
+        let limits = Limits::default();
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let refused = compile("setup.ss", source, &libraries, limits, token);
+        ACTIVE.store(false, Ordering::Relaxed);
+        let error = refused.unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        check_diagnostic(&error, Some(reason));
+        let retry = compile(
+            "setup.ss",
+            source,
+            &libraries,
+            Limits::default(),
+            Cancellation::default(),
+        )
+        .unwrap();
+        assert_eq!(retry.transformer_output, "seen");
+        assert_eq!(retry.steps().len(), 2);
+        assert_eq!(!retry.bytecode().is_empty(), bytecode);
+    }
+}

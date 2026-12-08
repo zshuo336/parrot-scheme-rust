@@ -93,3 +93,38 @@ fn empty_diagnostic_write_does_not_allocate_or_consume_exhausted_space() {
     assert!(state.failure.is_none());
     assert_eq!(collector.budget.usage().allocation_bytes, 1 << 20);
 }
+
+#[test]
+fn diagnostic_cancellation_during_decode_preserves_the_primary_error() {
+    // The write checks once at entry, then once before decoding each byte.
+    for (poll, prefix) in [(2, ""), (3, "x")] {
+        let mut collector = collector(100);
+        let (token, _) = Cancellation::after_polls(poll);
+        collector.cancellation = token;
+        let failure = collector.write(HostStream::Output, b"xy").unwrap_err();
+        assert_eq!(
+            failure.downcast_ref::<Error>().unwrap().kind,
+            ErrorKind::Cancelled
+        );
+        let state = collector.state.lock();
+        assert_eq!(state.failure.as_ref().unwrap().kind, ErrorKind::Cancelled);
+        assert_eq!(state.printed, prefix);
+    }
+}
+
+#[test]
+fn output_transport_fallback_keeps_the_reason_for_stopping() {
+    use alloc::boxed::Box;
+    let mut vm = crate::Vm::default();
+    let port = crate::heap::Value::Nil;
+    assert_eq!(
+        vm.host_failure(port.clone(), false, Box::new(OutputCancelled))
+            .kind,
+        ErrorKind::Cancelled
+    );
+    assert_eq!(
+        vm.host_failure(port, false, Box::new(OutputAllocationFailure))
+            .kind,
+        ErrorKind::Resource
+    );
+}
