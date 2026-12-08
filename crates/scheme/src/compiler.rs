@@ -24,7 +24,7 @@ mod verifier;
 #[derive(Clone, Default)]
 pub(crate) struct Realm {
     pub(crate) library_set: crate::LibrarySet,
-    libraries: Arc<Vec<user_libraries::Library>>,
+    libraries: triomphe::Arc<Vec<user_libraries::Library>>,
     declaration_count: usize,
     macros: MacroSlots,
     records: Arc<RecordBindings>,
@@ -35,10 +35,10 @@ pub(crate) struct Realm {
 
 type RecordBindings = BTreeMap<String, (String, String)>;
 
-type MacroSlot = Option<Arc<syntax_rules::Transformer>>;
+type MacroSlot = Option<triomphe::Arc<syntax_rules::Transformer>>;
 
 #[derive(Clone, Default)]
-struct MacroSlots(Option<Arc<Vec<MacroSlot>>>);
+struct MacroSlots(Option<triomphe::Arc<Vec<MacroSlot>>>);
 
 impl core::ops::Deref for MacroSlots {
     type Target = [MacroSlot];
@@ -59,7 +59,7 @@ impl MacroSlots {
         let required = len
             .checked_add(additional)
             .ok_or_else(|| Error::new(ErrorKind::Resource, "Macro slot count overflow"))?;
-        let private = self.0.as_mut().and_then(Arc::get_mut);
+        let private = self.0.as_mut().and_then(triomphe::Arc::get_mut);
         let shared = private.is_none();
         let capacity = if shared {
             required
@@ -95,12 +95,15 @@ impl MacroSlots {
                 slots.extend_from_slice(chunk);
             }
             expansion.cancellation.check()?;
-            self.0 = Some(Arc::new(slots));
+            self.0 = Some(
+                triomphe::Arc::try_new(slots)
+                    .map_err(|_| Error::allocation_failed("Cannot share macro slots"))?,
+            );
         }
         Ok(self
             .0
             .as_mut()
-            .and_then(Arc::get_mut)
+            .and_then(triomphe::Arc::get_mut)
             .expect("private macro slots"))
     }
 }
@@ -2289,7 +2292,7 @@ impl Compiler<'_> {
         }
         let id = self.reserve_macro(name)?;
         let transformer = syntax_rules::Transformer::parse(self, source)?;
-        self.macros.prepare_write(0, self.expansion)?[id] = Some(Arc::new(transformer));
+        self.macros.prepare_write(0, self.expansion)?[id] = Some(transformer.into_shared()?);
         Ok(())
     }
     fn reserve_macro(&mut self, name: String) -> Result<usize> {
@@ -2520,7 +2523,7 @@ impl Compiler<'_> {
             self.macro_scopes.last_mut().unwrap().region.take()
         };
         for (name, source) in parsed {
-            let transformer = Arc::new(syntax_rules::Transformer::parse(self, &source)?);
+            let transformer = syntax_rules::Transformer::parse(self, &source)?.into_shared()?;
             if recursive {
                 let id = self.macro_scopes.last().unwrap().bindings[&name];
                 self.macros.prepare_write(0, self.expansion)?[id] = Some(transformer);
@@ -2921,7 +2924,7 @@ impl Compiler<'_> {
                         transformer.source = form.source().cloned();
                         self.macros
                             .prepare_write(1, self.expansion)?
-                            .push(Some(Arc::new(transformer)));
+                            .push(Some(transformer.into_shared()?));
                         self.macro_scopes
                             .last_mut()
                             .unwrap()

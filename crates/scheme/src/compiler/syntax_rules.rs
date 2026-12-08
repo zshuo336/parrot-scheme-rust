@@ -523,6 +523,11 @@ fn template_references(
     Ok(out)
 }
 impl Transformer {
+    pub(super) fn into_shared(self) -> Result<triomphe::Arc<Self>> {
+        triomphe::Arc::try_new(self)
+            .map_err(|_| Error::allocation_failed("Cannot allocate shared transformer"))
+    }
+
     pub(crate) fn roots(
         &self,
         out: &mut impl crate::gc_work::TraceSink<crate::heap::Value>,

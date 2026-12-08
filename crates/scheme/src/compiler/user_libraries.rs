@@ -105,7 +105,7 @@ impl Realm {
 
     fn mutable_libraries(&mut self, expansion: &Expansion) -> Result<&mut Vec<Library>> {
         expansion.cancellation.check()?;
-        if Arc::strong_count(&self.libraries) > 1 {
+        if !self.libraries.is_unique() {
             let len = self.libraries.len();
             if let Some(budget) = &expansion.budget {
                 let bytes = len
@@ -122,9 +122,10 @@ impl Realm {
                 expansion.cancellation.check()?;
                 copy.push(item.clone());
             }
-            self.libraries = Arc::new(copy);
+            self.libraries = triomphe::Arc::try_new(copy)
+                .map_err(|_| Error::allocation_failed("Cannot share library table"))?;
         }
-        Ok(Arc::make_mut(&mut self.libraries))
+        Ok(triomphe::Arc::get_mut(&mut self.libraries).expect("private library table"))
     }
     pub(super) fn add_native_libraries(
         &mut self,
@@ -147,7 +148,11 @@ impl Realm {
                     },
                 );
             }
-            Arc::make_mut(&mut self.libraries).push(Library {
+            let libraries = self.mutable_libraries(expansion)?;
+            libraries
+                .try_reserve(1)
+                .map_err(|_| Error::allocation_failed("Cannot extend library table"))?;
+            libraries.push(Library {
                 declaration: Arc::new(Declaration {
                     native: true,
                     name: library.name().split(' ').map(String::from).collect(),
@@ -664,10 +669,10 @@ mod realm_library_snapshot {
     fn reading_and_detaching_preserve_the_library_body_and_locations() {
         let original = populated();
         let mut next = original.clone();
-        assert!(Arc::ptr_eq(&next.libraries, &original.libraries));
+        assert!(triomphe::Arc::ptr_eq(&next.libraries, &original.libraries));
         next.mutable_libraries(&Expansion::default()).unwrap()[0].loaded =
             Some(Arc::new(Imports::new()));
-        assert!(!Arc::ptr_eq(&next.libraries, &original.libraries));
+        assert!(!triomphe::Arc::ptr_eq(&next.libraries, &original.libraries));
         let (old, new) = (&original.libraries[0], &next.libraries[0]);
         assert!(Arc::ptr_eq(&old.declaration, &new.declaration));
         assert!(Arc::ptr_eq(
@@ -696,7 +701,7 @@ mod realm_library_snapshot {
             assert!(
                 matches!(next.mutable_libraries(&expansion), Err(e) if e.kind == ErrorKind::Resource)
             );
-            assert!(Arc::ptr_eq(&next.libraries, &original.libraries));
+            assert!(triomphe::Arc::ptr_eq(&next.libraries, &original.libraries));
             assert!(next.mutable_libraries(&Expansion::default()).is_ok());
         }
     }
@@ -720,7 +725,7 @@ mod realm_library_snapshot {
         };
         let initial = compile(Realm::default(), "0").unwrap().realm;
         let read = compile(initial.clone(), "(+ 1 2)").unwrap().realm;
-        assert!(Arc::ptr_eq(&initial.libraries, &read.libraries));
+        assert!(triomphe::Arc::ptr_eq(&initial.libraries, &read.libraries));
         assert!(compile(initial.clone(), "(import (dependency)) (if)").is_err());
         assert!(initial.libraries[0].loaded.is_none());
         let imported = compile(initial.clone(), "(import (dependency)) x")

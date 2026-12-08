@@ -272,7 +272,7 @@ fn populated_macro_realm() -> Realm {
     let mut slots = seed.macros.to_vec();
     slots.resize(65536, None);
     Realm {
-        macros: MacroSlots(Some(Arc::new(slots))),
+        macros: MacroSlots(Some(triomphe::Arc::new(slots))),
         ..seed
     }
 }
@@ -295,7 +295,7 @@ fn reject_macro_slot_copy(bytes: u64, work: u64) {
         .realm;
     assert_eq!(old.macros.len(), 65536);
     assert_eq!(next.macros.len(), 65537);
-    assert!(Arc::ptr_eq(
+    assert!(triomphe::Arc::ptr_eq(
         old.macros[0].as_ref().unwrap(),
         next.macros[0].as_ref().unwrap()
     ));

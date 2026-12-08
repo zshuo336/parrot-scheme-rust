@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 编译器宏槽和库表的内存恢复
+
+共享宏槽、转换器及库表使用可失败的分配接口。在 std 与 no_std 下，分别测试首次建表、共享表写入、局部与递归宏、枚举、Scheme 库及原生库。48 个分配拒绝组合均可在原 VM 重试。库场景的首次探针准备失败和补测原件可分别查阅。工作区 3,514 / 2,941 项、迁移断言 4,614 项、共享程序 1,372 项均通过。1 MiB 堆的 Cortex-M7 仿真通过五种宏与库会话，销毁后的活跃堆均为零。[远端验收](evidence/jvm-library-phases-worktree-r01-compiler-shared-verified-source/report.json)
+
 ## 已计数序列的分片搬移
 
 文本 Reader 支持跨 256 字节扫描边界的转义字符串。宽序列预留成功后每步搬移至多八个元素和关联位置。远端主机对 四类向量共 240 次交错试验中，32,768 项转义字符串向量的最长分片中位数由 103.56 降至 48.50 微秒，嵌套向量为 56.29 对 59.28 微秒。1 MiB 的 Cortex-M7 仿真堆新增 6 组可读输入。双配置中三处申请的单次与持续拒绝全部完成原 VM 重试。std 3,514 项、no_std 2,941 项、迁移断言 4,614 项及共享程序 1,372 项通过。[远端验收](evidence/jvm-library-phases-worktree-r01-reader-counted-verified-source/report.json)
