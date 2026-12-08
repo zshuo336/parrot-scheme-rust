@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T05:52:03.873999+00:00",
-  "scope_change": "新增小步 T06-04.400。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-08T05:54:18.986208+00:00",
+  "scope_change": "新增小步 T00-04.265、T00-04.266。更新小步 0。移除 0，父任务新增及移除均为 0。",
   "headline": "定位宽错误返回宿主时消耗最大的阶段",
   "current_task_id": "T04-03",
   "current_detail": "独立测量副本中，262144 字符未捕获错误的 UTF-8 消息生成、条件导出、调用栈、调试快照和最终清理的中位数依次为 986.92, 3.65, 1.49, 433.17, 70.92 微秒。每种长度 12 个有效样本，源文件只在测量副本增加计时点。",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-exports-eb2c918-r01-reference",
+      "title": "确定性 JVM 重建并完成全部 1415 项测试",
+      "detail": "JVM原始JUnit 1415项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exports-eb2c918-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fb9df8e0660fe593bcadb510c0338bcd9cd86486c3a090acf064773341bab1d0"
+    },
+    {
+      "id": "jvm-exports-eb2c918-r01-original",
+      "title": "原版 JVM 重建并完成全部 1415 项测试",
+      "detail": "JVM原始JUnit 1415项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exports-eb2c918-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d388b0f3e0058f33427ac73eaf6bcafef391ea95978feb01ea2eed95e7112cbe"
+    },
+    {
+      "id": "jvm-exports-eb2c918-r01-exports",
+      "title": "迁移全部标准库绑定的跨阶段导出测试",
+      "detail": "同一组 54 个程序在 Rust、JVM、Chez 三端逐字节核对绑定身份、运行期、展开期和 eval 的结果。26 个库共 1466 个绑定（1267 个过程、199 个语法绑定）。Rust 原生回归在 std 和无默认特性两种配置均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exports-eb2c918-r01-exports/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a5d0ab6ff954e3561c0d1b5ea81f88f14d57a69e0f6072a5a3c1c1e386d4760b"
+    },
+    {
+      "id": "jvm-exports-eb2c918-r01-scope",
+      "title": "核对 eb2c9185 的 571 个来源文件",
+      "detail": "逐文件核对指定上游 eb2c9185 的 571 个文件。新增 2 个标准库导出验证脚本并修订验收文档，核心、CLI 与原有用例内容相同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exports-eb2c918-r01-scope/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fa54a163862f7ab16e283179556b36ae826b6ae4aca99e35ff951a15b2df0643"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-software-exit-release",
+      "title": "软件退出与遗留问题逐条裁定",
+      "detail": "逐项核对 61 个父任务及关闭记录。本次宽精确数分片输出候选的 19 道软件发行检查当前已有 19 道同源码通过报告。该 JVM 批次登记的 0 份失败报告中，0 份已关联专项复验，0 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。 上版精度和资源恢复报告另含原异常、旧契约与后续实测，均可从任务记录追溯。 循环下标批次的首次差分已关联更正后的完整报告。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-software-exit-release/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cf6e41167f4f057b226f1314d8b9f73e25ead158a6b254dec82bcec299cfb79e"
+    },
     {
       "id": "jvm-rc5-1dedf37-r01-radixkit-soak",
       "title": "从宽精确数分片输出修订版 SDK 执行两小时压力验收",
