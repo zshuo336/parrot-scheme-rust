@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T01:05:44.157537+00:00",
-  "scope_change": "新增小步 T06-04.219。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "从0.2.3 宽极坐标、数值入口及混合比较修订版 SDK 执行两小时压力验收",
+  "updated": "2026-12-08T01:06:03.287347+00:00",
+  "scope_change": "新增小步 T06-04.291。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "当前上游 1,339 个共享程序的输出、返回值、错误以及退出状态全部通过",
   "current_task_id": "T06-04",
-  "current_detail": "本版本 SDK 完成实足两小时压力测试，共 56433 轮。",
+  "current_detail": "当前上游 1,339 个共享程序的输出、返回值、错误以及退出状态全部通过。Rust 与确定性 JVM 分别执行每一个完整程序，核对冻结输入、回归数据、探针和语言源码摘要。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-search-3a6923d-r01-search-early-diff",
+      "title": "当前上游 1,339 个共享程序的输出、返回值、错误以及退出状态全部通过",
+      "detail": "当前上游 1,339 个共享程序的输出、返回值、错误以及退出状态全部通过。Rust 与确定性 JVM 分别执行每一个完整程序，核对冻结输入、回归数据、探针和语言源码摘要。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-early-diff/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "71b30ac33d649d9a24fdfa5a37694c383b69dfe396121a2fbfd60b8a2e462aec"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-software-exit-release",
+      "title": "软件退出与遗留问题逐条裁定",
+      "detail": "逐项核对 61 个父任务及关闭记录。合并候选的 19 道软件发行检查当前已有 19 道同源码通过报告。该 JVM 批次登记的 8 份失败报告中，6 份已关联专项复验，2 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-software-exit-release/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "335aa9df7e43c36e55f2c12ff1a251d44a0547ae5fd00c618724dd5f84304dd1"
+    },
     {
       "id": "jvm-nan-ccae001-r01-parts-soak",
       "title": "从0.2.3 宽极坐标、数值入口及混合比较修订版 SDK 执行两小时压力验收",
