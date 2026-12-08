@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T14:36:04.611033+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.526。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
-  "current_task_id": "T06-04",
-  "current_detail": "哈希表枚举版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "updated": "2026-12-08T14:40:54.785361+00:00",
+  "scope_change": "新增小步 T00-02.33。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "采用逐过程调用快照与标准库调用和断点修订",
+  "current_task_id": "T00-02",
+  "current_detail": "采用 JVM 754b213 和修订后 Rust 断点注册实现。双 JVM 各 1430 项、默认配置 3473 项、无默认特性 2908 项、迁移断言 4591 项、共享程序 1357 项、规范义务 433 项通过。另有 3,807 项标准过程验证在四个运行时通过，并已迁入 Cargo。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,110 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-procedure-calls-754b213-r01-source",
+      "title": "将 754b213 与断点修订升为已验源码",
+      "detail": "采用 JVM 754b213 和修订后 Rust 断点注册实现。双 JVM 各 1430 项、默认配置 3473 项、无默认特性 2908 项、迁移断言 4591 项、共享程序 1357 项、规范义务 433 项通过。另有 3,807 项标准过程验证在四个运行时通过，并已迁入 Cargo。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "54b98ba0edcee0debf11791c68f229c7a1bc2ece8cc34f29ec905aef3ac17a2c"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "哈希表枚举版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "25b46e75ff77e617babd73b7a2c0d69c4c10557bb490ea84b2b78325f2a2e0a0"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ef0ee562f2ae19a5d72ee3209a65b1abc2e5d4fcacec75af67c35414c810c240"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-gates-17",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "哈希表枚举版已有 17/19 道发行检查取得同源码通过证据。待验收项目为四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-gates-17/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "706ada117105b7924c442b4e8be799a68f730f09ed35b7f32ad453b786bef44a"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-rk3576",
+      "title": "生成可独立执行的哈希表枚举版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "69bbf3090378b36bcff09d0cf2f4783b504252010b00b19177ebb9dd8edf4634"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-arm",
+      "title": "哈希表枚举版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fb124172f815852e2d4c963c6ee40e6599124136f6a599f39e9f30f2f55afe0f"
+    },
+    {
+      "id": "jvm-exact-range-c19aecc-r01-range-rust",
+      "title": "迁移并通过 ExactRangeTest 的三个公开入口用例",
+      "detail": "Rust 隔离候选通过上游 ExactRangeTest 的全部 3 个方法。覆盖 70,001 位整数的源码、字符串、输入端口与 eval，75,000 次幂及倒数，以及 4 MiB 配额拒绝 1,600 万位左移后同一 VM 可继续返回 42。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exact-range-c19aecc-r01-range-rust/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d5fed84a3fd1d7fe8997b624e2576de79db773e00c02f63cace4da131e4ba449"
+    },
+    {
+      "id": "jvm-exact-range-c19aecc-r01-range-java",
+      "title": "冻结精确数提交并核验两个 JVM",
+      "detail": "指定 JVM 仓库已将精确数变更提交为 c19aecc，完整归档 581 个文件。原版和独立确定性数学修正版各执行 1,433 项 JUnit，均全数通过；两个报告逐项核对方法清单、补丁和源码摘要。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exact-range-c19aecc-r01-range-java/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "de6a455daf9c89282e4612c348b1f2cb514195c574e0bbe15d62277e71235a96"
+    },
     {
       "id": "jvm-archive-b75462f-r01-archivekit-gates-19",
       "title": "核对该源码版本的 19 道软件发行检查",

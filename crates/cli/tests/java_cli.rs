@@ -22,6 +22,8 @@ mod language_server;
 mod language_tools;
 #[path = "support/java_packaged.rs"]
 mod packaged;
+#[path = "support/r6rs_procedure_calls.rs"]
+mod r6rs_procedure_calls;
 #[path = "support/java_repl.rs"]
 mod repl;
 #[path = "support/java_source_diagnostics.rs"]

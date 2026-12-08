@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-appendixd-3304fc5-r01-tablekit-gates-15",
+  "revision": "jvm-procedure-calls-754b213-r01-source",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "be35b223adca593372a5a1693d81169a71e6c43acfe62529d26af8712b834141"
+  "current_jvm_archive_sha256": "c4cc80b5d57e66b5d43a15c404289bb88a1941c661b3b756f17820dd5cda513c"
 }

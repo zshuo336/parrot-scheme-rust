@@ -4786,3 +4786,64 @@ fn hashtable_enumeration_recovers_after_column_allocation_fails() {
         ["#f"]
     );
 }
+
+use parrot_scheme_rust::Debugger;
+
+#[test]
+fn failed_breakpoint_registration_preserves_entries_and_next_id() {
+    const NAME: &str = "failed_breakpoint_registration_preserves_entries_and_next_id";
+    const CHILD: &str = "PARROT_SCHEME_BREAKPOINT_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &["line-name", "line-list", "proc-name", "proc-list"],
+        );
+        return;
+    };
+    let kind = allocation_mode(&mode);
+    let line = kind.starts_with("line");
+    let name = "breakpointλ".repeat(41);
+    let register = |d: &mut Debugger| {
+        if line {
+            d.break_at(&name, 19)
+        } else {
+            d.break_procedure(&name)
+        }
+    };
+    let mut debugger = Debugger::default();
+    assert_eq!(debugger.break_at("existing.ss", 7).unwrap(), 1);
+    let mut entries = 1;
+    if kind.ends_with("list") {
+        // 从空表开始，第一次申请名称，第二次申请断点表，无需假定 Vec 的初始容量。
+        debugger = Debugger::default();
+        entries = 0;
+        COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(2, Ordering::Relaxed);
+    } else {
+        EXACT_BYTES.store(name.len(), Ordering::Relaxed);
+    }
+    limit_injection_to_current_thread();
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = register(&mut debugger);
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result.expect_err("registration must report allocation failure");
+    assert_eq!(error.kind, ErrorKind::Resource);
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+    assert_eq!(debugger.breakpoints().len(), entries);
+    if entries > 0 {
+        let first = &debugger.breakpoints()[0];
+        assert_eq!(
+            (first.id, first.source.as_deref(), first.line),
+            (1, Some("existing.ss"), 7)
+        );
+    }
+    assert_eq!(register(&mut debugger).unwrap(), entries as u64 + 1);
+    let breakpoint = debugger.breakpoints().last().unwrap();
+    if line {
+        assert_eq!(breakpoint.source.as_deref(), Some(name.as_str()));
+        assert_eq!(breakpoint.line, 19);
+    } else {
+        assert_eq!(breakpoint.procedure.as_deref(), Some(name.as_str()));
+    }
+}

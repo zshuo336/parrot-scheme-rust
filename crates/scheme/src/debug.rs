@@ -116,35 +116,44 @@ impl Debugger {
     }
     pub fn break_at(&mut self, source: &str, line: usize) -> Result<u64> {
         if line == 0 {
-            return Err(Error::new(ErrorKind::Range, "Line must be positive"));
+            return Err(Error::try_message(
+                ErrorKind::Range,
+                "Line must be positive",
+            ));
         }
-        self.sequence = self
-            .sequence
-            .checked_add(1)
-            .ok_or_else(|| Error::new(ErrorKind::Resource, "Breakpoint identity exhausted"))?;
-        self.breakpoints.push(Breakpoint {
-            id: self.sequence,
-            source: Some(source.into()),
-            line,
-            procedure: None,
-        });
-        Ok(self.sequence)
+        self.insert_breakpoint(source, Some(line))
     }
     pub fn break_procedure(&mut self, name: &str) -> Result<u64> {
         if name.is_empty() {
-            return Err(Error::new(ErrorKind::Range, "Procedure name is empty"));
+            return Err(Error::try_message(
+                ErrorKind::Range,
+                "Procedure name is empty",
+            ));
         }
-        self.sequence = self
-            .sequence
-            .checked_add(1)
-            .ok_or_else(|| Error::new(ErrorKind::Resource, "Breakpoint identity exhausted"))?;
+        self.insert_breakpoint(name, None)
+    }
+
+    fn insert_breakpoint(&mut self, name: &str, line: Option<usize>) -> Result<u64> {
+        let id = self.sequence.checked_add(1).ok_or_else(|| {
+            Error::try_message(ErrorKind::Resource, "Breakpoint identity exhausted")
+        })?;
+        let name = snapshot_text(name)
+            .ok_or_else(|| Error::allocation_failed("Breakpoint name allocation failed"))?;
+        self.breakpoints
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Breakpoint list allocation failed"))?;
+        let (source, procedure) = match line {
+            Some(_) => (Some(name), None),
+            None => (None, Some(name)),
+        };
         self.breakpoints.push(Breakpoint {
-            id: self.sequence,
-            source: None,
-            line: 0,
-            procedure: Some(name.into()),
+            id,
+            source,
+            line: line.unwrap_or(0),
+            procedure,
         });
-        Ok(self.sequence)
+        self.sequence = id;
+        Ok(id)
     }
     pub fn breakpoints(&self) -> &[Breakpoint] {
         &self.breakpoints

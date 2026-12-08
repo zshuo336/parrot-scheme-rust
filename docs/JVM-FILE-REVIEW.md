@@ -1,5 +1,13 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 逐个执行 R6RS 标准库导出过程
+
+指定 JVM 上游的提交 `754b2132` 包含 578 个文件。与前版比较，新增调用用例和运行工具，更新验证文档。按原版 JVM、确定性 JVM、冻结 Chez 和 Rust 分别执行 264 个程序。每端都通过 614 个过程对应的 3,801 个标准调用和 6 个异常退出检查。[上游清单](progress/evidence/jvm-procedure-calls-754b213-r01-call-inventory/report.json) · [四端实测](progress/evidence/jvm-procedure-calls-754b213-r01-calls-four-runtimes/report.json)
+
+三个原生 Cargo 用例覆盖普通导入、前缀导入及显式环境中的 eval。每组都在独立目录中用真实 CLI 执行，运行前核对上游程序源码摘要，运行后检查输出、错误流和退出状态。[迁移证据](progress/evidence/jvm-procedure-calls-754b213-r01-native-rust-calls/report.json)
+
+宿主调试器在源行断点与过程断点的注册过程中可以报告名称或列表的分配失败。两种配置均验证已有条目、编号和同一调试器重试。[故障恢复](progress/evidence/jvm-procedure-calls-754b213-r01-breakpoint-registration/report.json) · [完整源码验收](progress/evidence/jvm-procedure-calls-754b213-r01-source/report.json)
+
 ## 2026-12-08 核对附录 D 的惰性流
 
 从唯一上游 `../languages/parrot-scheme-jvm` 采集 `3304fc5a`。与发行验收使用的 `222a6579` 比较，576 个文件中只有规范审计脚本改了一行。新版用基础库的点对和零参数过程解释流的求值。远端用原版与确定性 JVM 已通过的 1,430 个方法的 XML 原件分别重跑审计。两份结果各覆盖 748 个声明和 433 项义务，逐节比较仅附录 D 的说明发生变化。
