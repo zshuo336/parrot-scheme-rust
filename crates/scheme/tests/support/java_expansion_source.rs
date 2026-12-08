@@ -191,3 +191,42 @@ fn long_expansion_histories_are_iterative_and_respect_limits() {
     assert_eq!(expansion_trace(span, 4096).unwrap().len(), 4096);
     assert!(expansion_trace(span, 4097).is_err());
 }
+
+#[test]
+fn expansion_trace_preserves_shared_paths_and_distinct_equal_events() {
+    use parrot_scheme_rust::{SourceExpansion, SourceSpan};
+    use std::sync::Arc;
+
+    let leaf = SourceSpan::synthetic("trace.ss", 0, 0, 1, 1);
+    let event = Arc::new(SourceExpansion {
+        keyword: "leaf".into(),
+        invocation: leaf.clone(),
+        definition: leaf.clone(),
+    });
+    let twin = Arc::new((*event).clone());
+    let position = |expansion| SourceSpan {
+        expansion: Some(expansion),
+        ..leaf.clone()
+    };
+    let origin = Arc::new(position(event.clone()));
+    let root_event = Arc::new(SourceExpansion {
+        keyword: "root".into(),
+        invocation: SourceSpan {
+            origin: Some(origin.clone()),
+            ..position(event.clone())
+        },
+        definition: position(twin.clone()),
+    });
+    let root = SourceSpan {
+        origin: Some(origin),
+        ..position(root_event.clone())
+    };
+    let expected = [root_event, event, twin];
+    for limit in [1, 2, 3, 4096] {
+        let trace = expansion_trace(&root, limit).unwrap();
+        assert_eq!(trace.len(), limit.min(expected.len()));
+        for (actual, expected) in trace.events().iter().zip(&expected) {
+            assert!(Arc::ptr_eq(actual, expected));
+        }
+    }
+}

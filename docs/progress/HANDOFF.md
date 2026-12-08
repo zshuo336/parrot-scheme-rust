@@ -4,6 +4,8 @@
 
 从 Rust 仓库根目录解析 `../languages/parrot-scheme-jvm`。本批工作树与 JVM 的 `main` 提交 `8968ea38434bd50e84cfef4965bc55618976a1d6` 一致。已逐个核对 586 个文件的内容和模式，快照归档 SHA-256 为 `a6d2ea14378db3987c47e38caad13baccfad533ba214c706beba1f4f9361a6c8`。[来源配置](../../compat/current-jvm-source.json) · [审查清单](../JVM-FILE-REVIEW.md)
 
+**宏展开历史修订**修复了读取错误来源时的宿主中止。32 层宏在两种配置、两种拒绝分配模式下共接受 84 次故障注入。恢复分配后，读到的事件身份和顺序与原错误一致，同一 VM 可以继续求值。远端的 std 3,506 项、no_std 2,933 项、1,372 个共享程序、4,614 项迁移断言和 Cortex-M7 内部堆仿真 30 项均通过。指定 JVM 目录的 586 个文件已重新采集，归档和清单的 SHA-256 与来源配置相符。[原始失败](evidence/jvm-reader-lexical-8968ea3-r01-expansion-trace-baseline/report.json) · [七份验收报告](evidence/jvm-reader-lexical-8968ea3-r01-expansion-trace-verified-source/report.json)
+
 **过程断点修订**修复了两种可复现差异。300 个别名指向同一过程时，Rust 按注册顺序命中断点。通过重命名导入该过程时，另一个别名发起的调用也能触发断点。两种程序都在恢复后返回 42。5 个 Rust 文件有变更，381 个源码摘要绑定七份远端报告。std 通过 3,504 项，no_std 通过 2,932 项，1,372 个共享程序与 JVM 一致，4,614 项迁移断言通过。调试器专项通过 51 项，内部堆 Cortex-M7 仿真通过 29 项。原始失败、修复后的用例和源码清单可分别追溯。[旧版失败](evidence/jvm-reader-lexical-8968ea3-r01-debug-alias-baseline/report.json) · [同源码验收](evidence/jvm-reader-lexical-8968ea3-r01-debug-storage-verified-source/report.json)
 
 **临时标识符修订**涉及 12 个 Rust 文件。在指定远端用同一份源码运行，std 3,499 项、no_std 2,931 项、共享程序 1,372 项、迁移断言 4,614 项、分配拒绝 112 项及 M7 仿真 34 项均已通过。规范索引关联 748 个声明、473 条义务和 1,204 个 Rust 测试入口。七份原始报告和 381 个源码摘要已绑定至同一保存记录。[源码与证据](evidence/jvm-reader-lexical-8968ea3-r01-temporary-storage-verified-source/report.json) · [规范索引](../reference/r6rs-current-index.json)
@@ -16,5 +18,5 @@
 
 1. 检查指定 JVM 工作树、提交和已冻结清单。变化时先生成新快照并记录增删，再按差异选择专项。
 2. 逐项核对上一版判环修复的发行归档。查看 `T06-04.649` 的最新记录，使用对应源码的 ARM、M7、摘要和两小时长稳结果。[总任务清单](../TASKS.md)
-3. 过程断点修订的远端工作区是 `.env/debug-breakpoints-8968ea3-r01`。可在 `.runtime/debug-breakpoints-8968ea3-r01` 找到双配置日志、规范索引、Cortex-M7 固件及共享差分执行记录。发行阶段逐份核对本次修订的四个归档和长稳报告。
+3. 宏展开历史修订的远端源码在 `.env/expansion-trace-8968ea3-r01`，双配置、JVM 差分和 Cortex-M7 仿真报告在 `.runtime/expansion-trace-8968ea3-r01`。发行验收按源码摘要跟踪。
 4. 继续核验长循环的可暂停性及低内存失败恢复。MCU、RK3576 真机、板上性能及生产签名分别等待设备和发布方材料。[执行计划](../EXECUTION-PLAN.md)

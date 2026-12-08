@@ -176,35 +176,62 @@ impl ExpansionTrace {
         self.events.is_empty()
     }
 }
+fn trace_allocation() -> crate::Error {
+    crate::Error::allocation_failed("Expansion trace workspace allocation failed")
+}
+
+fn visit_trace_node<T>(visited: &mut hashbrown::HashTable<usize>, node: &T) -> crate::Result<bool> {
+    fn hash(address: &usize) -> u64 {
+        (*address as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
+    }
+
+    let address = core::ptr::from_ref(node) as usize;
+    let key = hash(&address);
+    if visited.find(key, |entry| *entry == address).is_some() {
+        return Ok(false);
+    }
+    visited
+        .try_reserve(1, hash)
+        .map_err(|_| trace_allocation())?;
+    visited.insert_unique(key, address, hash);
+    Ok(true)
+}
+
 pub fn expansion_trace(span: &SourceSpan, limit: usize) -> crate::Result<ExpansionTrace> {
-    use alloc::collections::BTreeSet;
     if !(1..=4096).contains(&limit) {
         return Err(crate::Error::try_message(
             crate::ErrorKind::Range,
             "Expansion trace limit must be between 1 and 4096",
         ));
     }
-    let mut pending = alloc::vec![Arc::new(span.clone())];
-    let mut seen_positions = BTreeSet::new();
-    let mut retained = Vec::new();
-    let mut seen_events = BTreeSet::new();
     let mut events = Vec::new();
-    while let Some(span) = pending.pop() {
-        if !seen_positions.insert(Arc::as_ptr(&span) as usize) {
+    if span.expansion.is_none() && span.origin.is_none() {
+        return Ok(ExpansionTrace { events });
+    }
+    // 所有位置与事件都由输入持有，遍历期间地址稳定；结果只保留实际输出的事件。
+    let mut seen_positions = hashbrown::HashTable::new();
+    let mut seen_events = hashbrown::HashTable::new();
+    let mut pending = Vec::new();
+    pending.try_reserve(1).map_err(|_| trace_allocation())?;
+    pending.push(span);
+    while let Some(position) = pending.pop() {
+        if !visit_trace_node(&mut seen_positions, position)? {
             continue;
         }
-        retained.push(span.clone());
-        if let Some(origin) = &span.origin {
-            pending.push(origin.clone());
+        if let Some(origin) = position.origin.as_deref() {
+            pending.try_reserve(1).map_err(|_| trace_allocation())?;
+            pending.push(origin);
         }
-        if let Some(event) = &span.expansion {
-            if seen_events.insert(Arc::as_ptr(event) as usize) {
+        if let Some(event) = &position.expansion {
+            if visit_trace_node(&mut seen_events, event.as_ref())? {
+                events.try_reserve(1).map_err(|_| trace_allocation())?;
                 events.push(event.clone());
                 if events.len() == limit {
                     break;
                 }
-                pending.push(Arc::new(event.definition.clone()));
-                pending.push(Arc::new(event.invocation.clone()));
+                pending.try_reserve(2).map_err(|_| trace_allocation())?;
+                pending.push(&event.definition);
+                pending.push(&event.invocation);
             }
         }
     }

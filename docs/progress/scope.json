@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-reader-lexical-8968ea3-r01-inspector-format-recovery",
+  "revision": "jvm-reader-lexical-8968ea3-r01-expansion-trace-verified-source",
   "active_task_ids": [
     "T00-01",
     "T00-02",

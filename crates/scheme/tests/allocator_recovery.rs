@@ -5061,3 +5061,73 @@ fn procedure_breakpoint_lookup_leaves_unrelated_global_names_borrowed() {
     }
     assert_eq!(session.result().unwrap().values, ["42"]);
 }
+
+#[test]
+fn macro_trace_allocation_errors_preserve_the_error_and_allow_retry() {
+    use parrot_scheme_rust::expansion_trace;
+    use std::sync::Arc;
+
+    const NAME: &str = "macro_trace_allocation_errors_preserve_the_error_and_allow_retry";
+    const CHILD: &str = "PARROT_SCHEME_EXPANSION_TRACE";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["trace"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "trace");
+    limit_injection_to_current_thread();
+    let mut vm = Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.eval("(define saved 41)").unwrap();
+    let mut program = String::from("(define-syntax m0 (syntax-rules () ((_) (car 1))))\n");
+    for number in 1..32 {
+        program.push_str(&format!(
+            "(define-syntax m{number} (syntax-rules () ((_) (m{}))))\n",
+            number - 1
+        ));
+    }
+    program.push_str("(m31)");
+    vm.start_named("history.ss", &program).unwrap();
+    let failure = loop {
+        match vm.run_slice(64) {
+            Err(failure) => break failure,
+            Ok(parrot_scheme_rust::RunState::Yielded) => {}
+            Ok(_) => panic!("expected macro use to fail"),
+        }
+    };
+    let span = failure.span.as_deref().expect("macro application location");
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let reference = expansion_trace(span, 64);
+    ACTIVE.store(false, Ordering::Relaxed);
+    let total = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    let reference = reference.unwrap();
+    assert_eq!(reference.len(), 32);
+    for (number, event) in reference.events().iter().enumerate() {
+        assert_eq!(event.keyword, format!("m{number}"));
+    }
+    assert!(total > 0);
+    for ordinal in 1..=total {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        LATER_DENIALS.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = expansion_trace(span, 64);
+        ACTIVE.store(false, Ordering::Relaxed);
+        let error = result.expect_err("trace growth must report a denied allocation");
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        assert!(error.message.is_empty() || error.message.contains("trace"));
+        let retry = expansion_trace(span, 64).unwrap();
+        assert_eq!(retry.len(), reference.len());
+        assert!(
+            reference
+                .events()
+                .iter()
+                .zip(retry.events())
+                .all(|(a, b)| Arc::ptr_eq(a, b))
+        );
+    }
+    assert_eq!(vm.eval("(+ saved 1)").unwrap().values, ["42"]);
+    println!("trace-allocation-ordinals {total}");
+}

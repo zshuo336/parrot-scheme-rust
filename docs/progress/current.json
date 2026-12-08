@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T18:42:01.331053+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.629。移除 0，父任务新增及移除均为 0。",
-  "headline": "验证编译检查器多个格式化位置的分配失败恢复",
+  "updated": "2026-12-08T18:57:31.198184+00:00",
+  "scope_change": "新增小步 T04-04.567。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "完成宏展开历史修订的同源码验收",
   "current_task_id": "T04-04",
-  "current_detail": "编译检查器通过宏展开与反汇编的公开入口触发格式化。在 std 和 no_std 配置分别对 9 和 9 个调用位置持续拒绝分配，均返回资源错误，同进程重试成功。该版 SDK 的待分类位置剩余 43 和 48 个。",
+  "current_detail": "宏历史修复改动 3 个 Rust 文件，按 381 个源码摘要核对七份远端报告。std 3,506 项、no_std 2,933 项、共享程序 1,372 个、迁移断言 4,614 项、规范义务 473 条均通过。宏历史专项通过 105 项，Cortex-M7 内部堆仿真通过 30 项。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,201 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-expansion-trace-verified-source",
+      "title": "绑定宏展开历史修订的七份远端报告",
+      "detail": "宏历史修复改动 3 个 Rust 文件，按 381 个源码摘要核对七份远端报告。std 3,506 项、no_std 2,933 项、共享程序 1,372 个、迁移断言 4,614 项、规范义务 473 条均通过。宏历史专项通过 105 项，Cortex-M7 内部堆仿真通过 30 项。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-expansion-trace-verified-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4d53246979432208da5bef2d47d78b7edd8acac1edc430010ad90f841a1d5e92"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-expansion-trace-differential",
+      "title": "逐项核对宏历史修复后的 JVM 与 Rust 行为",
+      "detail": "差分 1372/1372 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-expansion-trace-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c4b99dbd97d425fbe4550cf93194b33d493133309be5978b8b55afaeaff795a0"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-current-exception-slices",
+      "title": "其余原语及长操作交叉核对",
+      "detail": "96 次同核交错测量，262144 个四字节 Unicode 字符异常的最后一片中位数，Scheme 捕获 6.70 微秒，交给宿主的未捕获错误 242.20 微秒。每例核验错误身份或捕获结果，随后同一 VM 返回 42。 本项已重验宽异常的分片编码。其余长操作和目标板时延尚待核验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-current-exception-slices/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5a66b7ac6e1788a3103965e3e97dda9b22d2471d53fa2fee8eab5a9f75c1940d"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-expansion-trace-standard",
+      "title": "重建宏历史修复后的规范追踪",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-expansion-trace-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9eedea09d03648d3c2abdf5522ac8f7406396aea20dcd9cc523d0ab62276a54c"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-expansion-trace-migration",
+      "title": "重验宏历史修复后的全部迁移断言",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-expansion-trace-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cf6af846347cb9eef7db6136a322da0c0f6660f8123521b53c7d05677ffd1165"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-expansion-trace-m7",
+      "title": "验证宏展开历史在裸机拒绝分配后的恢复",
+      "detail": "Cortex-M7 内部堆仿真通过 30 项。读取 32 层宏展开历史时拒绝所有分配能返回资源错误，恢复后事件顺序和身份一致，同一 VM 计算出 42。栈保护完整，退出时活跃堆为零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-expansion-trace-m7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0d737d832eb9476c76a6f275010e2e3d8100b4bd1d53578af5171c7d4c5093e7"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-expansion-trace-std",
+      "title": "核对宏历史修复后的 std 完整工作区",
+      "detail": "自动测试 3506/3506 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-expansion-trace-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e5ceea3da86461b1944c5559b0c22e2a1aeda69fde4447b13533422519c81c7a"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-expansion-trace-core",
+      "title": "核对宏历史修复后的 no_std 完整工作区",
+      "detail": "自动测试 2933/2933 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-expansion-trace-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8f61ce092f934edbc313860266b9590341f74a101500592d1a9909d8179aa477"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-expansion-trace-recovery",
+      "title": "核对宏历史身份、顺序及逐分配恢复",
+      "detail": "宏展开历史改为借用来源图。两种配置各验证单次及持续拒绝，共 84 次，均返回资源错误，逐项保留事件身份，同一 VM 继续计算得到 42。11 项宏来源回归通过。两个 JVM 各核对四种上限与 32 层真实宏。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-expansion-trace-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "614485e8ed65399113b8df42e219d78f2f14e4ee41045dc4273bbd91c50f5bdb"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-expansion-trace-baseline",
+      "title": "复现提取宏展开历史时的两次宿主中止",
+      "detail": "从实际的 32 层宏错误提取展开历史，旧版在单次和持续拒绝工作区分配时，两个默认配置子进程均以 SIGABRT 终止。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-expansion-trace-baseline/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4c118ead0ef32e6af26ef6adf201a04550667a2ec2f4d02ebc1e0064ddfdfc6f"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-breakpointkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "过程断点修复版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-breakpointkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "11201abd1b51f1b0f9b7f0f3255c7a71e411aaaaa1c45be34f5f035f879a465a"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-breakpointkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-breakpointkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "36f6d055c6f12bf78833a9f7c4623da69609095a25409a8bbc6daf5a49bb88c0"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-breakpointkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "过程断点修复版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-breakpointkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e17dfd8bf859b52ee59247312c8f6009f3d7646e9b6eebb372c1191556da49d1"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-breakpointkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 35,190 / 32,149 条 MIR 调用。58 项源码位置检查通过，另对 13 个语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-breakpointkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "17e1f8fa028659eab6e71808ae5eae06e03697cadcbe2a1cea2485f8e606bf18"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-breakpointkit-sdk",
+      "title": "交付过程断点修复版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-breakpointkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "756474cdd7425cf7c33f883ddd6d5b328a7c6fcdfdb015fad665ac587d51b64a"
+    },
     {
       "id": "jvm-signed-origins-1c99966-r01-originkit-gates-19",
       "title": "核对该源码版本的 19 道软件发行检查",
