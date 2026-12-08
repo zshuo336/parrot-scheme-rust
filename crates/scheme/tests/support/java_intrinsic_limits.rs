@@ -26,7 +26,7 @@ fn exact_magnitude_exponent_conversion_limits_are_catchable() {
     restricted(&[
         "(expt 2 65537)",
         "(expt 2 65536)",
-        "(expt 1+i 65537)",
+        "(expt 1+i 131072)",
         "(bitwise-copy-bit 0 (expt 2 100) 1)",
     ]);
 }

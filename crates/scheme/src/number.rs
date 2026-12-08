@@ -276,10 +276,9 @@ pub(crate) fn check_decimal_order(significant: usize, scale: i32, bits: u64) -> 
 
 pub(crate) fn mantissa_width(
     digits: &str,
-    exact: bool,
     budget: Option<&crate::resources::ResourceBudget>,
     cancellation: Option<&crate::Cancellation>,
-) -> Result<u32> {
+) -> Result<u64> {
     crate::runtime_costs::integer_bits(
         (digits.len() as u64).saturating_mul(4),
         budget,
@@ -289,14 +288,8 @@ pub(crate) fn mantissa_width(
     if requested.is_empty() {
         return Ok(0);
     }
-    match requested.parse::<u32>() {
-        Ok(n) if n < 1 << 20 => Ok(n),
-        _ if !exact => Ok(53),
-        _ => Err(Error::try_message(
-            ErrorKind::Restriction,
-            "Mantissa width limit exceeded",
-        )),
-    }
+    // Widths beyond u64 already exceed the size of any stored numerator or denominator.
+    Ok(requested.parse::<u64>().unwrap_or(u64::MAX))
 }
 
 fn decimal_syntax(text: &str) -> bool {
@@ -525,17 +518,29 @@ impl Number {
         precision: Option<u32>,
         charge: &mut impl FnMut(u64, u64) -> Result<()>,
     ) -> Result<String> {
-        let body = self.write_body_checked(radix, precision, charge)?;
+        let body = self.write_body_checked(
+            radix,
+            precision.map(crate::decimal::Precision::Small),
+            charge,
+        )?;
         Ok(if radix == 10 || self.is_exact() {
             body
         } else {
             crate::number_text::join(&["#i", &body])?
         })
     }
-    fn write_body_checked(
+    pub(crate) fn needs_precision_suffix(&self) -> bool {
+        match self {
+            Self::Inexact(x) => x.is_finite(),
+            Self::Complex(z) => z.0.needs_precision_suffix() || z.1.needs_precision_suffix(),
+            Self::Exact(_) => false,
+        }
+    }
+
+    pub(crate) fn write_body_checked(
         &self,
         radix: u32,
-        precision: Option<u32>,
+        precision: Option<crate::decimal::Precision<'_>>,
         charge: &mut impl FnMut(u64, u64) -> Result<()>,
     ) -> Result<String> {
         Ok(match self {
@@ -556,7 +561,7 @@ impl Number {
                 crate::number_text::join(&[&re, separator, &im, "i"])?
             }
             Self::Inexact(v) if radix == 10 || !v.is_finite() => {
-                crate::decimal::format_real_checked(*v, precision, charge)?
+                crate::decimal::format_precise(*v, precision, charge)?
             }
             Self::Inexact(v) if *v == 0.0 && v.is_sign_negative() => {
                 crate::number_text::join(&["-0"])?
@@ -701,12 +706,7 @@ impl Number {
             {
                 return Err(bad());
             }
-            width = Some(mantissa_width(
-                precision,
-                exact == Some(true),
-                budget,
-                cancellation,
-            )?);
+            width = Some(mantissa_width(precision, budget, cancellation)?);
             t = value;
         }
         let special = t.strip_prefix(['+', '-']);
@@ -841,6 +841,7 @@ impl Number {
                     result,
                     width,
                     exact == Some(true),
+                    bits,
                     budget,
                     cancellation,
                 )?;

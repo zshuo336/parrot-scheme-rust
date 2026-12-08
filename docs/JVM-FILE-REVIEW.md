@@ -1,5 +1,13 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 数值精度和精确复数整数幂
+
+本批从配置的唯一 JVM 目录读取提交 `b71efb8` 的 569 个文件。`8de72ef` 修改了数值精度的读写，`b71efb8` 进一步修改精确整数幂。两次更新各涉及 16 个文件。原版和确定性参考 JVM 在后一快照各通过 1,413 个方法。[上游文件审查](progress/evidence/jvm-complex-power-b71efb8-r01-scope/report.json)
+
+正精确整数可以作为十进制输出精度。有限实数和复数分量保留可读回的精度后缀。精确十进制字面量表示可容纳的二进制分数时，即使请求位数超过机器整数，也能直接返回该分数。精确整数幂以约分后的分子、分母限制对外结果，负指数先取倒数。JVM、x86_64 与 AArch64 均重放精度、复数整数幂与两个发行探针，12 次输出全部相同。[三平台专项](progress/evidence/jvm-complex-power-b71efb8-r01-numeric-targets/report.json)
+
+远端 std 工作区 3,402 项、无默认特性工作区 2,846 项及 4,560 个迁移断言全部通过。1,341 个共享程序的输出、返回值、错误和退出状态一致。进度系统保留原测试启动方式与旧精度预期造成的失败，并绑定后继源码的复验结果。[迁移与工作区](progress/evidence/jvm-complex-power-b71efb8-r01-power-language/report.json) · [双运行时差分](progress/evidence/jvm-complex-power-b71efb8-r01-power-differential/report.json)
+
 ## 2026-12-08 长链表查找
 
 当前 JVM 上游提交为 `3a6923d`。本版改动 13 个文件。原始 JVM 和确定性参考分别通过全部 1,411 个具名方法。新方法中的四个断言位置展开为十二组调用，覆盖 `memq`、`memv`、`member`、`assq`、`assv` 和 `assoc`。Rust 已为四个位置分别登记并运行测试。[上游范围](progress/evidence/jvm-search-3a6923d-r01-scope/report.json)

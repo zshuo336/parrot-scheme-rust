@@ -103,9 +103,15 @@ impl DecimalDigits {
     }
 }
 
+enum AfterDigits {
+    Finish,
+    Denominator(crate::heap::Value),
+    PrecisionFor(crate::heap::Value),
+}
+
 pub(crate) struct DecimalText {
     digits: DecimalDigits,
-    pub(crate) denominator_of: Option<crate::heap::Value>,
+    after: AfterDigits,
     result: Vec<char>,
 }
 
@@ -117,21 +123,54 @@ impl DecimalText {
     ) -> Result<Self> {
         Ok(Self {
             digits: DecimalDigits::new(number.numer(), &mut || vm.charge_work(0))?,
-            denominator_of: (!number.is_integer()).then(|| source.clone()),
+            after: if number.is_integer() {
+                AfterDigits::Finish
+            } else {
+                AfterDigits::Denominator(source.clone())
+            },
             result: Vec::new(),
         })
+    }
+
+    pub(crate) fn precision(
+        vm: &crate::Vm,
+        number: &crate::heap::Value,
+        width: &BigInt,
+    ) -> Result<Self> {
+        Ok(Self {
+            digits: DecimalDigits::new(width, &mut || vm.charge_work(0))?,
+            after: AfterDigits::PrecisionFor(number.clone()),
+            result: Vec::new(),
+        })
+    }
+
+    pub(crate) fn root(&self) -> Option<&crate::heap::Value> {
+        match &self.after {
+            AfterDigits::Denominator(source) | AfterDigits::PrecisionFor(source) => Some(source),
+            AfterDigits::Finish => None,
+        }
     }
 
     pub(crate) fn advance(&mut self, vm: &mut crate::Vm) -> Result<Option<crate::heap::Value>> {
         let Some(text) = self.digits.advance(&mut || vm.charge_work(0))? else {
             return Ok(None);
         };
-        let separator = usize::from(self.denominator_of.is_some());
+        let after = core::mem::replace(&mut self.after, AfterDigits::Finish);
+        let text = if let AfterDigits::PrecisionFor(source) = &after {
+            vm.number_ref(source)?.write_body_checked(
+                10,
+                Some(crate::decimal::Precision::Wide(&text)),
+                &mut |work, allocation| crate::runtime_costs::reserve(vm, work, allocation),
+            )?
+        } else {
+            text
+        };
+        let separator = usize::from(matches!(after, AfterDigits::Denominator(_)));
         self.result
             .try_reserve_exact(text.len() + separator)
             .map_err(|_| allocation())?;
         self.result.extend(text.bytes().map(char::from));
-        if let Some(source) = self.denominator_of.take() {
+        if let AfterDigits::Denominator(source) = after {
             self.result.push('/');
             let crate::Number::Exact(number) = vm.number_ref(&source)? else {
                 unreachable!("immutable exact number")

@@ -386,8 +386,10 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         "expt" => {
             if let (true, Ok(power)) = (ns[0].is_exact(), ns[1].as_integer()) {
                 let magnitude = power.magnitude();
+                let limit =
+                    crate::power_work::ExactPower::exponent_limit(&ns[0], vm.limits.number_bits);
                 let exponent = match magnitude.to_u32() {
-                    Some(n @ 0..=65536) => n,
+                    Some(n) if u64::from(n) <= limit => n,
                     _ => {
                         let (real, imaginary) = ns[0].parts();
                         let axis = if real.is_zero() {
@@ -397,23 +399,24 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
                         } else {
                             return Err(Error::new(
                                 ErrorKind::Restriction,
-                                "Exponent limit exceeded",
+                                "Exact power exceeds the supported result size",
                             ));
                         };
                         if !matches!(axis, Number::Exact(q) if q.is_integer() && q.numer().magnitude().is_one())
                         {
                             return Err(Error::new(
                                 ErrorKind::Restriction,
-                                "Exponent limit exceeded",
+                                "Exact power exceeds the supported result size",
                             ));
                         }
                         u32::from(magnitude.bit(0)) | (u32::from(magnitude.bit(1)) << 1)
                     }
                 };
                 let work = crate::power_work::ExactPower::new(
-                    ns[0].clone(),
+                    ns[0].try_copy()?,
                     exponent,
                     power.is_negative(),
+                    vm.limits.number_bits,
                 );
                 return run_work(vm, crate::native_work::NativeWork::Power(work));
             } else {

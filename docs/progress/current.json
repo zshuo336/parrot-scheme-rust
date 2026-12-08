@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T01:44:52.877415+00:00",
-  "scope_change": "新增小步 T06-04.284、T04-04.263、T04-04.264。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "百万链表查找修订版 Cortex-M7 离线固件包重放",
+  "updated": "2026-12-08T01:48:06.348490+00:00",
+  "scope_change": "新增小步 T06-04.296。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "精度和复数整数幂合批通过完整双运行时差分",
   "current_task_id": "T06-04",
-  "current_detail": "两个堆配置各完成 1,366 项，含 1,339 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
+  "current_detail": "b71efb8 的全部 1341 个共享程序由 Rust 与确定性 JVM 分别执行，输出、返回值、错误分类与退出状态逐项一致。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-complex-power-b71efb8-r01-power-differential",
+      "title": "精度和复数整数幂合批通过完整双运行时差分",
+      "detail": "b71efb8 的全部 1341 个共享程序由 Rust 与确定性 JVM 分别执行，输出、返回值、错误分类与退出状态逐项一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-power-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6bee77b0eab16e160dd7f7390a6059e3979d79f98b76b55517db2ce3b02df498"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-clone-review",
+      "title": "实测两种配置下的复制和格式化分配",
+      "detail": "实际 SDK 中 std 与 no_std 共完成 234 个分配计数探针。逐个源码位置重新关联根句柄、解码器、端口、调试事件和拥有数据的复制。两种配置分别剩余 214 和 186 个复制位置待审查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-clone-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a17ea386685a27359b365658917a9165549a15fe0fe262c62ce41d697d36e349"
+    },
     {
       "id": "jvm-search-3a6923d-r01-search-mcu-full-internal",
       "title": "百万链表查找修订版 M7 内部堆运行完整语料",

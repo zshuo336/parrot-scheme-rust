@@ -137,24 +137,15 @@ pub(crate) fn exact_binary64(value: f64) -> crate::Result<crate::Number> {
 /// Round the exact decimal once to the requested binary precision, ties to even.
 pub(crate) fn round_input(
     value: BigRational,
-    width: u32,
+    width: u64,
     exact: bool,
+    limit_bits: u64,
     budget: Option<&crate::resources::ResourceBudget>,
     cancellation: Option<&crate::Cancellation>,
 ) -> crate::Result<crate::Number> {
     use core::cmp::Ordering;
     use core::task::Poll;
     debug_assert!(width != 0 && (exact || width < 53));
-    crate::runtime_costs::integer_bits(
-        value
-            .numer()
-            .bits()
-            .max(value.denom().bits())
-            .saturating_add(u64::from(width))
-            .saturating_add(1),
-        budget,
-        cancellation,
-    )?;
     if value.is_zero() {
         return Ok(if exact {
             crate::Number::Exact(value)
@@ -167,7 +158,7 @@ pub(crate) fn round_input(
     let sign = value.numer().sign();
     let low = n.trailing_zeros().expect("nonzero numerator");
     let d_low = d.trailing_zeros().expect("positive denominator");
-    if d_low + 1 == d.bits() && n.bits() - low <= u64::from(width) {
+    if d_low + 1 == d.bits() && n.bits() - low <= width {
         if exact {
             return Ok(crate::Number::Exact(value));
         }
@@ -178,6 +169,30 @@ pub(crate) fn round_input(
             false,
         );
     }
+    // At this precision the rounded value is closer than any different
+    // fraction with a denominator that fits the configured exact-number limit.
+    if exact && width > n.bits().saturating_add(limit_bits).saturating_add(1) {
+        return Err(crate::Error::try_message(
+            crate::ErrorKind::Restriction,
+            "Exact result exceeds the supported rational size",
+        ));
+    }
+    crate::runtime_costs::integer_bits(
+        value
+            .numer()
+            .bits()
+            .max(value.denom().bits())
+            .saturating_add(width)
+            .saturating_add(1),
+        budget,
+        cancellation,
+    )?;
+    let width = i64::try_from(width).map_err(|_| {
+        crate::Error::try_message(
+            crate::ErrorKind::Restriction,
+            "Exact result exceeds the supported rational size",
+        )
+    })?;
     let mut exponent = n.bits() as i64 - d.bits() as i64;
     let below = if exponent >= 0 {
         n < &shifted(d, exponent)?
@@ -185,7 +200,7 @@ pub(crate) fn round_input(
         &shifted(n, -exponent)? < d
     };
     exponent -= i64::from(below);
-    let shift = exponent - i64::from(width) + 1;
+    let shift = exponent - width + 1;
     let (n, d) = value.into_raw();
     let (_, mut n) = n.into_parts();
     let (_, mut d) = d.into_parts();
@@ -260,9 +275,49 @@ pub(crate) fn format_real(number: f64, precision: Option<u32>) -> String {
         .expect("unmetered decimal conversion")
 }
 
+#[derive(Clone, Copy)]
+pub(crate) enum Precision<'a> {
+    Small(u32),
+    Wide(&'a str),
+}
+
+impl Precision<'_> {
+    pub(crate) fn binary_width(self) -> u32 {
+        match self {
+            Self::Small(p) => p,
+            Self::Wide(_) => 53,
+        }
+    }
+
+    pub(crate) fn append(self, text: &mut String, effective_width: u32) -> crate::Result<()> {
+        use core::fmt::Write;
+        let length = match self {
+            Self::Small(_) => 11,
+            Self::Wide(digits) => 1 + digits.len(),
+        };
+        text.try_reserve(length)
+            .map_err(|_| crate::Error::allocation_failed("Number text allocation failed"))?;
+        text.push('|');
+        match self {
+            Self::Small(_) => write!(text, "{effective_width}").expect("reserved u32 suffix"),
+            Self::Wide(digits) => text.push_str(digits),
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
 pub(crate) fn format_real_checked(
     number: f64,
     precision: Option<u32>,
+    charge: &mut impl FnMut(u64, u64) -> crate::Result<()>,
+) -> crate::Result<String> {
+    format_precise(number, precision.map(Precision::Small), charge)
+}
+
+pub(crate) fn format_precise(
+    number: f64,
+    precision: Option<Precision<'_>>,
     charge: &mut impl FnMut(u64, u64) -> crate::Result<()>,
 ) -> crate::Result<String> {
     if number.is_finite() && number != 0.0 {
@@ -289,11 +344,8 @@ pub(crate) fn format_real_checked(
     let Some(precision) = precision else {
         return crate::number_text::join(&[zero]);
     };
-    use core::fmt::Write;
-    let mut text = String::new();
-    text.try_reserve_exact(zero.len() + 11)
-        .map_err(|_| crate::Error::allocation_failed("Number text allocation failed"))?;
-    write!(text, "{zero}|{}", precision.max(1)).expect("reserved zero and precision suffix");
+    let mut text = crate::number_text::join(&[zero])?;
+    precision.append(&mut text, precision.binary_width().max(1))?;
     Ok(text)
 }
 

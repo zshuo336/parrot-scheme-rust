@@ -151,7 +151,7 @@ impl PendingWork {
             Self::Normalization(work) => roots.push(work.input.clone()),
             Self::Numeric(_) => {}
             Self::DecimalText(work) => {
-                if let Some(source) = &work.denominator_of {
+                if let Some(source) = work.root() {
                     roots.push(source.clone());
                 }
             }

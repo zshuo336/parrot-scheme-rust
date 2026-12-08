@@ -128,7 +128,12 @@ impl Prefix {
     }
 }
 
-fn emit(negative: bool, mut m: u64, mut scale: i32, width: Option<u32>) -> Result<String> {
+fn emit(
+    negative: bool,
+    mut m: u64,
+    mut scale: i32,
+    suffix: Option<(crate::decimal::Precision<'_>, u32)>,
+) -> Result<String> {
     while m % 10 == 0 {
         m /= 10;
         scale -= 1;
@@ -173,15 +178,15 @@ fn emit(negative: bool, mut m: u64, mut scale: i32, width: Option<u32>) -> Resul
             text.push_str(&d[point..]);
         }
     }
-    if let Some(w) = width {
-        write!(text, "|{w}").unwrap();
+    if let Some((precision, width)) = suffix {
+        precision.append(&mut text, width)?;
     }
     Ok(text)
 }
 
 pub(crate) fn format(
     number: f64,
-    precision: Option<u32>,
+    precision: Option<crate::decimal::Precision<'_>>,
     charge: &mut impl FnMut(u64, u64) -> Result<()>,
 ) -> Result<String> {
     debug_assert!(number.is_finite() && number != 0.0);
@@ -194,7 +199,9 @@ pub(crate) fn format(
         fraction | 1 << 52
     };
     let width = match precision {
-        Some(p) => p.max(64 - m.leading_zeros() - m.trailing_zeros()),
+        Some(p) => p
+            .binary_width()
+            .max(64 - m.leading_zeros() - m.trailing_zeros()),
         None if encoded == 0 => 64 - m.leading_zeros(),
         None => 53,
     };
@@ -243,7 +250,10 @@ pub(crate) fn format(
                 picked,
                 count - 1 - x.exponent,
                 if precision.is_some() || encoded == 0 {
-                    Some(width)
+                    Some((
+                        precision.unwrap_or(crate::decimal::Precision::Small(width)),
+                        width,
+                    ))
                 } else {
                     None
                 },

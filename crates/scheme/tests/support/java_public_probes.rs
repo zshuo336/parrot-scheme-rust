@@ -309,7 +309,7 @@ fn implementation_restriction_probe_keeps_all_domain_and_maximum_length_cases() 
             &format!("(make-hashtable symbol-hash eq? {length})"),
             "success",
         );
-        classify(&format!("(number->string 1.0 10 {length})"), "restriction");
+
         for form in [
             format!("(vector-ref '#(42) {length})"),
             format!("(string-ref \"x\" {length})"),
@@ -328,6 +328,16 @@ fn implementation_restriction_probe_keeps_all_domain_and_maximum_length_cases() 
         ] {
             classify(&format!("({constructor} {invalid})"), "assertion");
         }
+    }
+    for precision in ["1048576", "1099511627776", "(expt 2 4096)"] {
+        check(
+            &mut engine,
+            "restriction-probe.ss",
+            &format!(
+                r#"(let* ((p {precision}) (s (number->string 1.5 10 p))) (and (string=? s (string-append "1.5|" (number->string p))) (eqv? (string->number s) 1.5)))"#
+            ),
+            "#t",
+        );
     }
     check(
         &mut engine,

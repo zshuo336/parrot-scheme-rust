@@ -1,6 +1,7 @@
 use crate::{Error, ErrorKind, Number, Result, Vm};
 
 enum Stage {
+    Reciprocal,
     Multiply,
     Square,
     Finish,
@@ -9,71 +10,93 @@ enum Stage {
 
 pub(crate) struct ExactPower {
     exponent: u32,
-    reciprocal: bool,
     factor: Number,
-    result: Number,
+    result: Option<Number>,
     stage: Stage,
+    intermediate_bits: u64,
 }
 
 impl ExactPower {
-    pub(crate) fn new(factor: Number, exponent: u32, reciprocal: bool) -> Self {
-        Self {
-            exponent,
-            reciprocal,
-            factor,
-            result: Number::one(),
-            stage: if exponent == 0 {
-                Stage::Finish
-            } else {
-                Stage::Multiply
-            },
+    pub(crate) fn exponent_limit(base: &Number, bits: u64) -> u64 {
+        // Clearing both rational-coordinate denominators bounds the squared
+        // Gaussian numerator and denominator by 4b+1 bits.
+        if matches!(base, Number::Complex(_)) {
+            bits.saturating_mul(4).saturating_add(1)
+        } else {
+            bits
         }
     }
-    /// Each poll performs at most one existing bigint arithmetic operation.
+
+    pub(crate) fn new(factor: Number, exponent: u32, reciprocal: bool, bits: u64) -> Self {
+        let intermediate_bits = Self::exponent_limit(&factor, bits).saturating_add(1);
+        let stage = if exponent == 0 {
+            Stage::Finish
+        } else if reciprocal {
+            Stage::Reciprocal
+        } else {
+            Stage::Multiply
+        };
+        Self {
+            exponent,
+            factor,
+            result: None,
+            stage,
+            intermediate_bits,
+        }
+    }
+
     pub(crate) fn advance(&mut self, vm: &Vm) -> Result<Option<Number>> {
         vm.charge_work(0)?;
         match self.stage {
+            Stage::Reciprocal => {
+                self.factor = crate::runtime_costs::integers(vm, &[&self.factor], || {
+                    Number::one().calculate(&self.factor, '/', self.intermediate_bits)
+                })?;
+                self.stage = Stage::Multiply;
+            }
             Stage::Multiply => {
                 if self.exponent & 1 != 0 {
-                    self.result =
-                        crate::runtime_costs::integers(vm, &[&self.result, &self.factor], || {
-                            self.result
-                                .calculate(&self.factor, '*', vm.limits.number_bits)
-                        })?;
+                    self.result = Some(match &self.result {
+                        Some(result) => {
+                            crate::runtime_costs::integers(vm, &[result, &self.factor], || {
+                                result.calculate(&self.factor, '*', self.intermediate_bits)
+                            })?
+                        }
+                        None => crate::runtime_costs::copy_number(vm, &self.factor)?,
+                    });
                 }
                 self.exponent >>= 1;
-                self.stage = if self.exponent > 0 {
-                    Stage::Square
-                } else {
+                self.stage = if self.exponent == 0 {
                     Stage::Finish
+                } else {
+                    Stage::Square
                 };
-                Ok(None)
             }
             Stage::Square => {
                 self.factor =
                     crate::runtime_costs::integers(vm, &[&self.factor, &self.factor], || {
                         self.factor
-                            .calculate(&self.factor, '*', vm.limits.number_bits)
+                            .calculate(&self.factor, '*', self.intermediate_bits)
                     })?;
                 self.stage = Stage::Multiply;
-                Ok(None)
             }
             Stage::Finish => {
-                let result = if self.reciprocal {
-                    crate::runtime_costs::integers(vm, &[&self.result], || {
-                        Number::one().calculate(&self.result, '/', vm.limits.number_bits)
-                    })?
-                } else {
-                    core::mem::replace(&mut self.result, Number::Inexact(0.0))
-                };
                 self.stage = Stage::Complete;
-                Ok(Some(result))
+                return Ok(Some(
+                    self.result
+                        .take()
+                        .unwrap_or_else(Number::one)
+                        .bounded(vm.limits.number_bits)?,
+                ));
             }
-            Stage::Complete => Err(Error::new(
-                ErrorKind::State,
-                "Exact power work already completed",
-            )),
+            Stage::Complete => {
+                return Err(Error::new(
+                    ErrorKind::State,
+                    "Exact exponentiation is complete",
+                ));
+            }
         }
+        Ok(None)
     }
     #[cfg(test)]
     pub(crate) fn finish(mut self, vm: &Vm) -> Result<Number> {
@@ -171,10 +194,12 @@ mod tests {
     fn direct_and_scheduled_paths_share_the_same_arithmetic_state_machine() {
         let vm = Vm::default();
         for exponent in [0, 1, 2, 3, 8, 31] {
-            let expected = ExactPower::new(Number::integer(2), exponent, false)
-                .finish(&vm)
-                .unwrap();
-            let mut work = ExactPower::new(Number::integer(2), exponent, false);
+            let expected =
+                ExactPower::new(Number::integer(2), exponent, false, vm.limits.number_bits)
+                    .finish(&vm)
+                    .unwrap();
+            let mut work =
+                ExactPower::new(Number::integer(2), exponent, false, vm.limits.number_bits);
             let observed = loop {
                 if let Some(result) = work.advance(&vm).unwrap() {
                     break result;

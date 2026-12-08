@@ -116,11 +116,15 @@ fn long_numeric_scans_can_cancel_before_the_invalid_trailing_digit() {
 
 #[test]
 fn callback_numeric_restrictions_keep_their_condition_class() {
-    for text in ["#e1|1048576", "#e1e30000"] {
+    for (text, expected) in [
+        ("#e1|1048576", "1"),
+        ("#e1.1|1048576", "restriction"),
+        ("#e1e30000", "restriction"),
+    ] {
         let literal = crate::Datum::String(text.into()).write();
         let mut vm = Vm::default();
         let result = vm.eval(&alloc::format!("(import (rnrs) (rnrs mutable-strings)) (let* ((text {literal}) (at 0) (p (make-custom-textual-input-port \"number\" (lambda (b start count) (if (= at (string-length text)) 0 (begin (string-set! b start (string-ref text at)) (set! at (+ at 1)) 1))) #f #f #f))) (guard (c ((implementation-restriction-violation? c) 'restriction) ((lexical-violation? c) 'reader)) (get-datum p)))")).unwrap();
-        assert_eq!(result.values, ["restriction"]);
+        assert_eq!(result.values, [expected]);
         assert_eq!(vm.eval("42").unwrap().values, ["42"]);
     }
 }
@@ -154,7 +158,7 @@ fn number_parsing_reserves_superlinear_work_and_decimal_workspace() {
 
 #[test]
 fn explicit_significand_workspace_is_reserved_only_when_rounding_is_needed() {
-    for text in ["#e1.5|65536", "#e-1.5|65536"] {
+    for text in ["#e1.1|65536", "#e-1.1|65536"] {
         for (allocation, work, domain) in
             [(8192, 100000000, "Allocation"), (32 << 20, 150000, "Work")]
         {
@@ -165,7 +169,14 @@ fn explicit_significand_workspace_is_reserved_only_when_rounding_is_needed() {
             assert!(error.message.contains(domain), "{text}: {error:?}");
         }
     }
-    for text in ["#e1.5|2", "1.5|65536", "#e1.5|0", "#e0.0|65536"] {
+    for text in [
+        "#e1.5|2",
+        "#e1.5|65536",
+        "#e-1.5|18446744073709551616",
+        "1.5|65536",
+        "#e1.5|0",
+        "#e0.0|65536",
+    ] {
         assert!(
             Number::parse_radix_with_resources(text, 65536, 10, Some(&ledger(8192, 150000)), None)
                 .unwrap()

@@ -29,7 +29,7 @@ pub(super) struct ExactDecimal {
     exponent_negative: bool,
     exponent_digits: usize,
     exponent: Option<i64>,
-    width: Option<core::num::NonZeroU32>,
+    width: Option<core::num::NonZeroU64>,
     scale: i32,
     phase: Phase,
     magnitude: BigUint,
@@ -153,13 +153,9 @@ impl ExactDecimal {
             Number::charge_parse(raw, reader.budget, reader.cancellation)?;
         }
         let body_end = if let Some(start) = width_start {
-            let width = crate::number::mantissa_width(
-                &raw[start..],
-                true,
-                reader.budget,
-                reader.cancellation,
-            )?;
-            let Some(width) = core::num::NonZeroU32::new(width) else {
+            let width =
+                crate::number::mantissa_width(&raw[start..], reader.budget, reader.cancellation)?;
+            let Some(width) = core::num::NonZeroU64::new(width) else {
                 return Ok(Poll::Ready(Some(Number::integer(0))));
             };
             self.width = Some(width);
@@ -268,6 +264,7 @@ impl ExactDecimal {
                 rational,
                 width.get(),
                 true,
+                reader.limits.number_bits,
                 reader.budget,
                 reader.cancellation,
             )?,

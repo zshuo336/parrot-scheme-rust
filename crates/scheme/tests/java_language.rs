@@ -7739,7 +7739,7 @@ fn java_0503_exactexponentiationtest_exactintegerfastpathsandpublicbudgetsremain
 fn java_0504_exactexponentiationtest_exactintegerfastpathsandpublicbudgetsremainchecked_4() {
     check(
         "ExactExponentiationTest#exactIntegerFastPathsAndPublicBudgetsRemainChecked/4",
-        "(import (rnrs)) (expt 1+i 65537)",
+        "(import (rnrs)) (expt 1+i 131072)",
         "error",
         "restriction",
     );
@@ -7748,7 +7748,7 @@ fn java_0504_exactexponentiationtest_exactintegerfastpathsandpublicbudgetsremain
 fn java_0505_exactexponentiationtest_exactintegerfastpathsandpublicbudgetsremainchecked_5() {
     check(
         "ExactExponentiationTest#exactIntegerFastPathsAndPublicBudgetsRemainChecked/5",
-        "(import (rnrs)) (expt 1+i 65537)",
+        "(import (rnrs)) (expt 1+i 131072)",
         "error_any",
         "",
     );
@@ -10282,33 +10282,41 @@ fn java_0708_implementationrestrictiontest_largehashtablehintsdonotrequirelargec
     );
 }
 #[test]
-fn java_0709_implementationrestrictiontest_legalunsupportedformattingprecisionisnotanassertion_1() {
+fn java_0709_implementationrestrictiontest_formattingusestherequestedwidthwithoutallocatingthatmanybits_1()
+ {
     check(
-        "ImplementationRestrictionTest#legalUnsupportedFormattingPrecisionIsNotAnAssertion/1 [输入 1]",
-        "(import (rnrs) (rnrs mutable-strings)) (guard (c ((implementation-restriction-violation? c) 'restriction) ((assertion-violation? c) 'assertion)) (number->string 1.0 10 1048576) 'success)",
+        "ImplementationRestrictionTest#formattingUsesTheRequestedWidthWithoutAllocatingThatManyBits/1 [输入 1]",
+        "(import (rnrs) (rnrs mutable-strings)) (let* ((p 1048575) (s (number->string 1.5 10 p))) (and (string=? s (string-append \"1.5|\" (number->string p))) (eqv? 1.5 (string->number s))))",
         "write",
-        "restriction",
+        "#t",
     );
     check(
-        "ImplementationRestrictionTest#legalUnsupportedFormattingPrecisionIsNotAnAssertion/1 [输入 2]",
-        "(import (rnrs) (rnrs mutable-strings)) (guard (c ((implementation-restriction-violation? c) 'restriction) ((assertion-violation? c) 'assertion)) (number->string 1.0 10 1099511627776) 'success)",
+        "ImplementationRestrictionTest#formattingUsesTheRequestedWidthWithoutAllocatingThatManyBits/1 [输入 2]",
+        "(import (rnrs) (rnrs mutable-strings)) (let* ((p 1048576) (s (number->string 1.5 10 p))) (and (string=? s (string-append \"1.5|\" (number->string p))) (eqv? 1.5 (string->number s))))",
         "write",
-        "restriction",
+        "#t",
     );
     check(
-        "ImplementationRestrictionTest#legalUnsupportedFormattingPrecisionIsNotAnAssertion/1 [输入 3]",
-        "(import (rnrs) (rnrs mutable-strings)) (guard (c ((implementation-restriction-violation? c) 'restriction) ((assertion-violation? c) 'assertion)) (number->string 1.0 10 (expt 2 4096)) 'success)",
+        "ImplementationRestrictionTest#formattingUsesTheRequestedWidthWithoutAllocatingThatManyBits/1 [输入 3]",
+        "(import (rnrs) (rnrs mutable-strings)) (let* ((p 1099511627776) (s (number->string 1.5 10 p))) (and (string=? s (string-append \"1.5|\" (number->string p))) (eqv? 1.5 (string->number s))))",
         "write",
-        "restriction",
+        "#t",
+    );
+    check(
+        "ImplementationRestrictionTest#formattingUsesTheRequestedWidthWithoutAllocatingThatManyBits/1 [输入 4]",
+        "(import (rnrs) (rnrs mutable-strings)) (let* ((p (expt 2 4096)) (s (number->string 1.5 10 p))) (and (string=? s (string-append \"1.5|\" (number->string p))) (eqv? 1.5 (string->number s))))",
+        "write",
+        "#t",
     );
 }
 #[test]
-fn java_0710_implementationrestrictiontest_legalunsupportedformattingprecisionisnotanassertion_2() {
+fn java_0710_implementationrestrictiontest_exactdyadicinputwithhugewidthsurvivesbothreaderandstringconversion_1()
+ {
     check(
-        "ImplementationRestrictionTest#legalUnsupportedFormattingPrecisionIsNotAnAssertion/2",
-        "(import (rnrs) (rnrs mutable-strings)) (guard (c ((implementation-restriction-violation? c) 'restriction) ((assertion-violation? c) 'assertion)) (number->string 1.0 10 1048575) 'success)",
+        "ImplementationRestrictionTest#exactDyadicInputWithHugeWidthSurvivesBothReaderAndStringConversion/1",
+        "(import (rnrs) (rnrs mutable-strings)) (list #e1.25|1048576 #e-2.5|2147483648 #e0e-2147483648|2147483648 (string->number \"#e1.1|2147483648\") (string->number \"#e1.25|340282366920938463463374607431768211457\"))",
         "write",
-        "success",
+        "(5/4 -5/2 0 #f 5/4)",
     );
 }
 #[test]
@@ -22063,6 +22071,36 @@ fn java_1541_listutilitycontracttest_searchesfindthelastentryofacycleandrejectan
     check(
         "ListUtilityContractTest#searchesFindTheLastEntryOfACycleAndRejectAnAbsentKey/4 [输入 3]",
         "(import (rnrs) (rnrs mutable-pairs)) (guard (c ((assertion-violation? c) #t) (else #f)) (let () (define entry (cons 'needle 42)) (define ring (list '(a) '(b) entry)) (define last (cddr ring)) (define chain (cons '(before) ring)) (set-cdr! last ring) (assoc 'missing chain)) #f)",
+        "write",
+        "#t",
+    );
+}
+
+#[test]
+fn java_1542_exactexponentiationtest_exactcomplexintegerpowersusetherepresentablecomponents_1() {
+    check(
+        "ExactExponentiationTest#exactComplexIntegerPowersUseTheRepresentableComponents/1",
+        "(import (rnrs)) (let ((n (expt 2 32768))) (= (expt 1+i 65537) (make-rectangular n n)))",
+        "write",
+        "#t",
+    );
+}
+
+#[test]
+fn java_1543_exactexponentiationtest_exactcomplexintegerpowersusetherepresentablecomponents_2() {
+    check(
+        "ExactExponentiationTest#exactComplexIntegerPowersUseTheRepresentableComponents/2",
+        "(import (rnrs)) (let ((n (/ 1 (* 2 (expt 2 32768))))) (= (expt 1+i -65537) (make-rectangular n (- n))))",
+        "write",
+        "#t",
+    );
+}
+
+#[test]
+fn java_1544_exactexponentiationtest_exactcomplexintegerpowersusetherepresentablecomponents_3() {
+    check(
+        "ExactExponentiationTest#exactComplexIntegerPowersUseTheRepresentableComponents/3",
+        "(import (rnrs)) (let ((n (expt 2 32768))) (= (expt 1/2+1/2i -65537) (make-rectangular n (- n))))",
         "write",
         "#t",
     );

@@ -3135,7 +3135,7 @@ fn numeric_reader_diagnostic_denial_preserves_the_host_vm() {
         "width" => (
             "#e1.2|1048576",
             ErrorKind::Restriction,
-            "Mantissa width limit exceeded",
+            "Exact result exceeds the supported rational size",
         ),
         "exponent" => (
             "#e1e99999999999999999999999999999",

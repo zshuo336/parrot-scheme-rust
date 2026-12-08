@@ -562,8 +562,8 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                         "Precision requires an inexact number and decimal radix",
                     ));
                 }
-                let precision = bounded_length(vm, &a[2])? as u32;
-                if precision == 0 {
+                let precision = vm.number_ref(&a[2])?.integer_ref()?;
+                if !precision.is_positive() {
                     return Err(err(ErrorKind::Assertion, "Invalid precision"));
                 }
                 Some(precision)
@@ -576,6 +576,28 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                     "NaN payload has no external number representation",
                 ));
             }
+            let precision = match precision {
+                Some(requested) if n.needs_precision_suffix() => {
+                    crate::runtime_costs::bigints(vm, &[requested], || Ok(()))?;
+                    if let Some(width) = requested.to_u32() {
+                        Some(width)
+                    } else {
+                        let mut work =
+                            crate::number_text::DecimalText::precision(vm, &a[0], requested)?;
+                        if vm.is_running() {
+                            return Ok(Action::Work(crate::native_work::PendingWork::DecimalText(
+                                work,
+                            )));
+                        }
+                        loop {
+                            if let Some(value) = work.advance(vm)? {
+                                return Action::return_values([value]);
+                            }
+                        }
+                    }
+                }
+                _ => None,
+            };
             if radix == 10 && vm.is_running() {
                 if let Number::Exact(number) = n {
                     if number.numer().bits().max(number.denom().bits()) > 4096 {
