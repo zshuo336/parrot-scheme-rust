@@ -88,7 +88,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 fn bounds(duration: Duration) -> Result<()> {
     if duration.as_nanos() > (i64::MAX / 4) as u128 {
-        Err(Error::new(
+        Err(Error::try_message(
             ErrorKind::Range,
             "Wait exceeds monotonic clock range",
         ))
@@ -103,7 +103,7 @@ impl Control {
     }
     fn check_wait(&self) -> Result<()> {
         if lock(&self.state).owner == Some(std::thread::current().id()) {
-            Err(Error::new(
+            Err(Error::try_message(
                 ErrorKind::State,
                 "Executor owner cannot wait on itself",
             ))
@@ -174,7 +174,7 @@ impl ExecutionPause {
 impl Execution {
     pub fn request_pause(&self) -> Result<Arc<ExecutionPause>> {
         let unavailable = || {
-            Error::new(
+            Error::try_message(
                 ErrorKind::State,
                 "Execution is closing, cancelled or finished",
             )
@@ -294,7 +294,7 @@ impl SchemeExecutor {
             || slice == 0
             || slice > 1_000_000
         {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Range,
                 "Invalid executor capacity, parallelism or slice",
             ));
@@ -327,7 +327,7 @@ impl SchemeExecutor {
         })
     }
     pub fn submit(&self, source: &str) -> Result<Execution> {
-        self.submit_with(source, self.budget, alloc::vec!["embedded.ss".into()], None)
+        self.submit_task(source, self.budget, None, None)
     }
     pub fn submit_with(
         &self,
@@ -336,22 +336,38 @@ impl SchemeExecutor {
         arguments: Vec<String>,
         enrollment: Option<Enrollment>,
     ) -> Result<Execution> {
+        self.submit_task(source, budget, Some(arguments), enrollment)
+    }
+    fn submit_task(
+        &self,
+        source: &str,
+        budget: u64,
+        arguments: Option<Vec<String>>,
+        enrollment: Option<Enrollment>,
+    ) -> Result<Execution> {
         if budget == 0 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Range,
                 "Execution budget must be positive",
             ));
         }
-        crate::programs::validate(&arguments)?;
+        if let Some(arguments) = &arguments {
+            crate::programs::validate(arguments)?;
+        }
         let mut state = lock(&self.control.state);
         if state.closed || state.tasks.len() >= self.control.capacity {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Executor closed or admission capacity exhausted",
             ));
         }
         let allocation_failure =
-            |_| Error::new(ErrorKind::Resource, "Executor submission allocation failed");
+            |_| Error::allocation_failed("Executor submission allocation failed");
+        let arguments = if let Some(arguments) = arguments {
+            arguments
+        } else {
+            crate::programs::named_arguments("embedded.ss")?
+        };
         let mut owned_source = String::new();
         owned_source
             .try_reserve_exact(source.len())

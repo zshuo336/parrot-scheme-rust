@@ -132,7 +132,7 @@ impl Execution {
                 let error = self.fail(error);
                 if clean { Ok(()) } else { Err(error) }
             }
-            _ => Err(self.fail(Error::new(
+            _ => Err(self.fail(Error::try_message(
                 ErrorKind::State,
                 "Cancelled Fiber did not terminate",
             ))),
@@ -163,10 +163,9 @@ impl Fiber {
             .clone()
     }
     pub fn execution_identity(&self) -> Result<crate::ExecutionIdentity> {
-        let execution = self
-            .execution
-            .try_borrow()
-            .map_err(|_| Error::new(ErrorKind::State, "Cannot inspect Fiber during dispatch"))?;
+        let execution = self.execution.try_borrow().map_err(|_| {
+            Error::try_message(ErrorKind::State, "Cannot inspect Fiber during dispatch")
+        })?;
         Ok(execution.vm.execution_identity())
     }
     pub fn resources(&self) -> crate::ResourceUsage {
@@ -207,12 +206,15 @@ impl Fiber {
     ) -> Result<FiberState> {
         crate::native::check_entry()?;
         if budget == 0 {
-            return Err(Error::new(ErrorKind::Range, "Slice must be positive"));
+            return Err(Error::try_message(
+                ErrorKind::Range,
+                "Slice must be positive",
+            ));
         }
         let mut execution = self
             .execution
             .try_borrow_mut()
-            .map_err(|_| Error::new(ErrorKind::State, "Recursive Fiber dispatch"))?;
+            .map_err(|_| Error::try_message(ErrorKind::State, "Recursive Fiber dispatch"))?;
         if execution.state.is_terminal() {
             return Ok(execution.state);
         }
@@ -234,7 +236,7 @@ impl Fiber {
         crate::native::check_entry()?;
         self.execution
             .try_borrow_mut()
-            .map_err(|_| Error::new(ErrorKind::State, "Cannot close running Fiber"))?
+            .map_err(|_| Error::try_message(ErrorKind::State, "Cannot close running Fiber"))?
             .close()
     }
 }
@@ -291,20 +293,13 @@ impl Engine {
         self.closed
     }
     pub fn start(&mut self, source: &str) -> Result<Fiber> {
-        self.start_with(
-            source,
-            self.config.limits.instructions,
-            Cancellation::default(),
-            alloc::vec!["embedded.ss".into()],
-        )
+        self.start_named("embedded.ss", source)
     }
     pub fn start_named(&mut self, name: &str, source: &str) -> Result<Fiber> {
-        self.start_with(
-            source,
-            self.config.limits.instructions,
-            Cancellation::default(),
-            alloc::vec![name.into()],
-        )
+        self.start_fiber(source, self.config.limits.instructions, || {
+            let arguments = crate::programs::named_arguments(name)?;
+            Ok((Cancellation::default(), arguments))
+        })
     }
     pub fn start_with(
         &mut self,
@@ -313,9 +308,17 @@ impl Engine {
         cancellation: Cancellation,
         arguments: Vec<String>,
     ) -> Result<Fiber> {
+        self.start_fiber(source, budget, || Ok((cancellation, arguments)))
+    }
+    fn start_fiber(
+        &mut self,
+        source: &str,
+        budget: u64,
+        invocation: impl FnOnce() -> Result<(Cancellation, Vec<String>)>,
+    ) -> Result<Fiber> {
         crate::native::check_entry()?;
         if self.closed {
-            return Err(Error::new(ErrorKind::State, "Engine is closed"));
+            return Err(Error::try_message(ErrorKind::State, "Engine is closed"));
         }
         self.fibers.retain(|fiber| {
             fiber
@@ -323,16 +326,16 @@ impl Engine {
                 .is_some_and(|fiber| !fiber.borrow().state.is_terminal())
         });
         if self.fibers.len() >= 4 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Engine live Fiber limit exceeded",
             ));
         }
+        let (cancellation, arguments) = invocation()?;
         let mut vm = self.config.vm(self.libraries.clone(), budget)?;
-        let name = arguments
-            .first()
-            .cloned()
-            .unwrap_or_else(|| "embedded.ss".into());
+        let name = crate::programs::copy_argument(
+            arguments.first().map_or("embedded.ss", String::as_str),
+        )?;
         vm.set_command_line(arguments)?;
         vm.set_cancellation(cancellation.clone())?;
         vm.operation_identity.engine = self.identity.clone();
@@ -393,7 +396,7 @@ impl Engine {
     fn create_interaction(&mut self, cancellation: Option<Cancellation>) -> Result<Interaction> {
         crate::native::check_entry()?;
         if self.closed {
-            return Err(Error::new(ErrorKind::State, "Engine is closed"));
+            return Err(Error::try_message(ErrorKind::State, "Engine is closed"));
         }
         let mut vm = self
             .config
@@ -420,10 +423,10 @@ impl Engine {
     pub fn await_work(&self, maximum: Duration) -> Result<bool> {
         crate::native::check_entry()?;
         if self.closed {
-            return Err(Error::new(ErrorKind::State, "Engine is closed"));
+            return Err(Error::try_message(ErrorKind::State, "Engine is closed"));
         }
         if maximum.as_nanos() > (i64::MAX / 4) as u128 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Range,
                 "Wait duration exceeds monotonic clock range",
             ));
@@ -434,7 +437,10 @@ impl Engine {
         loop {
             let observed = self.wake.generation();
             if interrupt.take() {
-                return Err(Error::new(ErrorKind::Interrupted, "Owner wait interrupted"));
+                return Err(Error::try_message(
+                    ErrorKind::Interrupted,
+                    "Owner wait interrupted",
+                ));
             }
             let mut active = false;
             let mut nearest = maximum.saturating_sub(started.elapsed());
@@ -496,9 +502,12 @@ impl Interaction {
         let state = self
             .execution
             .try_borrow_mut()
-            .map_err(|_| Error::new(ErrorKind::State, "Recursive interaction dispatch"))?;
+            .map_err(|_| Error::try_message(ErrorKind::State, "Recursive interaction dispatch"))?;
         if state.closed {
-            return Err(Error::new(ErrorKind::State, "Interaction is closed"));
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Interaction is closed",
+            ));
         }
         Ok(state)
     }
@@ -585,7 +594,10 @@ impl Interaction {
     }
     pub fn pump(&self, budget: u64) -> Result<FiberState> {
         if budget == 0 {
-            return Err(Error::new(ErrorKind::Range, "Slice must be positive"));
+            return Err(Error::try_message(
+                ErrorKind::Range,
+                "Slice must be positive",
+            ));
         }
         let mut state = self.access()?;
         if state.state.is_terminal() {
@@ -610,7 +622,10 @@ impl Interaction {
                 self.cancel()?;
             }
             if self.paused()? {
-                return Err(Error::new(ErrorKind::State, "Interaction is paused"));
+                return Err(Error::try_message(
+                    ErrorKind::State,
+                    "Interaction is paused",
+                ));
             }
             if self.pump(4096)? == FiberState::Waiting {
                 let token = self.access()?.vm.pending_operation();
@@ -623,10 +638,9 @@ impl Interaction {
     }
     pub fn close(&self) -> Result<()> {
         crate::native::check_entry()?;
-        let mut state = self
-            .execution
-            .try_borrow_mut()
-            .map_err(|_| Error::new(ErrorKind::State, "Cannot close running interaction"))?;
+        let mut state = self.execution.try_borrow_mut().map_err(|_| {
+            Error::try_message(ErrorKind::State, "Cannot close running interaction")
+        })?;
         if state.closed {
             return Ok(());
         }

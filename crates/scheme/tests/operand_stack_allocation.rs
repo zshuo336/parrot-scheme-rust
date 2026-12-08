@@ -2012,3 +2012,192 @@ fn native_registration_errors_preserve_categories_when_diagnostic_storage_is_den
         }
     }
 }
+
+#[cfg(feature = "std")]
+#[test]
+fn engine_admission_errors_survive_denied_diagnostic_storage() {
+    use parrot_scheme_rust::{Cancellation, Engine, Error};
+    use std::time::Duration;
+
+    fn check<T>(
+        mode: Option<bool>,
+        expected: ErrorKind,
+        message: &str,
+        operation: impl FnOnce() -> Result<T, Error>,
+    ) {
+        ACTIVE.set(Some(Injection {
+            at: usize::from(mode.is_some()),
+            persistent: mode.unwrap_or(false),
+            ..Injection::default()
+        }));
+        let result = operation();
+        let trace = ACTIVE.replace(None).unwrap();
+        let error = result.err().expect("expected an admission error");
+        assert_eq!(trace.requests, 1);
+        assert_eq!(trace.denied, usize::from(mode.is_some()));
+        assert_eq!(error.kind, expected);
+        assert_eq!(error.message, if mode.is_some() { "" } else { message });
+    }
+
+    for mode in [None, Some(false), Some(true)] {
+        let mut closed = Engine::default();
+        closed.close().unwrap();
+        let token = Cancellation::default();
+        let closed_message = "Engine is closed";
+        check(mode, ErrorKind::State, closed_message, || {
+            closed.start("42")
+        });
+        check(mode, ErrorKind::State, closed_message, || {
+            closed.start_named("x", "42")
+        });
+        check(mode, ErrorKind::State, closed_message, || {
+            closed.start_with("42", 1, token, Vec::new())
+        });
+        check(mode, ErrorKind::State, closed_message, || {
+            closed.evaluate("42")
+        });
+        check(mode, ErrorKind::State, closed_message, || {
+            closed.evaluate_named("x", "42")
+        });
+        check(mode, ErrorKind::State, closed_message, || {
+            closed.interaction()
+        });
+        check(mode, ErrorKind::State, closed_message, || {
+            closed.await_work(Duration::ZERO)
+        });
+
+        let mut engine = Engine::default();
+        let mut fibers = Vec::new();
+        for _ in 0..4 {
+            fibers.push(engine.start("42").unwrap());
+        }
+        check(
+            mode,
+            ErrorKind::State,
+            "Engine live Fiber limit exceeded",
+            || engine.start("42"),
+        );
+        check(mode, ErrorKind::Range, "Slice must be positive", || {
+            fibers[0].run_slice(0)
+        });
+        check(
+            mode,
+            ErrorKind::Range,
+            "Wait duration exceeds monotonic clock range",
+            || engine.await_work(Duration::MAX),
+        );
+        let interaction = engine.interaction().unwrap();
+        check(mode, ErrorKind::Range, "Slice must be positive", || {
+            interaction.pump(0)
+        });
+        interaction.close().unwrap();
+        check(mode, ErrorKind::State, "Interaction is closed", || {
+            interaction.state()
+        });
+        while !fibers[0].is_terminal() {
+            fibers[0].run_slice(32).unwrap();
+        }
+        assert_eq!(fibers[0].result().unwrap().values, ["42"]);
+        assert_eq!(engine.evaluate("(* 6 7)").unwrap().values, ["42"]);
+        engine.close().unwrap();
+    }
+}
+
+#[test]
+fn command_line_string_allocation_failure_preserves_arguments_and_bindings() {
+    let ready = || {
+        let mut vm = Vm::default();
+        vm.set_command_line(vec!["λ🦜".repeat(97), "last".into()])
+            .unwrap();
+        vm.eval("(define retained 'old)").unwrap();
+        vm.start("(set! retained (command-line))").unwrap();
+        vm
+    };
+    let size = 194 * size_of::<char>();
+    for persistent in [false, true] {
+        let mut vm = ready();
+        loop {
+            ACTIVE.set(Some(Injection {
+                watch_size: size,
+                reject_watched_size: true,
+                persistent,
+                ..Injection::default()
+            }));
+            let result = vm.run_slice(1);
+            let trace = ACTIVE.replace(None).unwrap();
+            if trace.denied > 0 {
+                assert_eq!(trace.first_denied_size, size);
+                assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+                break;
+            }
+            assert!(matches!(result.unwrap(), RunState::Yielded));
+        }
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
+        assert_eq!(
+            vm.eval("(string-length (car (command-line)))")
+                .unwrap()
+                .values,
+            ["194"]
+        );
+    }
+}
+
+#[cfg(feature = "std")]
+#[test]
+fn executor_reports_rejected_arguments_and_can_retry_submission_storage() {
+    use parrot_scheme_rust::{EngineConfig, Result, SchemeExecutor};
+    use std::time::Duration;
+
+    fn inject<T>(
+        index: usize,
+        persistent: bool,
+        operation: impl FnOnce() -> Result<T>,
+    ) -> parrot_scheme_rust::Error {
+        ACTIVE.set(Some(Injection {
+            at: index,
+            persistent,
+            ..Injection::default()
+        }));
+        let result = operation();
+        let trace = ACTIVE.replace(None).unwrap();
+        assert!(trace.denied >= 1);
+        result.err().expect("expected a rejected operation")
+    }
+
+    let executor = SchemeExecutor::new(EngineConfig::default(), 1, 1, 32).unwrap();
+    for persistent in [false, true] {
+        let bad = inject(1, persistent, || {
+            executor.submit_with("42", 0, Vec::new(), None)
+        });
+        assert_eq!(bad.kind, ErrorKind::Range);
+        assert!(bad.message.is_empty());
+        let bad = inject(1, persistent, || {
+            executor.submit_with("42", 32, Vec::new(), None)
+        });
+        assert_eq!(bad.kind, ErrorKind::Range);
+        let bad = inject(1, persistent, || executor.await_termination(Duration::MAX));
+        assert_eq!(bad.kind, ErrorKind::Range);
+
+        // The default argument vector, its filename and the source are three distinct reservations.
+        for index in 1..=3 {
+            let bad = inject(index, persistent, || executor.submit("(* 6 7)"));
+            assert_eq!(bad.kind, ErrorKind::Resource);
+            assert_eq!(bad.message.is_empty(), persistent);
+        }
+        let task = executor.submit("(* 6 7)").unwrap();
+        assert_eq!(task.wait(Duration::from_secs(10)).unwrap().values, ["42"]);
+        assert_eq!(
+            inject(1, persistent, || task.request_pause()).kind,
+            ErrorKind::State
+        );
+    }
+    executor.close();
+    for persistent in [false, true] {
+        assert_eq!(
+            inject(1, persistent, || executor.submit("42")).kind,
+            ErrorKind::State
+        );
+    }
+    assert!(executor.await_termination(Duration::from_secs(10)).unwrap());
+}

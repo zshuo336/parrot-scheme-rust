@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T10:02:31.044194+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.462。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
-  "current_task_id": "T06-04",
-  "current_detail": "公开宿主 I/O 及原生错误诊断修订版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "updated": "2026-12-08T10:16:04.514874+00:00",
+  "scope_change": "新增小步 T04-03.125。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "合批验收命令行分片和宿主内存恢复",
+  "current_task_id": "T04-03",
+  "current_detail": "命令行参数已按最多 128 个标量扫描或复制步调度，覆盖 Unicode、空参数和分片间 GC。宿主引擎与执行器的错误和分配恢复合并复验。两种 Rust 配置 3443/2883 项、JVM 迁移断言 4565 个、共享程序 1343 个、R6RS 义务 404 项和三种端侧仿真通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-exit-10a338d-r01-command-results-reviewed",
+      "title": "合批验收命令行分片和宿主内存恢复",
+      "detail": "命令行参数已按最多 128 个标量扫描或复制步调度，覆盖 Unicode、空参数和分片间 GC。宿主引擎与执行器的错误和分配恢复合并复验。两种 Rust 配置 3443/2883 项、JVM 迁移断言 4565 个、共享程序 1343 个、R6RS 义务 404 项和三种端侧仿真通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-command-results-reviewed/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ed6081324ec3ac2098ae0c7bb0f16bcde550a08efbdb581d342ec1f34f214bfc"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-command-results-differential",
+      "title": "比对命令行分片与宿主内存修复版与 JVM 的 1343 个共享程序",
+      "detail": "差分 1343/1343 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-command-results-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "973c199bfbaff330fffc4887e27ad4a04063371ae1f3d151e12b7b7cd445f6e3"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-command-results-index",
+      "title": "逐项核对当前候选的规范映射",
+      "detail": "以命令行分片与宿主内存修复的同源码报告重建 R6RS 索引。748 个声明、404 项义务、1162 个 Rust 测试入口及各条断言的映射均已逐项核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-command-results-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4e24eecbcbc82d550327047764b4b925ebb3431bacdf059cf581b1d33599dff5"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-command-results-standard",
+      "title": "复核命令行分片与宿主内存修复版的 R6RS 义务及 JUnit 原件",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-command-results-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "76764454d3a105ad0c21ff87737e76ed80bf8a52be77dd6783a8c6895ec7a7ec"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-command-results-migration",
+      "title": "核对命令行分片与宿主内存修复版的全部 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-command-results-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d49e7b8ae68903b84da30e664550c2bff323a0d5bc3ee52f427bcebd98fb6d5c"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-command-results-workspace",
+      "title": "逐名复验 命令行分片与宿主内存修复的两个完整工作区",
+      "detail": "命令行分片与宿主内存修复候选的默认配置 3443 项、无默认特性 2883 项按旧清单及新增专项测试逐名核对，全部通过。Clippy 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-command-results-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "83fd60016d07f5ff9c91f8d218376306af178f138a946b0ae9c480c96db681b1"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-command-results-targets",
+      "title": "验证命令行分片、根可达性和 JVM 一致性",
+      "detail": "AArch64、Cortex-M7 外部堆及扩展堆各从公开 VM 入口验证长 Unicode 参数、空参数、GC、返回值可修改、取消和同 VM 重用。两种 M7 各通过基础固件 27 项且销毁后活跃堆为零。相同的三个成功结果在 JVM 原版及确定性参考上均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-command-results-targets/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "db129bf9167845398b4e2544ad5a1f3d3e35f831ebd703d09bb04f0383a2aa95"
+    },
     {
       "id": "jvm-exit-10a338d-r01-exitkit-gates-19",
       "title": "核对该源码版本的 19 道软件发行检查",
