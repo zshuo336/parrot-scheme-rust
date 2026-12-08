@@ -8,6 +8,8 @@
 
 **复制分配审查**在上一版已制包的 SDK 上，对两种配置各测 34 个样本。标量规则复制在 std 实测申请两次，共 592 字节。每种配置新归类 26 个调用位置，尚有 std 63、no_std 68 个位置待分类。已测量分配的位置还需分别验证调用时的拒绝与恢复。[审查记录](evidence/jvm-reader-lexical-8968ea3-r01-clone-rules-and-cursors/report.json)
 
+调试器、来源对象与求值结果又在两种配置各完成 26 项复制探针，各归类 11 个调用位置。该 SDK 的待分类数现为 std 52、no_std 57。临时标识符修订的 381 个源码摘要已与指定远端构建根目录逐项核对。[复制清单](evidence/jvm-reader-lexical-8968ea3-r01-clone-debug-and-source/report.json) · [构建目录保存点](evidence/jvm-reader-lexical-8968ea3-r01-temporary-storage-promoted/report.json)
+
 **续接顺序**
 
 1. 检查指定 JVM 工作树、提交和已冻结清单。变化时先生成新快照并记录增删，再按差异选择专项。

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T17:59:23.521343+00:00",
-  "scope_change": "新增小步 T04-04.546。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "完成临时标识符修订的七组同源码验收",
+  "updated": "2026-12-08T18:09:14.220825+00:00",
+  "scope_change": "新增小步 T04-04.547。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "将已验收的临时标识符修订同步到构建根目录",
   "current_task_id": "T04-04",
-  "current_detail": "临时标识符修订涉及 12 个 Rust 文件。381 个源码摘要与七份远端验收原件一致。双配置通过 3,499 / 2,931 项，迁移断言 4,614 项，共享程序 1,372 项，分配拒绝恢复 112 项，M7 仿真 34 项。发行归档另按各自源码验收。",
+  "current_detail": "上一版四份发行归档均已完成读取后，指定构建根目录已切换到临时标识符修订。381 个源码摘要及规范索引和通过七组验收的隔离工作区一致。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,136 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-temporary-storage-promoted",
+      "title": "核对构建根目录与已验收的隔离源码一致",
+      "detail": "上一版四份发行归档均已完成读取后，指定构建根目录已切换到临时标识符修订。381 个源码摘要及规范索引和通过七组验收的隔离工作区一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-temporary-storage-promoted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4f5c0d311a975315a4998c4b1194c1573a37841134a7367a4fe9403fcfd8561f"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-cyclekit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "语法对象判环修复版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-cyclekit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "87db7bc7ca44bcc773c7407c3ced1435f9dcdf19afb5a518d9a639377a7a3896"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-cyclekit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-cyclekit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b22a3904c3c6431c2e8464a967712e8f903e4c1b072fed4cfc64edd1ea1ea529"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-cyclekit-rk3576",
+      "title": "生成可独立执行的语法对象判环修复版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-cyclekit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b837e42c6061c0ae378e809149b42fddba376df1588b64668d49e81ee546788c"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-cyclekit-arm",
+      "title": "语法对象判环修复版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-cyclekit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a210555edf486ad158ed565f368405b9425dd8f365db79e5a3c2366457a65290"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-clone-debug-and-source",
+      "title": "归并剩余分配入口",
+      "detail": "源码 SDK 双配置各完成 26 项调试器、来源名称、源码内容及宿主求值结果复制探针，各核对 11 个调用位置。非空调试事件、调用帧容器及求值结果实测需要分配。剩余待分类位置 std 为 52 个、no_std 为 57 个。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-clone-debug-and-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8aa94ae0b1a184c779d656670dc283e31051f85ef438b27ef7c830be70a1b9f2"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-cyclekit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "语法对象判环修复版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-cyclekit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3738369e6cb67ce8ec044b88b6c6f2a2db4c1b53881ad4cb02804ab0a3503c99"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-cyclekit-mcu-full-internal",
+      "title": "语法对象判环修复版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-cyclekit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b2b8cffb3681f37392cc0ab6d07fdb55892c40644fd52e45514db54c164af9ed"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-cyclekit-mcu-full",
+      "title": "语法对象判环修复版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-cyclekit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5ccfac3431e41e9aef6988f89da6254d4f1e72855ec7cafee5069816d959a92f"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-cyclekit-cortex-m7-qemu",
+      "title": "语法对象判环修复版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-cyclekit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d8575419264988c2f15ea6ce4f5c1948047c300dd28b93846e15581409159a7e"
+    },
     {
       "id": "jvm-reader-lexical-8968ea3-r01-temporary-storage-verified-source",
       "title": "绑定临时标识符修订的七组远端原件",
