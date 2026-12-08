@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T04:00:35.719434+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.310。移除 0，父任务新增及移除均为 0。",
-  "headline": "合批核验记录与条件修订的双 VM 回归",
+  "updated": "2026-12-08T04:06:04.139382+00:00",
+  "scope_change": "新增小步 T04-04.341。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "核验续延捕获、恢复与风环境切换的内存拒绝",
   "current_task_id": "T04-04",
-  "current_detail": "合并记录类型、构造描述符、记录字段和复合条件故障恢复后，同源码通过 std 3415 项、无默认特性 2859 项、迁移断言 4560 个、共享程序 1341 个及 Clippy。",
+  "current_detail": "普通调用和 dynamic-wind 的续延捕获、恢复曾在两种配置及拒绝模式下出现 16 次进程中止。修订后再加入进入风环境时捕获的传递帧，两配置共 20 组，逐一重放 184 次实际分配拒绝。每次返回资源错误，原结果保留，回收后可重试。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-continuation-denials",
+      "title": "逐序号重放续延快照及恢复中的分配拒绝",
+      "detail": "普通调用和 dynamic-wind 的续延捕获、恢复曾在两种配置及拒绝模式下出现 16 次进程中止。修订后再加入进入风环境时捕获的传递帧，两配置共 20 组，逐一重放 184 次实际分配拒绝。每次返回资源错误，原结果保留，回收后可重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-continuation-denials/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "96e9d07f12e273ca8674bb088115dcf8e67db8d6e39082cb3b6b01a2bd4c2159"
+    },
     {
       "id": "jvm-complex-power-b71efb8-r01-numeric-software-exit-release",
       "title": "软件退出与遗留问题逐条裁定",
