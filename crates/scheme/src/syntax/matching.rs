@@ -650,13 +650,9 @@ enum Cursor {
     Items(Rc<Vec<Value>>, usize),
 }
 
-fn visit_pair(vm: &Vm, seen: &mut BTreeSet<usize>, cursor: &Cursor) -> Result<()> {
+fn visit_pair(vm: &Vm, seen: &mut ActiveObjects, cursor: &Cursor) -> Result<()> {
     if let Cursor::Value(Value::Object(id)) = cursor {
-        if seen.contains(id) {
-            return Err(assertion("Cyclic syntax-case input"));
-        }
-        crate::runtime_costs::reserve(vm, 1, (core::mem::size_of::<usize>() + 32) as u64)?;
-        seen.insert(*id);
+        seen.enter(vm, *id, "Cyclic syntax-case input")?;
     }
     Ok(())
 }
@@ -664,7 +660,7 @@ fn visit_pair(vm: &Vm, seen: &mut BTreeSet<usize>, cursor: &Cursor) -> Result<()
 impl Cursor {
     fn validate_list(&self, vm: &mut Vm, depth: usize) -> Result<()> {
         let mut cursor = self.clone();
-        let mut seen = BTreeSet::new();
+        let mut seen = ActiveObjects::default();
         loop {
             visit_pair(vm, &mut seen, &cursor)?;
             let Some((_, rest)) = cursor.uncons(vm, depth)? else {
@@ -781,7 +777,7 @@ fn matches<'a>(
             Err(_) => Ok(false),
         },
         Pattern::Constant(expected) => {
-            let value = strip(vm, v, 0, &mut BTreeSet::new())?;
+            let value = strip(vm, v, 0, &mut ActiveObjects::default())?;
             match vm.export(&value) {
                 Ok(actual) => Ok(actual == *expected),
                 Err(e) if matches!(e.kind, ErrorKind::Resource | ErrorKind::Cancelled) => Err(e),
@@ -853,7 +849,7 @@ fn sequence<'a>(
         }
         let mut values = Vec::new();
         let initial = cursor.clone();
-        let mut seen = BTreeSet::new();
+        let mut seen = ActiveObjects::default();
         loop {
             visit_pair(vm, &mut seen, &cursor)?;
             let Some((head, rest)) = cursor.uncons(vm, depth + 1)? else {

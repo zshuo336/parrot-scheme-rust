@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T17:06:10.131431+00:00",
-  "scope_change": "新增小步 T04-01.216。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "核对公开工具与验收工具的路径及结果",
-  "current_task_id": "T04-01",
-  "current_detail": "公开核验工具按构建账号的主目录定位隔离工作区。正式入口复跑五组 Unicode 检查，25,955,452 次结果与原件相同。",
+  "updated": "2026-12-08T17:31:46.518203+00:00",
+  "scope_change": "新增小步 T06-04.587。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "正式采用经过双配置回归的语法判环表修复",
+  "current_task_id": "T04-04",
+  "current_detail": "三个公开语法过程的判环表已改用可返回资源错误的扩容。正式源码与 60 次拒绝、两套完整工作区、4,614 项迁移断言、1,372 个差分程序及 33 项 Cortex-M7 仿真检查的源码摘要一致。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,136 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-soak",
+      "title": "从动态角度约简版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b19cd27b5db3d641aae0d4dfd18cfb48cd61e936f2074378dea8131e127df63a"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-syntax-cycle-source",
+      "title": "修复三个公开入口的判环表分配失败",
+      "detail": "三个公开语法过程的判环表已改用可返回资源错误的扩容。正式源码与 60 次拒绝、两套完整工作区、4,614 项迁移断言、1,372 个差分程序及 33 项 Cortex-M7 仿真检查的源码摘要一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-syntax-cycle-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7e3b7e8fd986fe318d574f589c49fbb020207e99c3c09a0e5871e1222cb38141"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-syntax-cycle-differential",
+      "title": "逐项核对判环表修复后的 JVM 与 Rust 行为",
+      "detail": "差分 1372/1372 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-syntax-cycle-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f7bf2da9c9e2ee9b5afc1efdf5a1c31545be92b236e4cd42e719da6a81864e05"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-syntax-cycle-m7",
+      "title": "在 M7 仿真核对循环和共享语法对象",
+      "detail": "单独编译内部堆 Cortex-M7 固件，默认回归加 6 个与当前双 JVM 比对的语法对象图程序。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-syntax-cycle-m7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "419b667d2c953af949209f6ed9a502dc26edc94aac785b063761a11a81cd545e"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-syntax-cycle-standard",
+      "title": "重建判环表修复后的规范追踪",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-syntax-cycle-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f8632d4348d7dd300cf4d2808af50b270f47955925ca8cf3a94aa791b53bf523"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-syntax-cycle-migration",
+      "title": "重验判环表修复后的全部迁移断言",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-syntax-cycle-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "48c072c0a7ba33423ad0617c17be239e0f43d372b0d3e6da91c42e9b34f1c882"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-syntax-cycle-std",
+      "title": "核对判环表修复后的 std 完整工作区",
+      "detail": "自动测试 3497/3497 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-syntax-cycle-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6199c1de0a2622b87eb1f26893569bb269380cfcaf88509ca990357f36301a46"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-syntax-cycle-core",
+      "title": "核对判环表修复后的 no_std 完整工作区",
+      "detail": "自动测试 2929/2929 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-syntax-cycle-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5e768dfd3a084da4aa00f8ad9819f08a0c2d24235e17959fb2f52c09122d0022"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-syntax-cycle-recovery",
+      "title": "验证单次和持续分配拒绝后的 VM 恢复",
+      "detail": "std 与 no_std 的三个语法过程在 1 和 24 元素输入上通过 60 次分配拒绝。每次均返回资源错误，并在同一 VM 完成 GC、读取原绑定、重新求值及结果检查。另记录 12 次正常路径。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-syntax-cycle-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "914ac80588e6ec56236a4db65f68176c2349ef48def7b8c39fbb8b336570b1b3"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-syntax-cycle-baseline",
+      "title": "修复三个公开入口的判环表分配失败",
+      "detail": "三个公开入口在 24 元素输入上各命中判环树的四次节点申请，单次和持续拒绝共 24 次，旧版均中止进程。原件保留退出信号、申请序号、字节数和输出。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-syntax-cycle-baseline/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "69ce0512139908d08630cc9f32caa96fb7a60e3984394b9cb56abcc19743a182"
+    },
     {
       "id": "jvm-reader-lexical-8968ea3-r01-portable-runner",
       "title": "使用不含账号路径的公开入口重新验收",

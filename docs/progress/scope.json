@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-reader-lexical-8968ea3-r01-portable-runner",
+  "revision": "jvm-reader-lexical-8968ea3-r01-syntax-cycle-source",
   "active_task_ids": [
     "T00-01",
     "T00-02",

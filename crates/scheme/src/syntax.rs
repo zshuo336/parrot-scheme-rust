@@ -298,7 +298,7 @@ mod conversion_storage_tests {
             datum: Datum::Unspecified,
             context: Arc::new(Context::default()),
         };
-        let encode = |vm: &mut Vm| wrap(vm, &input, &template, 0, &mut BTreeSet::new());
+        let encode = |vm: &mut Vm| wrap(vm, &input, &template, 0, &mut ActiveObjects::default());
         conversion_budget(&mut vm, text.len() as u64 - 1);
         assert_eq!(encode(&mut vm).unwrap_err().kind, ErrorKind::Resource);
         assert_eq!(vm.resources().allocation_bytes, 0);
@@ -344,7 +344,8 @@ mod conversion_storage_tests {
         };
         for name in ["base", "other", "new"] {
             let input = Value::Symbol(name.into());
-            let convert = |vm: &mut Vm| wrap(vm, &input, &template, 0, &mut BTreeSet::new());
+            let convert =
+                |vm: &mut Vm| wrap(vm, &input, &template, 0, &mut ActiveObjects::default());
             conversion_budget(&mut vm, 512);
             assert!(matches!(convert(&mut vm), Err(e) if e.kind == ErrorKind::Resource));
             conversion_budget(&mut vm, 32768);
@@ -383,11 +384,11 @@ mod conversion_storage_tests {
         let datum = Datum::Symbol(name.clone(), None);
         conversion_budget(&mut vm, 128);
         assert!(
-            matches!(strip_datum(&mut vm, &datum, 0, &mut BTreeSet::new()), Err(e) if e.kind == ErrorKind::Resource)
+            matches!(strip_datum(&mut vm, &datum, 0, &mut ActiveObjects::default()), Err(e) if e.kind == ErrorKind::Resource)
         );
         conversion_budget(&mut vm, 16384);
         assert_eq!(
-            strip_datum(&mut vm, &datum, 0, &mut BTreeSet::new()).unwrap(),
+            strip_datum(&mut vm, &datum, 0, &mut ActiveObjects::default()).unwrap(),
             Value::Symbol(name.as_str().into())
         );
     }
@@ -460,7 +461,7 @@ mod conversion_storage_tests {
             &mut vm,
             (items.len() * core::mem::size_of::<Value>()) as u64 - 1,
         );
-        let convert = |vm: &mut Vm| strip(vm, &input, 0, &mut BTreeSet::new());
+        let convert = |vm: &mut Vm| strip(vm, &input, 0, &mut ActiveObjects::default());
         assert_eq!(convert(&mut vm).unwrap_err().kind, ErrorKind::Resource);
         assert_eq!(vm.heap.live, live);
         assert_eq!(vm.resources().allocation_bytes, 0);
@@ -861,20 +862,45 @@ fn record_binding_uses(vm: &mut Vm, operands: [&Arc<Wrapped>; 2]) -> Result<()> 
     uses.extend(tracked.cloned());
     Ok(())
 }
-fn enter(vm: &Vm, active: &mut BTreeSet<usize>, v: &Value) -> Result<usize> {
+// 语法对象可以共享子图。只在当前遍历路径中判环，退出子树时移除对象。
+#[derive(Default)]
+struct ActiveObjects(hashbrown::HashTable<usize>);
+
+impl ActiveObjects {
+    fn hash(id: &usize) -> u64 {
+        (*id as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
+    }
+
+    fn enter(&mut self, vm: &Vm, id: usize, cycle: &'static str) -> Result<()> {
+        let hash = Self::hash(&id);
+        if self.0.find(hash, |entry| *entry == id).is_some() {
+            return Err(Error::try_message(ErrorKind::Assertion, cycle));
+        }
+        crate::runtime_costs::reserve(vm, 1, (core::mem::size_of::<usize>() + 32) as u64)?;
+        self.0
+            .try_reserve(1, Self::hash)
+            .map_err(|_| Error::allocation_failed("Syntax cycle table allocation failed"))?;
+        self.0.insert_unique(hash, id, Self::hash);
+        Ok(())
+    }
+
+    fn remove(&mut self, id: &usize) {
+        if let Ok(entry) = self.0.find_entry(Self::hash(id), |entry| entry == id) {
+            entry.remove();
+        }
+    }
+}
+
+fn enter(vm: &Vm, active: &mut ActiveObjects, v: &Value) -> Result<usize> {
     let Value::Object(id) = v else {
         return Err(assertion("Expected aggregate syntax"));
     };
-    if active.contains(id) {
-        return Err(assertion("Cyclic syntax object"));
-    }
-    crate::runtime_costs::reserve(vm, 1, (core::mem::size_of::<usize>() + 32) as u64)?;
-    active.insert(*id);
+    active.enter(vm, *id, "Cyclic syntax object")?;
     Ok(*id)
 }
 fn vector_workspace<T>(
     vm: &Vm,
-    active: &mut BTreeSet<usize>,
+    active: &mut ActiveObjects,
     v: &Value,
     count: usize,
 ) -> Result<(usize, Vec<T>)> {
@@ -895,7 +921,7 @@ fn tick(vm: &mut Vm, depth: usize) -> Result<()> {
     }
     vm.charge(1)
 }
-fn strip(vm: &mut Vm, v: &Value, depth: usize, active: &mut BTreeSet<usize>) -> Result<Value> {
+fn strip(vm: &mut Vm, v: &Value, depth: usize, active: &mut ActiveObjects) -> Result<Value> {
     tick(vm, depth)?;
     match vm.heap.get(v) {
         Ok(Object::Syntax(s)) => {
@@ -937,12 +963,7 @@ fn strip(vm: &mut Vm, v: &Value, depth: usize, active: &mut BTreeSet<usize>) -> 
         _ => Ok(v.clone()),
     }
 }
-fn strip_datum(
-    vm: &mut Vm,
-    d: &Datum,
-    depth: usize,
-    active: &mut BTreeSet<usize>,
-) -> Result<Value> {
+fn strip_datum(vm: &mut Vm, d: &Datum, depth: usize, active: &mut ActiveObjects) -> Result<Value> {
     tick(vm, depth)?;
     match d {
         Datum::Embedded(v) => strip(vm, v, depth + 1, active),
@@ -973,7 +994,7 @@ fn wrap(
     v: &Value,
     template: &Wrapped,
     depth: usize,
-    active: &mut BTreeSet<usize>,
+    active: &mut ActiveObjects,
 ) -> Result<Datum> {
     tick(vm, depth)?;
     if let Value::Symbol(name) = v {
@@ -1115,7 +1136,7 @@ pub(crate) fn list_elements(vm: &mut Vm, v: &Value) -> Result<Vec<Value>> {
 fn scan_list(vm: &mut Vm, v: &Value, mut output: Option<&mut Vec<Value>>) -> Result<usize> {
     let mut count = 0usize;
     let mut tail = v.clone();
-    let mut active = BTreeSet::new();
+    let mut active = ActiveObjects::default();
     loop {
         tick(vm, 0)?;
         if tail == Value::Nil {
@@ -1251,13 +1272,13 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
                 equal
             })
         }
-        "syntax->datum" => strip(vm, &a[0], 0, &mut BTreeSet::new())?,
+        "syntax->datum" => strip(vm, &a[0], 0, &mut ActiveObjects::default())?,
         "datum->syntax" => {
             let template = identifier(vm, &a[0])?;
             if matches!(vm.heap.get(&a[1]), Ok(Object::Syntax(_))) {
                 a[1].clone()
             } else {
-                let datum = wrap(vm, &a[1], &template, 0, &mut BTreeSet::new())?;
+                let datum = wrap(vm, &a[1], &template, 0, &mut ActiveObjects::default())?;
                 vm.heap.alloc(Object::Syntax(Arc::new(Wrapped {
                     datum,
                     context: Arc::clone(&template.context),

@@ -1342,3 +1342,38 @@ fn assignment_checks_the_binding_before_requiring_a_single_value() {
         }
     }
 }
+
+#[test]
+fn syntax_cycle_detection_distinguishes_cycles_from_shared_subtrees() {
+    let mut vm = Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.eval("(define leaf (list 1 2)) (define shared (vector leaf leaf))")
+        .unwrap();
+    for program in [
+        "(syntax->datum shared)",
+        "(syntax->datum (datum->syntax #'here shared))",
+    ] {
+        assert_eq!(vm.eval(program).unwrap().values, ["#((1 2) (1 2))"]);
+    }
+    vm.eval("(define ring (list 1)) (set-cdr! ring ring)")
+        .unwrap();
+    for program in [
+        "(syntax->datum ring)",
+        "(datum->syntax #'here ring)",
+        "(generate-temporaries ring)",
+        "(syntax-case ring () ((x ...) #t) (_ #f))",
+    ] {
+        let error = vm.eval(program).unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Assertion, "{program}: {error:?}");
+        assert!(
+            error.message.contains("Cyclic syntax"),
+            "{program}: {error:?}"
+        );
+    }
+    assert_eq!(
+        vm.eval("(syntax-case (list leaf leaf) () ((x ...) (syntax->datum #'(x ...))))")
+            .unwrap()
+            .values,
+        ["((1 2) (1 2))"]
+    );
+}

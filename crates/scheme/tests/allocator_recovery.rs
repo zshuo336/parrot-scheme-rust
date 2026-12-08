@@ -4851,3 +4851,70 @@ fn failed_breakpoint_registration_preserves_entries_and_next_id() {
         assert_eq!(breakpoint.procedure.as_deref(), Some(name.as_str()));
     }
 }
+
+#[test]
+fn syntax_cycle_table_failure_preserves_the_binding_and_vm() {
+    use parrot_scheme_rust::RunState;
+    const NAME: &str = "syntax_cycle_table_failure_preserves_the_binding_and_vm";
+    const CHILD: &str = "PARROT_SCHEME_SYNTAX_CYCLE_TABLE";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &["generate-temporaries", "syntax->datum", "datum->syntax"],
+        );
+        return;
+    };
+    let operation = allocation_mode(&mode);
+    limit_injection_to_current_thread();
+    let (call, length) = match operation {
+        "generate-temporaries" => ("(generate-temporaries source)", "(length saved)"),
+        "syntax->datum" => ("(syntax->datum source)", "(length saved)"),
+        "datum->syntax" => (
+            "(datum->syntax #'here source)",
+            "(length (syntax->datum saved))",
+        ),
+        _ => unreachable!(),
+    };
+    let event = format!("CALL {operation}");
+    let program = format!("(set! saved {call})");
+    for capacity in [1, 4, 8, 24] {
+        let table = hashbrown::HashTable::<usize>::with_capacity(capacity);
+        let bytes = table.allocation_size();
+        let mut vm = Vm::default();
+        vm.enable_interaction().unwrap();
+        vm.eval(&format!(
+            "(define source '({})) (define saved 'old)",
+            "1 ".repeat(24)
+        ))
+        .unwrap();
+        vm.start(&program).unwrap();
+        for _ in 0..100 {
+            if vm.debug_event().operation == event {
+                break;
+            }
+            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        }
+        EXACT_BYTES.store(bytes, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        LATER_DENIALS.store(0, Ordering::Relaxed);
+        let error = loop {
+            assert_eq!(vm.debug_event().operation, event);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let result = vm.run_slice(1);
+            ACTIVE.store(false, Ordering::Relaxed);
+            match result {
+                Err(error) => break error,
+                Ok(RunState::Yielded) => (),
+                _ => panic!("cycle table allocation was expected"),
+            }
+        };
+        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), bytes);
+        assert_eq!(error.kind, ErrorKind::Resource);
+        check_diagnostic(&error, Some("Syntax cycle table allocation failed"));
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.eval("(eq? saved 'old)").unwrap().values, ["#t"]);
+        vm.eval(&program).unwrap();
+        assert_eq!(vm.eval(length).unwrap().values, ["24"]);
+    }
+}
