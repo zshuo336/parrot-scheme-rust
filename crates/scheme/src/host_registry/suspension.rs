@@ -2,7 +2,7 @@ use super::*;
 use crate::{Cancellation, Datum, HostOutcome, PendingToken};
 
 pub(super) struct Slot {
-    key: Arc<()>,
+    key: triomphe::Arc<()>,
     binding: Arc<AtomicBool>,
     token: Option<PendingToken>,
 }
@@ -28,12 +28,12 @@ impl HostAuthority {
             }
         }
     }
-    fn remove_slot(&self, key: &Arc<()>) -> Option<Slot> {
+    fn remove_slot(&self, key: &triomphe::Arc<()>) -> Option<Slot> {
         let mut budget = locked(&self.budget);
         let index = budget
             .pending
             .iter()
-            .position(|s| Arc::ptr_eq(&s.key, key))?;
+            .position(|s| triomphe::Arc::ptr_eq(&s.key, key))?;
         Some(budget.pending.swap_remove(index))
     }
 
@@ -150,7 +150,8 @@ impl RegisteredCall<'_, '_> {
         let authority = &grant.authority;
         let window = grant.admission_window();
         let cancellation = self.context.cancellation();
-        let key = Arc::new(());
+        let key = triomphe::Arc::try_new(())
+            .map_err(|_| Error::allocation_failed("Host suspension identity allocation failed"))?;
         let remaining = {
             let mut budget = locked(&authority.budget);
             let remaining = grant.check(&budget, window, &cancellation)?;
@@ -191,7 +192,7 @@ impl RegisteredCall<'_, '_> {
         let slot = budget
             .pending
             .iter_mut()
-            .find(|s| Arc::ptr_eq(&s.key, &key))
+            .find(|s| triomphe::Arc::ptr_eq(&s.key, &key))
             .ok_or_else(missing)?;
         slot.token = Some(token.clone());
         Ok(HostSuspension {
@@ -205,7 +206,7 @@ impl RegisteredCall<'_, '_> {
 
 struct Reservation {
     authority: Weak<HostAuthority>,
-    key: Arc<()>,
+    key: triomphe::Arc<()>,
 }
 impl Drop for Reservation {
     fn drop(&mut self) {
@@ -219,7 +220,7 @@ impl Drop for Reservation {
 pub struct HostSuspension {
     grant: Grant,
     cancellation: Cancellation,
-    key: Arc<()>,
+    key: triomphe::Arc<()>,
     token: PendingToken,
 }
 impl HostSuspension {
@@ -240,7 +241,7 @@ impl HostSuspension {
             let Some(index) = budget
                 .pending
                 .iter()
-                .position(|s| Arc::ptr_eq(&s.key, &self.key))
+                .position(|s| triomphe::Arc::ptr_eq(&s.key, &self.key))
             else {
                 return Ok(false);
             };

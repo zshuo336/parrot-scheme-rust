@@ -1200,7 +1200,7 @@ impl Vm {
             #[cfg(feature = "std")]
             operation_serial: 0,
             #[cfg(feature = "std")]
-            operation_identity: crate::pending::Identity::default(),
+            operation_identity: crate::pending::Identity::new()?,
             #[cfg(feature = "std")]
             cleanup_failures: Vec::new(),
             #[cfg(feature = "std")]
@@ -1586,7 +1586,7 @@ impl Vm {
     fn submission_reader(&mut self, source: crate::SourceText) -> Result<crate::DatumReader> {
         #[cfg(feature = "std")]
         {
-            self.operation_identity.generation = alloc::sync::Arc::new(());
+            self.operation_identity.advance_generation()?;
         }
         self.cancellation.check()?;
         self.output.clear();
@@ -1822,7 +1822,7 @@ impl Vm {
         }
         #[cfg(feature = "std")]
         {
-            self.operation_identity.generation = alloc::sync::Arc::new(());
+            self.operation_identity.advance_generation()?;
         }
         if arguments.len() > 4096 {
             return Err(Error::try_message(

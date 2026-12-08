@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## VM 执行身份与异步宿主等待
+
+旧执行身份或已退役 token 仍由宿主持有时，VM 为新提交申请独立代号。申请失败会返回资源错误，宿主可在同一 VM 重试。独占代号在下一次提交中可复用，实测少一次堆申请。注册异步等待时，身份、槽容量和关闭回调的申请失败均可在原回调内重试。10 个故障组合、双配置 3,517 / 2,941 项、4,614 项迁移断言、1,372 个共享程序和 5 个 M7 仿真会话已通过。[远端验收](evidence/jvm-library-phases-worktree-r01-execution-wait-verified-source/report.json)
+
 ## 编译器宏槽和库表的内存恢复
 
 共享宏槽、转换器及库表使用可失败的分配接口。在 std 与 no_std 下，分别测试首次建表、共享表写入、局部与递归宏、枚举、Scheme 库及原生库。48 个分配拒绝组合均可在原 VM 重试。库场景的首次探针准备失败和补测原件可分别查阅。工作区 3,514 / 2,941 项、迁移断言 4,614 项、共享程序 1,372 项均通过。1 MiB 堆的 Cortex-M7 仿真通过五种宏与库会话，销毁后的活跃堆均为零。[远端验收](evidence/jvm-library-phases-worktree-r01-compiler-shared-verified-source/report.json)

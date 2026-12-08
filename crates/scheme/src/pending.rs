@@ -81,11 +81,11 @@ struct Shared {
     operation: u64,
     identity: Identity,
 }
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub(crate) struct Identity {
     pub engine: Arc<()>,
     pub fiber: Arc<()>,
-    pub generation: Arc<()>,
+    generation: triomphe::Arc<()>,
     pub wake: Arc<crate::wake::Signal>,
 }
 
@@ -94,10 +94,32 @@ pub(crate) struct Identity {
 pub struct ExecutionIdentity {
     pub(crate) engine: Arc<()>,
     fiber: Arc<()>,
-    generation: Arc<()>,
+    generation: triomphe::Arc<()>,
 }
 
 impl Identity {
+    pub(crate) fn new() -> Result<Self> {
+        Ok(Self {
+            generation: Self::new_generation()?,
+            engine: Arc::default(),
+            fiber: Arc::default(),
+            wake: Arc::default(),
+        })
+    }
+
+    fn new_generation() -> Result<triomphe::Arc<()>> {
+        triomphe::Arc::try_new(())
+            .map_err(|_| Error::allocation_failed("Execution generation allocation failed"))
+    }
+
+    pub(crate) fn advance_generation(&mut self) -> Result<()> {
+        // 快照与待完成操作持有各自的引用。独占时已没有可比较的旧代号。
+        if !self.generation.is_unique() {
+            self.generation = Self::new_generation()?;
+        }
+        Ok(())
+    }
+
     fn snapshot(&self) -> ExecutionIdentity {
         ExecutionIdentity {
             engine: self.engine.clone(),
@@ -115,7 +137,7 @@ impl ExecutionIdentity {
         Arc::ptr_eq(&self.fiber, &other.fiber)
     }
     pub fn same_generation(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.generation, &other.generation)
+        triomphe::Arc::ptr_eq(&self.generation, &other.generation)
     }
 }
 
@@ -198,7 +220,7 @@ impl PendingToken {
         Arc::ptr_eq(&self.0.identity.fiber, &other.0.identity.fiber)
     }
     pub fn same_generation(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.0.identity.generation, &other.0.identity.generation)
+        triomphe::Arc::ptr_eq(&self.0.identity.generation, &other.0.identity.generation)
     }
     pub fn state(&self) -> PendingState {
         self.lock().state
@@ -553,7 +575,7 @@ mod tests {
             Duration::from_nanos(100),
             clock,
             1,
-            Identity::default(),
+            Identity::new().unwrap(),
             None,
             || Ok(()),
             || Ok(()),

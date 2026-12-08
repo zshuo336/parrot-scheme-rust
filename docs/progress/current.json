@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T21:32:13.755476+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.669。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
-  "current_task_id": "T06-04",
-  "current_detail": "编译器共享表 版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "updated": "2026-12-08T21:37:10.244093+00:00",
+  "scope_change": "新增小步 T04-04.624。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "绑定执行身份与注册等待的八组同源码验收结果",
+  "current_task_id": "T04-04",
+  "current_detail": "VM 执行代号与注册宿主等待的 10 个堆拒绝组合均可恢复。std / no_std 工作区 3,517 / 2,941 项逐名通过，4,614 项迁移断言、1,372 个共享程序、493 条规范义务以及 5 组 M7 仿真会话均通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,136 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-library-phases-worktree-r01-execution-wait-verified-source",
+      "title": "绑定执行身份与注册等待的八组同源码验收结果",
+      "detail": "VM 执行代号与注册宿主等待的 10 个堆拒绝组合均可恢复。std / no_std 工作区 3,517 / 2,941 项逐名通过，4,614 项迁移断言、1,372 个共享程序、493 条规范义务以及 5 组 M7 仿真会话均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-execution-wait-verified-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "814cc8cfb4aaa8a96e7123fda871fda3ce43fb31fb2020d9d7d8dc2cebd729bd"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-execution-wait-differential",
+      "title": "逐项比较执行身份与注册等待修改后的语言输出与错误",
+      "detail": "差分 1372/1372 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-execution-wait-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "19de6af1c5a66cf7583bf4629f0f35af6a4325f5a4c145f3f15f892f85b35066"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compiler-input-m7",
+      "title": "在 Cortex-M7 仿真验证编译分片候选的同步兼容入口",
+      "detail": "1 MiB 固定堆的 Cortex-M7 仿真执行顶层宏、局部宏、递归宏、枚举及库导入五种交互会话，已有宏值均保留，五次销毁后的活跃堆均为零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compiler-input-m7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "371323120a3b93d2d834df657607c03d35f4177b50f4d94bdb5ebafc029c324a"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compiler-input-slice-latency",
+      "title": "测量分片预留后遗留的最长编译同步段",
+      "detail": "同一优化构建、同一 CPU，96 次调用核对最终值 42。读完以后同步 / 分片启动的最长轮询中位值：4,096 个普通元素 4.172 / 3.999 ms，4,096 个宏调用 11.607 / 10.841 ms。输入预留已让出，剩余编译阶段仍同步。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compiler-input-slice-latency/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6598a2adb65f147ba9d0b8810bda799340c50f97fe4269461c2a5a3820e6f6f1"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilersharedkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "编译器共享表 版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilersharedkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b0a34d02b767b8fb0d78aa06b924bdc8dfaa2eb1582408a2d2433dddc35d49d6"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compiler-input-resume",
+      "title": "验证编译输入分片与取消后的 VM 状态",
+      "detail": "远端候选的提交入口可在同一线程分片读取和遍历编译输入。两种配置均验证了唤醒、恢复、取消、丢弃、交互绑定和资源账本；同步入口与分片入口费用一致。宏展开、生成及安装的最长同步时间待继续测量。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compiler-input-resume/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aa1e08292f3dcdb9d7669b5d3b19c40473a6576bbc68b87b4cb3e8ac040fb774"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilersharedkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 20 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilersharedkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aba1dbde5a2dfaaff951761fca39e62aa6ebb82651009782e0f85a526a7aa5ea"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilersharedkit-install",
+      "title": "编译器共享表 版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilersharedkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c5761d181fbb1d06c3b47a8dc77c20c0c47f98e4cc30bd9bc2e203b7dfb75f88"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilersharedkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "编译器共享表 版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilersharedkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e1445b09e12e8c975765de1bddf7de483c5ee28aee7bf78c6bfcc0fa5806c27c"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilersharedkit-linux-repeat",
+      "title": "核验编译器共享表 版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilersharedkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4fb33e7bb634a869a8448fcd48d8fa996e4ecb3598a4abdec417e50f6dd0efb9"
+    },
     {
       "id": "jvm-overview-b147fad-r01-overviewkit-gates-19",
       "title": "核对该源码版本的 19 道软件发行检查",

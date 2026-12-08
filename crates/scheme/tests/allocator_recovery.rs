@@ -5287,3 +5287,184 @@ fn counted_reader_prefix_recovers_at_each_optional_allocation() {
     }
     assert_eq!(reader.read_next().unwrap().unwrap().value.write(), "42");
 }
+
+#[cfg(feature = "std")]
+#[test]
+fn submission_generation_allocation_failure_preserves_the_previous_identity() {
+    const NAME: &str = "submission_generation_allocation_failure_preserves_the_previous_identity";
+    const CHILD: &str = "PARROT_SCHEME_GENERATION_RECOVERY";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["source", "call"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let case = allocation_mode(&mode);
+    let session = || {
+        let mut vm = Vm::default();
+        vm.enable_interaction().unwrap();
+        let result = vm.eval("(define kept 41) (lambda () (+ kept 1))").unwrap();
+        (vm, result.objects[0].clone())
+    };
+
+    let denied = if case == "source" {
+        // 已被宿主保留的上一代身份需要更换。读入器在准备提交的末尾取得新身份。
+        let (mut reference, _) = session();
+        let identity = reference.execution_identity();
+        COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let prepared = reference.prepare_named("next.ss", "(+ kept 1)");
+        ACTIVE.store(false, Ordering::Relaxed);
+        drop(prepared.unwrap());
+        assert!(!identity.same_generation(&reference.execution_identity()));
+        let shared = PRINT_ALLOCATION.swap(0, Ordering::Relaxed);
+        let (mut exclusive, _) = session();
+        ACTIVE.store(true, Ordering::Relaxed);
+        let prepared = exclusive.prepare_named("next.ss", "(+ kept 1)");
+        ACTIVE.store(false, Ordering::Relaxed);
+        drop(prepared.unwrap());
+        let unshared = PRINT_ALLOCATION.swap(0, Ordering::Relaxed);
+        assert_eq!(shared, unshared + 1);
+        shared
+    } else {
+        // 已保活的过程与零个参数均可直接读取，第一处分配是提交代号。
+        1
+    };
+    assert!(denied > 0);
+    let (mut vm, procedure) = session();
+    let before = vm.execution_identity();
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    DENY_PRINT_ALLOCATION.store(denied, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let failure = if case == "source" {
+        vm.prepare_named("next.ss", "(+ kept 1)").map(drop)
+    } else {
+        vm.call_value(&procedure, &[]).map(drop)
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    let failure = failure.unwrap_err();
+    assert_eq!(failure.kind, ErrorKind::Resource);
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+    if mode.ends_with(":persistent") {
+        assert!(failure.message.is_empty());
+        assert!(LATER_DENIALS.load(Ordering::Relaxed) > 0);
+    } else {
+        assert_eq!(failure.message, "Execution generation allocation failed");
+    }
+    assert_eq!(before, vm.execution_identity());
+    let value = if case == "source" {
+        vm.eval_named("next.ss", "(+ kept 1)").unwrap()
+    } else {
+        vm.call_value(&procedure, &[]).unwrap()
+    };
+    assert_eq!(value.values, ["42"]);
+    let after = vm.execution_identity();
+    assert!(before.same_fiber(&after));
+    assert!(!before.same_generation(&after));
+}
+
+#[cfg(feature = "std")]
+#[test]
+fn registered_wait_can_retry_after_reservation_allocation_failure() {
+    use parrot_scheme_rust::host_contract::{Declaration, Effect, HostFunctionSpec, ThreadPolicy};
+    use parrot_scheme_rust::host_registry::{
+        HostAuthority, HostIdentity, HostRegistry, RegisteredOutcome,
+    };
+    use parrot_scheme_rust::{Clock, Engine, EngineConfig, FiberState};
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    const NAME: &str = "registered_wait_can_retry_after_reservation_allocation_failure";
+    const CHILD: &str = "PARROT_SCHEME_REGISTERED_WAIT_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["identity", "capacity", "close"]);
+        return;
+    };
+    let (allocation, message) = match allocation_mode(&mode) {
+        "identity" => (1, "Host suspension identity allocation failed"),
+        "capacity" => (2, "Cannot reserve host suspension"),
+        "close" => (3, "Pending close hook allocation failed"),
+        _ => unreachable!(),
+    };
+    struct Manual;
+    impl Clock for Manual {
+        fn now(&self) -> u64 {
+            0
+        }
+    }
+    let wait = Duration::from_secs(30);
+    let registry = HostRegistry::new(|| false);
+    let spec = HostFunctionSpec::new(Declaration {
+        capability: "probe.wait".into(),
+        effect: Effect::Pure,
+        thread: ThreadPolicy::Owner,
+        minimum_arguments: 0,
+        arguments: vec![],
+        results: vec![],
+        cost_units: 1,
+        maximum_wait: wait,
+    })
+    .unwrap();
+    let closes = Arc::new(AtomicUsize::new(0));
+    let counted = closes.clone();
+    let function = registry
+        .asynchronous(spec, move |call, _| {
+            limit_injection_to_current_thread();
+            COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+            DENY_PRINT_ALLOCATION.store(allocation, Ordering::Relaxed);
+            ACTIVE.store(true, Ordering::Relaxed);
+            let rejected = call.pending(
+                wait,
+                || panic!("未登记的取消回调"),
+                || panic!("未登记的关闭回调"),
+            );
+            ACTIVE.store(false, Ordering::Relaxed);
+            let error = rejected.err().expect("应报告所注入的申请失败");
+            assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+            assert_eq!(error.kind, ErrorKind::Resource);
+            check_diagnostic(&error, Some(message));
+            let completed = counted.clone();
+            let pending = call.pending(
+                wait,
+                || panic!("操作已成功"),
+                move || {
+                    completed.fetch_add(1, Ordering::Relaxed);
+                    Ok(())
+                },
+            )?;
+            assert!(pending.succeed(vec![])?);
+            Ok(RegisteredOutcome::Pending(pending))
+        })
+        .unwrap();
+    let library = NativeLibrary::new(
+        "test allocation",
+        vec![1],
+        [("probe".into(), function)].into(),
+    )
+    .unwrap();
+    let mut engine = Engine::new(EngineConfig {
+        native_libraries: vec![library],
+        ..EngineConfig::default()
+    });
+    let id = HostIdentity::new(&engine, "test".into(), "try".into(), 1).unwrap();
+    let authority = HostAuthority::new(
+        id,
+        "trace".into(),
+        ["probe.wait".into()].into(),
+        1,
+        wait,
+        Arc::new(Manual),
+    )
+    .unwrap();
+    let fiber = engine
+        .start("(import (rnrs) (test allocation)) (probe) 42")
+        .unwrap();
+    let _binding = registry.bind(&fiber, authority.clone()).unwrap();
+    while matches!(
+        fiber.run_slice(256).unwrap(),
+        FiberState::Ready | FiberState::Waiting
+    ) {}
+    assert_eq!(fiber.result().unwrap().values, ["42"]);
+    assert_eq!(authority.remaining_units(), 0);
+    authority.revoke();
+    assert_eq!(closes.load(Ordering::Relaxed), 1);
+}

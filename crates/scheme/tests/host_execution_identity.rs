@@ -126,3 +126,36 @@ fn worker_token_and_owner_share_the_registered_identity() {
     finish(&fiber);
     assert_eq!(fiber.execution_identity().unwrap(), owner);
 }
+
+#[test]
+fn retired_token_keeps_its_generation_across_new_submissions() {
+    let captured = Arc::new(Mutex::new(None));
+    let callback = captured.clone();
+    let function = NativeFunction::asynchronous(0, 0, move |cx, _| {
+        let token = cx.pending(Duration::from_secs(10), || Ok(()), || Ok(()))?;
+        assert!(token.succeed(vec![Datum::Number(Number::integer(42))])?);
+        *callback.lock().unwrap() = Some(token.clone());
+        Ok(HostOutcome::Pending(token))
+    })
+    .unwrap();
+    let mut vm = Vm::default();
+    vm.add_native_library(library(function)).unwrap();
+    assert_eq!(vm.eval(PROGRAM).unwrap().values, ["42"]);
+    let first = captured.lock().unwrap().take().unwrap();
+    assert!(first.is_retired());
+    let proc = vm.eval("(lambda () 42)").unwrap().objects[0].clone();
+    assert!(
+        !first
+            .execution_identity()
+            .same_generation(&vm.execution_identity())
+    );
+    let previous = vm.execution_identity();
+    assert_eq!(vm.call_value(&proc, &[]).unwrap().values, ["42"]);
+    assert!(!previous.same_generation(&vm.execution_identity()));
+    assert!(
+        first
+            .execution_identity()
+            .same_fiber(&vm.execution_identity())
+    );
+    assert!(!first.succeed(vec![]).unwrap());
+}
