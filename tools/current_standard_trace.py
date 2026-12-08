@@ -8,6 +8,7 @@ import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
+from jvm_cli_artifacts import review_receipt
 from current_jvm import current_manifest, extract_current
 from evidence_context import context
 from run_update_regression import source_digests
@@ -19,8 +20,7 @@ def sha(path):
 
 def build(root, migration_path, destination):
     selected = current_manifest()
-    batch = selected.parent.name
-    junit_path = root / 'docs/evidence' / (batch + '-original.json')
+    junit_path = review_receipt(root, selected, 'original')
     junit = json.loads(junit_path.read_bytes())
     migration = json.loads(migration_path.read_bytes())
     receipt = json.loads(migration_path.with_name('report.json').read_bytes())

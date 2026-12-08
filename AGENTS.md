@@ -5,3 +5,5 @@
 编译和测试均在 `${SCHEME_REMOTE_HOST}:1922` 的 `~/parrot/lang/scheme` 通过 `bash tools/env-run.sh` 运行。本机用于编辑、只读采集和同步。更新验收结论时同步中文任务清单、执行计划、原始证据和 PROJECT_TODO 保存点。
 
 切换快照后，在远端执行 `bash tools/env-run.sh python3 tools/run_jvm_review.py --deterministic-reference`，为该快照生成可复用的 JUnit 报告和 CLI。SDK 共享示例和外部套件默认读取快照同名的 `-reference` 批次，并核对完整源码清单、补丁及 JAR 依赖摘要。
+
+同一 JVM 快照有多次 JUnit 验收时，可在快照目录的 accepted-reviews.json 中按 original 和 reference 分别指定报告文件名 name 及 sha256。CLI 与规范索引在取用复验报告时核对摘要，并继续验证快照、执行记录及制品。

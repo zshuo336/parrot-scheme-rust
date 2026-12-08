@@ -7,12 +7,28 @@ from pathlib import Path
 from current_jvm import current_manifest, math_recipe_path
 
 
+def review_receipt(root, manifest, flavor):
+    directory = root / 'docs/evidence'
+    prefix = manifest.parent.name + '-' + flavor
+    selection = manifest.with_name('accepted-reviews.json')
+    if not selection.exists():
+        return directory / (prefix + '.json')
+    entry = json.loads(selection.read_bytes())[flavor]
+    name = entry['name']
+    if Path(name).name != name or not name.startswith(prefix + '-') or not name.endswith('.json'):
+        raise ValueError('选定的 JUnit 复验报告与快照或构建类型不符')
+    path = directory / name
+    if hashlib.sha256(path.read_bytes()).hexdigest() != entry['sha256']:
+        raise ValueError('选定的 JUnit 复验报告摘要不符')
+    return path
+
+
 def current_cli(root, receipt=None):
     manifest = current_manifest()
     raw = manifest.read_bytes()
     snapshot = json.loads(raw)
     directory = root / 'docs/evidence'
-    receipt = receipt or directory / (manifest.parent.name + '-reference.json')
+    receipt = receipt or review_receipt(root, manifest, 'reference')
     receipt = Path(receipt).resolve()
     if receipt.parent != directory.resolve():
         raise ValueError('JVM JUnit 报告必须位于项目证据目录')

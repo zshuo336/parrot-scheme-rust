@@ -4,6 +4,7 @@ import hashlib
 import json
 import argparse
 from pathlib import Path
+import signal
 import subprocess
 import shutil
 import tarfile
@@ -206,11 +207,13 @@ def main():
         report['catalog_sha256'] = hashlib.sha256(catalog_path.read_bytes()).hexdigest()
         report['catalog_tool_sha256'] = hashlib.sha256((ROOT/'tools/JavaTestCatalog.java').read_bytes()).hexdigest()
 
-    def run(argv, cwd=ROOT, timeout=120):
+    def run(argv, cwd=ROOT, timeout=120, reset_sigint=False):
         step = {'command': [str(x) for x in argv], 'cwd': str(cwd)}
         try:
             result = subprocess.run([str(x) for x in argv], cwd=cwd, text=True,
-                                    capture_output=True, timeout=timeout)
+                                    capture_output=True, timeout=timeout,
+                                    preexec_fn=(lambda: signal.signal(signal.SIGINT, signal.SIG_DFL))
+                                    if reset_sigint else None)
             step.update(exit_code=result.returncode, stdout=result.stdout, stderr=result.stderr)
         except subprocess.TimeoutExpired as error:
             step.update(exit_code=124, timed_out=True,
@@ -269,7 +272,7 @@ def main():
                     '--class-path', ':'.join([str(test_classes), str(main_classes), cp]),
                     '--scan-class-path', '--include-classname', '.*(Test|IT)',
                     '--disable-ansi-colors', '--details', 'summary',
-                    '--reports-dir', output / 'reports'], cwd=source / 'cli', timeout=1800)
+                    '--reports-dir', output / 'reports'], cwd=source / 'cli', timeout=1800, reset_sigint=True)
         totals = {'tests': 0, 'failures': 0, 'errors': 0, 'skipped': 0}
         failures = []
         for path in sorted((output / 'reports').glob('TEST-*.xml')):
