@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T02:44:56.840165+00:00",
-  "scope_change": "新增小步 T04-04.305。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐个观测当前 SDK 检查器的格式化调用",
-  "current_task_id": "T04-04",
-  "current_detail": "对本次归档 SDK 重跑 242 项复制分配探针，并从编译器索引提取检查器全部 11 个格式化调用位置。三段宏与闭包程序在 std 和无默认特性中各触及 9 处，每处记录实际分配次数与字节数。其余 2 处未被这些输入触及。两个配置分别仍有 182 与 173 处待分类，观测到分配的位置继续追踪拒绝恢复。",
+  "updated": "2026-12-08T02:47:24.310855+00:00",
+  "scope_change": "新增小步 T06-04.329、T04-04.300、T04-04.301。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "长后缀分片修订版 Cortex-M7 离线固件包重放",
+  "current_task_id": "T06-04",
+  "current_detail": "两个堆配置各完成 1,368 项，含 1,341 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-widthkit-mcu-full-internal",
+      "title": "长后缀分片修订版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-widthkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "efde68dfd328332e8cbb3780003bd10f43c7d1b78ca7b3e91c39aa0d06562e2d"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-widthkit-mcu-full",
+      "title": "长后缀分片修订版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-widthkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4266b820c006117561a693dcef7595d72f22edf0c8dfdfaefe90bd93189f71d8"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-widthkit-cortex-m7-qemu",
+      "title": "长后缀分片修订版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-widthkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3b5cffa28886136dbbe1537138dd3e82534e198d0ca58cb22f22526e4ea98810"
+    },
     {
       "id": "jvm-rc5-1dedf37-r01-widthkit-format-sites",
       "title": "记录检查器每个格式化调用位置的实际分配",
