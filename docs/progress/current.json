@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T22:56:31.409036+00:00",
-  "scope_change": "新增小步 T04-04.651。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "绑定宏标记修复的八组同源码验收结果",
-  "current_task_id": "T04-04",
-  "current_detail": "卫生标记在发布编号前准备三个表节点。在双配置的 140 次实际内存拒绝后，同一编译器均成功重试。工作区 std 3,523 项、no_std 2,946 项、迁移断言 4,614 项、跨 VM 差分 1,372 项、R6RS 义务 493 项及五组 Cortex-M7 仿真通过。",
+  "updated": "2026-12-08T23:07:12.023516+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.699。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐项核对当前发行包的 19 道软件检查",
+  "current_task_id": "T06-04",
+  "current_detail": "宽序列 Reader 版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,266 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-library-phases-worktree-r01-readercountedkit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宽序列 Reader 版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-readercountedkit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "459b851d468ef0e78166883b5c7157f06d97c33c33725744eb7eb8db00b47404"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-readercountedkit-soak",
+      "title": "从宽序列 Reader 版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-readercountedkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4824e61228b18945419484cb5d305499fb4cdcdc1f0a5579c7517b593553943a"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-reference",
+      "title": "执行新 JVM 的确定性修正版测试",
+      "detail": "JVM原始JUnit 1444项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c6d7ece1c29259b7f9c1a9b15fca73b7207455cd3e775f1ffe37b7a5b6a9b5b4"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-original",
+      "title": "执行新 JVM 的上游原版测试",
+      "detail": "JVM原始JUnit 1444项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6ddcf6b94603bd251b44a8bdfa6f08cc584dd26be93184546ae5bcbf5de684c0"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerbodykit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "顶层分片编译 版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerbodykit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b62d2f1d4fe26e165e9c509f8de78e04ade3195c8800d1e5274b9734726ccc6d"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerbodykit-mcu-full-internal",
+      "title": "顶层分片编译 版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerbodykit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "34795c8cf612d623585cbcf5348c1a2c97262ca17afbd573e11c0df130a6b3ab"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerbodykit-mcu-full",
+      "title": "顶层分片编译 版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerbodykit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d0361089e0a1d9574851447487719491050f2c4d21979a4737b3dacb6d2e71f5"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerbodykit-cortex-m7-qemu",
+      "title": "顶层分片编译 版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerbodykit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "84b6a4de06e02fcb65f19d48ae49fdeb668e244df0f602cb594f7bcfa0eda74d"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-input-preflight-standard",
+      "title": "核对宏输出复制与输入预检合批后的 R6RS 语法与语义义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-input-preflight-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cd1003295a7b990f98e1466646d96f95812c36519171823cd7f4738842a7cfc0"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-input-preflight-migration",
+      "title": "复验宏输出复制与输入预检合批后的 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-input-preflight-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "11a8519c8a0858bfccbbe8e8b6ee732a4b7ce6159ff7de86130d968654c666f4"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-sdk-delta",
+      "title": "核对 0.2.6 SDK 的升级与回退演练",
+      "detail": "检查 0.2.6 发行脚本及源码 SDK 随包演练，核对 Rust 软件包既有安装、升级、回退验收的对应关系。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-sdk-delta/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "67ea48b3f1463a651f2bf3f0b9200a05a732d8045f7eb28754f3da45d8224383"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-input-preflight-core",
+      "title": "逐名核对标识符复制及编译预检合批后的 core 工作区",
+      "detail": "自动测试 2947/2947 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-input-preflight-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5252ce388454cd5b37501811f9389fb20b6711b7941a0b9e813458cabe660794"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-model-delta",
+      "title": "核对 R6RS 形式语义套件的动态环境、值与异常",
+      "detail": "按固定归档摘要检查官方参考模型，对照 Chez、JVM 和 Rust 的值、异常、多值与 dynamic-wind 终态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-model-delta/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "95552214aec4c3b33d50cb233c06a1ffff125cd76473561473617d864078af01"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-input-preflight-std",
+      "title": "逐名核对标识符复制及编译预检合批后的 std 工作区",
+      "detail": "自动测试 3524/3524 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-input-preflight-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "be06e7c4727e08eec7a43de2bec11b91675f5b3f144b2daeb0e1c02c622d1c84"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-reader-delta",
+      "title": "迁移 Reader 源码预检的两个新增 JVM 用例",
+      "detail": "核对无效 UTF-16 代理项、UTF-8 字节上限、CRLF 与 Unicode 行列，覆盖恰好处于上限的 Reader 位置和来源文本。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-reader-delta/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0096bff7f4ee9592abbaf519f69f410b7f2e54e13d03fcc3e5497295cf294e8d"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-snapshot",
+      "title": "核对唯一上游 e1548c3 的 597 个文件",
+      "detail": "指定 languages/parrot-scheme-jvm 中四次新提交合计修改 12 个文件、新增 2 个、删除 0 个。远端对 597 个归档文件逐一核对 SHA-256 和权限，先前完成的回归继续归入 6cfad4a。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-snapshot/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e905e2982b58195ee6bd98d3dfd5dd8870b9dd4331331cd8ac895d3698c9322d"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-input-preflight-recovery",
+      "title": "复验合批源码的 176 项宏输出分配拒绝",
+      "detail": "在预检与宏输出修正的合批源码上，重新注入六种输出标识符涉及的每一项文本、绑定、定义区域及节点分配。std 与 no_std 单次及持续拒绝合计 176/176 项可恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-input-preflight-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fe79d38179262e04b865f39936da094f79ea6d0185f541c0a6608ff69e4a0480"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-input-preflight-quality",
+      "title": "核对合批修改的最低 Rust 版本与静态检查",
+      "detail": "格式、Rust 1.85 std 与 no_std 构建和双配置全目标 Clippy 已通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-input-preflight-quality/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1e4759e7ed23094e59ec6bef925b531e645215cc3d4047eda89fc736e04db7e8"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-input-preflight-m7",
+      "title": "在 Cortex-M7 核对标识符复制及编译预检合批后的五种宏与库会话",
+      "detail": "1 MiB 固定堆的 Cortex-M7 仿真直接轮询顶层展开与指令生成，并执行顶层宏、局部宏、递归宏、枚举及库导入五种交互会话，已有宏值均保留，五次销毁后的活跃堆均为零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-input-preflight-m7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fdd1e8f7acf77b801a68ce2d0ea79b3a06f6824424a2e9190d2e4e4b05586c24"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compile-input-preflight",
+      "title": "在编译状态发布前分片预检宽输入",
+      "detail": "带资源配额的编译输入预检复用既有分片遍历。4,096 项向量在编译轮次及命名空间发布前让出，下一次轮询观察到取消；同一展开状态随后可重新编译完整输入。std / no_std 均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compile-input-preflight/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "69c0cd6cab81aeba604833540c9b5b89b91321dbd41d9db8b830ac97d9c6a247"
+    },
     {
       "id": "jvm-library-phases-worktree-r01-mark-nodes-verified-source",
       "title": "绑定宏标记修复的八组同源码验收结果",
