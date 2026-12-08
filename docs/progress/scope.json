@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-library-phases-worktree-r01-install-sliced-verified-source",
+  "revision": "jvm-library-phases-worktree-r01-compilerbodykit-gates-6",
   "active_task_ids": [
     "T00-01",
     "T00-02",
