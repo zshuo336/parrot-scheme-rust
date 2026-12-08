@@ -3,12 +3,12 @@ use crate::{
     compiler::{Datum, Function, Op},
     syntax::{Context, Pattern, Plan, Template, Wrapped},
 };
-use alloc::{boxed::Box, sync::Arc, vec};
+use alloc::{boxed::Box, vec};
 
 fn wrapped(datum: Datum) -> Wrapped {
     Wrapped {
         datum,
-        context: Arc::new(Context::default()),
+        context: triomphe::Arc::new(Context::default()),
     }
 }
 
@@ -25,9 +25,9 @@ fn wrapped_syntax_retains_values_inside_a_nested_plan() {
         keep.clone(),
     )))));
     let root = heap
-        .alloc(Object::Syntax(Arc::new(wrapped(Datum::SyntaxPlan(
-            Box::new(plan),
-        )))))
+        .alloc(Object::Syntax(triomphe::Arc::new(wrapped(
+            Datum::SyntaxPlan(Box::new(plan)),
+        ))))
         .unwrap();
     heap.collect(vec![root]);
     assert!(
@@ -103,7 +103,7 @@ fn wrapped_datum_stops_within_a_block_of_the_first_emitted_root() {
         token: token.clone(),
         count: 0,
     };
-    let object = Object::Syntax(Arc::new(wrapped(Datum::Vector(
+    let object = Object::Syntax(triomphe::Arc::new(wrapped(Datum::Vector(
         vec![Datum::Embedded(Value::Nil); 8192],
         None,
     ))));

@@ -10,7 +10,7 @@ pub(crate) struct Body {
 #[derive(Default)]
 struct TemplateState {
     variables: Vec<(String, usize)>,
-    context: Option<Arc<crate::syntax::Context>>,
+    context: Option<triomphe::Arc<crate::syntax::Context>>,
 }
 fn invalid(message: &str) -> Error {
     Error::new(ErrorKind::Syntax, message)
@@ -481,7 +481,7 @@ impl Compiler<'_> {
         &self,
         d: &Datum,
         state: &mut TemplateState,
-    ) -> Result<Arc<crate::syntax::Context>> {
+    ) -> Result<triomphe::Arc<crate::syntax::Context>> {
         self.expansion.cancellation.check()?;
         if let Datum::Identifier(id) = d {
             if let Some(reference) = &id.reference {

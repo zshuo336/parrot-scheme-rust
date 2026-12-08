@@ -755,7 +755,6 @@ mod tests {
     #[test]
     fn retained_templates_and_closures_are_traced_to_a_joint_fixed_point() {
         use crate::syntax::{Context, Plan, Template, Wrapped};
-        use alloc::sync::Arc;
         let mut vm = Vm::default();
         let base = vm.functions.len();
         let object = vm
@@ -774,7 +773,7 @@ mod tests {
                 Op::SyntaxPlan(Box::new(Plan::Template(Template::Constant(Box::new(
                     Wrapped {
                         datum: compiler::Datum::Embedded(value),
-                        context: Arc::new(Context::default()),
+                        context: triomphe::Arc::new(Context::default()),
                     },
                 ))))),
                 Op::Return,
@@ -1092,14 +1091,13 @@ mod tests {
     #[test]
     fn reused_code_slots_never_reuse_hygiene_epochs() {
         use crate::syntax::{Context, Plan, Template, Wrapped};
-        use alloc::sync::Arc;
         let mut vm = Vm::default();
         let function = Function {
             code: vec![
                 Op::SyntaxPlan(Box::new(Plan::Template(Template::Constant(Box::new(
                     Wrapped {
                         datum: compiler::Datum::Symbol("x".into(), None),
-                        context: Arc::new(Context::default()),
+                        context: triomphe::Arc::new(Context::default()),
                     },
                 ))))),
                 Op::Return,

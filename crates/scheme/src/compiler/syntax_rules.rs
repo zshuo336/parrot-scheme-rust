@@ -1,6 +1,6 @@
 use super::{Compiler, Datum, DefinitionReference, Identifier, IdentifierBinding};
 use crate::{Error, ErrorKind, Result};
-use alloc::{boxed::Box, collections::BTreeMap, string::String, sync::Arc, vec::Vec};
+use alloc::{boxed::Box, collections::BTreeMap, string::String, vec::Vec};
 
 #[path = "capture_copy_work.rs"]
 pub(super) mod copy_work;
@@ -111,7 +111,7 @@ pub(crate) struct Transformer {
     enumeration: Option<(Vec<String>, Option<String>)>,
     definitions: BTreeMap<String, IdentifierBinding>,
     definition_references: BTreeMap<String, DefinitionReference>,
-    definition_context: Arc<crate::syntax::Context>,
+    definition_context: triomphe::Arc<crate::syntax::Context>,
     ellipsis: Vec<String>,
     procedure: Option<(String, bool)>,
 }
@@ -607,7 +607,7 @@ impl Transformer {
             enumeration: None,
             definitions,
             definition_references: template_references(c, &xs[2..])?,
-            definition_context: Arc::new(c.syntax_context_for(source)?),
+            definition_context: crate::syntax::share(c.syntax_context_for(source)?)?,
             ellipsis,
             procedure: None,
         };
@@ -690,7 +690,7 @@ impl Transformer {
             enumeration: None,
             definitions,
             definition_references: template_references(c, &xs[1..])?,
-            definition_context: Arc::new(c.syntax_context_for(source)?),
+            definition_context: crate::syntax::share(c.syntax_context_for(source)?)?,
             ellipsis,
             procedure: None,
         };
@@ -907,7 +907,7 @@ impl Transformer {
             enumeration: Some((names, runtime)),
             definitions: BTreeMap::new(),
             definition_references: BTreeMap::new(),
-            definition_context: Arc::new(crate::syntax::Context::default()),
+            definition_context: triomphe::Arc::new(crate::syntax::Context::default()),
             ellipsis: Vec::new(),
             procedure: None,
         }
@@ -929,7 +929,7 @@ impl Transformer {
             enumeration: None,
             definitions,
             definition_references: template_references(c, core::slice::from_ref(source))?,
-            definition_context: Arc::new(c.syntax_context_for(source)?),
+            definition_context: crate::syntax::share(c.syntax_context_for(source)?)?,
             ellipsis,
             procedure: Some((slot, variable)),
         })

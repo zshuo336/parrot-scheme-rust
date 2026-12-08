@@ -123,7 +123,7 @@ fn cloned_syntax_objects_share_one_budgeted_immutable_context() {
     assert!(initial.allocation_bytes > 400 * 48);
     for _ in 0..3000 {
         let cloned = wrapped.clone();
-        assert!(Arc::ptr_eq(&cloned.context, &wrapped.context));
+        assert!(triomphe::Arc::ptr_eq(&cloned.context, &wrapped.context));
         assert!(cloned.bytes() < 1024);
     }
     assert_eq!(initial, budget.usage());
@@ -155,5 +155,5 @@ fn epoch_relocation_reserves_copy_before_mutating_shared_context() {
     };
     assert_eq!(wrapped.context.epoch, 11);
     assert_eq!(original.epoch, 0);
-    assert!(!Arc::ptr_eq(&wrapped.context, &original));
+    assert!(!triomphe::Arc::ptr_eq(&wrapped.context, &original));
 }

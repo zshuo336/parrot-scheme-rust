@@ -102,18 +102,18 @@ impl Context {
     pub(crate) fn shared(
         self,
         budget: Option<&crate::resources::ResourceBudget>,
-    ) -> Result<Arc<Self>> {
+    ) -> Result<triomphe::Arc<Self>> {
         if let Some(budget) = budget {
             budget.work(self.map_entries() as u64)?;
             budget.allocate(self.bytes() as u64)?;
         }
-        Ok(Arc::new(self))
+        share(self)
     }
 }
 #[derive(Clone, Debug)]
 pub(crate) struct Wrapped {
     pub datum: Datum,
-    pub context: Arc<Context>,
+    pub context: triomphe::Arc<Context>,
 }
 
 #[cfg(test)]
@@ -123,7 +123,7 @@ mod immutable_syntax_storage_tests {
     fn input() -> Wrapped {
         Wrapped {
             datum: Datum::Symbol("a".repeat(8192), None),
-            context: Arc::new(Context::default()),
+            context: triomphe::Arc::new(Context::default()),
         }
     }
 
@@ -157,7 +157,7 @@ mod syntax_storage_accounting_tests {
     fn wrapped(value: Data) -> usize {
         Wrapped {
             datum: Datum::Literal(value, None),
-            context: Arc::new(Context::default()),
+            context: triomphe::Arc::new(Context::default()),
         }
         .bytes()
     }
@@ -211,7 +211,7 @@ mod syntax_storage_accounting_tests {
                     regions: vec![0; width],
                 }),
             })),
-            context: Arc::new(Context::default()),
+            context: triomphe::Arc::new(Context::default()),
         };
         assert_eq!(
             identifier(101).bytes() - identifier(1).bytes(),
@@ -253,7 +253,7 @@ impl Wrapped {
                 }
         }
         // The immutable backing context is reserved once by Context::shared.
-        size(&self.datum) + core::mem::size_of::<Arc<Context>>()
+        size(&self.datum) + core::mem::size_of::<triomphe::Arc<Context>>()
     }
 }
 pub(crate) const NAMES: &[&str] = &[
@@ -296,7 +296,7 @@ mod conversion_storage_tests {
             .unwrap();
         let template = Wrapped {
             datum: Datum::Unspecified,
-            context: Arc::new(Context::default()),
+            context: triomphe::Arc::new(Context::default()),
         };
         let encode = |vm: &mut Vm| wrap(vm, &input, &template, 0, &mut ActiveObjects::default());
         conversion_budget(&mut vm, text.len() as u64 - 1);
@@ -325,7 +325,7 @@ mod conversion_storage_tests {
                 }),
                 reference: None,
             })),
-            context: Arc::new(Context {
+            context: triomphe::Arc::new(Context {
                 bindings: [("other".into(), IdentifierBinding::Runtime("s".repeat(4096)))]
                     .into_iter()
                     .collect(),
@@ -410,9 +410,9 @@ mod conversion_storage_tests {
         };
         let input = vm
             .heap
-            .alloc(Object::Syntax(Arc::new(Wrapped {
+            .alloc(Object::Syntax(triomphe::Arc::new(Wrapped {
                 datum,
-                context: Arc::new(Context::default()),
+                context: triomphe::Arc::new(Context::default()),
             })))
             .unwrap();
         let live = vm.heap.live;
@@ -499,7 +499,7 @@ mod tests {
                 definition: None,
                 source: None,
             })),
-            context: Arc::new(Context {
+            context: triomphe::Arc::new(Context {
                 local_slots: [slot.into()].into_iter().collect(),
                 epoch: 1,
                 ..Default::default()
@@ -507,12 +507,12 @@ mod tests {
         };
         let embedded = vm
             .heap
-            .alloc(Object::Syntax(Arc::new(make_id("x", "inner/x"))))
+            .alloc(Object::Syntax(triomphe::Arc::new(make_id("x", "inner/x"))))
             .unwrap();
         let _embedded_root = vm.roots.keep(embedded.clone()).unwrap();
         let template = vm
             .heap
-            .alloc(Object::Syntax(Arc::new(make_id("k", "outer/k"))))
+            .alloc(Object::Syntax(triomphe::Arc::new(make_id("k", "outer/k"))))
             .unwrap();
         let input = vm
             .list(core::slice::from_ref(&embedded), Value::Nil, true)
@@ -611,9 +611,12 @@ mod syntax_list_workspace_tests {
         let mut vm = Vm::default();
         let object = Wrapped {
             datum: Datum::List(vec![Datum::Symbol("x".repeat(65536), None)], None, None),
-            context: Arc::new(Context::default()),
+            context: triomphe::Arc::new(Context::default()),
         };
-        let list = vm.heap.alloc(Object::Syntax(Arc::new(object))).unwrap();
+        let list = vm
+            .heap
+            .alloc(Object::Syntax(triomphe::Arc::new(object)))
+            .unwrap();
         limit(&mut vm, 4096);
         let Action::Return(value) = call(&mut vm, "generate-temporaries", vec![list]).unwrap()
         else {
@@ -633,6 +636,24 @@ mod syntax_list_workspace_tests {
         limit(&mut vm, 1);
         assert!(matches!(list_elements(&mut vm,&list), Err(e) if e.kind == ErrorKind::Resource));
         assert_eq!(vm.resources().allocation_bytes, 0);
+    }
+
+    #[test]
+    fn generated_names_and_bindings_cover_decimal_width_changes() {
+        let mut vm = Vm::default();
+        let context = Context::default().shared(None).unwrap();
+        let owner = vm.roots.identity();
+        for serial in [1, 9, 10, 99, 100, u64::MAX - 1, u64::MAX] {
+            let value = temporary_identifier(&mut vm, &context, serial).unwrap();
+            let syntax = identifier(&vm, &value).unwrap();
+            let Datum::Identifier(id) = &syntax.datum else {
+                panic!("expected identifier")
+            };
+            assert_eq!(id.name, format!("temporary-{serial}"));
+            assert_eq!(id.key, format!("\0temporary/{owner}/{serial}"));
+            assert!(matches!(&id.binding, IdentifierBinding::Unbound(key) if *key == id.key));
+            assert!(triomphe::Arc::ptr_eq(&syntax.context, &context));
+        }
     }
 
     #[test]
@@ -666,9 +687,9 @@ mod identifier_comparison_tests {
             }),
         }));
         vm.heap
-            .alloc(Object::Syntax(Arc::new(Wrapped {
+            .alloc(Object::Syntax(triomphe::Arc::new(Wrapped {
                 datum,
-                context: Arc::new(Context::default()),
+                context: triomphe::Arc::new(Context::default()),
             })))
             .unwrap()
     }
@@ -755,9 +776,12 @@ mod identifier_comparison_tests {
                 None,
                 None,
             ),
-            context: Arc::new(Context::default()),
+            context: triomphe::Arc::new(Context::default()),
         };
-        let form = vm.heap.alloc(Object::Syntax(Arc::new(wrapped))).unwrap();
+        let form = vm
+            .heap
+            .alloc(Object::Syntax(triomphe::Arc::new(wrapped)))
+            .unwrap();
         let msg = vm.heap.alloc(Object::String(vec!['x'], false)).unwrap();
         limit(&mut vm, 4096, 8192);
         assert!(matches!(
@@ -775,7 +799,7 @@ mod identifier_comparison_tests {
         let mut vm = Vm::default();
         let id = input(&mut vm, 8192, 0);
         let original = identifier(&vm, &id).unwrap();
-        let slot = core::mem::size_of::<Arc<Wrapped>>() as u64;
+        let slot = core::mem::size_of::<triomphe::Arc<Wrapped>>() as u64;
         vm.expansion_binding_uses = Some(Vec::new());
         let compare = |vm: &mut Vm| call(vm, "free-identifier=?", vec![id.clone(), id.clone()]);
         limit(&mut vm, 10000, 2 * slot - 1);
@@ -788,13 +812,16 @@ mod identifier_comparison_tests {
         );
         let uses = vm.expansion_binding_uses.take().unwrap();
         assert_eq!(uses.len(), 2);
-        assert!(uses.iter().all(|entry| Arc::ptr_eq(entry, &original)));
+        assert!(
+            uses.iter()
+                .all(|entry| triomphe::Arc::ptr_eq(entry, &original))
+        );
         assert_eq!(vm.resources().allocation_bytes, 2 * slot);
     }
 }
-fn identifier(vm: &Vm, value: &Value) -> Result<Arc<Wrapped>> {
+fn identifier(vm: &Vm, value: &Value) -> Result<triomphe::Arc<Wrapped>> {
     match vm.heap.get_optional(value) {
-        Some(Object::Syntax(s)) if matches!(s.datum, Datum::Identifier(_)) => Ok(Arc::clone(s)),
+        Some(Object::Syntax(s)) if matches!(s.datum, Datum::Identifier(_)) => Ok(s.clone()),
         _ => Err(assertion("Expected syntax identifier")),
     }
 }
@@ -836,7 +863,7 @@ fn free_identifiers_equal(vm: &Vm, left: &Wrapped, right: &Wrapped) -> Result<bo
     Ok(true)
 }
 
-fn record_binding_uses(vm: &mut Vm, operands: [&Arc<Wrapped>; 2]) -> Result<()> {
+fn record_binding_uses(vm: &mut Vm, operands: [&triomphe::Arc<Wrapped>; 2]) -> Result<()> {
     let Some(uses) = &vm.expansion_binding_uses else {
         return Ok(());
     };
@@ -851,7 +878,7 @@ fn record_binding_uses(vm: &mut Vm, operands: [&Arc<Wrapped>; 2]) -> Result<()> 
         0
     };
     if extra > 0 {
-        let bytes = extra.saturating_mul(core::mem::size_of::<Arc<Wrapped>>());
+        let bytes = extra.saturating_mul(core::mem::size_of::<triomphe::Arc<Wrapped>>());
         crate::runtime_costs::reserve(vm, extra as u64, bytes as u64)?;
     }
     let uses = vm.expansion_binding_uses.as_mut().unwrap();
@@ -925,7 +952,7 @@ fn strip(vm: &mut Vm, v: &Value, depth: usize, active: &mut ActiveObjects) -> Re
     tick(vm, depth)?;
     match vm.heap.get(v) {
         Ok(Object::Syntax(s)) => {
-            let syntax = Arc::clone(s);
+            let syntax = s.clone();
             strip_datum(vm, &syntax.datum, depth, active)
         }
         Ok(Object::Pair(..) | Object::PagedPair) => {
@@ -1118,15 +1145,59 @@ fn child(vm: &mut Vm, d: &Datum, parent: &Wrapped) -> Result<Value> {
         Datum::Identifier(id) => id
             .reference
             .as_ref()
-            .map(|r| Arc::clone(&r.context))
+            .map(|r| r.context.clone())
             .unwrap_or_else(|| parent.context.clone()),
         _ => parent.context.clone(),
     };
-    vm.heap.alloc(Object::Syntax(Arc::new(Wrapped {
+    vm.heap.alloc(Object::Syntax(triomphe::Arc::new(Wrapped {
         datum: d.clone(),
         context,
     })))
 }
+pub(crate) fn share<T>(value: T) -> Result<triomphe::Arc<T>> {
+    triomphe::Arc::try_new(value)
+        .map_err(|_| Error::allocation_failed("Shared syntax allocation failed"))
+}
+
+fn temporary_text(capacity: usize) -> Result<String> {
+    let mut text = String::new();
+    text.try_reserve_exact(capacity)
+        .map_err(|_| Error::allocation_failed("Syntax identifier text allocation failed"))?;
+    Ok(text)
+}
+
+fn temporary_identifier(
+    vm: &mut Vm,
+    context: &triomphe::Arc<Context>,
+    serial: u64,
+) -> Result<Value> {
+    use core::fmt::Write;
+    use fallible_collections::FallibleBox;
+
+    let owner = vm.roots.identity();
+    let serial_digits = serial.ilog10() as usize + 1;
+    let owner_digits = owner.checked_ilog10().unwrap_or(0) as usize + 1;
+    let mut name = temporary_text("temporary-".len() + serial_digits)?;
+    write!(name, "temporary-{serial}").expect("space for the decimal serial");
+    let mut key = temporary_text("\0temporary/".len() + owner_digits + 1 + serial_digits)?;
+    write!(key, "\0temporary/{owner}/{serial}").expect("space for the owner and serial");
+    let mut binding = temporary_text(key.len())?;
+    binding.push_str(&key);
+    let id = <Box<_> as FallibleBox<_>>::try_new(Identifier {
+        name,
+        key,
+        binding: IdentifierBinding::Unbound(binding),
+        reference: None,
+        definition: None,
+        source: None,
+    })
+    .map_err(|_| Error::allocation_failed("Syntax identifier allocation failed"))?;
+    vm.heap.alloc(Object::Syntax(share(Wrapped {
+        datum: Datum::Identifier(id),
+        context: context.clone(),
+    })?))
+}
+
 pub(crate) fn list_elements(vm: &mut Vm, v: &Value) -> Result<Vec<Value>> {
     let mut out = Vec::new();
     scan_list(vm, v, Some(&mut out))?;
@@ -1279,9 +1350,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
                 a[1].clone()
             } else {
                 let datum = wrap(vm, &a[1], &template, 0, &mut ActiveObjects::default())?;
-                vm.heap.alloc(Object::Syntax(Arc::new(Wrapped {
+                vm.heap.alloc(Object::Syntax(triomphe::Arc::new(Wrapped {
                     datum,
-                    context: Arc::clone(&template.context),
+                    context: template.context.clone(),
                 })))?
             }
         }
@@ -1298,25 +1369,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
             let context = Context::default().shared(vm.heap.budget.as_ref())?;
             for serial in vm.syntax_temporary + 1..=last {
                 vm.charge_work(1)?;
-                // 临时标识符的显示名可以稳定，但其词法身份必须带VM所有者和计数器，
-                // 否则会与用户写出的 temporary-1 等未绑定标识符合并。
-                let name = format!("temporary-{serial}");
-                let key = format!("\0temporary/{}/{}", vm.roots.identity(), serial);
-                result.push(vm.heap.alloc(Object::Syntax(Arc::new(Wrapped {
-                    datum: Datum::Identifier(Box::new(Identifier {
-                        name,
-                        key: key.clone(),
-                        binding: IdentifierBinding::Unbound(key),
-                        reference: None,
-                        definition: None,
-                        source: None,
-                    })),
-                    context: Arc::clone(&context),
-                })))?);
+                result.push(temporary_identifier(vm, &context, serial)?);
             }
             let list = vm.list(&result, Value::Nil, true)?;
+            let action = Action::return_values([list])?;
             vm.syntax_temporary = last;
-            list
+            return Ok(action);
         }
         "make-variable-transformer" => {
             crate::primitives::check_procedure(vm, &a[0])?;

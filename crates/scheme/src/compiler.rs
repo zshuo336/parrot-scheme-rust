@@ -363,7 +363,7 @@ pub(crate) struct ReferenceBoundary {
     runtime: BTreeSet<String>,
     macros: BTreeSet<usize>,
     records: BTreeSet<(String, String)>,
-    pub context: Arc<crate::syntax::Context>,
+    pub context: triomphe::Arc<crate::syntax::Context>,
 }
 impl Datum {
     pub(crate) fn trace_roots(
@@ -689,7 +689,7 @@ pub(crate) struct Compiler<'a> {
     nesting: usize,
     identifiers: BTreeSet<String>,
     pub(crate) introductions: BTreeMap<String, (String, String)>,
-    introduction_contexts: BTreeMap<String, Arc<crate::syntax::Context>>,
+    introduction_contexts: BTreeMap<String, triomphe::Arc<crate::syntax::Context>>,
     fresh: usize,
     expansion_work: usize,
     macro_expansions: usize,

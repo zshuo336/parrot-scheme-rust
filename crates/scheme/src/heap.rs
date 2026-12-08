@@ -59,7 +59,7 @@ pub(crate) enum Object {
     Eof,
     Codec(crate::codecs::Codec),
     Transcoder(crate::codecs::Transcoder),
-    Syntax(Arc<crate::syntax::Wrapped>),
+    Syntax(triomphe::Arc<crate::syntax::Wrapped>),
     SyntaxPlan(Arc<crate::syntax::Plan>),
     VariableTransformer(Value),
     PortPosition {

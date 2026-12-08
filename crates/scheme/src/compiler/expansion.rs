@@ -739,7 +739,7 @@ impl Compiler<'_> {
             runtime,
             macros,
             records,
-            context: Arc::new(context),
+            context: crate::syntax::share(context)?,
         }))
     }
     fn transformer_output_tick(&self, work: &mut usize, depth: usize) -> Result<()> {
@@ -1027,7 +1027,7 @@ mod transformer_export_budget_tests {
         let mut expansion = Expansion::default();
         let mut c = compiler(&limits, &mut expansion);
         let syntax_id = |name: &str| {
-            Arc::new(Wrapped {
+            triomphe::Arc::new(Wrapped {
                 datum: Datum::Identifier(Box::new(Identifier {
                     name: name.into(),
                     key: name.into(),
@@ -1036,7 +1036,7 @@ mod transformer_export_budget_tests {
                     reference: None,
                     definition: None,
                 })),
-                context: Arc::new(Context::default()),
+                context: triomphe::Arc::new(Context::default()),
             })
         };
         let outer = syntax_id("outer");
@@ -1061,7 +1061,7 @@ mod transformer_export_budget_tests {
         assert!(c.phase_call(&mut vm, compare, vec![]).is_err());
         let uses = vm.expansion_binding_uses.as_ref().unwrap();
         assert_eq!(uses.len(), 1);
-        assert!(Arc::ptr_eq(&uses[0], &outer));
+        assert!(triomphe::Arc::ptr_eq(&uses[0], &outer));
     }
 
     #[test]
@@ -1087,9 +1087,9 @@ mod transformer_export_budget_tests {
         let mut vm = Vm::default();
         let input = vm
             .heap
-            .alloc(Object::Syntax(Arc::new(Wrapped {
+            .alloc(Object::Syntax(triomphe::Arc::new(Wrapped {
                 datum: Datum::List(vec![datum], None, None),
-                context: Arc::new(Context::default()),
+                context: triomphe::Arc::new(Context::default()),
             })))
             .unwrap();
         vm.attach_budget(Some(
@@ -1219,7 +1219,7 @@ mod transformer_export_budget_tests {
         c.introductions
             .insert("bound".into(), (name.clone(), "group".into()));
         c.introduction_contexts
-            .insert("group".into(), Arc::new(Context::default()));
+            .insert("group".into(), triomphe::Arc::new(Context::default()));
         let d = output_identifier("bound", &name);
         assert!(matches!(c.syntax_context_for(&d), Err(e) if e.kind == ErrorKind::Resource));
         c.expansion.budget = None;
@@ -1237,7 +1237,7 @@ mod transformer_export_budget_tests {
         let mut c = compiler(&limits, &mut expansion);
         c.introductions.insert("k".into(), ("k".into(), "g".into()));
         c.introduction_contexts
-            .insert("g".into(), Arc::new(Context::default()));
+            .insert("g".into(), triomphe::Arc::new(Context::default()));
         let budget = || {
             ResourceBudget::new(ResourceLimits {
                 allocation_bytes: 65536,

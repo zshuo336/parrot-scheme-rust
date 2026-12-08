@@ -524,7 +524,7 @@ type Host = Box<dyn FnMut(&[Datum]) -> Result<Datum> + Send>;
 /// 一个 VM 由一个线程/Actor 独占；通过 run_slice 主动让出调度。
 pub struct Vm {
     pub(crate) native_domain: Option<crate::NativeExecutionDomain>,
-    pub(crate) expansion_binding_uses: Option<Vec<alloc::sync::Arc<crate::syntax::Wrapped>>>,
+    pub(crate) expansion_binding_uses: Option<Vec<triomphe::Arc<crate::syntax::Wrapped>>>,
     bootstrapping: bool,
     pub(crate) expansion_retired: bool,
     pub(crate) raised_span: Option<crate::SourceSpan>,

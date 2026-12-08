@@ -20,7 +20,7 @@ mod syntax_subtree_copy_tests {
         let mut vm = Vm::default();
         let parent = Wrapped {
             datum: Datum::Unspecified,
-            context: Arc::new(Context::default()),
+            context: triomphe::Arc::new(Context::default()),
         };
         let d = Datum::Literal(crate::Datum::Bytevector(vec![42; 8192]), None);
         let live = vm.heap.live;
@@ -32,7 +32,7 @@ mod syntax_subtree_copy_tests {
         let Object::Syntax(s) = vm.heap.get(&v).unwrap() else {
             panic!("expected syntax")
         };
-        assert!(Arc::ptr_eq(&s.context, &parent.context));
+        assert!(triomphe::Arc::ptr_eq(&s.context, &parent.context));
         assert!(
             matches!(&s.datum, Datum::Literal(crate::Datum::Bytevector(b), _) if b.len() == 8192 && b.iter().all(|v| *v == 42))
         );
@@ -41,7 +41,7 @@ mod syntax_subtree_copy_tests {
     #[test]
     fn materializing_a_suffix_charges_only_its_retained_elements_and_tail() {
         let mut vm = Vm::default();
-        let parent = Arc::new(Wrapped {
+        let parent = triomphe::Arc::new(Wrapped {
             datum: Datum::List(
                 vec![
                     Datum::Symbol("p".repeat(65536), None),
@@ -50,7 +50,7 @@ mod syntax_subtree_copy_tests {
                 Some(Box::new(Datum::Symbol("t".repeat(2048), None))),
                 None,
             ),
-            context: Arc::new(Context::default()),
+            context: triomphe::Arc::new(Context::default()),
         });
         let rest = Cursor::Wrapped(parent.clone(), 1);
         let live = vm.heap.live;
@@ -62,7 +62,7 @@ mod syntax_subtree_copy_tests {
         let Object::Syntax(s) = vm.heap.get(&out).unwrap() else {
             panic!("expected syntax")
         };
-        assert!(Arc::ptr_eq(&s.context, &parent.context));
+        assert!(triomphe::Arc::ptr_eq(&s.context, &parent.context));
         assert!(
             matches!(&s.datum, Datum::List(xs, Some(t),_) if matches!(xs.as_slice(), [Datum::Boolean(true, None)]) && matches!(t.as_ref(), Datum::Symbol(name,_) if name.len()==2048))
         );
@@ -323,7 +323,7 @@ mod tests {
         let pattern = Pattern::Variable("x".into());
         let template = Template::Constant(Box::new(Wrapped {
             datum: Datum::Symbol("x".into(), None),
-            context: Arc::new(Context::default()),
+            context: triomphe::Arc::new(Context::default()),
         }));
         let token = vm.cancellation.clone();
         token.cancel();
@@ -530,7 +530,7 @@ impl Plan {
         let mut failure = None;
         let mut stamp = |s: &mut Wrapped| {
             if s.context.epoch == 0 && failure.is_none() {
-                if Arc::strong_count(&s.context) > 1 {
+                if triomphe::Arc::strong_count(&s.context) > 1 {
                     if let Some(budget) = budget {
                         if let Err(error) = budget.allocate(s.context.bytes() as u64) {
                             failure = Some(error);
@@ -538,7 +538,7 @@ impl Plan {
                         }
                     }
                 }
-                Arc::make_mut(&mut s.context).epoch = epoch + 1;
+                triomphe::Arc::make_mut(&mut s.context).epoch = epoch + 1;
             }
         };
         match self {
@@ -646,7 +646,7 @@ fn reserve_capture_entry(vm: &Vm, name: &str) -> Result<()> {
 #[derive(Clone)]
 enum Cursor {
     Value(Value),
-    Wrapped(Arc<Wrapped>, usize),
+    Wrapped(triomphe::Arc<Wrapped>, usize),
     Items(Rc<Vec<Value>>, usize),
 }
 
@@ -678,14 +678,14 @@ impl Cursor {
                 };
                 if *index < items.len() {
                     vm.reserve_syntax_children(&items[*index..], tail.as_deref())?;
-                    vm.heap.alloc(Object::Syntax(Arc::new(Wrapped {
+                    vm.heap.alloc(Object::Syntax(triomphe::Arc::new(Wrapped {
                         datum: Datum::List(items[*index..].to_vec(), tail.clone(), None),
                         context: parent.context.clone(),
                     })))
                 } else if let Some(tail) = tail {
                     child(vm, tail, parent)
                 } else {
-                    vm.heap.alloc(Object::Syntax(Arc::new(Wrapped {
+                    vm.heap.alloc(Object::Syntax(triomphe::Arc::new(Wrapped {
                         datum: Datum::List(Vec::new(), None, None),
                         context: parent.context.clone(),
                     })))
@@ -1063,7 +1063,9 @@ fn render(
     tick(vm, depth)?;
     match t {
         Template::Variable { index, axes } => captures.navigate(vm, *index, axes.start),
-        Template::Constant(s) => vm.heap.alloc(Object::Syntax(Arc::new((**s).clone()))),
+        Template::Constant(s) => vm
+            .heap
+            .alloc(Object::Syntax(triomphe::Arc::new((**s).clone()))),
         Template::List(items, tail, source) => {
             let mut out = Vec::new();
             for (t, n) in items {

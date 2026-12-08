@@ -4918,3 +4918,28 @@ fn syntax_cycle_table_failure_preserves_the_binding_and_vm() {
         assert_eq!(vm.eval(length).unwrap().values, ["24"]);
     }
 }
+
+#[test]
+fn generated_identifiers_recover_at_every_call_allocation() {
+    const NAME: &str = "generated_identifiers_recover_at_every_call_allocation";
+    const CHILD: &str = "PARROT_SCHEME_TEMPORARY_RECOVERY";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["pairs", "syntax"]);
+        return;
+    };
+    let init = match allocation_mode(&mode) {
+        "pairs" => "(define input '(x y)) (define saved 'old)",
+        "syntax" => "(define input #'(x y)) (define saved 'old)",
+        _ => unreachable!(),
+    };
+    check_call_recovery(
+        "generate-temporaries",
+        init,
+        "(set! saved (generate-temporaries input))",
+        "(eq? saved 'old)",
+        "(and (= (length saved) 2)
+              (for-all identifier? saved)
+              (not (bound-identifier=? (car saved) (cadr saved)))
+              (equal? (map syntax->datum saved) '(temporary-1 temporary-2)))",
+    );
+}
