@@ -9,6 +9,7 @@ import signal
 import subprocess
 
 from evidence_context import context
+from host_sdk_consumer import configure_consumer
 from run_update_regression import source_digests
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,6 +162,7 @@ def main():
     (output / 'Cargo.toml').write_text(
         '[package]\nname="scheme-latency-review"\nversion="0.0.0"\nedition="2024"\n'
         '[workspace]\n[dependencies]\nparrot-scheme-rust={path="' + str(ROOT / 'crates/scheme') + '"}\n')
+    configure_consumer(ROOT, output)
     sources = source_digests()
     load_before = os.getloadavg()
     steps = []

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T23:59:34.972289+00:00",
-  "scope_change": "新增小步 T06-02.152。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "宽哈希键与宿主结果修订版 Linux 双构建逐字节核对",
-  "current_task_id": "T06-02",
-  "current_detail": "两份隔离的 Linux release 构建生成完全相同的 CLI 和两份 rlib。两个 CLI 均在工作区外返回 42。",
+  "updated": "2026-12-08T00:01:33.041661+00:00",
+  "scope_change": "新增小步 T04-03.92、T04-03.93。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "修复独立计时工程的依赖并复验七种工作负载",
+  "current_task_id": "T04-03",
+  "current_detail": "旧计时工具创建的独立工程遗漏本地数值依赖，编译失败且未取得样本。修订后通过 Cargo 元数据核对实际依赖。8 轮执行共 32 次取消与恢复，13,760 个 64 指令时间片的中位数为 15.71 微秒，P95 为 68.97 微秒，最大 759.28 微秒。该数据来自 Linux 构建机。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-wide-577bb6f-r01-latency-review",
+      "title": "复验取消、分片、回收和离线依赖",
+      "detail": "旧计时工具创建的独立工程遗漏本地数值依赖，编译失败且未取得样本。修订后通过 Cargo 元数据核对实际依赖。8 轮执行共 32 次取消与恢复，13,760 个 64 指令时间片的中位数为 15.71 微秒，P95 为 68.97 微秒，最大 759.28 微秒。该数据来自 Linux 构建机。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-latency-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0350e98ab756ce71d59a28dd41caf09aed583ddfb4a21ec7ca10282cbb931668"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-latency",
+      "title": "定位独立计时工程未加载本地数值依赖",
+      "detail": "远端Linux release候选公开API的取消及恢复、64指令时间片和万对存活/退休GC测量；请求前后时间与样本完整保留。通过仅表示这些功能及采样执行成功，没有最大时延合格阈值，不证明编译阶段独立分片、原生调用可抢占、MCU/RK3576或硬实时。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-latency/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cf6e3171c5797bc56ffdf1f9805c2c8dd87b38a521992c8c8819d621a1e790d7"
+    },
     {
       "id": "jvm-wide-577bb6f-r01-wide-linux-repeat",
       "title": "宽哈希键与宿主结果修订版 Linux 双构建逐字节核对",

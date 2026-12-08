@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-wide-577bb6f-r01-wide-repeat",
+  "revision": "jvm-wide-577bb6f-r01-latency-review",
   "active_task_ids": [
     "T00-01",
     "T00-02",
