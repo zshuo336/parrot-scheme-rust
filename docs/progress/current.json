@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T11:52:16.197062+00:00",
-  "scope_change": "新增小步 T06-04.507、T06-04.508。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "开始验收记录身份与字节序勘误版的四份发行归档",
-  "current_task_id": "T06-04",
-  "current_detail": "本次发行候选绑定 28602cd1 的原件，1344 个共享程序和 4569 个迁移断言均通过。",
+  "updated": "2026-12-08T12:00:18.550532+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.493。移除 0，父任务新增及移除均为 0。",
+  "headline": "迁移 74bb2f7 的新文件系统和组合库合同",
+  "current_task_id": "T00-04",
+  "current_detail": "同一 JVM 目录的 74bb2f7 快照含 573 个文件，其中 14 个改动。生产改动集中在 FilePorts.java，涉及宿主文件系统解析相对路径、只读打开及删除的条件分类。两个新增 JUnit 方法已在原版和确定性 JVM 分别通过。Rust 侧需迁移宿主后端的跨阶段文件行为和组合库导出集合，复验后再切换正式基线。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,201 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-exit-10a338d-r01-publicnativekit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "公开宿主 I/O 及原生错误诊断修订版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-publicnativekit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "23488b69e5458f52c1494774b5b964f1c7ac59d86ee8bae09b51731aebbf0839"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-publicnativekit-soak",
+      "title": "从公开宿主 I/O 及原生错误诊断修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-publicnativekit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "805ea3288d6da5d2b4de27054fb4570f9ec8a21cc6f7321995602bfbbd796ca4"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-filesystem-next",
+      "title": "迁移自定义文件系统与组合库双阶段断言",
+      "detail": "同一 JVM 目录的 74bb2f7 快照含 573 个文件，其中 14 个改动。生产改动集中在 FilePorts.java，涉及宿主文件系统解析相对路径、只读打开及删除的条件分类。两个新增 JUnit 方法已在原版和确定性 JVM 分别通过。Rust 侧需迁移宿主后端的跨阶段文件行为和组合库导出集合，复验后再切换正式基线。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-filesystem-next/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0156a633bfe3a0856e670a8fe2a34e859b603c08fb855877b5fa170344ca3e25"
+    },
+    {
+      "id": "jvm-filesystem-74bb2f7-r01-review",
+      "title": "审查指定上游 74bb2f7 的文件系统与分阶段导出变更",
+      "detail": "同一 JVM 目录的 74bb2f7 快照含 573 个文件，其中 14 个改动。生产改动集中在 FilePorts.java，涉及宿主文件系统解析相对路径、只读打开及删除的条件分类。两个新增 JUnit 方法已在原版和确定性 JVM 分别通过。Rust 侧需迁移宿主后端的跨阶段文件行为和组合库导出集合，复验后再切换正式基线。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-filesystem-74bb2f7-r01-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6d65c385bca13a5fe28b76a332c18dd43f0a21639b9d5563111ce453730c4999"
+    },
+    {
+      "id": "jvm-filesystem-74bb2f7-r01-reference",
+      "title": "确定性参考 JVM 通过 1420 个方法",
+      "detail": "JVM原始JUnit 1420项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-filesystem-74bb2f7-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e00e823b23d496ed155ea766e5727ed55565086976c88223d9b839d6fdc8cc31"
+    },
+    {
+      "id": "jvm-filesystem-74bb2f7-r01-original",
+      "title": "原版 JVM 通过 1420 个方法",
+      "detail": "JVM原始JUnit 1420项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-filesystem-74bb2f7-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a34b91198bbd044a6707692de05aa0897c750386fc734cb3baa0528f0c01191d"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录身份与字节序勘误版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e406b4c5800f7c74f2eb31bc73dcfad680f44a064f42891ee23b89f1c6d16f65"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c5f0dfe2e95409d742f0ad66e86e2d3f327b1c0dc472e30d56050696ed831a4a"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-install",
+      "title": "记录身份与字节序勘误版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "753d5283edb5d0f3bfb1b06d2e46be5a369e8580ed44edaaef42a2e4f8e3ee74"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录身份与字节序勘误版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e454a467880c74b78b5ea4ca7fa7f5b95e738dfa0bc65e23e8760f1ab53afe15"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-linux-repeat",
+      "title": "核验记录身份与字节序勘误版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "83d276d855223417925d28415a088baba7268bc1644c25c5cd3e258c93f06609"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录身份与字节序勘误版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4801f79bf73852cf651aa7b3a9064eb19b678efc3b6085d10d52c491aea3ba3e"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-workspace",
+      "title": "记录身份与字节序勘误版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,447 项、排除 CLI 的无默认特性配置 2,886 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f8c665fb143e8d245a7b19cd7f5c920c48a14659b0bd943f224221880ea361e4"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4e62c0066db8feaf0d11c5240704ca57b8bb3c1bd6dc0c5a1138ccd68cb45ecc"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录身份与字节序勘误版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "51a3dc13548bd77134f8bbf9dba680aa73b041a1bc6a36c8c5b4ab48a4b31d83"
+    },
     {
       "id": "jvm-record-identity-28602cd-r01-identitykit-migration",
       "title": "绑定 4569 个迁移断言",
