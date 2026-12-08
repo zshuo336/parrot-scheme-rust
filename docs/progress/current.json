@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T05:18:01.815838+00:00",
-  "scope_change": "新增小步 T06-04.360。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-08T05:21:22.624798+00:00",
+  "scope_change": "新增小步 T04-03.105、T04-04.382。更新小步 0。移除 0，父任务新增及移除均为 0。",
   "headline": "正式启用 baf5265 的 JVM 语言基线",
   "current_task_id": "T00-04",
   "current_detail": "正式语言对标切换至 baf5265 并采用异常条件分配恢复修订。原版与确定性 JVM 各通过 1413 个方法，Rust 核对 4560 个断言、1341 个共享程序及 404 项规范义务。",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-bytewidth-67462ce-r01-sliced-conditions",
+      "title": "验证宽消息和参数的分片、GC 与取消",
+      "detail": "隔离候选将 error 与 assertion-violation 的消息复制限制为每片 256 个字符，每片最多构造 32 个参数对。两种特性配置复验捕获、未捕获、Unicode、GC、取消及同 VM 重试。8 组分配拒绝共 56 次。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-sliced-conditions/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9b4a76edff32b1228013d34568249b5d5eef83707bad8af7bb0f61ab9a20ef38"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-differential",
+      "title": "逐项比对 1343 个共享程序",
+      "detail": "差分 1343/1343 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a1f541cf7ec8d0821a4e047becb907d3e7928a3427c9d5b9b83b6a99ab840a72"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-index",
+      "title": "重建 R6RS 声明、断言和测试索引",
+      "detail": "按 67462ce9 生成 748 个声明、404 项规范义务与 1162 个 Rust 测试入口的双向索引。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4b9c28e8d1edac62c5578e825e8e6abc2124bfe41ff42311fe502c13371e04ca"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-standard",
+      "title": "按宽字段版 JVM 复验 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "01bb440014bbf3f69d1e29b09c48499ebfc8998f978a65ddca699dd2f5f53f38"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-migration",
+      "title": "逐项迁移宽字段和原有全部 JVM 断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bd78cb0bbb39cce2f082bd4472ce67d5e0794ffee003983404ac966bb07b7228"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-workspace",
+      "title": "完成两种 Rust 配置的同源码工作区回归",
+      "detail": "修订版在完整 std 配置通过 3421 项，无默认特性配置通过 2865 项，并通过 Clippy。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "43400bbcde81e4fa45016958b8f369d77ca463256fb4fa6d62a808475ca0ab29"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-ownerkit-software-exit-release",
+      "title": "软件退出与遗留问题逐条裁定",
+      "detail": "逐项核对 61 个父任务及关闭记录。本次检查器内存恢复候选的 19 道软件发行检查当前已有 19 道同源码通过报告。该 JVM 批次登记的 0 份失败报告中，0 份已关联专项复验，0 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。 上版精度和资源恢复报告另含原异常、旧契约与后续实测，均可从任务记录追溯。 循环下标批次的首次差分已关联更正后的完整报告。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-ownerkit-software-exit-release/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3e92a7cb54e272791b3f1e7b940490f071b48e380c280f11b7569027bf04149e"
+    },
     {
       "id": "jvm-rc5-1dedf37-r01-ownerkit-soak",
       "title": "从检查器内存恢复修订版 SDK 执行两小时压力验收",
