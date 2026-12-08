@@ -1,5 +1,13 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 正式版 0.2.4
+
+Rust 从 `../languages/parrot-scheme-jvm` 采集工作树提交 `773bb52878d372200dbef8c5f25378e8a992cdb2`。标签 `v0.2.4` 对应 `d55920c`，随后的提交更新了源码接入说明和复建清单。工作树和远端归档的 573 个文件逐项匹配。与 `10a338d` 比较，9 个版本、启动器及文档文件有变化，语言实现、测试源码及 Scheme 语料的内容和权限一致。[逐文件审查](progress/evidence/jvm-release-024-773bb52-r02-review/report.json)
+
+原版与确定性参考各通过 1,415 个 JUnit 方法。两种构建均通过正式版启动器按默认 JAR 名称执行 `examples/tail-sum-display.ss`，结果为 `5000050000`。首次后台运行的两份失败报告保留在进度页。在同一原版 CLI 上先使用默认 SIGINT 处理，再忽略信号，再恢复默认处理，REPL 中断测试依次通过、失败、通过。[原版](progress/evidence/jvm-release-024-773bb52-r02-original/report.json) · [确定性参考](progress/evidence/jvm-release-024-773bb52-r02-reference/report.json) · [首次失败](progress/evidence/jvm-release-024-773bb52-r02-first-original/report.json)
+
+远端按内容核对同一份 Rust 源码的两套工作区日志，默认配置 3,443 项，无默认特性 2,883 项。本批重新从新 JVM 提取并匹配全部 4,565 个断言，重跑 1,343 个共享程序，重新生成覆盖 404 项规范义务的索引。[迁移断言](progress/evidence/jvm-release-024-773bb52-r02-migration/report.json) · [双 VM 差分](progress/evidence/jvm-release-024-773bb52-r02-final-differential/report.json) · [规范索引](progress/evidence/jvm-release-024-773bb52-r02-index/report.json)
+
 ## 2026-12-08 精确整数退出与宿主状态
 
 本轮从指定的 `../languages/parrot-scheme-jvm` 读取提交 `10a338d48cb58c0449762b6e7e2e818a51466daf`，逐文件比对 573 份输入。12 个文件变化涉及退出原语及测试、构建入口及版本号、SDK 和语言手册、R6RS 义务说明。原版及确定性 JVM 各通过 1,415 个测试方法。[上游审查](progress/evidence/jvm-exit-10a338d-r01-review/report.json)

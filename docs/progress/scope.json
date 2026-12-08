@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-exit-10a338d-r01-command-results-reviewed",
+  "revision": "jvm-release-024-773bb52-r02-source",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "ad9171f956b6f0093825455103722b59d17efe2cfe4eeb1972cde116a2e4916b"
+  "current_jvm_archive_sha256": "4584300f5edee067b2de6c10a3d9032d970e1551ed7341f1382a8d22d3f08732"
 }

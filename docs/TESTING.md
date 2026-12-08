@@ -12,6 +12,8 @@
 bash tools/remote.sh run python3 tools/compat.py --java-home .env/jdk --deterministic-reference --full --report docs/evidence/current-language-repeat-01.json
 ```
 
+在 Linux 后台运行 JUnit 时，可用 `env --default-signal=INT` 启动验收命令。REPL 中断测试会向子 JVM 发送 SIGINT，继承忽略设置时会一直运行到分配预算耗尽。[相同 CLI 的三次信号复验](progress/evidence/jvm-release-024-773bb52-r02-source/report.json)
+
 当前 REPL 中断、CLI 参数与格式化、动态 `eval` 和打印专项分别使用 `run_repl_interrupt_review.py`、`run_cli_boundary_review.py`、`run_eval_datum_review.py` 和 `run_printer_review.py`。例如在 Rust 项目根目录运行以下命令，使用未占用的报告名：
 
 ```sh
