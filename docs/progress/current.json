@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T05:36:25.849018+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.428。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
-  "current_task_id": "T06-04",
-  "current_detail": "异常分片修订版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "updated": "2026-12-08T05:52:03.873999+00:00",
+  "scope_change": "新增小步 T06-04.400。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "定位宽错误返回宿主时消耗最大的阶段",
+  "current_task_id": "T04-03",
+  "current_detail": "独立测量副本中，262144 字符未捕获错误的 UTF-8 消息生成、条件导出、调用栈、调试快照和最终清理的中位数依次为 986.92, 3.65, 1.49, 433.17, 70.92 微秒。每种长度 12 个有效样本，源文件只在测量副本增加计时点。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,162 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-soak",
+      "title": "从宽精确数分片输出修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "47d54e409bb8a28c8f9d911d8b1e011ed6b43bfd0a0f7a74ac4e1fe80c46f156"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-uncaught-phases",
+      "title": "分段测量错误生成、调试快照和清理",
+      "detail": "独立测量副本中，262144 字符未捕获错误的 UTF-8 消息生成、条件导出、调用栈、调试快照和最终清理的中位数依次为 986.92, 3.65, 1.49, 433.17, 70.92 微秒。每种长度 12 个有效样本，源文件只在测量副本增加计时点。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-uncaught-phases/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "10a8a537a356bf6d3f6e1c2f60fc5d385755d0dc3629f1356493780bab9e830a"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "异常分片修订版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9d182b107707e0d3f006e009c4f88799727091bba7d2d84273edca92ec9682a4"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b46017dc4bb989bb22beafca9f7baa87eda97d59db4af700fd5f4f8847495673"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "异常分片修订版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "add7e89448d3c79bec8597efa7b289319842b9c8c46bf9ec3b44a4f220d94a6d"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-open-clones",
+      "title": "归并剩余分配入口",
+      "detail": "对实际制包源码执行 242 个复制探针，按两套编译器调用索引逐项关联。本版本初次分类后还余 197/188 个位置。下步按具体函数核对剩余实分配与无分配路径。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-open-clones/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a091a738ff43a1e2c99b3b8af479041b143d924a43fd66c616d521d88e93e3a6"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-clones",
+      "title": "重放当前 SDK 的复制分配探针与 MIR 分类",
+      "detail": "对实际制包源码执行 242 个复制探针，按两套编译器调用索引逐项关联。本版本初次分类后还余 197/188 个位置。下步按具体函数核对剩余实分配与无分配路径。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-clones/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "16762af488aee91e398ec0ba2e6236a005d45e0a36c97beb5b4280b562e71ab8"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 34,323 / 31,301 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "17112ef56818db17ca4d811f618b9e947f25577451d939fd3b70db16e7c5a159"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "异常分片修订版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cbe270339d58048c9ed3405319be9ac2a57f6b144dbf876d7d3e447fc1eeafc4"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-sdk",
+      "title": "交付异常分片修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5ce822c2eb7a23236f6a9eafb60360d7010abe02935a23770ae94304e10ce6ee"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-uncaught-followup",
+      "title": "缩短宽错误返回宿主的最后一片",
+      "detail": "96 次同核交错测量，262144 个四字节 Unicode 字符异常的最后一片中位数，Scheme 捕获 7.69 微秒，交给宿主的未捕获错误 1450.08 微秒。每例核验错误身份或捕获结果，随后同一 VM 返回 42。 待核对 UTF-8 消息生成、诊断快照和错误清理各自的耗时，分片后重放同一组宿主、取消和分配拒绝测试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-uncaught-followup/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c1ed152f20f42ca01fe5d6e22a1eef3240d119fe3efd19d49c049693875eec8f"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-uncaught-timing",
+      "title": "实测对照捕获和未捕获的异常返回耗时",
+      "detail": "96 次同核交错测量，262144 个四字节 Unicode 字符异常的最后一片中位数，Scheme 捕获 7.69 微秒，交给宿主的未捕获错误 1450.08 微秒。每例核验错误身份或捕获结果，随后同一 VM 返回 42。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-uncaught-timing/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9ab73fad73892092329702a402c98311db02e008e9dc3e10958e76074b1eedbb"
+    },
     {
       "id": "jvm-bytewidth-67462ce-r01-slicekit-gates-9",
       "title": "核对该源码版本的 19 道软件发行检查",
