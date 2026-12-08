@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T03:41:03.479890+00:00",
-  "scope_change": "新增小步 T06-04.405。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "核对本次宽精确数分片输出候选各项软件退出条件与遗留问题",
-  "current_task_id": "T06-04",
-  "current_detail": "逐项核对 61 个父任务及关闭记录。本次宽精确数分片输出候选的 19 道软件发行检查当前已有 0 道同源码通过报告。该 JVM 批次登记的 0 份失败报告中，0 份已关联专项复验，0 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。 上版精度和资源恢复报告另含原异常、旧契约与后续实测，均可从任务记录追溯。 循环下标批次的首次差分已关联更正后的完整报告。",
+  "updated": "2026-12-08T03:43:12.486461+00:00",
+  "scope_change": "新增小步 T06-02.268、T06-02.269。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "宽精确数分片输出修订版 Linux CLI 安装升级与回滚",
+  "current_task_id": "T06-02",
+  "current_detail": "Linux CLI 通过 32 项安装、升级和回滚验证。独立解包运行 97 个场景和 19 个当前 JVM 共享示例。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,123 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "986457d47c4acfc05204cdbeccf857a8dc88ad0800728fc860300793206f914c"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-install",
+      "title": "宽精确数分片输出修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "66b3c3cb46f6ec6830924e94b5469a7942aded85b1263eff93e4608f02857600"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-linux-repeat",
+      "title": "宽精确数分片输出修订版 Linux 双构建逐字节核对",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d41b2a722e80fe18f9511deea0a7ef57313d0ef3640a1b4a755301c5c0d275ca"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-index",
+      "title": "更新宽精确数分片输出修订版 R6RS 双向索引",
+      "detail": "当前公开索引关联 748 个声明、404 项规范义务、1,162 个 Rust 测试入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ef1ca5c5e4d8905afa4c941dd63a7be626ada6dbf5193f898a6d4eb4055f4423"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-workspace",
+      "title": "宽精确数分片输出修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,413 项、排除 CLI 的无默认特性配置 2,857 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8cfdae0ce6e3dbd8a6d3839fcb8d4a9e0cbb4ed3c938d6f08b12c64df7c2b416"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-standard",
+      "title": "宽精确数分片输出修订版 R6RS 规范义务复核",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7fe815f45478a4c043d126f010e6bf44f09b61a64987d8fd915e2f3cee1a6cff"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-license",
+      "title": "宽精确数分片输出修订版重放数值依赖补丁及许可清单",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b3d1efe34dae35f93b6178eda0f66f326bb3f2b99313660adbb2ff6cba457d24"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-differential",
+      "title": "宽精确数分片输出修订版重放全部共享程序",
+      "detail": "差分 1341/1341 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c7e70db9b136c768b58de84322530b57c85ca28b3273429b4bf0fcd9b2389480"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-migration",
+      "title": "按当前 JVM 核验宽精确数分片输出修订版全部迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1994b0abd7b23bef9baecde79306c97bcea9265a7f81eb1706596e645be9545a"
+    },
     {
       "id": "jvm-rc5-1dedf37-r01-radixkit-software-exit-initial",
       "title": "软件退出与遗留问题逐条裁定",
