@@ -270,6 +270,48 @@ impl NativeContext<'_> {
     }
 }
 
+/// Compilation and expansion keep read-only snapshots of the dispatch table.
+#[derive(Clone, Default)]
+pub(crate) struct Registrations(Option<triomphe::Arc<Vec<Registration>>>);
+
+impl core::ops::Deref for Registrations {
+    type Target = [Registration];
+
+    fn deref(&self) -> &[Registration] {
+        self.0.as_deref().map_or(&[], Vec::as_slice)
+    }
+}
+
+impl Registrations {
+    fn add(&mut self, library: &NativeLibrary) -> Result<()> {
+        let count = library.0.exports.len();
+        if count == 0 {
+            return Ok(());
+        }
+        let allocation_error =
+            || Error::allocation_failed("Native dispatch table allocation failed");
+        if self.0.as_ref().is_none_or(|entries| !entries.is_unique()) {
+            let mut snapshot = Vec::new();
+            snapshot
+                .try_reserve_exact(self.len() + count)
+                .map_err(|_| allocation_error())?;
+            snapshot.extend_from_slice(self);
+            self.0 = Some(triomphe::Arc::try_new(snapshot).map_err(|_| allocation_error())?);
+        }
+        let entries = self
+            .0
+            .as_mut()
+            .and_then(triomphe::Arc::get_mut)
+            .expect("exclusive registration table");
+        entries.try_reserve(count).map_err(|_| allocation_error())?;
+        entries.extend((0..count).map(|export| Registration {
+            library: library.clone(),
+            export,
+        }));
+        Ok(())
+    }
+}
+
 #[derive(Clone)]
 pub(crate) struct Registration {
     library: NativeLibrary,
@@ -537,15 +579,7 @@ impl Vm {
         self.native_libraries
             .try_reserve(1)
             .map_err(|_| Error::allocation_failed("Native library table allocation failed"))?;
-        self.native_functions
-            .try_reserve(library.0.exports.len())
-            .map_err(|_| Error::allocation_failed("Native dispatch table allocation failed"))?;
-        for export in 0..library.0.exports.len() {
-            self.native_functions.push(Registration {
-                library: library.clone(),
-                export,
-            });
-        }
+        self.native_functions.add(&library)?;
         self.native_libraries.push(library);
         Ok(())
     }

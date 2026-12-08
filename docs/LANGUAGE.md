@@ -151,7 +151,7 @@ call/cc 和 call-with-current-continuation 可用于非局部退出和多次恢�
 
 display/write/newline/write-char 支持标准端口签名。已实现文本/二进制内存端口、六类回调端口、文件端口、UTF-8/16/32 转码、lookahead、位置、关闭和 flush。标准流经 HostIo，文件经 FileSystem/FileHandle 适配；`std` 默认提供 OsFileSystem，`no_std` 默认无文件系统。需要限制文件能力的嵌入宿主应明确替换或移除默认适配器，不能假定 `std` VM 默认隔离文件访问。
 
-Evaluation.output 是显式输出，Evaluation.values 是每个最终值的 write 表示，objects 保存 Root，两者与输出独立。exit 返回宿主退出状态，不终止嵌入进程；CLI 将其转换为进程退出码。
+Evaluation.output 是显式输出，Evaluation.values 是每个最终值的 write 表示，objects 保存 Root，两者与输出独立。`(exit)` 终止当前求值，宿主可以继续运行下一个程序。省略参数返回状态 0，`#f` 返回 1。精确整数按低 32 位解释为有符号宿主状态，其余对象返回 0。Linux shell 观察到状态的低 8 位。例如 `(exit (- (+ (expt 2 80) 7)))` 的宿主状态是 −7，shell 状态是 249。
 
 Rust Error 提供错误种类、消息、源码跨度、条件对象、cause 和 suppressed 清理故障。普通语言异常可由 Scheme handler 恢复；取消、资源不足与 fatal 宿主故障不能被 guard 吞掉。错误不回滚已发生的状态修改和输出；captured_output() 可以取得错误前输出。
 

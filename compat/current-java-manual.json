@@ -45,7 +45,7 @@
     "core/src/test/java/parrot/lang/scheme/ExternalR6rsRegressionTest.java": "42e9d549f51ede5e2d1fb72db76e89cc9d173d0386f851c806f5dfa85531313a",
     "core/src/test/java/parrot/lang/scheme/FiberTest.java": "540c63b213ebb378d5b15befdea164c98590d6840e5ba276e6d49a425f6e011f",
     "core/src/test/java/parrot/lang/scheme/FilePortTest.java": "4da05ca8b8ebe5483262d3d31e180f3cf8c7d01a9c6bc80fa37cdfebaa0e762f",
-    "core/src/test/java/parrot/lang/scheme/FileProgramContractTest.java": "75d3b48960509b56dd17e09d6debc068d699b56cae26b7f9b8e3c01e84df6941",
+    "core/src/test/java/parrot/lang/scheme/FileProgramContractTest.java": "638a23b82670d6a91b72a7b07151d9ee93ba4a87988abed389e41b22599f8a6f",
     "core/src/test/java/parrot/lang/scheme/FixnumTest.java": "7dc99f6288c2c687f32be10c09dd2e7296af53114a6c6e52922a4789ef816737",
     "core/src/test/java/parrot/lang/scheme/FlonumTest.java": "c80d84c8c4f2a728c8e1e4804de1dffc9f93489b72d23c64158d9cf7ddef5c88",
     "core/src/test/java/parrot/lang/scheme/GeneralSemanticsTest.java": "b4e978b734e9ef2f87727ab24a0e47e9159f899ffab34a6e64ea993ee58c4d99",

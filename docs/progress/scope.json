@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-errata-49959c4-r01-decimalreadkit-gates-18",
+  "revision": "jvm-exit-10a338d-r01-source",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "c3c78d82288930042a031f7d21dcacde9a7aa564e2fbc4fa9e36f216a97adbda"
+  "current_jvm_archive_sha256": "ad9171f956b6f0093825455103722b59d17efe2cfe4eeb1972cde116a2e4916b"
 }

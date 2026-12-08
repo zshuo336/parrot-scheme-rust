@@ -13,6 +13,7 @@ struct Injection {
     last_size: usize,
     watch_size: usize,
     reject_watched_size: bool,
+    skip_watched: usize,
     first_match: usize,
     last_match: usize,
 }
@@ -37,8 +38,13 @@ fn deny(size: usize) -> bool {
             }
             state.last_match = state.requests;
         }
+        let mut reject_watched = state.reject_watched_size && size == state.watch_size;
+        if reject_watched && state.skip_watched > 0 {
+            state.skip_watched -= 1;
+            reject_watched = false;
+        }
         let reject = state.requests == state.at
-            || (state.reject_watched_size && size == state.watch_size && state.denied == 0)
+            || (reject_watched && state.denied == 0)
             || (state.persistent && state.denied != 0);
         if reject && state.denied == 0 {
             state.first_denied_size = size;
@@ -138,26 +144,38 @@ fn closure_name_allocation_failure_preserves_bindings_and_allows_retry() {
 fn expansion_vm_allocation_failure_preserves_interaction_and_allows_retry() {
     const MACRO: &str = "(import (for (rnrs) run expand))
         (define-syntax answer (lambda (form) #'42)) (answer)";
-    for persistent in [false, true] {
+    // The verifier may request the same layout before the transformer is boxed.
+    // Locate the box by its precise diagnostic, then deny the same request persistently.
+    let reject = |skip_watched, persistent| {
         let mut vm = Vm::default();
         vm.eval("(define retained 'old)").unwrap();
         ACTIVE.set(Some(Injection {
-            watch_size: std::mem::size_of::<Vm>(),
+            watch_size: size_of::<Vm>(),
             reject_watched_size: true,
+            skip_watched,
             persistent,
             ..Injection::default()
         }));
         let result = vm.eval(MACRO);
         let injection = ACTIVE.replace(None).unwrap();
-        assert_eq!(injection.first_denied_size, std::mem::size_of::<Vm>());
+        assert_eq!(injection.first_denied_size, size_of::<Vm>());
         let error = result.unwrap_err();
         assert_eq!(error.kind, ErrorKind::Resource);
-        if !persistent {
-            assert_eq!(error.message, "Expansion VM allocation failed");
-        }
         assert_eq!(vm.eval("retained").unwrap().values, ["old"]);
         assert_eq!(vm.eval(MACRO).unwrap().values, ["42"]);
+        (error, injection.denied)
+    };
+    let mut skip_watched = 0;
+    loop {
+        let (error, denied) = reject(skip_watched, false);
+        assert_eq!(denied, 1);
+        if error.message == "Expansion VM allocation failed" {
+            break;
+        }
+        skip_watched += 1;
     }
+    let (_, denied) = reject(skip_watched, true);
+    assert!(denied > 0);
 }
 
 #[cfg(feature = "std")]

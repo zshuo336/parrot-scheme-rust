@@ -466,7 +466,3 @@ Rust 的 `sparse_symbols` 集成测试直接迁移上游两个方法，检查 65
 ## 未捕获异常的宿主和 CLI 验收
 
 Rust 宿主可从 `Error` 读取消息、原始条件和源位置。批处理 CLI 遇到显式未捕获异常时，在诊断首行显示 `[uncaught] Unhandled Scheme exception`。两种 Rust 配置覆盖消息分片期间的 GC、取消、真实分配拒绝和同一 VM 重试。四种抛出方式在 AArch64 仿真中与 JVM 逐字节比较 stderr，在 Cortex-M7 内外堆核对异常类别。[跨端原件摘要](progress/evidence/jvm-macro-doc-187bd80-r01-host-targets/report.json)
-
-## 未捕获异常的宿主和 CLI 验收
-
-Rust 宿主可从 `Error` 读取消息、原始条件和源位置。批处理 CLI 遇到显式未捕获异常时，在诊断首行显示 `[uncaught] Unhandled Scheme exception`。两种 Rust 配置覆盖消息分片期间的 GC、取消、真实分配拒绝和同一 VM 重试。四种抛出方式在 AArch64 仿真中与 JVM 逐字节比较 stderr，在 Cortex-M7 内外堆核对异常类别。[跨端原件摘要](progress/evidence/jvm-errata-49959c4-r01-host-targets/report.json)

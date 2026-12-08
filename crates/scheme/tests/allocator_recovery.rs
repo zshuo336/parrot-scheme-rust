@@ -4338,3 +4338,74 @@ fn uncaught_utf8_and_snapshot_buffers_recover_from_allocator_denial() {
     assert_eq!(retry.message, "🙂".repeat(1025));
     assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
 }
+
+#[test]
+fn native_table_registration_survives_each_denied_allocation() {
+    const NAME: &str = "native_table_registration_survives_each_denied_allocation";
+    const CHILD: &str = "PARROT_SCHEME_NATIVE_TABLE_RECOVERY";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["empty", "unique", "shared"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let shape = allocation_mode(&mode);
+    let function = |value| {
+        NativeFunction::new(0, 0, move |context, _| Ok(vec![context.integer(value)?])).unwrap()
+    };
+    let first = NativeLibrary::new(
+        "sample first",
+        vec![1],
+        BTreeMap::from([("old".into(), function(40))]),
+    )
+    .unwrap();
+    let next = NativeLibrary::new(
+        "sample next",
+        vec![1],
+        (0..83).map(|n| (format!("step{n}"), function(n))).collect(),
+    )
+    .unwrap();
+    let make_vm = || {
+        let mut vm = Vm::default();
+        if shape != "empty" {
+            vm.add_native_library(first.clone()).unwrap();
+        }
+        if shape == "shared" {
+            let form = "(import (rnrs) (for (sample first) expand)) (define-syntax get-old (lambda (s) (datum->syntax #'get-old (old)))) (get-old)";
+            assert_eq!(vm.eval(form).unwrap().values, ["40"]);
+        }
+        vm
+    };
+    let register = |vm: &mut Vm, ordinal| {
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = vm.add_native_library(next.clone());
+        ACTIVE.store(false, Ordering::Relaxed);
+        result
+    };
+    COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+    let mut reference = make_vm();
+    register(&mut reference, 0).unwrap();
+    let calls = PRINT_ALLOCATION.load(Ordering::Relaxed);
+    assert!(calls > 0);
+    for ordinal in 1..=calls {
+        let mut vm = make_vm();
+        assert_eq!(
+            register(&mut vm, ordinal).unwrap_err().kind,
+            ErrorKind::Resource
+        );
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+        vm.try_collect_garbage().unwrap();
+        if shape != "empty" {
+            assert_eq!(
+                vm.eval("(import (sample first)) (old)").unwrap().values,
+                ["40"]
+            );
+        }
+        vm.add_native_library(next.clone()).unwrap();
+        let program = "(import (rnrs) (sample next) (for (sample next) expand)) (define-syntax two (lambda (s) (datum->syntax #'two (step2)))) (+ (step40) (two))";
+        assert_eq!(vm.eval(program).unwrap().values, ["42"]);
+    }
+    println!("registered {shape}: {calls} allocation sites");
+}

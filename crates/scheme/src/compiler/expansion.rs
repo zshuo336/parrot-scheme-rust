@@ -19,7 +19,7 @@ pub(crate) struct Expansion {
     pub error_output: String,
     pub filesystem: Option<alloc::sync::Arc<dyn crate::files::FileSystem>>,
     pub cancellation: crate::Cancellation,
-    pub native_functions: Vec<crate::native::Registration>,
+    pub native_functions: crate::native::Registrations,
     pub host_io: Option<crate::host_io::HostStreams>,
     pub inspector: Option<triomphe::Arc<crate::compilation_inspector::Collector>>,
 }

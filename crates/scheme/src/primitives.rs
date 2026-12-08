@@ -1089,14 +1089,21 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         "exit" => {
             arity(&a, 0, 1)?;
             let code = match a.first() {
-                None | Some(Value::Boolean(true)) => 0,
                 Some(Value::Boolean(false)) => 1,
-                Some(v) if matches!(vm.heap.get(v), Ok(Object::Number(Number::Exact(n))) if n.is_integer()) => {
-                    exact_int(vm, v)?
-                        .to_i32()
-                        .ok_or_else(|| err(ErrorKind::Range, "Exit code out of range"))?
-                }
-                Some(_) => 0,
+                Some(value) => match vm.heap.get(value) {
+                    Ok(Object::Number(Number::Exact(n))) if n.is_integer() => {
+                        // The host receives the low 32 bits of the exact integer.
+                        let integer = n.numer();
+                        let low = integer.iter_u32_digits().next().unwrap_or(0) as i32;
+                        if integer.is_negative() {
+                            low.wrapping_neg()
+                        } else {
+                            low
+                        }
+                    }
+                    _ => 0,
+                },
+                None => 0,
             };
             return Ok(Action::Exit(code));
         }

@@ -1,8 +1,8 @@
 {
   "standard": "R6RS",
   "complete_conformance": false,
-  "jvm_commit": "49959c4562984aa33921af693cf37c1a6cd131e9",
-  "jvm_archive_sha256": "c3c78d82288930042a031f7d21dcacde9a7aa564e2fbc4fa9e36f216a97adbda",
+  "jvm_commit": "10a338d48cb58c0449762b6e7e2e818a51466daf",
+  "jvm_archive_sha256": "ad9171f956b6f0093825455103722b59d17efe2cfe4eeb1972cde116a2e4916b",
   "declarations": {
     "declaration-ca9907d525037e00baaf": {
       "signature": "<number> syntax",
@@ -15350,7 +15350,7 @@
     },
     "FP-EXIT": {
       "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-11.html",
-      "requirement": "exit终止本次evaluate而不杀死宿主，默认/#t返回0，#f返回1，整数原值，其它对象0；CLI负责操作系统状态。",
+      "requirement": "exit 终止当前求值。省略实参或传入 #t 返回 0，#f 返回 1。Java 宿主按有符号 int 接收精确整数的低 32 位，其它对象返回 0。CLI 将状态交给操作系统。",
       "strength": "实现政策",
       "status": "已映射",
       "positive": "关联方法执行作用域、原对象身份、求值次数、返回值数或实际文件/程序状态；控制尾位置额外检查有界VM帧。",
@@ -36128,6 +36128,6 @@
       "declaration-ee3db47ba37fbc24ed78"
     ]
   },
-  "standard_report_sha256": "10357333093514bbb740d0772dcdc41e7e01e3ff71bce04aa2a6b933b300524c",
-  "migration_report_sha256": "4cb8d572e85d400f4160481ca73e80f8f4b8b6baf0f40eaf6e59ec8f989cd4df"
+  "standard_report_sha256": "e3288bead308b9ede20e4bc04b385f37b3c08915978413efa93a60dd8b810a67",
+  "migration_report_sha256": "c4e01e574cad5c664fde24559cab6162b2c8709bac45a38625211a7400e6f239"
 }

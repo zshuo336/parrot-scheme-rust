@@ -48,12 +48,16 @@ impl EngineConfig {
         self.filesystem = Some(crate::OsFileSystem::in_directory(directory)?);
         Ok(self)
     }
-    pub(crate) fn vm(&self, libraries: crate::LibrarySet) -> Result<Vm> {
+    fn vm(&self, libraries: crate::LibrarySet, instructions: u64) -> Result<Vm> {
         let separator = self
             .host_io
             .as_ref()
             .map_or(crate::HOST_LINE_SEPARATOR, |host| host.line_separator());
-        let mut vm = Vm::with_host_line_separator(self.limits.clone(), libraries, None, separator)?;
+        let limits = Limits {
+            instructions,
+            ..self.limits.clone()
+        };
+        let mut vm = Vm::with_host_line_separator(limits, libraries, None, separator)?;
         vm.set_host_io(self.host_io.clone())?;
         vm.set_filesystem(self.filesystem.clone())?;
         if let Some(clock) = &self.clock {
@@ -324,9 +328,7 @@ impl Engine {
                 "Engine live Fiber limit exceeded",
             ));
         }
-        let mut config = self.config.clone();
-        config.limits.instructions = budget;
-        let mut vm = config.vm(self.libraries.clone())?;
+        let mut vm = self.config.vm(self.libraries.clone(), budget)?;
         let name = arguments
             .first()
             .cloned()
@@ -393,7 +395,9 @@ impl Engine {
         if self.closed {
             return Err(Error::new(ErrorKind::State, "Engine is closed"));
         }
-        let mut vm = self.config.vm(self.libraries.clone())?;
+        let mut vm = self
+            .config
+            .vm(self.libraries.clone(), self.config.limits.instructions)?;
         vm.enable_interaction()?;
         if let Some(cancellation) = cancellation {
             vm.set_cancellation(cancellation)?;

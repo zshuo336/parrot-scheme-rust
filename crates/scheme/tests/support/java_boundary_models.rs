@@ -233,12 +233,18 @@ fn exit_status_translation_is_local_to_each_evaluation() {
         ("#t", 0),
         ("#f", 1),
         ("17", 17),
+        ("2147483648", i32::MIN),
+        ("-2147483649", i32::MAX),
+        ("(+ (expt 2 80) 7)", 7),
+        ("(- (+ (expt 2 80) 7))", -7),
         ("'normal", 0),
         ("\"normal\"", 0),
     ] {
         let result = run(
             &mut vm,
-            &format!("(exit {argument}) (display 'unreachable)"),
+            &format!(
+                "(guard (c (else (display 'caught))) (exit {argument})) (display 'unreachable)"
+            ),
         );
         assert_eq!(result.exit_status, Some(status));
         assert!(result.output.is_empty());

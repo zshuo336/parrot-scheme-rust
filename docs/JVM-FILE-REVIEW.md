@@ -1,5 +1,13 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 精确整数退出与宿主状态
+
+本轮从指定的 `../languages/parrot-scheme-jvm` 读取提交 `10a338d48cb58c0449762b6e7e2e818a51466daf`，逐文件比对 573 份输入。12 个文件变化涉及退出原语及测试、构建入口及版本号、SDK 和语言手册、R6RS 义务说明。原版及确定性 JVM 各通过 1,415 个测试方法。[上游审查](progress/evidence/jvm-exit-10a338d-r01-review/report.json)
+
+Rust 现在直接读取精确整数的低 32 位作为有符号退出状态。扩展后的迁移测试在 `guard` 内调用 `exit`，逐例核对退出码、被跳过的输出及同一宿主再次求值。109 个输入在两份 JVM、AArch64 和 Cortex-M7 的两种堆配置上共执行 545 次，包含 4,096 位整数。[跨端测试](progress/evidence/jvm-exit-10a338d-r01-exit-targets/report.json)
+
+同一候选合入原生函数分派的只读快照，可在注册新库时进行可恢复的复制。宿主启动测试记录了减少的内存申请和实测耗时。默认及无默认特性工作区分别通过 3,432 和 2,875 项，另核对 4,565 个迁移断言及 1,343 个共享程序。[宿主开销](progress/evidence/jvm-errata-49959c4-r01-native-start-cost/report.json) · [工作区](progress/evidence/jvm-exit-10a338d-r01-workspace/report.json) · [迁移](progress/evidence/jvm-exit-10a338d-r01-migration/report.json) · [差分](progress/evidence/jvm-exit-10a338d-r01-final-differential/report.json)
+
 ## 2026-12-08 R6RS 勘误与离线手册
 
 从指定的 `../languages/parrot-scheme-jvm` 采集提交 `49959c4562984aa33921af693cf37c1a6cd131e9` 的 573 个文件。相对 `187bd808`，变动涉及八个文件，包括中文勘误、官方 HTML、手册和离线打包工具。运行时和测试源码逐文件相同。Rust SDK 加入随包 HTML 后，主报告 33 条、库报告 49 条勘误可离线查阅。五组关联语料的 35 个程序在 Rust 与 JVM 上共执行 70 次，输出均符合预期。[勘误审查与离线链接](progress/evidence/jvm-errata-49959c4-r01-errata-docs/report.json)

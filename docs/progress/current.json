@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T07:42:34.846833+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.428。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
-  "current_task_id": "T06-04",
-  "current_detail": "长十进制读取修订版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "updated": "2026-12-08T07:51:39.607841+00:00",
+  "scope_change": "新增小步 T00-04.294。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "正式启用 10a338d4 的 JVM 语言基线",
+  "current_task_id": "T00-04",
+  "current_detail": "正式对齐 10a338d4 的精确整数退出语义，宿主接收有符号低 32 位。合入可恢复的原生分派快照。原版及确定性 JVM 各通过 1415 个方法，Rust 双配置通过 3432/2875 项，另核对 4565 个迁移断言和 1343 个共享程序。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,149 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-exit-10a338d-r01-source",
+      "title": "切换唯一上游快照及当前规范索引",
+      "detail": "正式对齐 10a338d4 的精确整数退出语义，宿主接收有符号低 32 位。合入可恢复的原生分派快照。原版及确定性 JVM 各通过 1415 个方法，Rust 双配置通过 3432/2875 项，另核对 4565 个迁移断言和 1343 个共享程序。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "96459b4b18bebfd35eedf7180b24eb3042a4bcac63a2a574cfe1b315a6b1ed76"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-final-differential",
+      "title": "逐项比对 1343 个共享程序",
+      "detail": "差分 1343/1343 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7e0b1e6b49001e162fe7c79c7d63dff7cf9f95e86c3db00676500786018b9e4e"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-regression-fixtures",
+      "title": "从同尺寸的真实分配中定位展开 VM 并复验",
+      "detail": "首次运行命中了与展开 VM 同尺寸的验证器分配。修订测试用精确错误消息定位实际的 VM 装箱，再在同一次分配持续拒绝；两个配置均验证旧绑定和重试。首次 M7 退出夹具误期望一个未指定值，修订为无返回值后 109 个输入在内外堆全部通过。旧失败日志保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-regression-fixtures/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ad1bf0af48c5faca34f659f6f5cf33c2ff47242e8059c7a9e2de70f044d0733d"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exit-targets",
+      "title": "在两份 JVM、AArch64 和 M7 上核对宽整数退出",
+      "detail": "109 个退出输入分别在两份 JVM、AArch64 和 Cortex-M7 两种堆配置上核验，含 4096 位整数。宿主执行逐例核对完整有符号状态及同引擎再次求值，M7 同时核对返回值与不可达输出。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exit-targets/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0fdb9759dd46027597ac84bca90b722d41942c08ce449f058af84c0f76fd4064"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-index",
+      "title": "重建 R6RS 声明、断言和测试索引",
+      "detail": "按 10a338d4 生成 748 个声明、404 项规范义务与 1162 个 Rust 测试入口的双向索引。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b9d7fb45a2dc30b82375d6014e880606701f9f1bc494edff04448567cddf8730"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-standard",
+      "title": "按最新手册对应的 JVM 复验 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "30b188ab72bea884614d2833f0a0d96eea109a94ed9ca12c2a5b072cdfd15ef6"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-migration",
+      "title": "按正式提交核对全部 JVM 断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1424ee94cba6f274943fba30b2d2412524efb652d77fa7a14829f6d39ed534ff"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-workspace",
+      "title": "完成两种 Rust 配置的同源码工作区回归",
+      "detail": "原生分派与宽整数退出修订版在完整 std 配置通过 3432 项，无默认特性配置通过 2875 项，并通过 Clippy。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "896d6303503f7755e039a3b0ade6f90fa83d20eca3134e39f0c83c3c92a96567"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-reference",
+      "title": "确定性 JVM 1415 个方法全过",
+      "detail": "JVM原始JUnit 1415项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c987187ac8edf03447cf548aa91a951facb151ef57a7c63f6ecd9f970583fb7d"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-original",
+      "title": "原版 JVM 1415 个方法全过",
+      "detail": "JVM原始JUnit 1415项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b5ef19de304f025c1b5a38c45a614b1b1b38b8e73e8ebd21102ce8f969a0e01c"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-review",
+      "title": "逐文件核对 rc.7 的退出语义、版本和文档",
+      "detail": "逐文件核对 573 份输入，12 个变动涉及 1 个退出原语、1 个测试类、1 个规范义务文件、5 份版本与构建入口、4 份文档。精确整数退出状态取有符号低 32 位。手册另补充 Unicode 5.0 与 15.1 的折叠说明。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c95ee7aa6b79c3e8f8827d6998cfd69d9a3e641e3e4fcdbd73543bb73f8384cc"
+    },
     {
       "id": "jvm-bytewidth-67462ce-r01-slicekit-gates-19",
       "title": "核对该源码版本的 19 道软件发行检查",
