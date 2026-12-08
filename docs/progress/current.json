@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T03:45:45.979945+00:00",
-  "scope_change": "新增小步 T04-04.336。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "修复记录元数据与构造描述符在真实分配拒绝时中止",
+  "updated": "2026-12-08T03:51:42.691747+00:00",
+  "scope_change": "新增小步 T04-04.338。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "核对两种端侧架构上的 R6RS 记录与条件行为",
   "current_task_id": "T04-04",
-  "current_detail": "8 种 R6RS 记录元数据查询及构造描述符创建在两配置、单次与持续拒绝下曾全部中止。改为借用描述符、共享不可变标识符后，36 组共 48 次实际分配拒绝返回资源错误，原绑定保留，同 VM 回收后重试成功。",
+  "current_detail": "4 个 R6RS 脚本检查继承记录的字段与别名、描述符字段名向量的独立性、复合条件顺序及自定义条件。确定性 JVM、AArch64、Cortex-M7 两种堆共执行 16 次，输出逐字节符合各自期望。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-records-targets",
+      "title": "核对两种端侧架构上的 R6RS 记录与条件行为",
+      "detail": "4 个 R6RS 脚本检查继承记录的字段与别名、描述符字段名向量的独立性、复合条件顺序及自定义条件。确定性 JVM、AArch64、Cortex-M7 两种堆共执行 16 次，输出逐字节符合各自期望。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-records-targets/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "be808cc83bddf9da3bc7068473ade4872bd08aa781b36cea38ab37fa81368942"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 34,088 / 31,066 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f6d7ce0b752a94c932a76746c18112ef4ce71b4a913bd6551731bd7e5a22bc7d"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-sdk",
+      "title": "交付宽精确数分片输出修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7ec8b238181b74fcd4335ebb9de65a06a0622a941143651f3121b80f2913e6bb"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-historical-incremental-cleanup",
+      "title": "清理旧构建批次的增量缓存",
+      "detail": "在项目隔离环境内清理 110 个已停用至少 4 天的 Cargo 增量编译缓存，合计 59718 个中间文件，按唯一占用释放 35.14 GiB。逐目录核对 Cargo 标记、进程及构建锁，仅处理 rustc 增量会话，保留可执行程序和原始报告。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-historical-incremental-cleanup/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3a1fcd39b89709adf44a0ba5d8787a0073abf170ff4c27d5c428914b87beb028"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-record-fields",
+      "title": "重放 16 个记录及条件调用的单次与持续拒绝",
+      "detail": "合并记录字段与复合条件修复，7 个新增调用在两配置、单次和持续拒绝下的 28 次进程中止均已消除。同一源码重放上述调用与 9 个记录元数据调用，共 64 组，92 次实际内存拒绝全部返回资源错误；原字段及结果绑定保留，回收后同 VM 可重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-record-fields/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b3ed3996f3bfeb659a08a7d5155e8da88b230c26412a0c01ac6f0f65fd05ab01"
+    },
     {
       "id": "jvm-rc5-1dedf37-r01-record-metadata",
       "title": "重放 9 个记录接口的单次与持续拒绝",
