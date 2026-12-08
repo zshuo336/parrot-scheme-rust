@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T00:13:11.743438+00:00",
-  "scope_change": "新增小步 T06-04.238。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "交付宽哈希键与宿主结果修订版的可复建源码 SDK",
+  "updated": "2026-12-08T00:15:48.989340+00:00",
+  "scope_change": "新增小步 T06-04.204。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "从0.2.3 上游 NaN 与库阶段修订版 SDK 执行两小时压力验收",
   "current_task_id": "T06-04",
-  "current_detail": "源码 SDK 已双次制包逐字节核对，空缓存重建再次逐名通过 3,389/2,833 项。",
+  "current_detail": "本版本 SDK 完成实足两小时压力测试，共 57388 轮。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-nan-soak",
+      "title": "从0.2.3 上游 NaN 与库阶段修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-nan-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c6c2d6dbf2e06a395cdb11852feab1a6c1f59c3531401949826e724131157ba7"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b7519674ec650aec4351ddb76e48748bbb95faab8e9f0f3f413bccf9857c358f"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 33,724 / 30,702 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "46082aa8b0a07e6a016848e4a8f6fc5c2f84c2bfa02b9e43a14042557344efeb"
+    },
     {
       "id": "jvm-wide-577bb6f-r01-wide-sdk",
       "title": "交付宽哈希键与宿主结果修订版的可复建源码 SDK",
