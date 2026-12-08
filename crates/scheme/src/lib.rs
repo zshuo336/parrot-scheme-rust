@@ -40,6 +40,7 @@ mod files;
 mod finite_decimal;
 mod flonums;
 mod gc_work;
+mod half_pi;
 mod hashtables;
 mod heap;
 #[cfg(feature = "std")]

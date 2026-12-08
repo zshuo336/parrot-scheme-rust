@@ -7362,7 +7362,8 @@ fn java_0479_exactcomplexrangetest_invalidargumentsandthepublicexactmagnitudelim
     );
 }
 #[test]
-fn java_0480_exactcomplexrangetest_invalidargumentsandthepublicexactmagnitudelimitremainchecked_3() {
+fn java_0480_exactcomplexrangetest_invalidargumentsandthepublicexactmagnitudelimitremainchecked_3()
+{
     check(
         "ExactComplexRangeTest#invalidArgumentsAndThePublicExactMagnitudeLimitRemainChecked/3",
         "(import (rnrs)) (let ((scale (- (bitwise-arithmetic-shift 1 65534) 1))) (= (* 5 scale) (magnitude (make-rectangular (* 3 scale) (* 4 scale)))))",
@@ -7371,7 +7372,8 @@ fn java_0480_exactcomplexrangetest_invalidargumentsandthepublicexactmagnitudelim
     );
 }
 #[test]
-fn java_0481_exactrangetest_shiftstorageischargedbeforematerializationandthenextevaluationcanrun_3() {
+fn java_0481_exactrangetest_shiftstorageischargedbeforematerializationandthenextevaluationcanrun_3()
+{
     check(
         "ExactRangeTest#shiftStorageIsChargedBeforeMaterializationAndTheNextEvaluationCanRun/3",
         "(import (rnrs) (rnrs eval)) (guard (c (else 'caught)) (bitwise-length (bitwise-arithmetic-shift-left 1 16000000)))",
@@ -14176,7 +14178,8 @@ fn java_1007_mixedarithmeticcontracttest_exactcomplexdivisionboundsthepublicresu
     );
 }
 #[test]
-fn java_1008_mixedarithmeticcontracttest_exactcomplexdivisionboundsthepublicresultafterintermediatecancellation_2() {
+fn java_1008_mixedarithmeticcontracttest_exactcomplexdivisionboundsthepublicresultafterintermediatecancellation_2()
+ {
     check(
         "MixedArithmeticContractTest#exactComplexDivisionBoundsThePublicResultAfterIntermediateCancellation/2",
         "(import (rnrs)) (let* ((h (expt 2 40000)) (z (* (make-rectangular h 1) h))) (and (= (real-part z) (bitwise-arithmetic-shift-left 1 80000)) (= (imag-part z) h)))",
@@ -22174,7 +22177,8 @@ fn java_1551_syntaxcasetest_partiallistsyntaxpreservescapturedtailidentityandlit
 }
 
 #[test]
-fn java_1552_evalconditiontest_evalpreservesexplicittransformerconditionsandtheoffendingidentifier_1() {
+fn java_1552_evalconditiontest_evalpreservesexplicittransformerconditionsandtheoffendingidentifier_1()
+ {
     check(
         "EvalConditionTest#evalPreservesExplicitTransformerConditionsAndTheOffendingIdentifier/1",
         "(import (rnrs) (rnrs eval)) (define env (environment '(for (rnrs) run expand))) (define (inspect expr) (guard (c ((syntax-violation? c) (list (condition-who c) (condition-message c) (syntax->datum (syntax-violation-form c)) (identifier? (syntax-violation-subform c)) (syntax->datum (syntax-violation-subform c))))) (eval expr env))) (define expr '(let-syntax ((m (lambda (s) (syntax-case s () [(_ item) (syntax-violation 'custom \"bad item\" s #'item)])))) (m bad))) (list (inspect expr) (eval '(+ 40 2) env))",
@@ -22250,5 +22254,15 @@ fn java_1559_exactrangetest_widepoweranditsreciprocalkeepthemathematicalvalue_1(
         "(import (rnrs) (rnrs eval)) (let ((z (expt 2 75000)) (q (expt 2 -75000))) (list (exact? q) (= (numerator q) 1) (= z (denominator q)) (= z (bitwise-arithmetic-shift-left 1 75000)) (= (* z q) 1)))",
         "write",
         "(#t #t #t #t #t)",
+    );
+}
+
+#[test]
+fn java_1560_wideangletest_exactintegerbeyondtableisreducedbeforerounding_1() {
+    check(
+        "WideAngleTest#exactIntegerBeyondTableIsReducedBeforeRounding/1",
+        "(import (rnrs)) (sin (bitwise-arithmetic-shift-left 1 140000))",
+        "write",
+        "-0.9973436570583636",
     );
 }

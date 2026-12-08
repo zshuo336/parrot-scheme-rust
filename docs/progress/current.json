@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T15:19:26.697781+00:00",
-  "scope_change": "新增小步 T04-01.203。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "采用宽精确数的已验收源码",
-  "current_task_id": "T00-02",
-  "current_detail": "采用指定 JVM 的 c19aecc 精确数更新。双 JVM 各 1,433 项，Rust 默认配置 3,479 项、无默认特性 2,913 项，迁移断言 4,596 项、共享程序 1,364 项和 439 项规范义务均已通过。",
+  "updated": "2026-12-08T15:23:51.863310+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.589。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐项核对当前发行包的 19 道软件检查",
+  "current_task_id": "T06-04",
+  "current_detail": "动态角度约简版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,123 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "动态角度约简版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b731eb3e8e6ec2e07c729b198cc792a69401fb744de4e011e247eb0adbc56a93"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-workspace",
+      "title": "动态角度约简版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,483 项、排除 CLI 的无默认特性配置 2,917 项，复用了动态角度约简候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "281c0a1f6a8fd33209778f8212dbf238ea5750b8e6954c5eef51d4739591092f"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-retry-tools",
+      "title": "校验后台中断及复验报告选择",
+      "detail": "默认测试启动入口继承忽略中断信号时，完整 JUnit 仍通过 1,437 项。选定的原版与参考版均核对报告摘要、XML 和参考 JAR。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-retry-tools/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1fb2426784f4bc98c41cdece5cbd7f374f24f74fd4c54dc7ace6d3f46b9875d1"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1a49f6a2d6fe6a4e804b56dd4f435069297c80e16ad4f0b15cf17142e1ed0708"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "动态角度约简版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c420d9b17b64a8ad65cb73bc9cacd2f7bdc09a6ac3636b8f0cc43f9571f44508"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-migration",
+      "title": "绑定 4605 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cf3cf388dc72a4d3c6224008d0f235509cf5da22413c7df0fa5e461c8652c3f1"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-differential",
+      "title": "绑定 1364 个共享程序",
+      "detail": "差分 1364/1364 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "936fc41d1d582484d5c6c7dc7e404b07ea9d52925e0be77def9050f663d19cd6"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-source",
+      "title": "晋级动态精确角度约简实现",
+      "detail": "采用指定 JVM 的 625bafa 超大精确角度修订。双 JVM 各通过 1,437 项。Rust 默认配置 3,483 项、无默认特性 2,917 项、迁移断言 4,605 项、共享程序 1,364 项和 439 项规范义务均已通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1f7cbc2f6f83c04d9df3705ea52ace2392bae0d39d086c756ebdb8807cca630b"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-final-differential",
+      "title": "差分重放最新 JVM 和 Rust",
+      "detail": "差分 1364/1364 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b130b9e97424f4d217fecc1d13f266426d7f80d53f2bad648ee16b7c9ceb8fd2"
+    },
     {
       "id": "jvm-wide-angle-625bafa-r01-index",
       "title": "导出超大角度版规范双向索引",

@@ -1,6 +1,7 @@
-use crate::checked_magnitude::{allocation, product, sum};
+use crate::checked_magnitude::{allocation, sum};
+use crate::half_pi::{Precision, checked_bits, shift};
 use crate::{Cancellation, Error, ErrorKind, Number, Result, resources::ResourceBudget};
-use num_bigint::{BigInt, MagnitudeDivision, Sign};
+use num_bigint::{BigInt, Sign};
 use num_rational::BigRational;
 use num_traits::{One, Signed, Zero};
 
@@ -45,38 +46,47 @@ impl ReducedAngle {
             .saturating_add(96)
             .saturating_sub(d.bits())
             .max(128);
-        while bits <= BITS {
-            // BigInteger.bitLength excludes the sign bit for negative powers of two.
-            let n_width = crate::integers::bit_length(n);
-            crate::runtime_costs::integer_bits(n_width.max(d.bits()) + bits + 2, budget, cancel)?;
-            let octets = bits.div_ceil(8) as usize;
-            let (_, prefix) =
-                crate::integer_input::binary_field(&HALF_PI[..=octets], false, false, usize::MAX)?
-                    .into_parts();
-            let prefix = prefix
-                .try_shift_magnitude(bits as i64 - (octets * 8) as i64)
-                .map_err(allocation)?;
-            let unit = product(d.magnitude(), &prefix, cancel)?;
-            let scaled = n
-                .magnitude()
-                .try_shift_magnitude(bits as i64)
-                .map_err(allocation)?;
-            let mut division = MagnitudeDivision::new(scaled, &unit).map_err(allocation)?;
-            let (mut quotient, mut upper) = loop {
-                if let core::task::Poll::Ready(parts) = division.advance() {
-                    break parts;
-                }
-                if let Some(token) = cancel {
-                    token.check()?;
-                }
+        let precision = Precision { budget, cancel };
+        let twos = d
+            .magnitude()
+            .trailing_zeros()
+            .expect("positive rational denominator");
+        loop {
+            checked_bits(bits)?;
+            let prefix = if bits <= BITS {
+                let octets = bits.div_ceil(8) as usize;
+                let (_, prefix) = crate::integer_input::binary_field(
+                    &HALF_PI[..=octets],
+                    false,
+                    false,
+                    usize::MAX,
+                )?
+                .into_parts();
+                shift(&prefix, bits as i64 - (octets * 8) as i64)?
+            } else {
+                precision.floor(bits)?
             };
+            let common = twos.min(bits);
+            let denominator = shift(d.magnitude(), -(common as i64))?;
+            let unit = precision.multiply(&denominator, &prefix)?;
+            let left_shift = bits - common;
+            let scaled_bits = n.bits() + left_shift;
+            if scaled_bits >= i32::MAX as u64 {
+                return Err(Error::try_message(
+                    ErrorKind::Restriction,
+                    "Scaled angle exceeds integer index range",
+                ));
+            }
+            precision.storage(scaled_bits)?;
+            let scaled = shift(n.magnitude(), left_shift as i64)?;
+            let (mut quotient, mut upper) = precision.div_rem(scaled, &unit)?;
             let upper_negative = upper.try_shift_magnitude(1).map_err(allocation)? > unit;
             if upper_negative {
                 quotient = quotient.try_mul_add_u32(1, 1).map_err(allocation)?;
                 upper = unit - &upper;
             }
             // The true scaled remainder lies between signed_upper-error and signed_upper.
-            let error = product(&quotient, d.magnitude(), cancel)?;
+            let error = precision.multiply(&quotient, &denominator)?;
             if error.is_zero() || upper.bits() > error.bits() + 72 {
                 let twice = upper.try_shift_magnitude(1).map_err(allocation)?;
                 let (negative, magnitude) = if upper_negative {
@@ -91,8 +101,7 @@ impl ReducedAngle {
                 } else {
                     Sign::Plus
                 };
-                let denominator = d
-                    .magnitude()
+                let denominator = denominator
                     .try_shift_magnitude(bits as i64 + 1)
                     .map_err(allocation)?;
                 let remainder = BigRational::new_raw(
@@ -113,15 +122,17 @@ impl ReducedAngle {
                     tiny,
                 });
             }
-            if bits == BITS {
-                break;
+            let mut next = if bits < BITS {
+                (bits * 2).min(BITS)
+            } else {
+                bits + bits / 2
+            };
+            let input_precision = n.bits() + 96;
+            if input_precision > bits {
+                next = next.min((bits + 128).max(input_precision));
             }
-            bits = (2 * bits).min(BITS);
+            bits = next;
         }
-        Err(Error::new(
-            ErrorKind::Restriction,
-            "Exact angle reduction precision exceeded",
-        ))
     }
 
     pub(crate) fn component(&self, cosine: bool) -> f64 {

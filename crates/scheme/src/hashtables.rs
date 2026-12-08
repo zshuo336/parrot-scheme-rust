@@ -3,9 +3,9 @@ use crate::{
     heap::{Object, Value},
     vm::Vm,
 };
-use alloc::vec::Vec;
 #[cfg(test)]
 use alloc::vec;
+use alloc::vec::Vec;
 use num_traits::ToPrimitive;
 
 mod text;
@@ -154,7 +154,9 @@ fn enumerate(vm: &mut Vm, value: &Value, include_values: bool) -> Result<Value> 
         }
     }
     let keys = vm.heap.alloc(Object::Vector(keys, true))?;
-    let Some(values) = values else { return Ok(keys) };
+    let Some(values) = values else {
+        return Ok(keys);
+    };
     let values = vm.heap.alloc(Object::Vector(values, true))?;
     let pair = crate::vm::return_bundle([keys, values])?;
     vm.heap.alloc(Object::Vector(pair, true))

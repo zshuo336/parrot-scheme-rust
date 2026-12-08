@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-exact-range-c19aecc-r01-source",
+  "revision": "jvm-wide-angle-625bafa-r01-anglekit-gates-6",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "f0becf7abcf27b1d22c8fff27995ce66827a0f423d4fb4e1f85202a72fc891a2"
+  "current_jvm_archive_sha256": "79b2ae38f0c9d787e94993c081beed36285b6adf1177862595a122b44fe958a1"
 }

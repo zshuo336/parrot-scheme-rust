@@ -58,7 +58,10 @@ fn exact_division_limits_only_requested_results() {
             "#t",
         );
     }
-    check("(let ((square (* n n)) (r (/ 1 (* n (+ n 1))))) (list (= (div n s) square) (= (div0 n s) square) (= (mod s t) r) (= (mod0 s t) r) (equal? (call-with-values (lambda () (div-and-mod n s)) list) (list square 0)) (equal? (call-with-values (lambda () (div0-and-mod0 s t)) list) (list 1 r))))", "(#t #t #t #t #t #t)");
+    check(
+        "(let ((square (* n n)) (r (/ 1 (* n (+ n 1))))) (list (= (div n s) square) (= (div0 n s) square) (= (mod s t) r) (= (mod0 s t) r) (equal? (call-with-values (lambda () (div-and-mod n s)) list) (list square 0)) (equal? (call-with-values (lambda () (div0-and-mod0 s t)) list) (list 1 r))))",
+        "(#t #t #t #t #t #t)",
+    );
 }
 fn evaluate(source: &str) -> Number {
     let mut vm = Vm::default();

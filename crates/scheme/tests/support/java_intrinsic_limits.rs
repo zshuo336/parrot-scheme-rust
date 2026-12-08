@@ -118,7 +118,9 @@ fn uncaught_restriction_does_not_poison_interaction() {
     let mut engine = Engine::default();
     let session = engine.interaction().unwrap();
     session.evaluate("init.ss", "(define n 40)").unwrap();
-    let error = session.evaluate("limit.ss", "(expt 2 18446744073709551616)").unwrap_err();
+    let error = session
+        .evaluate("limit.ss", "(expt 2 18446744073709551616)")
+        .unwrap_err();
     assert_eq!(error.kind, ErrorKind::Restriction);
     assert_eq!(
         session.evaluate("reuse.ss", "(+ n 2)").unwrap().values,

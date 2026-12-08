@@ -117,6 +117,7 @@
     "core/src/test/java/parrot/lang/scheme/UnicodeContractTest.java": "f4a3c95113598cb4c1a0fb9dde7cafb0902e22a054d26da7b70f0cb5eef16bd4",
     "core/src/test/java/parrot/lang/scheme/UnicodeLibraryTest.java": "97168f55c69a7311ba3b89caa9270cb1d4a2d1787f637988fb93e7f4102c462d",
     "core/src/test/java/parrot/lang/scheme/VerifierTest.java": "e096fe4c7ffbb23267dbc8fe4abe6ab61e4a196d93a1dc599b8abf4ca4df02c6",
+    "core/src/test/java/parrot/lang/scheme/WideAngleTest.java": "a6e3d11ca8997d58f2267c2efe42878ad857ec7ff96305e4648fc1dd7dc24af4",
     "core/src/test/java/parrot/lang/scheme/WorkBudgetTest.java": "3d937af1dd4fc1ffb29138a1a40e890bfc7b6208fe5085ec3d39de357af44076",
     "core/src/test/java/parrot/lang/scheme/ZeroExponentiationTest.java": "357a7c280f85d20c36094e6105b5f109d41787dbc6d2c7f16614c673871a46f4",
     "cli/src/test/java/parrot/lang/scheme/cli/JsonIOTest.java": "8f0b5a9e1fd4c4de36fab42c421d58f811f6c58605fc9f659381951726f0459f",
@@ -8693,6 +8694,35 @@
         "ExactRangeTest#shiftStorageIsChargedBeforeMaterializationAndTheNextEvaluationCanRun/1",
         "ExactRangeTest#shiftStorageIsChargedBeforeMaterializationAndTheNextEvaluationCanRun/2",
         "ExactRangeTest#shiftStorageIsChargedBeforeMaterializationAndTheNextEvaluationCanRun/4"
+      ]
+    },
+    {
+      "rust_tests": [
+        "both_sides_of_quarter_turn_fit_default_budget"
+      ],
+      "assertions": [
+        "WideAngleTest#bothSidesOfQuarterTurnFitDefaultBudget/1"
+      ]
+    },
+    {
+      "rust_tests": [
+        "host_budget_can_stop_refinement_and_reuse_the_engine"
+      ],
+      "assertions": [
+        "WideAngleTest#hostBudgetCanStopRefinementAndReuseTheEngine/1",
+        "WideAngleTest#hostBudgetCanStopRefinementAndReuseTheEngine/2",
+        "WideAngleTest#hostBudgetCanStopRefinementAndReuseTheEngine/3",
+        "WideAngleTest#hostBudgetCanStopRefinementAndReuseTheEngine/4"
+      ]
+    },
+    {
+      "rust_tests": [
+        "half_pi::tests::dynamic_series_polls_host_cancellation"
+      ],
+      "assertions": [
+        "WideAngleTest#dynamicSeriesPollsHostCancellation/1",
+        "WideAngleTest#dynamicSeriesPollsHostCancellation/2",
+        "WideAngleTest#dynamicSeriesPollsHostCancellation/3"
       ]
     }
   ]

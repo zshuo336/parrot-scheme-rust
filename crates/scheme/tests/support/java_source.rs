@@ -427,7 +427,10 @@ fn public_identity_rejects_unpaired_utf16_before_creating_a_digest() {
 fn reader_limits_before_stack_overflow_and_linear_token_work() {
     let started = std::time::Instant::now();
     for (source, kind) in [
-        (format!("{}0{}", "(".repeat(140), ")".repeat(140)), ErrorKind::Restriction),
+        (
+            format!("{}0{}", "(".repeat(140), ")".repeat(140)),
+            ErrorKind::Restriction,
+        ),
         ("中".repeat(400_000), ErrorKind::Restriction),
         (format!("{}1", "#e".repeat(40_000)), ErrorKind::Reader),
     ] {

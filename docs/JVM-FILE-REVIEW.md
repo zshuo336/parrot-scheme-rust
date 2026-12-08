@@ -1,5 +1,9 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 超大精确角度
+
+快照 625bafa 含 583 个文件。Rust 对超出内置表的精确角用 Chudnovsky 级数的相邻部分和确定 π/2 的上下界，约去分母中的二进制公因子。极点两侧、工作预算拒绝后的 VM 重用以及取消均有执行记录。双 JVM 各通过 1,437 个方法，Rust 双配置工作区分别通过 3,483 和 2,917 项。4,605 个迁移断言逐项核对。[专项验收](progress/evidence/jvm-wide-angle-625bafa-r01-angle-focus/report.json) · [共享程序](progress/evidence/jvm-wide-angle-625bafa-r01-final-differential/report.json)
+
 ## 2026-12-08 宽精确数与宿主预算
 
 基线 c19aecc 的完整快照含 581 个文件。两个 JVM 各通过 1,433 个 JUnit 方法。Rust 工作区默认配置通过 3,479 项，无默认特性通过 2,913 项。两端重放 1,364 个共享程序并核验 4,596 项迁移断言。数值塔另以 Chez 核对 7 个程序。[迁移原件](progress/evidence/jvm-exact-range-c19aecc-r01-migration/report.json) · [共享程序](progress/evidence/jvm-exact-range-c19aecc-r01-final-differential/report.json)
