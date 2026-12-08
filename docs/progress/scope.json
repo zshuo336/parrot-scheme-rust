@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-complex-power-b71efb8-r01-numeric-mcu-kit",
+  "revision": "jvm-rc5-1dedf37-r01-widthkit-cli-kit",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "7a902305e780c8cbf6a12fb52a6ec115f59dfc6b9ba68b82dbbd3b95ff2a24bc"
+  "current_jvm_archive_sha256": "b111f481f46a4239eeb3f797835440cd7dcde774b639ebf9ffc2dd74366eab8c"
 }
