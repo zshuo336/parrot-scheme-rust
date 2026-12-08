@@ -22,7 +22,10 @@ impl SourceName {
         let mut copy = String::new();
         copy.try_reserve_exact(text.len()).ok()?;
         copy.push_str(text);
-        triomphe::Arc::try_new(copy)
+        Self::try_from_owned(copy)
+    }
+    pub(crate) fn try_from_owned(text: String) -> Option<Self> {
+        triomphe::Arc::try_new(text)
             .ok()
             .map(|arc| Self(NameStorage::Diagnostic(arc)))
     }

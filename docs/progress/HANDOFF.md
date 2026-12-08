@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 来源元数据的分配恢复
+
+四处来源存储在两种配置的 16 次真实分配拒绝后恢复。std 3,527 项、no_std 2,950 项、迁移断言 4,631 项、差分程序 1,372 项、R6RS 义务 493 项与五组 M7 仿真通过。 [远端验收](evidence/jvm-model-5d2845d-r01-source-metadata-verified/report.json)
+
 ## 5d2845d 的语言基线
 
 5d2845d 的 598 个文件与已测工作区快照逐字节一致。两种 JVM 各通过 1,444 个方法。正式提交重验 4,631 条迁移断言及 493 条规范义务。Rust 与 JVM 的三组模型共 236 个可判定结果一致，另有 2 个未规定终态。1,372 项共享程序沿用前一批执行，已核对程序输入、全部 JVM JAR 条目和 Rust 源码。[远端验收](evidence/jvm-model-5d2845d-r01-accepted/report.json)

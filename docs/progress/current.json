@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T23:42:59.497034+00:00",
-  "scope_change": "新增小步 T04-04.681。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-08T23:54:32.226165+00:00",
+  "scope_change": "新增小步 T04-04.686。更新小步 0。移除 0，父任务新增及移除均为 0。",
   "headline": "逐项核对当前发行包的 19 道软件检查",
   "current_task_id": "T06-04",
-  "current_detail": "Reader 与模型 版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "current_detail": "Reader 与模型 版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,266 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-model-5d2845d-r01-source-metadata-verified",
+      "title": "核验来源元数据的八组同源码结果",
+      "detail": "四处来源存储在两种配置的 16 次真实分配拒绝后恢复。std 3,527 项、no_std 2,950 项、迁移断言 4,631 项、差分程序 1,372 项、R6RS 义务 493 项与五组 M7 仿真通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-source-metadata-verified/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ce7a6e2f28991ef18b190614237cf663eae5e2489974ce6f4db14079597aa250"
+    },
+    {
+      "id": "jvm-model-5d2845d-r01-source-metadata-differential",
+      "title": "复验来源元数据合批的 1,372 个共享程序",
+      "detail": "差分 1372/1372 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-source-metadata-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bff5538df1ae59bfa359f191d134348ed5743076154e66d197e996b8f446b081"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-modelreaderkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "Reader 与模型 版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-modelreaderkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eacb81ef2e4ffbe7a8c7afe2db711dc51313649b7911183a78978907060dd22f"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-modelreaderkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-modelreaderkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "407d01639847823d95148567a276bd8691c6585c206a0ca1eaaf53f1057c41c6"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-modelreaderkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "Reader 与模型 版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-modelreaderkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "188601ff3c3230faf1510c3120d043a2b02f557fa9d7d7b742ab52ae0d9ceeee"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-modelreaderkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 35,949 / 32,889 条 MIR 调用。84 项源码位置检查通过，另对 25 个 Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-modelreaderkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "680343a32b2829913b6d9c6027112ddf3555b4f9b7bf703d57d48a07b6e771f1"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-modelreaderkit-sdk",
+      "title": "交付Reader 与模型 版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-modelreaderkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f866fe774e5ddcbaca16acd9a43bb9cac29d7a539c838e411cda8073f9dfeebe"
+    },
+    {
+      "id": "jvm-model-5d2845d-r01-source-consumer-retry",
+      "title": "从公开 VM 与源码身份入口验证拒绝后的重试",
+      "detail": "外部 Rust 调用方在 Vm::prepare_named 与 SourceIdentity::from_utf16 两条入口执行 28 次单次及持续分配拒绝。原 VM 的既有绑定在重试时仍返回 42，重建的源码身份与文本一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-source-consumer-retry/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7abb508212d6b2c68242a57bb7fe89d9965bf9150364ef29105f3ddf7fe5bcd4"
+    },
+    {
+      "id": "jvm-model-5d2845d-r01-source-metadata-standard",
+      "title": "复验来源元数据合批的 493 项 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-source-metadata-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4927f9c3f9317a531e10e8759b2cbb1dbd6565bcd46b41ca2a66fe6ce9e47077"
+    },
+    {
+      "id": "jvm-model-5d2845d-r01-source-metadata-migration",
+      "title": "复验来源元数据合批的 4,631 项迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-source-metadata-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1790aa2222876f840e851d39a21a8b254dc739389431d6f95af079804d1f9bc2"
+    },
+    {
+      "id": "jvm-model-5d2845d-r01-unused-candidate-caches",
+      "title": "释放空闲候选的 Rust 增量编译缓存",
+      "detail": "清理指定构建机 24 个无活动进程的 Cargo incremental 目录，共 13.24 GiB。逐目录取得 Cargo 构建锁，保留二进制、源码、归档及原始报告。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-unused-candidate-caches/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ee49c6be50cf3d835b4f0deb93cfe5aa104a4623bf3fa7e5798f294f1e84748a"
+    },
+    {
+      "id": "jvm-model-5d2845d-r01-source-metadata-std",
+      "title": "逐名核对来源元数据修改后的 std",
+      "detail": "自动测试 3527/3527 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-source-metadata-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0e6fd751fc2cb5c6b4bbf25395b1dcce0ac4537ae8e77403619ecb015f1b5010"
+    },
+    {
+      "id": "jvm-model-5d2845d-r01-source-metadata-core",
+      "title": "逐名核对来源元数据修改后的 core",
+      "detail": "自动测试 2950/2950 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-source-metadata-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "207b6ec7160cc0ad55c237c25f605c15ec715fbea5c365f920da9c3bb0bc2107"
+    },
+    {
+      "id": "jvm-model-5d2845d-r01-source-metadata-quality",
+      "title": "核对来源元数据修订 的最低 Rust 版本与静态检查",
+      "detail": "Reader 改动通过格式检查、Rust 1.85 的 std/no_std 构建和两种配置的全目标 Clippy。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-source-metadata-quality/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "804fb91bb26fda7049a68dd93b3a0bce245f5a39bda878864b7dabaca2046956"
+    },
+    {
+      "id": "jvm-model-5d2845d-r01-source-metadata-m7",
+      "title": "在 Cortex-M7 仿真运行五种宏与库会话",
+      "detail": "1 MiB 固定堆的 Cortex-M7 仿真执行顶层宏、局部宏、递归宏、枚举及库导入五种交互会话，已有宏值均保留，五次销毁后的活跃堆均为零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-source-metadata-m7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f594a65c20549f734a380fa88049b690c0af6fdf824b6ee2b226145f94a6b17e"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-modelreaderkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "Reader 与模型 版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-modelreaderkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3df9fa728f21c84b8544e3d94e7c13390e293dd8e98d46f3817dbb4fe6c57e65"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-modelreaderkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 20 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-modelreaderkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1f881d47e30ea83d2f09cd274563d63780110143b296ceecbc727d57df5c3b34"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-modelreaderkit-install",
+      "title": "Reader 与模型 版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-modelreaderkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c6ac6a64b87952f7543ed5e55949434e51802431f372abdcf73474bbe08ddb6c"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-modelreaderkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "Reader 与模型 版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-modelreaderkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "22250d9d75e68eaccf6206e80aa4e8a8d25e80db8248abe3b2a7be2edadbe906"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-modelreaderkit-linux-repeat",
+      "title": "核验Reader 与模型 版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-modelreaderkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6bb079613f30e31c0664d96f9e3178dcdd2c6e9b844e5612f678bae4ca39c7ee"
+    },
     {
       "id": "jvm-model-5d2845d-r01-source-metadata-recovery",
       "title": "核对源码正文、名称、摘要和索引的分配失败",

@@ -5468,3 +5468,67 @@ fn registered_wait_can_retry_after_reservation_allocation_failure() {
     authority.revoke();
     assert_eq!(closes.load(Ordering::Relaxed), 1);
 }
+
+#[test]
+fn source_text_and_index_handles_recover_after_allocator_denial() {
+    use parrot_scheme_rust::{Cancellation, DatumReader, Limits};
+    const CHILD: &str = "PARROT_SCHEME_SOURCE_CONTROL_OOM";
+    const NAME: &str = "source_text_and_index_handles_recover_after_allocator_denial";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["text", "name", "digest", "index"]);
+        return;
+    };
+    let handle = allocation_mode(&mode);
+    let source = " ".repeat(255) + "42";
+
+    let token = Cancellation::default();
+    let mut vm = Vm::default();
+    vm.eval("(define kept 41)").unwrap();
+    let limits = Limits::default();
+    let name = String::from("x");
+    limit_injection_to_current_thread();
+    // 输入足够宽，位置索引的 Vec 缓冲区与单个控制块有不同的布局。
+    if handle == "digest" {
+        EXACT_BYTES.store(64, Ordering::Relaxed);
+        PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    } else {
+        EXACT_BYTES.store(
+            core::mem::size_of::<usize>() + core::mem::size_of::<String>(),
+            Ordering::Relaxed,
+        );
+        PAYLOAD_ALIGNMENT.store(core::mem::align_of::<usize>(), Ordering::Relaxed);
+        let skip = match handle {
+            "text" => 0,
+            "name" => 1,
+            "index" => 2,
+            _ => unreachable!(),
+        };
+        SKIP_EXACT_MATCHES.store(skip, Ordering::Relaxed);
+    }
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = DatumReader::with_cancellation(name, &source, limits, token);
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result
+        .err()
+        .expect("selected source control block must fail");
+    assert_eq!(error.kind, ErrorKind::Resource);
+    assert_ne!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    if !PERSISTENT.load(Ordering::Relaxed) {
+        let expected = match handle {
+            "text" => "Cannot retain source text",
+            "name" => "Cannot retain source name",
+            "digest" => "Cannot allocate source digest",
+            "index" => "Cannot retain source index",
+            _ => unreachable!(),
+        };
+        assert_eq!(error.message, expected);
+    }
+    let units: Vec<_> = source.encode_utf16().collect();
+    let mut retry = DatumReader::from_utf16("x", &units, Limits::default()).unwrap();
+    let datum = retry.read_next().unwrap().unwrap();
+    assert_eq!(datum.span.start_byte, 255);
+    assert_eq!(datum.span.column, 256);
+    assert_eq!(retry.source().identity().slice(&datum.span).unwrap(), "42");
+    assert!(retry.read_next().unwrap().is_none());
+    assert_eq!(vm.eval("(+ kept 1)").unwrap().values, ["42"]);
+}

@@ -14,7 +14,14 @@ pub struct SourceIdentity {
 #[derive(Clone)]
 enum SourceContent {
     Shared(Arc<str>),
-    Owned(Arc<String>),
+    Owned(triomphe::Arc<String>),
+}
+impl SourceContent {
+    fn try_owned(text: String) -> crate::Result<Self> {
+        triomphe::Arc::try_new(text)
+            .map(Self::Owned)
+            .map_err(|_| crate::Error::allocation_failed("Cannot retain source text"))
+    }
 }
 impl core::ops::Deref for SourceContent {
     type Target = str;
@@ -49,24 +56,39 @@ impl fmt::Debug for SourceIdentity {
 }
 impl SourceIdentity {
     pub fn text(name: impl Into<String>, text: &str) -> Self {
+        let name: String = name.into();
         Self::from_digest(
             name.into(),
             SourceContent::Shared(Arc::from(text)),
             format!("{:x}", Sha256::digest(text.as_bytes())),
         )
     }
-    fn from_digest(name: String, text: SourceContent, sha256: String) -> Self {
+    fn from_digest(name: crate::SourceName, text: SourceContent, sha256: String) -> Self {
         Self {
-            name: name.into(),
+            name,
             sha256,
             utf8_bytes: text.len(),
             content: text,
         }
     }
+    fn try_from_hash(name: String, text: SourceContent, digest: &[u8; 32]) -> crate::Result<Self> {
+        let name = crate::SourceName::try_from_owned(name)
+            .ok_or_else(|| crate::Error::allocation_failed("Cannot retain source name"))?;
+        let mut hex = String::new();
+        hex.try_reserve_exact(64)
+            .map_err(|_| crate::Error::allocation_failed("Cannot allocate source digest"))?;
+        const DIGITS: &[u8; 16] = b"0123456789abcdef";
+        for &byte in digest {
+            hex.push(char::from(DIGITS[usize::from(byte >> 4)]));
+            hex.push(char::from(DIGITS[usize::from(byte & 15)]));
+        }
+        Ok(Self::from_digest(name, text, hex))
+    }
     pub fn from_utf16(name: impl Into<String>, units: &[u16]) -> crate::Result<Self> {
         let name = name.into();
         let text = decode_source_utf16(&name, units, usize::MAX, None)?;
-        Ok(Self::text(name, &text))
+        let hash = Sha256::digest(text.as_bytes());
+        Self::try_from_hash(name, SourceContent::try_owned(text)?, &hash.into())
     }
     pub fn content(&self) -> &str {
         &self.content
@@ -284,7 +306,7 @@ impl fmt::Display for SourceSpan {
 #[derive(Clone)]
 pub struct SourceText {
     identity: Arc<SourceIdentity>,
-    index: Arc<Vec<PositionBlock>>,
+    index: triomphe::Arc<Vec<PositionBlock>>,
 }
 
 const BLOCK_BYTES: usize = u64::BITS as usize;
@@ -413,7 +435,7 @@ impl SourceText {
         text: String,
         token: &crate::Cancellation,
     ) -> crate::Result<Self> {
-        Self::build(name, SourceContent::Owned(Arc::new(text)), Some(token))
+        Self::build(name, SourceContent::try_owned(text)?, Some(token))
     }
     pub(crate) fn from_utf8(
         name: String,
@@ -531,12 +553,13 @@ impl SourceText {
             index.push(block);
         }
         Ok(Self {
-            identity: Arc::new(SourceIdentity::from_digest(
+            identity: Arc::new(SourceIdentity::try_from_hash(
                 name,
                 text,
-                format!("{:x}", hash.finalize()),
-            )),
-            index: Arc::new(index),
+                &hash.finalize().into(),
+            )?),
+            index: triomphe::Arc::try_new(index)
+                .map_err(|_| crate::Error::allocation_failed("Cannot retain source index"))?,
         })
     }
     pub fn identity(&self) -> &Arc<SourceIdentity> {
