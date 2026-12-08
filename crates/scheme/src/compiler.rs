@@ -758,19 +758,6 @@ fn used_name(datum: &Datum) -> &str {
 }
 
 // 输入被库提取和语法构造复制前，显式遍历并预留拥有数据及临时栈的费用。
-fn reserve_compilation_input(forms: &[RuntimeDatum], expansion: &Expansion) -> Result<()> {
-    reserve_input_values(forms.iter(), expansion)
-}
-fn reserve_input_values<'a>(
-    roots: impl Iterator<Item = &'a RuntimeDatum>,
-    expansion: &Expansion,
-) -> Result<()> {
-    expansion.cancellation.check()?;
-    let Some(budget) = &expansion.budget else {
-        return Ok(());
-    };
-    reserve_input_nodes(roots, budget, &expansion.cancellation)
-}
 fn reserve_input_nodes<'a>(
     roots: impl Iterator<Item = &'a RuntimeDatum>,
     budget: &crate::resources::ResourceBudget,
@@ -827,15 +814,17 @@ async fn reserve_located_inputs(
     expansion: &Expansion,
     steps: core::num::NonZeroUsize,
 ) -> Result<()> {
+    reserve_input_values_sliced(nodes.iter().map(|node| &node.value), expansion, steps).await
+}
+
+async fn reserve_input_values_sliced<'a>(
+    values: impl Iterator<Item = &'a RuntimeDatum>,
+    expansion: &Expansion,
+    steps: core::num::NonZeroUsize,
+) -> Result<()> {
     expansion.cancellation.check()?;
     if let Some(budget) = &expansion.budget {
-        reserve_input_nodes_sliced(
-            nodes.iter().map(|node| &node.value),
-            budget,
-            &expansion.cancellation,
-            steps,
-        )
-        .await?;
+        reserve_input_nodes_sliced(values, budget, &expansion.cancellation, steps).await?;
     }
     Ok(())
 }
@@ -1107,7 +1096,7 @@ async fn compile_with_imports_sliced(
 ) -> Result<Program> {
     let (mode, steps) = schedule;
     expansion.cancellation.check()?;
-    reserve_compilation_input(forms, expansion)?;
+    reserve_input_values_sliced(forms.iter(), expansion, steps).await?;
     let expression = matches!(mode, CompileMode::Expression);
     let interactive = matches!(mode, CompileMode::Interaction);
     expansion.epoch = expansion

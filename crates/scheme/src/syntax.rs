@@ -1049,6 +1049,21 @@ fn copy_definition((key, regions): (&str, &[usize])) -> Result<DefinitionReferen
     })
 }
 
+pub(crate) fn copy_output_identifier(id: &Identifier, key: &str) -> Result<Box<Identifier>> {
+    syntax_box(Identifier {
+        source: id.source.clone(),
+        name: identifier_text(&id.name)?,
+        key: identifier_text(key)?,
+        binding: copy_binding(id.binding.map_name(String::as_str))?,
+        reference: id.reference.clone(),
+        definition: id
+            .definition
+            .as_ref()
+            .map(|reference| copy_definition((&reference.key, &reference.regions)))
+            .transpose()?,
+    })
+}
+
 fn wrap_identifier(
     vm: &Vm,
     template: &Wrapped,

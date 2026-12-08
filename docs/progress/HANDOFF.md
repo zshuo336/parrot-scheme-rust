@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 宏输出复制和编译输入的分片预检
+
+宏输出标识符在分配失败时保留原绑定。编译器在登记轮次前按宿主步数预检输入，4,096 项向量可中途取消并重试。合批源码的内存拒绝 176/176 项、std 3,524 项、no_std 2,947 项、迁移断言 4,614 项、差分 1,372 项、R6RS 义务 493 项及五组 Cortex-M7 仿真通过。 [验收原件](evidence/jvm-library-phases-worktree-r01-input-preflight-verified-source/report.json)
+
 ## 宏卫生标记的内存不足恢复
 
 卫生标记在发布编号前准备三个表节点。在双配置的 140 次实际内存拒绝后，同一编译器均成功重试。工作区 std 3,523 项、no_std 2,946 项、迁移断言 4,614 项、跨 VM 差分 1,372 项、R6RS 义务 493 项及五组 Cortex-M7 仿真通过。 [验收原件](evidence/jvm-library-phases-worktree-r01-mark-nodes-verified-source/report.json)

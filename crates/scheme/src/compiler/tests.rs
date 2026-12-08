@@ -410,3 +410,53 @@ fn library_resolution_limits_recover_without_committing_failed_imports() {
     assert_eq!(error.kind, ErrorKind::Library);
     assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
 }
+
+#[test]
+fn wide_input_preflight_yields_before_publishing_an_expansion_epoch() {
+    use core::{
+        future::Future,
+        num::NonZeroUsize,
+        pin::pin,
+        task::{Context, Poll, Waker},
+    };
+    let forms = [RuntimeDatum::list(vec![
+        RuntimeDatum::symbol("quote"),
+        RuntimeDatum::Vector(vec![RuntimeDatum::Boolean(true); 4096]),
+    ])];
+    let limits = Limits::default();
+    let budget = crate::resources::ResourceBudget::new(Default::default()).unwrap();
+    let mut expansion = Expansion::default();
+    expansion.epoch = 14;
+    expansion.budget = Some(budget);
+    let cancel = expansion.cancellation.clone();
+    {
+        let mut future = pin!(compile_with_imports_sliced(
+            &forms,
+            &limits,
+            None,
+            (CompileMode::Expression, NonZeroUsize::new(8).unwrap()),
+            Realm::default(),
+            &mut expansion,
+            None,
+        ));
+        let mut cx = Context::from_waker(Waker::noop());
+        assert!(future.as_mut().poll(&mut cx).is_pending());
+        cancel.cancel();
+        assert!(
+            matches!(future.as_mut().poll(&mut cx), Poll::Ready(Err(e)) if e.kind == ErrorKind::Cancelled)
+        );
+    }
+    assert_eq!(expansion.epoch, 14);
+    expansion.cancellation = crate::Cancellation::default();
+    let result = compile_with_imports(
+        &forms,
+        &limits,
+        None,
+        CompileMode::Expression,
+        Realm::default(),
+        &mut expansion,
+        None,
+    );
+    assert!(result.is_ok(), "{:?}", result.err());
+    assert_eq!(expansion.epoch, 15);
+}

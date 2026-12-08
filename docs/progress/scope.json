@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-library-phases-worktree-r01-readercountedkit-gates-19",
+  "revision": "jvm-library-phases-worktree-r01-compilerinstallkit-cli-kit",
   "active_task_ids": [
     "T00-01",
     "T00-02",

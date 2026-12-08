@@ -1034,14 +1034,16 @@ impl Compiler<'_> {
             }
             Datum::Identifier(id) => {
                 syntax_rules::copy_work::datum(self, d)?;
-                let mut id = id.clone();
+                // Introduced identifiers receive a new key after all output storage is ready.
+                let key = if context.input { id.key.as_str() } else { "" };
+                let mut output = crate::syntax::copy_output_identifier(id, key)?;
                 if !context.input {
-                    id.key = self.output_mark(marks, context.epoch, &id.key, &id.name)?;
+                    output.key = self.output_mark(marks, context.epoch, &id.key, &id.name)?;
                 } else if context.input_origin != self.transformer_input {
                     context.reserve_copy(self.expansion.budget.as_ref())?;
-                    id.reference = Some(self.reference_boundary(context.clone())?);
+                    output.reference = Some(self.reference_boundary(context.clone())?);
                 }
-                Datum::Identifier(id)
+                Datum::Identifier(output)
             }
             Datum::List(items, tail, source) => {
                 let items = items
