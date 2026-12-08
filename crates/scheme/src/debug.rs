@@ -599,6 +599,17 @@ impl Vm {
         Some(())
     }
     pub fn debug_snapshot(&self, failure: Option<&Error>) -> DebugSnapshot {
+        self.snapshot_with_failure(
+            failure,
+            failure.map(ToString::to_string).unwrap_or_default(),
+        )
+    }
+
+    pub(super) fn snapshot_with_failure(
+        &self,
+        failure: Option<&Error>,
+        failure_text: String,
+    ) -> DebugSnapshot {
         let mut truncated = false;
         let scheduled = self.debug_scheduled();
         #[cfg(feature = "std")]
@@ -668,7 +679,7 @@ impl Vm {
                 .map(|(p, _, _)| self.debug_procedure(p))
                 .unwrap_or_else(|| "none".into()),
             arguments,
-            failure: failure.map(ToString::to_string).unwrap_or_default(),
+            failure: failure_text,
             pending,
             instructions: self.debugger.instructions(self.stats.instructions),
             budget_remaining: self

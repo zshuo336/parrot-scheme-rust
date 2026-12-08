@@ -27,6 +27,125 @@ pub(super) fn copy_chars(chars: &[char]) -> Result<String> {
     text.extend(chars.iter().copied());
     Ok(text)
 }
+/// 分两遍处理长消息。先确定 UTF-8 字节数以便精确预留，再逐段编码。
+pub(crate) struct UncaughtMessage {
+    pub(crate) condition: Value,
+    source: Value,
+    kind: ErrorKind,
+    span: Option<crate::SourceSpan>,
+    offset: usize,
+    byte_length: usize,
+    message: Option<String>,
+    display: Option<String>,
+}
+
+impl UncaughtMessage {
+    pub(super) const CHUNK: usize = 256;
+
+    pub(super) fn new(
+        condition: Value,
+        source: Value,
+        kind: ErrorKind,
+        span: Option<crate::SourceSpan>,
+    ) -> Result<Box<Self>> {
+        <Box<_> as fallible_collections::FallibleBox<_>>::try_new(Self {
+            condition,
+            source,
+            kind,
+            span,
+            offset: 0,
+            byte_length: 0,
+            message: None,
+            display: None,
+        })
+        .map_err(|_| allocation())
+    }
+
+    pub(crate) fn advance(
+        &mut self,
+        vm: &mut Vm,
+        prepared_failure: &mut Option<String>,
+    ) -> Result<()> {
+        self.advance_message(vm, prepared_failure)
+            .map_err(|mut error| {
+                if error.kind == ErrorKind::Uncaught {
+                    error.kind = self.kind;
+                }
+                if let Some(span) = self.span.take() {
+                    error = error.with_span(span);
+                }
+                error
+            })
+    }
+
+    fn advance_message(
+        &mut self,
+        vm: &mut Vm,
+        prepared_failure: &mut Option<String>,
+    ) -> Result<()> {
+        // condition 是 GC 根，source 指向该条件不可变的 &message 字段。
+        let Object::String(chars, _) = vm.heap.get(&self.source)? else {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Missing condition message",
+            ));
+        };
+        let end = self.offset.saturating_add(Self::CHUNK).min(chars.len());
+        let chunk = &chars[self.offset..end];
+        let bytes: usize = chunk.iter().map(|c| c.len_utf8()).sum();
+        self.offset = end;
+        if let Some(message) = &mut self.message {
+            message.try_reserve(bytes).map_err(|_| allocation())?;
+            let begin = message.len();
+            message.extend(chunk.iter().copied());
+            if let Some(display) = self.display.as_mut() {
+                if display.try_reserve(bytes).is_ok() {
+                    display.push_str(&message[begin..]);
+                } else {
+                    self.display = None;
+                }
+            }
+            if end == chars.len() {
+                let mut failure =
+                    vm.export_uncaught(self.condition.clone(), core::mem::take(message))?;
+                if self.display.is_none() {
+                    failure = vm.locate_error(failure);
+                    failure.diagnostic_allocation_failed = true;
+                }
+                *prepared_failure = self.display.take();
+                return Err(failure);
+            }
+        } else {
+            self.byte_length = self.byte_length.checked_add(bytes).ok_or_else(allocation)?;
+            if end == chars.len() {
+                let mut message = String::new();
+                message
+                    .try_reserve_exact(self.byte_length)
+                    .map_err(|_| allocation())?;
+                self.message = Some(message);
+                self.offset = 0;
+                let location = self.span.as_ref().or(vm.last_span.as_ref());
+                // 两个 usize 的十进制位数至多各为 usize::BITS，另留格式分隔符。
+                let suffix = location
+                    .map_or_else(|| vm.debug_event().source.name.len(), |s| s.name.len())
+                    .saturating_add(2 * usize::BITS as usize + 8);
+                let kind = self.kind.code();
+                let capacity = self
+                    .byte_length
+                    .saturating_add(kind.len() + 2)
+                    .saturating_add(suffix);
+                let mut display = String::new();
+                if display.try_reserve_exact(capacity).is_ok() {
+                    display.push_str(kind);
+                    display.push_str(": ");
+                    self.display = Some(display);
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
 fn restricted() -> Error {
     Error::try_message(
         ErrorKind::Restriction,
@@ -276,6 +395,94 @@ pub(super) fn export(vm: &Vm, value: &Value, eval: bool) -> Result<Datum> {
                     }
                     result = Datum::List(values, None);
                 }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod uncaught_tests {
+    use super::*;
+    use crate::{RunState, native_work::PendingWork};
+    use alloc::string::ToString;
+
+    fn in_message(vm: &Vm) -> bool {
+        matches!(vm.native_work, Some(PendingWork::Uncaught(_)))
+    }
+
+    #[test]
+    fn coded_host_raise_keeps_its_original_condition_and_port_location() {
+        let mut vm = Vm::default();
+        let result = vm
+            .eval("(condition (make-message-condition (make-string 1025 #\\x3bb)))")
+            .unwrap();
+        let condition = vm.roots.get(&result.objects[0]).unwrap();
+        let span = crate::SourceSpan::synthetic("<input-port>", 25, 25, 3, 7);
+        vm.start_named("caller.ss", "42").unwrap();
+        vm.raise_from(condition.clone(), false, ErrorKind::Reader, Some(&span))
+            .unwrap();
+        let error = loop {
+            vm.try_collect_garbage().unwrap();
+            match vm.run_slice(1) {
+                Ok(RunState::Yielded) => (),
+                Err(error) => break error,
+                _ => panic!("expected reader failure"),
+            }
+        };
+        assert_eq!(error.kind, ErrorKind::Reader);
+        assert_eq!(error.span.as_deref(), Some(&span));
+        assert_eq!(
+            vm.roots.get(error.condition.as_ref().unwrap()).unwrap(),
+            condition
+        );
+        assert_eq!(
+            vm.debugger.failure_snapshot().unwrap().failure,
+            error.to_string()
+        );
+    }
+
+    #[test]
+    fn uncaught_message_survives_collection_cancellation_and_reuse() {
+        let mut vm = Vm::default();
+        vm.eval("(define msg (make-string 1025 #\\x1f642)) (define saved (condition (make-message-condition msg)))").unwrap();
+        for program in [
+            "(raise saved)",
+            "(raise-continuable saved)",
+            "(error #f msg)",
+            "(assertion-violation #f msg)",
+        ] {
+            for cancel_at in [Some(1), Some(6), None] {
+                vm.start_named("wide-raise.ss", program).unwrap();
+                while !in_message(&vm) {
+                    assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+                }
+                let mut slices = 0;
+                let error = loop {
+                    vm.try_collect_garbage().unwrap();
+                    if cancel_at == Some(slices) {
+                        vm.cancel();
+                    }
+                    match vm.run_slice(1) {
+                        Err(error) => break error,
+                        Ok(RunState::Yielded) => slices += 1,
+                        _ => panic!("unexpected terminal state"),
+                    }
+                };
+                if cancel_at.is_some() {
+                    assert_eq!(error.kind, ErrorKind::Cancelled);
+                } else {
+                    assert!(slices >= 5);
+                    assert_eq!(error.kind, ErrorKind::Uncaught);
+                    assert_eq!(error.message, "🙂".repeat(1025));
+                    assert!(error.condition.is_some());
+                    assert_eq!(error.span.as_ref().unwrap().name.as_ref(), "wide-raise.ss");
+                    assert_eq!(
+                        vm.debugger.failure_snapshot().unwrap().failure,
+                        error.to_string()
+                    );
+                }
+                assert!(!in_message(&vm));
+                assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
             }
         }
     }

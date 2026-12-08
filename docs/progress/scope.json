@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-exports-eb2c918-r01-source",
+  "revision": "jvm-macro-doc-187bd80-r01-debugkit-gates-4",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "8de9f6d4fd6c9d2b9639b00d78b63fea5f2d1405e05539f4825d271cddd37419"
+  "current_jvm_archive_sha256": "c6009ce8f7b21e2260ea4c26f2fe4f7efdab109f2bfe9dbb2541cffe6bcf7917"
 }

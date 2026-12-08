@@ -12,6 +12,7 @@ mod code_gc;
 mod debug;
 #[path = "export_datum.rs"]
 mod export_datum;
+pub(crate) use export_datum::UncaughtMessage;
 pub(crate) mod list_spine;
 #[path = "printer.rs"]
 mod printer;
@@ -1904,7 +1905,8 @@ impl Vm {
         if !self.running {
             return Err(Error::try_message(ErrorKind::State, "VM is not running"));
         }
-        let mut outcome = self.run_inner(budget, stop_at_host_boundary);
+        let mut prepared_failure = None;
+        let mut outcome = self.run_inner(budget, stop_at_host_boundary, &mut prepared_failure);
         if let Err(failure) = outcome {
             let mut failure = self.locate_error(failure);
             if !failure.diagnostic_allocation_failed && failure.calls.is_none() {
@@ -1913,9 +1915,16 @@ impl Vm {
             self.debugger.failure = None;
             self.debug_failure_frames.clear();
             if !failure.diagnostic_allocation_failed {
-                match <Box<_> as fallible_collections::FallibleBox<_>>::try_new(
-                    self.debug_snapshot(Some(&failure)),
-                ) {
+                let snapshot = if let Some(mut text) = prepared_failure {
+                    // 错误位置在返回时确定。正文和位置所需空间已按片预留。
+                    failure
+                        .write_location(&mut text)
+                        .expect("formatting into String");
+                    self.snapshot_with_failure(Some(&failure), text)
+                } else {
+                    self.debug_snapshot(Some(&failure))
+                };
+                match <Box<_> as fallible_collections::FallibleBox<_>>::try_new(snapshot) {
                     Ok(snapshot) => self.debugger.failure = Some(snapshot),
                     Err(_) => failure.diagnostic_allocation_failed = true,
                 }
@@ -1959,7 +1968,12 @@ impl Vm {
         }
         outcome.map_err(|failure| self.locate_error(failure))
     }
-    fn run_inner(&mut self, budget: u64, _stop_at_host_boundary: bool) -> Result<RunState> {
+    fn run_inner(
+        &mut self,
+        budget: u64,
+        _stop_at_host_boundary: bool,
+        prepared_failure: &mut Option<String>,
+    ) -> Result<RunState> {
         #[cfg(feature = "std")]
         let budget = if _stop_at_host_boundary && self.host_wait.is_some() {
             1
@@ -2004,9 +2018,10 @@ impl Vm {
                 self.collect_for_execution()?;
             }
             self.since_gc += 1;
-            if let Err(error) = self.step() {
+            if let Err(error) = self.step(prepared_failure) {
                 if let Some((target, _, _)) = &self.expansion_escape {
                     if target.activation == self.activation {
+                        *prepared_failure = None;
                         let (target, values, dynamic) = self.expansion_escape.take().unwrap();
                         self.dynamic = dynamic;
                         self.transfer(target, values)?;
@@ -2028,6 +2043,7 @@ impl Vm {
                 {
                     return Err(error);
                 }
+                *prepared_failure = None;
                 let kind = match error.kind {
                     ErrorKind::Unbound => "&undefined",
                     ErrorKind::Reader => "&lexical",
@@ -2594,30 +2610,32 @@ impl Vm {
         self.deliver(values)
     }
     fn raise(&mut self, condition: Value, continuable: bool) -> Result<()> {
+        self.raise_from(condition, continuable, ErrorKind::Uncaught, None)
+    }
+
+    fn raise_from(
+        &mut self,
+        condition: Value,
+        continuable: bool,
+        kind: ErrorKind,
+        span: Option<&crate::SourceSpan>,
+    ) -> Result<()> {
         let Some(index) = self
             .dynamic
             .iter()
             .rposition(|context| matches!(context.kind, DynamicKind::Handler(_)))
         else {
-            let message = match crate::conditions::message_chars(self, &condition) {
-                Some(chars) => export_datum::copy_chars(chars)?,
+            let message = match crate::conditions::message_string(self, &condition) {
+                Some((source, chars)) if chars.len() > UncaughtMessage::CHUNK && self.running => {
+                    let work =
+                        UncaughtMessage::new(condition, source.clone(), kind, span.cloned())?;
+                    self.native_work = Some(crate::native_work::PendingWork::Uncaught(work));
+                    return Ok(());
+                }
+                Some((_, chars)) => export_datum::copy_chars(chars)?,
                 None => self.render(&condition, false)?,
             };
-            let mut failure = Error::from_message(ErrorKind::Uncaught, message);
-            // 条件可能包含语法对象或过程，无法导出成普通 datum；保留其原始身份。
-            failure.condition = Some(self.roots.keep_condition(condition.clone())?);
-            match self.export(&condition) {
-                Ok(datum) => match <Box<_> as fallible_collections::FallibleBox<_>>::try_new(datum)
-                {
-                    Ok(snapshot) => failure.raised = Some(snapshot),
-                    Err(_) => failure.diagnostic_allocation_failed = true,
-                },
-                Err(export_failure) => {
-                    failure.diagnostic_allocation_failed =
-                        export_failure.diagnostic_allocation_failed;
-                }
-            }
-            return Err(failure);
+            return Err(self.export_uncaught(condition, message)?);
         };
         let DynamicKind::Handler(handler) = self.dynamic[index].kind.clone() else {
             unreachable!()
@@ -2632,9 +2650,25 @@ impl Vm {
         self.pending = Some((handler, args));
         Ok(())
     }
-    fn step(&mut self) -> Result<()> {
+    fn export_uncaught(&mut self, condition: Value, message: String) -> Result<Error> {
+        let mut failure = Error::from_message(ErrorKind::Uncaught, message);
+        // 条件可能包含语法对象或过程，无法导出成普通 datum；保留其原始身份。
+        failure.condition = Some(self.roots.keep_condition(condition.clone())?);
+        match self.export(&condition) {
+            Ok(datum) => match <Box<_> as fallible_collections::FallibleBox<_>>::try_new(datum) {
+                Ok(snapshot) => failure.raised = Some(snapshot),
+                Err(_) => failure.diagnostic_allocation_failed = true,
+            },
+            Err(export_failure) => {
+                failure.diagnostic_allocation_failed = export_failure.diagnostic_allocation_failed;
+            }
+        }
+        Ok(failure)
+    }
+
+    fn step(&mut self, prepared_failure: &mut Option<String>) -> Result<()> {
         if let Some(mut work) = self.native_work.take() {
-            if let Some(result) = work.advance(self)? {
+            if let Some(result) = work.advance(self, prepared_failure)? {
                 use crate::native_work::WorkResult;
                 match result {
                     WorkResult::Value(value) => self.deliver(return_bundle([value])?)?,
@@ -2984,15 +3018,17 @@ impl Vm {
                     }
                     primitives::Action::RaiseCoded(condition, kind) => {
                         let span = self.raised_span.take();
-                        return self.raise(condition, false).map_err(|mut error| {
-                            if error.kind == ErrorKind::Uncaught {
-                                error.kind = kind;
-                            }
-                            if let Some(span) = span {
-                                error = error.with_span(span);
-                            }
-                            error
-                        });
+                        return self
+                            .raise_from(condition, false, kind, span.as_ref())
+                            .map_err(|mut error| {
+                                if error.kind == ErrorKind::Uncaught {
+                                    error.kind = kind;
+                                }
+                                if let Some(span) = span {
+                                    error = error.with_span(span);
+                                }
+                                error
+                            });
                     }
                     #[cfg(feature = "std")]
                     primitives::Action::Suspend => return Ok(()),
@@ -3939,7 +3975,7 @@ mod control_snapshot_budget_tests {
                 vm.running = true;
                 let result = match procedure {
                     Some(proc) => vm.invoke(proc, values.clone()),
-                    None => vm.step(),
+                    None => vm.step(&mut None),
                 };
                 if !result.is_err_and(|e| e.kind == ErrorKind::Resource)
                     || vm.heap.live != live
@@ -4041,7 +4077,7 @@ mod control_snapshot_budget_tests {
                 }]);
                 budget(&mut vm, allocation, work);
                 vm.running = true;
-                let error = vm.step().err();
+                let error = vm.step(&mut None).err();
                 if !error.is_some_and(|e| e.kind == ErrorKind::Resource)
                     || vm.operand_values != n
                     || vm.stack().ok() != Some(&mut stack)

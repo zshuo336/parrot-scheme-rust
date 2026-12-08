@@ -1,4 +1,4 @@
-use parrot_scheme_rust::{Error, SourceSpan};
+use parrot_scheme_rust::{Error, ErrorKind, SourceSpan};
 
 fn revision(span: &SourceSpan) -> String {
     let mut out = span.to_string();
@@ -10,7 +10,14 @@ fn revision(span: &SourceSpan) -> String {
 }
 pub(crate) fn render(error: &Error, source_first: bool) -> String {
     let mut out = match (source_first, &error.span) {
-        (true, Some(span)) => format!("{span} [{}] {}\n", error.kind.code(), error.message),
+        (true, Some(span)) => {
+            let message = if error.kind == ErrorKind::Uncaught && error.condition.is_some() {
+                "Unhandled Scheme exception"
+            } else {
+                error.message.as_str()
+            };
+            format!("{span} [{}] {message}\n", error.kind.code())
+        }
         _ => format!("{error} [{}]\n", error.kind.code()),
     };
     if let Some(span) = &error.span {

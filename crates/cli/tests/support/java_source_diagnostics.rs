@@ -110,3 +110,23 @@ fn batch_macro_errors_identify_library_definition_and_client_call() {
     assert!(error.contains(&format!("定义 {library}:1:")), "{error}");
     assert_eq!(streams.output(), "");
 }
+
+#[test]
+fn uncaught_scheme_conditions_have_the_jvm_command_line_diagnostic() {
+    let dir = Directory::new();
+    for body in [
+        "(error #f \"condition body\")",
+        "(assertion-violation #f \"condition body\")",
+        "(raise 'raised)",
+        "(raise-continuable 'raised)",
+    ] {
+        let file = dir.file("failure.ss", format!("#!r6rs\n(import (rnrs))\n{body}\n"));
+        let streams = Arc::<Streams>::default();
+        assert_eq!(streams.run(&[&file]), 1);
+        assert!(streams.output().is_empty());
+        assert_eq!(
+            streams.errors().lines().next(),
+            Some(format!("{file}:3:1 [uncaught] Unhandled Scheme exception").as_str())
+        );
+    }
+}

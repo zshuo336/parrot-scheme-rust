@@ -33,6 +33,7 @@ pub(crate) enum PendingWork {
     StructuralEquality(crate::primitives::structural_equality::StructuralEquality),
     StringCopy(crate::primitives::string_copy::StringCopy),
     Failure(crate::primitives::failure_condition::FailureCondition),
+    Uncaught(alloc::boxed::Box<crate::vm::UncaughtMessage>),
     SymbolText(crate::primitives::symbol_text::SymbolText),
     StringConstructor(crate::primitives::string_constructor::StringConstructor),
     StringAppend(crate::primitives::string_append::StringAppend),
@@ -68,6 +69,7 @@ impl PendingWork {
             Self::StructuralEquality(_) => "equal?",
             Self::StringCopy(work) => work.name,
             Self::Failure(work) => work.name,
+            Self::Uncaught(_) => "raise",
             Self::SymbolText(_) => "symbol->string",
             Self::StringConstructor(_) => "string",
             Self::StringAppend(_) => "string-append",
@@ -81,9 +83,14 @@ impl PendingWork {
         }
     }
 
-    pub(crate) fn advance(&mut self, vm: &mut Vm) -> Result<Option<WorkResult>> {
+    pub(crate) fn advance(
+        &mut self,
+        vm: &mut Vm,
+        prepared_failure: &mut Option<alloc::string::String>,
+    ) -> Result<Option<WorkResult>> {
         let value = match self {
             Self::Failure(work) => return Ok(work.advance(vm)?.map(WorkResult::Raise)),
+            Self::Uncaught(work) => return work.advance(vm, prepared_failure).map(|()| None),
             Self::ListApply(work) => {
                 return Ok(work
                     .advance(vm)?
@@ -148,6 +155,7 @@ impl PendingWork {
             Self::BytevectorCopy(work) => roots.push(work.source.clone()),
             Self::StringCopy(work) => roots.push(work.source.clone()),
             Self::Failure(work) => work.roots(roots, scan)?,
+            Self::Uncaught(work) => roots.push(work.condition.clone()),
             Self::SymbolText(_) => {}
             Self::StringConstructor(work) => scan.copy(roots, work.remaining.as_slice())?,
             Self::StringAppend(work) => scan.copy(roots, &work.inputs)?,

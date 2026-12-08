@@ -250,11 +250,11 @@ fn field<'a>(vm: &'a Vm, parts: &[Value], rtd: &Value, index: usize) -> Option<&
         })
 }
 
-pub(crate) fn message_chars<'a>(vm: &'a Vm, condition: &Value) -> Option<&'a [char]> {
+pub(crate) fn message_string<'a>(vm: &'a Vm, condition: &Value) -> Option<(&'a Value, &'a [char])> {
     let parts = crate::records::condition_components(vm, condition)?;
     let value = field(vm, parts, vm.condition_types.get("&message")?, 0)?;
     match vm.heap.get_optional(value) {
-        Some(Object::String(chars, _)) => Some(chars),
+        Some(Object::String(chars, _)) => Some((value, chars)),
         _ => None,
     }
 }

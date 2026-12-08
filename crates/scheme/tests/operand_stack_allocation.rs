@@ -1289,7 +1289,11 @@ fn uncaught_message_and_payload_allocation_have_distinct_recovery() {
                 persistent,
                 ..Injection::default()
             }));
-            let outcome = vm.run_slice(1);
+            // 长消息会先让出执行权，分配器须覆盖精确预留 UTF-8 缓冲区的后续分片。
+            let mut outcome = vm.run_slice(1);
+            while matches!(outcome, Ok(RunState::Yielded)) {
+                outcome = vm.run_slice(1);
+            }
             let injection = ACTIVE.replace(None).unwrap();
             assert_eq!(injection.first_denied_size, 257);
             let error = outcome.unwrap_err();

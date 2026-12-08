@@ -4281,3 +4281,60 @@ fn resumed_failure_conditions_recover_at_each_call_allocation() {
         (eq? arg (car (condition-irritants saved))) (equal? (cdr (condition-irritants saved)) '(7)))");
     check_call_recovery(op, init, &program, "(eq? saved 'old)", &check);
 }
+
+#[test]
+fn uncaught_utf8_and_snapshot_buffers_recover_from_allocator_denial() {
+    use parrot_scheme_rust::RunState;
+    const CHILD: &str = "PARROT_SCHEME_HOST_MESSAGE_OOM";
+    const NAME: &str = "uncaught_utf8_and_snapshot_buffers_recover_from_allocator_denial";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["utf8", "snapshot"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let target = allocation_mode(&mode);
+    let mut vm = Vm::default();
+    vm.eval("(define t (make-string 1025 #\\x1f642)) (define ex (condition (make-message-condition t)))").unwrap();
+    let program = "(raise ex)";
+    vm.start_named("denial.ss", program).unwrap();
+    let bytes = 1025 * 4;
+    if target == "utf8" {
+        EXACT_BYTES.store(bytes, Ordering::Relaxed);
+    } else {
+        // 诊断缓冲区还容纳错误码和源位置，先让完整正文的精确预留通过。
+        THRESHOLD.store(bytes + 1, Ordering::Relaxed);
+    }
+    ACTIVE.store(true, Ordering::Relaxed);
+    let error = loop {
+        match vm.run_slice(1) {
+            Err(error) => break error,
+            Ok(RunState::Yielded) => (),
+            _ => panic!("expected uncaught condition"),
+        }
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    let denied = FAILED_BYTES.load(Ordering::Relaxed);
+    if target == "utf8" {
+        assert_eq!(denied, bytes);
+        assert_eq!(error.kind, ErrorKind::Resource);
+    } else {
+        assert!(denied > bytes && denied < bytes + 256);
+        if PERSISTENT.load(Ordering::Relaxed) {
+            // 后续保活异常对象也可能被分配器拒绝。
+            assert!(matches!(
+                error.kind,
+                ErrorKind::Resource | ErrorKind::Uncaught
+            ));
+        } else {
+            assert_eq!(error.kind, ErrorKind::Uncaught);
+            assert_eq!(error.message, "🙂".repeat(1025));
+            assert!(error.condition.is_some());
+            assert_eq!(error.span.as_ref().unwrap().name.as_ref(), "denial.ss");
+        }
+    }
+    vm.try_collect_garbage().unwrap();
+    let retry = vm.eval(program).unwrap_err();
+    assert_eq!(retry.kind, ErrorKind::Uncaught);
+    assert_eq!(retry.message, "🙂".repeat(1025));
+    assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+}

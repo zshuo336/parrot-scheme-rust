@@ -462,3 +462,7 @@ Rust 的 `sparse_symbols` 集成测试直接迁移上游两个方法，检查 65
 ## 标准库导出与求值阶段
 
 在远端独立环境运行 `cargo test --offline --locked -p parrot-scheme-rust --test r6rs_exports`，追加 `--no-default-features` 可覆盖无默认特性配置。测试从 Chez 版本 6 环境枚举的 1,466 项绑定构造 54 个程序，检查 26 个库中同一标识符两次前缀导入的身份，并在运行期、展开期和 `eval` 环境确认过程绑定。三端的逐程序输出和输入摘要见[导出验收](progress/evidence/jvm-exports-eb2c918-r01-exports/report.json)。
+
+## 未捕获异常的宿主和 CLI 验收
+
+Rust 宿主可从 `Error` 读取消息、原始条件和源位置。批处理 CLI 遇到显式未捕获异常时，在诊断首行显示 `[uncaught] Unhandled Scheme exception`。两种 Rust 配置覆盖消息分片期间的 GC、取消、真实分配拒绝和同一 VM 重试。四种抛出方式在 AArch64 仿真中与 JVM 逐字节比较 stderr，在 Cortex-M7 内外堆核对异常类别。[跨端原件摘要](progress/evidence/jvm-macro-doc-187bd80-r01-host-targets/report.json)

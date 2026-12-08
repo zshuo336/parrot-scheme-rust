@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T06:04:28.109630+00:00",
-  "scope_change": "新增小步 T00-04.270。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "正式启用 eb2c9185 的 JVM 语言基线",
-  "current_task_id": "T00-04",
-  "current_detail": "正式语言对标切换至 eb2c9185 并采用 26 个标准库全部导出绑定的 Rust 测试。原版与确定性 JVM 各通过 1415 个方法，Rust 核对 4565 个断言、1343 个共享程序及 404 项规范义务。",
+  "updated": "2026-12-08T06:25:08.224746+00:00",
+  "scope_change": "新增小步 T06-04.439。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐项核对当前发行包的 19 道软件检查",
+  "current_task_id": "T06-04",
+  "current_detail": "宿主异常与诊断修订版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,240 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宿主异常与诊断修订版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "622ede2868200d495403234afb620c6c2b60463f82367888bf55e4dcd0335478"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-migration",
+      "title": "绑定 4565 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "01c6a0a974668014a13238ed180555daf3cc4b4838f515c88ec63eebd73cfbe8"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-differential",
+      "title": "绑定 1343 个共享程序",
+      "detail": "差分 1343/1343 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f86e11639d93cd54042a2877b4a7709c0ae383c5f9d54802fbd49e069641faf9"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-source",
+      "title": "切换唯一上游快照及当前规范索引",
+      "detail": "正式语言对标切换至 187bd808 ，采用已验证的未捕获异常分片和 CLI 诊断修订。原版与确定性 JVM 各通过 1415 个方法，Rust 核对 4565 个断言、1343 个共享程序及 404 项规范义务。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "461677f0ae7360b62752e858c41975e71b4e40bcac500db4fe917062050fd581"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-final-differential",
+      "title": "逐项比对 1343 个共享程序",
+      "detail": "差分 1343/1343 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5551044003ba529c55f1acc861c8c5dfda21a51367ad2181ac5b6fe6d23e06a4"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-index",
+      "title": "重建 R6RS 声明、断言和测试索引",
+      "detail": "按 187bd808 生成 748 个声明、404 项规范义务与 1162 个 Rust 测试入口的双向索引。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d296a9ef7850131f6ce42f853692be8cc1bee465c3b5fbf7e1160babc7bb1c4c"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-standard",
+      "title": "按最新手册对应的 JVM 复验 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4a511e7629f20e6b8d760920659d7fe6f6c3004d87890ea3d5f48a95c098ae47"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-migration",
+      "title": "按正式提交核对全部 JVM 断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8bc1df39acade38a6da4ac4f2ce80309cce09a018fe3673cd91670ba4a2b734c"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-dependency-cache",
+      "title": "清理停用构建中的可重建库和元数据缓存",
+      "detail": "在 82 个停用超过一天的构建目录中，回收 10604 个由 Cargo 生成的 .rlib 与 .rmeta 调试缓存，唯一磁盘占用 24.07 GiB。逐目录核对进程、文件引用及 Cargo 锁，限定单硬链接的归档与元数据缓存。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-dependency-cache/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "97f50102a056ffeb5dba7f50b2cd20e4205b07b52d4b57dff9d4097d0022fe9a"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-workspace",
+      "title": "完成两种 Rust 配置的同源码工作区回归",
+      "detail": "修订版在完整 std 配置通过 3429 项，无默认特性配置通过 2872 项，并通过 Clippy。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d46a0072c55afc6e9286aaf1649831506c2dcb248e41945f37372cb453d924da"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-reference",
+      "title": "确定性 JVM 重建并完成全部 1415 项测试",
+      "detail": "JVM原始JUnit 1415项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f79c1b0637b18db080f0f6daf4cfda28b9054c0a268f9ac9533bccd160162250"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-original",
+      "title": "原版 JVM 重建并完成全部 1415 项测试",
+      "detail": "JVM原始JUnit 1415项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "027fab6f39bf5a786cf48341efc79e2cddd815a39f483af48b76cab1a3e361c2"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-host-targets",
+      "title": "在 AArch64 与 Cortex-M7 重放宿主异常路径",
+      "detail": "10 个程序在 JVM、AArch64 仿真和 Cortex-M7 内外堆共执行 40 次。4 个未捕获异常的 AArch64 CLI 与 JVM 对照退出码和完整 stderr，M7 核对异常类别。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-host-targets/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "52b8a39c06b3f9b2b1a10f4206be32b7f776a189bbd5885bf773c779ecf50779"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-host-denial",
+      "title": "复验宿主错误正文和调试缓冲区的真实分配拒绝",
+      "detail": "旧探针只在第一片监听 257 字节分配，分片后两个全量配置均发现该假设失效。修订后的探针覆盖后续时间片，继续要求实际拒绝 257 字节、区分正文和负载、验证条件保持及同 VM 重试。另对正文和调试缓冲分别执行单次、持续拒绝，两种配置 8 路通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-host-denial/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ba7df53c672b4eddd5702a4cf32115f408f61dc720911306cff4cb48a0615c87"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-host-debug",
+      "title": "分片构造宿主错误诊断并实测最终时延",
+      "detail": "独立候选把 262144 个四字节字符的未捕获错误最后一片从 1.756 降至 0.297 毫秒（同核 192 次交错样本）。累计时间由 2.306 增至 2.792 毫秒。两种配置保留正文、条件身份、源位置、编码错误类别和调试快照。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-host-debug/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2d389fc6fac557ed8ea03b2628721e93a24a0acf283546d4ce77e636f4b0e331"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-cli-diagnostics",
+      "title": "逐字节核对四种未捕获异常的命令行输出",
+      "detail": "原版 Rust 在批处理 CLI 向 stderr 展开完整条件消息，JVM 返回 Unhandled Scheme exception。独立修订使 error、assertion-violation、raise、raise-continuable 四个程序的退出码、标准输出及全部诊断逐字节与 JVM 相同。原始差异及修订后的输出均保存。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-cli-diagnostics/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5d7782d869226144569143ef730ccadf4d66449f1256504fd39588c49aff9835"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-manual",
+      "title": "逐文件审查 187bd80 并实测手册两组程序",
+      "detail": "逐文件核对 187bd80 的 571 个文件，仅语言手册变化。直接提取手册的三个代码块并分别使用 Rust 和 JVM 运行。卫生宏输出 (20 10)，版本库导入的 power3 输出 27。运行时、测试及工具源码均与 eb2c9185 逐文件相同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-manual/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2e1d184cbd28435ad9c6ed00b0d34aec3436755c10fd7971a9c19ecd007cd994"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "异常分片修订版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7cbe96938d8d44ccc64ea8019378e284c9cc2e16064d46327be8f93c438634ad"
+    },
     {
       "id": "jvm-exports-eb2c918-r01-source",
       "title": "切换唯一上游快照及当前规范索引",

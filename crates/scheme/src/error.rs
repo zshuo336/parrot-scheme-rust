@@ -398,6 +398,12 @@ impl Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}: {}", self.kind.code(), self.message)?;
+        self.write_location(f)
+    }
+}
+
+impl Error {
+    pub(crate) fn write_location(&self, f: &mut impl fmt::Write) -> fmt::Result {
         if let Some(span) = &self.span {
             write!(f, " ({span})")?;
         } else if let Some(offset) = self.offset {
