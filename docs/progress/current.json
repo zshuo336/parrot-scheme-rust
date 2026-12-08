@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T01:39:51.733301+00:00",
-  "scope_change": "新增小步 T06-04.230。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "从精确取整修订版 SDK 执行两小时压力验收",
+  "updated": "2026-12-08T01:44:52.877415+00:00",
+  "scope_change": "新增小步 T06-04.284、T04-04.263、T04-04.264。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "百万链表查找修订版 Cortex-M7 离线固件包重放",
   "current_task_id": "T06-04",
-  "current_detail": "本版本 SDK 完成实足两小时压力测试，共 54770 轮。",
+  "current_detail": "两个堆配置各完成 1,366 项，含 1,339 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,136 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-search-3a6923d-r01-search-mcu-full-internal",
+      "title": "百万链表查找修订版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9a48ce7a63be0ffd01a4d2324e4bc9ca0075b7dd5b3ea9780336c626bb8abc22"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-mcu-full",
+      "title": "百万链表查找修订版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6cb85e3dd02aa93c33e5ccd83a77f26c7970785c27cd16047ea32e9696ce23aa"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-cortex-m7-qemu",
+      "title": "百万链表查找修订版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "181ed13732beb7a6e69d1fd9edf7341136834f0005ee453906657096332458a1"
+    },
+    {
+      "id": "jvm-precision-8de72ef-r01-precision-package-corrected",
+      "title": "发行包精度输出已按新合同复验",
+      "detail": "发行包精度输出已按新合同复验。首轮失败与 b71efb8 后继源码的通过报告逐项绑定，两个候选的快照及源码摘要分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-precision-8de72ef-r01-precision-package-corrected/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b04cd65add81904d6a85d6c168644ba243f2d558abc12953de58c3c80f14e3cd"
+    },
+    {
+      "id": "jvm-precision-8de72ef-r01-precision-resource-corrected",
+      "title": "精度资源、端口及错误诊断已复验",
+      "detail": "精度资源、端口及错误诊断已复验。首轮失败与 b71efb8 后继源码的通过报告逐项绑定，两个候选的快照及源码摘要分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-precision-8de72ef-r01-precision-resource-corrected/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fbcf6c74bed3f209296d3df5c1ef7ea160bd26eb548ad6b058e4bb815f93712d"
+    },
+    {
+      "id": "jvm-precision-8de72ef-r01-precision-corrected",
+      "title": "任意精度读写与复数后缀已复验",
+      "detail": "任意精度读写与复数后缀已复验。首轮失败与 b71efb8 后继源码的通过报告逐项绑定，两个候选的快照及源码摘要分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-precision-8de72ef-r01-precision-corrected/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T01-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f5b3879cd338190d160526eca86afcfc68d4ba3255ac73f33f19f9af5cb5d4aa"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-power-language",
+      "title": "新 JVM 4560 项迁移断言与双配置工作区验收",
+      "detail": "按 b71efb8 重新验证 1413 个方法中的 4560 个断言，自动及人工映射均有实际通过记录。完整 std 工作区 3402 项、无默认特性工作区 2846 项和 Clippy 全部通过。上版的三个资源断言和一个包外探针均已复核。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-power-language/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b44ba3bd69f609d8fc7e6bbb20876f4ecec8166cc89ffd7c6471f214dbad37e4"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-targets",
+      "title": "验证精确整数幂的中间量与最终结果限制",
+      "detail": "独立运行 JVM、x86_64 Rust 与 AArch64 Rust。精度、复数整数幂及两个发行探针共 4 份程序，12/12 次输出逐字节一致。涵盖请求精度 2^4096、有限复数和负指数边界。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-targets/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T01-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "713c62bb18666a5d73da85aa3fab3dceef09797f08b098a343634963842da810"
+    },
+    {
+      "id": "jvm-precision-8de72ef-r01-precision-package-before",
+      "title": "复核发行包精度探针的实际输出",
+      "detail": "精度修订首轮完整 std 工作区里，包外探针仍预期大精度报错。记录该失败，按原 JVM 探针补充实际后缀核对，与下一提交的复数整数幂合并验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-precision-8de72ef-r01-precision-package-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a715106f469bb047ff4005192b42df3b6368adebe576c70e1de2eae0c3c53d49"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-software-exit-release",
+      "title": "软件退出与遗留问题逐条裁定",
+      "detail": "逐项核对 61 个父任务及关闭记录。精确取整候选的 19 道软件发行检查当前已有 19 道同源码通过报告。该 JVM 批次登记的 8 份失败报告中，8 份已关联专项复验，0 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。 打印错误重读的专项修正采用下一候选源码，其发行验收单列。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-software-exit-release/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f9316e27ca9455e611f08f6cdeea643060cce4d6aa63d30441aac3422a66959f"
+    },
     {
       "id": "jvm-nan-ccae001-r01-rounding-soak",
       "title": "从精确取整修订版 SDK 执行两小时压力验收",
