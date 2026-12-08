@@ -78,6 +78,26 @@ fn main() {
 
 ## 运行共享 Scheme 示例
 
+### 在宿主线程上分片编译
+
+`Submission::start_cooperatively` 返回一个 future。宿主可在本线程的异步执行器中等待它，也可以把它固定在内存中，每次调度时轮询一次。读取源码、遍历编译输入、展开顶层语法和生成顶层表单指令都能让出。下例使用 64 步作为每批预算。
+
+```rust
+use core::num::NonZeroUsize;
+use parrot_scheme_rust::{Result, Vm};
+
+async fn start_script(vm: &mut Vm, source: &str) -> Result<()> {
+    let steps = NonZeroUsize::new(64).unwrap();
+    vm.prepare_named("control.ss", source)?
+        .start_cooperatively(steps)
+        .await
+}
+```
+
+当 future 返回 `Ok(())` 时，字节码已安装到 VM。此时用 `Vm::run_slice` 驱动运行。未来需要取消时，可在启动前通过 `Vm::set_cancellation` 设置令牌，取消后继续轮询以取得错误。宿主也可直接丢弃 future，独立程序会关闭展开阶段取得的端口。已发生的展开输出和已计入的资源费用会保留。
+
+步骤数用于分配调度机会。单个宏转换、嵌套表达式、字节码验证、安装以及丢弃大型数据仍可能在一次轮询内完成，设备上的最长耗时须实测。
+
 ### 在宿主线程上分片读取脚本
 
 `Vm::prepare_named` 接受源码并同步建立位置索引。返回的 `Submission` 独占借用这个 VM。每次 `read_slice` 在所有顶层表达式间共享本次解析步数。返回 `Pending` 时，宿主可以处理其他工作，再在原线程继续。读完后调用 `start` 同步展开、编译，再用 `Vm::run_slice` 执行。下面的例子用一个解析步演示让出。

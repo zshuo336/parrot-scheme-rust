@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-library-phases-worktree-r01-executionwaitkit-gates-6",
+  "revision": "jvm-library-phases-worktree-r01-compilersharedkit-remaining-copy-locations",
   "active_task_ids": [
     "T00-01",
     "T00-02",
