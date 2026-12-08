@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T19:18:24.884674+00:00",
-  "scope_change": "新增小步 T00-02.40。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "采用第一章标准条款与独立嵌入示例",
-  "current_task_id": "T00-02",
-  "current_detail": "正式对标 b147fad，JVM 原版与确定性参考各通过 1,442 个方法，Rust 迁移断言 4,614 项，共享程序 1,372 项。第一章新增 20 条义务，当前 748 个声明、493 条义务、1,224 个 Rust 反向测试入口。两种宿主通过 8 个并行引擎示例。",
+  "updated": "2026-12-08T19:38:07.226114+00:00",
+  "scope_change": "新增小步 T04-04.576。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐项核对宽序列 Reader 候选",
+  "current_task_id": "T04-04",
+  "current_detail": "宽序列 Reader 的 std 3,509 项、no_std 2,936 项、共享程序 1,372 个、迁移断言 4,614 项和规范义务 493 条通过。两个配置保留分片、错误、取消及故障恢复行为。1 MiB Cortex-M7 仿真中新增可读完的 4 组宽输入。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,344 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-overview-b147fad-r01-reader-interleaved-verified-source",
+      "title": "绑定宽序列 Reader 同源码的七份验收证据",
+      "detail": "宽序列 Reader 的 std 3,509 项、no_std 2,936 项、共享程序 1,372 个、迁移断言 4,614 项和规范义务 493 条通过。两个配置保留分片、错误、取消及故障恢复行为。1 MiB Cortex-M7 仿真中新增可读完的 4 组宽输入。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-reader-interleaved-verified-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7a9d36fb7d44a0219058ed9e0fa16c4696f0a9eac65480fc774766dabaa94617"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-reader-interleaved-differential",
+      "title": "逐项核对宽序列容量优化后的 JVM 与 Rust 行为",
+      "detail": "差分 1372/1372 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-reader-interleaved-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b41fe27a85b3dc287ccaf04dddf26a0496bdf88e357be46941aae81c3165930c"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-review",
+      "title": "逐文件审查 ac0d489 的发布与符合性说明",
+      "detail": "冻结 ac0d489 的 588 个文件。相对 b147fad 仅 README.md 和 docs/VERIFICATION.md 内容改变，增加 0、移除 0、权限变化 0。逐文件摘要核对其余 586 项，包括 VM、编译器、依赖、测试与 493 条义务。上游补充 0.2.5 的 959 个程序及 Chez 866 一致、93 差异的历史说明。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ff87c83ef607e5e157f4f0df74ea30f5a20c0394aa9e3af4499630f5763f7c50"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-reader-interleaved-standard",
+      "title": "重建宽序列容量优化后的规范追踪",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-reader-interleaved-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a9744179e3921694028f6559affbbfd448d9706eb162cdea93ef98df3b23f7ba"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-reader-interleaved-migration",
+      "title": "重验宽序列容量优化后的全部迁移断言",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-reader-interleaved-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3253e0e15f9603f43605e0e53835b59bd869c86ad21f919fb06c90d45108eac3"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-overviewkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "b147fad 版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-overviewkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b9f8bc960f8e129db8a823dbe0fd54f39855ee45878c6ceb8573ea99ca8fc5aa"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-overviewkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-overviewkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fad74f48a215217c57c55786caaecb3ca6ccbc81bf64161afbf295103e5d6477"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-overviewkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "b147fad 版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-overviewkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9019cbabeb313ef4767a52f6f255a8d833ac609bbd56534d6479eb6cb7100264"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-reader-interleaved-std",
+      "title": "核对宽序列容量优化后的 std 完整工作区",
+      "detail": "自动测试 3509/3509 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-reader-interleaved-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a686428f35a058b361c2da65be972e1facb1adfd95548bc7676f563b1f8103a6"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-reader-interleaved-core",
+      "title": "核对宽序列容量优化后的 no_std 完整工作区",
+      "detail": "自动测试 2936/2936 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-reader-interleaved-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b43888fa3e4640bbfcf44571d914c07dde6f1fcded91ebc0b07bef831e189a80"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-overviewkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 35,218 / 32,177 条 MIR 调用。64 项源码位置检查通过，另对 16 个宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-overviewkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "77890a9c0b5060330c9b4679696a3b63d0bafb088cfbd99fe1bd5c22a61f487c"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-overviewkit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "b147fad 版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-overviewkit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e0f1690ff81fa79bb51b2ee8a9649053e1d428025ee7634ad847d15c08367b0a"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-overviewkit-sdk",
+      "title": "交付b147fad 版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-overviewkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ee9a6f72ff25f7ca44842bdcd4905e6da55f4956454beb97eabdfaa5731bfcfe"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-reader-interleaved-focus",
+      "title": "核对宽序列分片、取消、流位置和故障恢复",
+      "detail": "Reader 在每次装配一个元素时最多预读 256 字节。两种配置各通过 4 个测试，覆盖宽序列的值和位置、复杂注释、取消、语法节点上限、两处预留各自的单次及持续拒绝，以及原有装配失败回收。保留旧原型的分片回归和第一次调整的 8193 项堆不足原件。候选尚在合批回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-reader-interleaved-focus/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1e46c8e1dd7f1a996481ac9e0580525c6b5ac19e0f374555c3a8c61f95ef1a72"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-reader-interleaved-m7",
+      "title": "在 Cortex-M7 的 1 MiB 堆测试宽序列",
+      "detail": "Cortex-M7 仿真固定 1 MiB 堆，新执行 16 组，并使用同一主线原件的 16 组作对照。分片内预留使 4 组从资源错误变为读完，0 组从读完变为资源错误。每组退出后活跃堆为零，随后重新建立 VM 求值为 42，栈保护完整。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-reader-interleaved-m7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d83bb2f7ca65a35aa68946054cb3a2ba737f2ae05ebab55cedab9d0a0b689244"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-overviewkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "b147fad 版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-overviewkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "942f414e3f1dd8ede4a26e4a5dc064a0be5301b6bba106068f8ff53ee7f0bf2d"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-overviewkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-overviewkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ada885f9deff46dae819ddcb77d08ac0f9c7cd7783ad00d0c007735100d2a7c2"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-overviewkit-install",
+      "title": "b147fad 版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-overviewkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e99988cf77cda8b28c857f05f1f368494957e3752c7a3d67649823d54519c219"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-overviewkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "b147fad 版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-overviewkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bf4fe87b8c7d2879f9430b493c0e4a835f7bf0d87d7ff44802997721a6011b4c"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-overviewkit-linux-repeat",
+      "title": "核验b147fad 版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-overviewkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e60ccae8458c16ea7337d0ca330509f23e16cd806e9b602e0ea9c955b84371f1"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-overviewkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "b147fad 版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-overviewkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c6176eca761f61feae70e489186a2dfbe1a751d0bf6df12f6ecba86d2426e806"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-overviewkit-workspace",
+      "title": "b147fad 版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,506 项、排除 CLI 的无默认特性配置 2,933 项，复用了宏展开历史修复候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-overviewkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8ebf3095e27c8de63b6a55a99f290c9b408b15d197e275a1bb974c434c9c3cd4"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-overviewkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-overviewkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9889549bccfd1d6b994c092004283617b22494aaf039da6cf784965959a11ce1"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-overviewkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "b147fad 版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-overviewkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "100765ad3a2c2f7f206877759f26dc12426b2a5061b65c52040f988469d11e1c"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-overviewkit-migration",
+      "title": "绑定 4614 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-overviewkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7ed638998340012ac87f9b0cc2fe66481bf9c4be4a6c71f3deaad320b9a0b1d8"
+    },
+    {
+      "id": "jvm-overview-b147fad-r01-overviewkit-differential",
+      "title": "绑定 1372 个共享程序",
+      "detail": "差分 1372/1372 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-overview-b147fad-r01-overviewkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "db23b4c76390fc212d5edad53291298777cc1890600d1223df0ae5cd924aff54"
+    },
     {
       "id": "jvm-overview-b147fad-r01-source",
       "title": "切换至 0.2.5 后续标准义务与多实例示例",

@@ -5,6 +5,7 @@ mod exact_rectangular;
 mod inexact_decimal;
 mod location_copy;
 mod retirement;
+mod sequence_hint;
 use alloc::{borrow::Cow, boxed::Box, format, string::String, vec::Vec};
 use core::{num::NonZeroUsize, task::Poll};
 use location_copy::LocationCopy;
@@ -1018,6 +1019,7 @@ struct ScalarToken {
 
 #[derive(Default)]
 struct DatumState {
+    sequence_hint: Option<sequence_hint::SequenceHint>,
     scalar: Option<ScalarToken>,
     trivia: Trivia,
     stack: Vec<ReadFrame>,
@@ -1581,7 +1583,10 @@ impl Reader<'_> {
                     *resume_after_comment = true;
                     return Ok(None);
                 }
-                Compound::Sequence { .. } => return Ok(None),
+                Compound::Sequence { .. } => {
+                    sequence_hint::SequenceHint::on_element(&mut state.sequence_hint, self, frame);
+                    return Ok(None);
+                }
                 Compound::Abbreviation(_) => {
                     let frame = stack.pop().unwrap();
                     location = (!frame.children.is_empty()).then(|| {
@@ -2567,6 +2572,83 @@ mod stream_tests {
             same_tree(a, b);
         }
     }
+    #[test]
+    fn wide_sequence_hint_matches_incremental_input_and_all_source_spans() {
+        for (open, close, width, middle, tail) in [
+            ("(", ")", 255usize, "", ""),
+            ("[", "]", 256, "", ""),
+            ("#(", ")", 257, "", ""),
+            ("(", ")", 2049, "", ". tail"),
+            ("[", "]", 2049, "#| block #| nested |# |# #;ignored ", ""),
+            (
+                "#(",
+                ")",
+                2049,
+                "; comment\n#!r6rs #;(lost) '(a [b]) \"x)\" #\\space ",
+                "",
+            ),
+            ("(", ")", 4097, "λ ", ""),
+            ("#(", ")", 8193, "", ""),
+        ] {
+            let text = format!(
+                "{open}{}{middle}{}{tail}{close} 42",
+                "#t ".repeat(256.min(width)),
+                "#f ".repeat(width.saturating_sub(256))
+            );
+            let mut sliced = DatumReader::new("stream.ss", &text, Limits::default()).unwrap();
+            let mut stream = reader(&text, Limits::default());
+            while let Some(expected) = stream.read_next().unwrap() {
+                let actual = loop {
+                    if let Poll::Ready(item) =
+                        sliced.read_slice(NonZeroUsize::new(13).unwrap()).unwrap()
+                    {
+                        break item.unwrap();
+                    }
+                };
+                same_tree(&expected, &actual);
+            }
+            assert!(sliced.read_next().unwrap().is_none());
+        }
+    }
+
+    #[test]
+    fn wide_sequence_hint_can_cancel_and_honors_exact_node_limit() {
+        let width = 4097;
+        let text = format!("#({})", "#t ".repeat(width));
+        let token = crate::Cancellation::default();
+        let mut sliced =
+            DatumReader::with_cancellation("stream.ss", &text, Limits::default(), token.clone())
+                .unwrap();
+        while sliced
+            .pending
+            .as_ref()
+            .is_none_or(|(_, state)| state.sequence_hint.is_none())
+        {
+            assert!(sliced.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+        }
+        token.cancel();
+        assert_eq!(
+            sliced.read_slice(NonZeroUsize::MIN).unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
+        for count in [width, width + 1] {
+            let limits = Limits {
+                syntax_nodes: count,
+                ..Limits::default()
+            };
+            let actual = DatumReader::new("stream.ss", &text, limits.clone())
+                .unwrap()
+                .read_next();
+            let expected = reader(&text, limits).read_next();
+            if count == width {
+                assert_eq!(actual.unwrap_err().kind, ErrorKind::Resource);
+                assert_eq!(expected.unwrap_err().kind, ErrorKind::Resource);
+            } else {
+                same_tree(&expected.unwrap().unwrap(), &actual.unwrap().unwrap());
+            }
+        }
+    }
+
     #[test]
     fn one_pass_stream_matches_every_text_location_after_compaction() {
         let prefix = format!(

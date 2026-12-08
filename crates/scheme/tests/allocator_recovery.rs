@@ -5131,3 +5131,35 @@ fn macro_trace_allocation_errors_preserve_the_error_and_allow_retry() {
     assert_eq!(vm.eval("(+ saved 1)").unwrap().values, ["42"]);
     println!("trace-allocation-ordinals {total}");
 }
+
+#[test]
+fn wide_sequence_hint_recovers_from_each_optional_reservation_failure() {
+    use parrot_scheme_rust::{DatumReader, Limits, LocatedDatum};
+    const NAME: &str = "wide_sequence_hint_recovers_from_each_optional_reservation_failure";
+    const CHILD: &str = "PARROT_SCHEME_WIDE_RESERVATION";
+    const WIDTH: usize = 4097;
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["values", "locations"]);
+        return;
+    };
+    let kind = allocation_mode(&mode);
+    let bytes = WIDTH * if kind == "values" { size_of::<Datum>() } else { size_of::<LocatedDatum>() };
+    let text = format!("#({}) 42", "#t ".repeat(WIDTH));
+    let mut reader = DatumReader::new("wide.ss", &text, Limits::default()).unwrap();
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(bytes, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = reader.read_next();
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), bytes);
+    if mode.ends_with(":persistent") {
+        assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+        reader = DatumReader::new("wide.ss", &text, Limits::default()).unwrap();
+        assert_eq!(reader.read_next().unwrap().unwrap().children.len(), WIDTH);
+    } else {
+        let node = result.unwrap().unwrap();
+        assert_eq!(node.children.len(), WIDTH);
+        assert!(matches!(node.value, Datum::Vector(items) if items.len() == WIDTH));
+    }
+    assert_eq!(reader.read_next().unwrap().unwrap().value.write(), "42");
+}

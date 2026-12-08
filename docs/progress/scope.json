@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-overview-b147fad-r01-source",
+  "revision": "jvm-overview-b147fad-r01-reader-interleaved-verified-source",
   "active_task_ids": [
     "T00-01",
     "T00-02",

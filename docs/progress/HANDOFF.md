@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 宽列表与向量的读取
+
+文本 Reader 装配每个元素时最多向前扫描 256 字节。在固定 1 MiB 的 Cortex-M7 仿真堆上，4,097 和 8,193 项列表与向量均可读完，释放后活跃堆归零。流式输入继续按需取字符。原有分片和装配失败回收用例通过。std 3,509 项、no_std 2,936 项、迁移断言 4,614 项、共享程序 1,372 项通过。[远端验收](evidence/jvm-overview-b147fad-r01-reader-interleaved-verified-source/report.json)
+
 ## 当前 JVM b147fad
 
 使用 `../languages/parrot-scheme-jvm`，冻结归档 SHA-256 为 `f08b4adce34c1141467ecebb015f78c4803d1a740b82f661006d5d71ba82a9c4`，共 588 个文件。新增的普通宿主示例在同线程运行两个引擎，又让 8 个工作线程在各自引擎里同时进入本地回调。Java、Rust 的 Scheme 值、标准输出、每线程相对文件和取消行为一致。Rust 的错误线程访问另经两个编译失败用例核验。[当前基线](evidence/jvm-overview-b147fad-r01-source/report.json)
