@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T19:38:07.226114+00:00",
-  "scope_change": "新增小步 T04-04.576。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-08T19:44:53.748805+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.649。移除 0，父任务新增及移除均为 0。",
   "headline": "逐项核对宽序列 Reader 候选",
   "current_task_id": "T04-04",
   "current_detail": "宽序列 Reader 的 std 3,509 项、no_std 2,936 项、共享程序 1,372 个、迁移断言 4,614 项和规范义务 493 条通过。两个配置保留分片、错误、取消及故障恢复行为。1 MiB Cortex-M7 仿真中新增可读完的 4 组宽输入。",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-cyclekit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "语法对象判环修复版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-cyclekit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "77971013e7275d7c0b4d8a279b97cc0062e44144225649f1c36989ce19aa0047"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-cyclekit-soak",
+      "title": "从语法对象判环修复版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-cyclekit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3bdcd8231660e240f3f1b524c8d5ecf6031426ac9f4adc4a2b66a3888ca0e25d"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-final-differential",
+      "title": "重跑 0.2.5 的全语料 JVM 差分",
+      "detail": "差分 1372/1372 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6dd31acdc584d3e25f8a784a5b2d07bcb8b142d5d0383023031094a406b11881"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-index",
+      "title": "比较发布前后双向索引",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d35dfae28ac303e10ad79bdae5d73666642f92fe58a3513fd4ad99744c558ba5"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-standard",
+      "title": "建立 0.2.5 的规范证据链",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "47df2ae490e0fc79fa9276e3e3762eab2adddc63bd7733d4cc9607ff5ae2f186"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-junit-pair",
+      "title": "重建并运行 0.2.5 的原版和确定性 JVM",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-junit-pair/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9b41c283f78abad1fb3694d69e7a0178cebcc3ed7b56c5b61200feb4952a98d9"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-migration",
+      "title": "核对发布版全部语言测试的迁移",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c85574d4514cc480129116196a4d639ee678e7320b6275409477b7b447ac61b1"
+    },
     {
       "id": "jvm-overview-b147fad-r01-reader-interleaved-verified-source",
       "title": "绑定宽序列 Reader 同源码的七份验收证据",
