@@ -1,5 +1,11 @@
 # Cortex-M 无OS固件验证
 
+## 1 MiB 堆上选择 VM 构造器
+
+在 Cortex-M7 的 1 MiB 固定堆仿真中，完整库配置初始化到 Reader 时遇到内存不足。`Vm::default()` 在初始化错误时调用 `expect`，固件随即 panic。在相同配置下，`Vm::new(Limits::default())` 返回 `ErrorKind::Resource`，释放错误对象后的活跃堆为零。需要处理启动失败的宿主可以匹配这个返回值。[默认构造器的执行记录](progress/evidence/jvm-library-phases-worktree-r01-compiler-m7-default-limit/report.json)
+
+随后使用 `Vm::with_libraries` 创建交互会话。顶层宏、局部宏、递归宏与库导入使用 `LibrarySet::only(&[])` 选取基础库，枚举场景使用 `LibrarySet::only(&["enums"])`。五组场景都保留了已经定义的宏，每次销毁 VM 后活跃堆均为零。各场景的堆峰值为 351,881 至 353,003 字节，整次固件运行观察到的栈用量为 30,192 字节。[Cortex-M7 仿真记录](progress/evidence/jvm-library-phases-worktree-r01-compiler-shared-m7/report.json)
+
 ## 百万节点列表的 Cortex-M7 验收
 
 对标 JVM `81ebf8c` 的原样程序先构造 1,048,577 个 pair，再用 `guard` 捕获 `list->vector` 的实现限制。处理程序调用 `length`，输出 `1048577`。分页版本已在 Cortex-M7 完整固件上通过 27 个基础场景和 1,282 个共享程序，峰值分配 14,069,308 字节，释放后为 0。该固件启用了 16 MiB 外部堆和片内空余 SRAM。物理板卡的 RAM 与时延仍需实测。[完整固件验收](progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-mcu-full/report.json)

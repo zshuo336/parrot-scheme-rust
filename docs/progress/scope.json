@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-library-phases-worktree-r01-phasekit-gates-15",
+  "revision": "jvm-library-phases-worktree-r01-compiler-shared-std",
   "active_task_ids": [
     "T00-01",
     "T00-02",
