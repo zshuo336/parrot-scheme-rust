@@ -76,13 +76,18 @@ impl ListSearch {
     }
 
     pub(crate) fn advance(&mut self, vm: &Vm) -> Result<Option<Value>> {
-        for _ in 0..64 {
+        // The list walk and its nested key comparisons share a single slice.
+        let mut remaining = 64;
+        while remaining > 0 {
+            remaining -= 1;
             if let Some(pending) = &mut self.pending {
                 let result = match &mut pending.comparison {
                     Compare::Symbols(a, b, offset) => {
                         scalar_equality::symbol_step(vm, a, b, offset)?
                     }
-                    Compare::Objects(walk) => walk.advance(vm)?.map(|v| v.truth()),
+                    Compare::Objects(walk) => walk
+                        .advance_with_budget(vm, &mut remaining)?
+                        .map(|v| v.truth()),
                 };
                 match result {
                     Some(true) => return Ok(Some(pending.found.clone())),

@@ -55,3 +55,51 @@ fn cancel_list_search_and_reuse_the_same_vm() {
         assert_eq!(vm.eval("(assq 'other xs)").unwrap().values, ["(other . 0)"]);
     }
 }
+
+#[test]
+fn list_search_shares_its_slice_with_nested_comparisons() {
+    extern crate std;
+    let mut peaks = [0; 2];
+    for (index, kind) in ["member", "assoc"].into_iter().enumerate() {
+        let mut vm = Vm::default();
+        vm.eval("(define key (make-bytevector 48 11))
+                 (define candidate (make-bytevector 48 11))
+                 (define tail (list key))
+                 (define entry (cons key 42))
+                 (define xs (append (vector->list (make-vector 150 candidate)) tail))
+                 (define alist (append (vector->list (make-vector 150 (cons candidate 0))) (list entry)))
+                 (bytevector-u8-set! candidate 47 12)").unwrap();
+        let source = match kind {
+            "member" => "(eq? tail (member key xs))",
+            _ => "(eq? entry (assoc key alist))",
+        };
+        vm.attach_budget(Some(
+            crate::resources::ResourceBudget::new(crate::ResourceLimits::default()).unwrap(),
+        ));
+        vm.start(source).unwrap();
+        let mut peak = 0;
+        let mut native_slices = 0;
+        while vm.is_running() {
+            let active = vm.native_work.as_ref().is_some_and(|w| w.name() == kind);
+            let before = vm.resources().work_units;
+            let step = vm.run_slice(1).unwrap();
+            if active || vm.native_work.as_ref().is_some_and(|w| w.name() == kind) {
+                peak = peak.max(vm.resources().work_units - before);
+                native_slices += 1;
+            }
+            if let RunState::Complete(result) = step {
+                assert_eq!(result.values, ["#t"]);
+                break;
+            }
+        }
+        assert!(native_slices > 1);
+        std::println!("{kind} max_work={peak} slices={native_slices}");
+        peaks[index] = peak;
+    }
+    // This fixture compares fixed-size bytes. Each scheduler step advances at most
+    // 64 list or comparison positions, plus bookkeeping charged by the VM.
+    assert!(
+        peaks.into_iter().all(|work| work <= 256),
+        "single-slice work: {peaks:?}"
+    );
+}

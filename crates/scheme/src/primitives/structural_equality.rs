@@ -149,7 +149,17 @@ impl StructuralEquality {
     }
 
     pub(crate) fn advance(&mut self, vm: &Vm) -> Result<Option<Value>> {
-        for _ in 0..64 {
+        let mut remaining = 64;
+        self.advance_with_budget(vm, &mut remaining)
+    }
+
+    pub(super) fn advance_with_budget(
+        &mut self,
+        vm: &Vm,
+        remaining: &mut usize,
+    ) -> Result<Option<Value>> {
+        while *remaining > 0 {
+            *remaining -= 1;
             if let Some(cursor) = &mut self.cursor {
                 let result = match cursor {
                     Cursor::Symbols(left, right, offset) => {

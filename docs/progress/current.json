@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T01:28:24.275208+00:00",
-  "scope_change": "新增小步 T00-04.158、T00-04.159。更新小步 T00-04.160。移除 0，父任务新增及移除均为 0。",
-  "headline": "两份 JVM 全部通过，复核 REPL 中断恢复",
-  "current_task_id": "T00-04",
-  "current_detail": "修正测试启动时的 SIGINT 处理后，同一份 JVM 源码的原版与确定性参考各通过 1412/1412 个方法。两次首轮失败保留在独立报告与构建目录中。",
+  "updated": "2026-12-08T01:31:41.245935+00:00",
+  "scope_change": "新增小步 T06-04.292。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "共享分片预算修订通过完整语言差分",
+  "current_task_id": "T06-04",
+  "current_detail": "复核列表分片及分配恢复源码，全部 1339 个共享程序的输出、值、错误和退出状态与确定性 JVM 一致。下一候选合并 8de72ef 的数值精度改动后验收发行归档。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-search-3a6923d-r01-search-recovery-diff",
+      "title": "对同一份修订代码复验全部共享程序",
+      "detail": "复核列表分片及分配恢复源码，全部 1339 个共享程序的输出、值、错误和退出状态与确定性 JVM 一致。下一候选合并 8de72ef 的数值精度改动后验收发行归档。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-recovery-diff/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0da31b8e1741a249d24b82147e03341d520b91491822ae8790096fd91a7b8c34"
+    },
+    {
+      "id": "jvm-precision-8de72ef-r01-precision-resource-before",
+      "title": "对照新 JVM 合同复核三项旧期望",
+      "detail": "旧期望仍要求可精确表示的二进制分数因精度大而报错。首轮两个配置分别有三个本地断言失败。新的两个 JVM 断言位置及其五个实际输入已通过。保留失败记录，并重新覆盖合法超宽二进制分数、非二进制分数和分配拒绝。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-precision-8de72ef-r01-precision-resource-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "34882e343c702985eac37e4b8204f46d1585f1d9e7eb082c39bc4b444db665ff"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-recovery",
+      "title": "跨查找与比较续片逐序号拒绝分配并核对恢复",
+      "detail": "两种构建配置分别对 member 和 assoc 的首片及续片分配逐序号注入单次和持续拒绝，共 88 次拒绝。每次均返回资源错误、保留原绑定和对象身份，并在回收后用同一 VM 重试成功。完整工作区 std 3399 项、no_std 2843 项，迁移断言 4557 项全部通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "541a4481b367d262deeb89d24f32b8cdb348498bf55069a02c8e2e86d3c4c78b"
+    },
     {
       "id": "jvm-precision-8de72ef-r01-junit-signal-retry",
       "title": "复验原始及参考 JVM 的 SIGINT 恢复",

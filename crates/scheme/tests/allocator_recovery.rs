@@ -3434,12 +3434,14 @@ fn exact_zero_ordering_recovers_at_each_call_allocation() {
     );
 }
 
-fn check_call_recovery(op: &str, init: &str, program: &str, unchanged: &str, check: &str) {
+fn check_call_recovery(op: &str, init: &str, program: &str, unchanged: &str, check: &str) -> usize {
     use parrot_scheme_rust::RunState;
 
     let call = format!("CALL {op}");
     let mut count = 0;
-    for index in 0.. {
+    let mut first_slice_allocations = 0;
+    let mut index = 0;
+    loop {
         let mut vm = Vm::default();
         vm.eval(init).unwrap();
         vm.start(program).unwrap();
@@ -3454,9 +3456,20 @@ fn check_call_recovery(op: &str, init: &str, program: &str, unchanged: &str, che
         PRINT_ALLOCATION.store(0, Ordering::Relaxed);
         DENY_PRINT_ALLOCATION.store(index, Ordering::Relaxed);
         COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
-        ACTIVE.store(true, Ordering::Relaxed);
-        let result = vm.run_slice(1);
-        ACTIVE.store(false, Ordering::Relaxed);
+        // Debug-event construction allocates. Observe the next call only while injection is off.
+        let mut first_slice = true;
+        let result = loop {
+            ACTIVE.store(true, Ordering::Relaxed);
+            let result = vm.run_slice(1);
+            ACTIVE.store(false, Ordering::Relaxed);
+            if index == 0 && first_slice {
+                first_slice_allocations = PRINT_ALLOCATION.load(Ordering::Relaxed);
+            }
+            first_slice = false;
+            if !matches!(result, Ok(RunState::Yielded)) || vm.debug_event().operation != call {
+                break result;
+            }
+        };
         if index == 0 {
             assert!(matches!(result.unwrap(), RunState::Yielded));
             count = PRINT_ALLOCATION.load(Ordering::Relaxed);
@@ -3470,9 +3483,38 @@ fn check_call_recovery(op: &str, init: &str, program: &str, unchanged: &str, che
         }
         assert_eq!(vm.eval(check).unwrap().values, ["#t"]);
         if index == count {
-            break;
+            let resumed = count - first_slice_allocations;
+            println!("{op}: {count} allocations, {resumed} after the first slice");
+            return resumed;
         }
+        index += 1;
     }
+}
+
+#[test]
+fn list_search_recovers_at_each_allocation_including_resumed_comparisons() {
+    const NAME: &str = "list_search_recovers_at_each_allocation_including_resumed_comparisons";
+    const CHILD: &str = "PARROT_SCHEME_LIST_SEARCH_RECOVERY";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["member", "assoc"]);
+        return;
+    };
+    let op = allocation_mode(&mode);
+    let init = "(define (key last) (append (vector->list (make-vector 80 1)) (list last)))
+                (define needle (key 2)) (define other (key 3))
+                (define tail (list needle)) (define entry (cons needle 42))
+                (define xs (cons other tail)) (define alist (list (cons other 0) entry))
+                (define saved 'original)";
+    let (program, expected) = match op {
+        "member" => ("(set! saved (member needle xs))", "(eq? saved tail)"),
+        "assoc" => ("(set! saved (assoc needle alist))", "(eq? saved entry)"),
+        _ => unreachable!(),
+    };
+    let unchanged = "(and (eq? saved 'original) (eq? (cdr xs) tail)
+                          (eq? (cadr alist) entry) (eq? (car entry) needle)
+                          (= (list-ref needle 80) 2) (= (list-ref other 80) 3))";
+    let resumed_allocations = check_call_recovery(op, init, program, unchanged, expected);
+    assert!(resumed_allocations > 0);
 }
 
 #[test]
