@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-procedure-calls-754b213-r01-source",
+  "revision": "jvm-procedure-calls-754b213-r01-callkit-gates-12",
   "active_task_ids": [
     "T00-01",
     "T00-02",
