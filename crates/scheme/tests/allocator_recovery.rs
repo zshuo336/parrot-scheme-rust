@@ -3871,3 +3871,59 @@ fn wide_precision_denial_recovers_through_the_last_formatting_slice() {
     };
     assert!(check_call_recovery("number->string", &init, program, unchanged, expected) > 0);
 }
+
+#[test]
+fn inspection_returns_resource_errors_through_disassembly_and_finalization() {
+    use parrot_scheme_rust::{Cancellation, CompilationInspector, Limits};
+
+    const NAME: &str = "inspection_returns_resource_errors_through_disassembly_and_finalization";
+    const CHILD: &str = "PARROT_SCHEME_INSPECTION_DENIAL";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["inspect", "disassemble"]);
+        return;
+    };
+    let bytecode = allocation_mode(&mode) == "disassemble";
+    let libraries = BTreeMap::new();
+    let source = "(import (rnrs)) (define (outer x) (lambda (y) (+ x y)))
+                  (outer '#(17 -1/3 340282366920938463463374607431768211507/7+2i))";
+    let inspect = |disassemble: bool, ordinal| {
+        let token = Cancellation::default();
+        let limits = Limits::default();
+        let inspect = if disassemble {
+            CompilationInspector::disassemble
+        } else {
+            CompilationInspector::inspect
+        };
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        PRINT_ALLOCATION.store(0, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+        COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = inspect("inspect.ss", source, &libraries, limits, token);
+        ACTIVE.store(false, Ordering::Relaxed);
+        (result, PRINT_ALLOCATION.load(Ordering::Relaxed))
+    };
+
+    // Both entry points compile the same program. Disassembly adds its output
+    // after compilation, just before copying the final source digest.
+    let (plain, first) = inspect(false, 0);
+    let (inspected, last) = inspect(bytecode, 0);
+    let plain = plain.unwrap();
+    let expected = inspected.unwrap();
+    assert_eq!(plain.source_sha256, expected.source_sha256);
+    assert_eq!(plain.source_sha256.len(), 64);
+    assert_eq!(last > first, bytecode);
+    for ordinal in first..=last {
+        let (result, _) = inspect(bytecode, ordinal);
+        assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0, "{ordinal}");
+        assert_eq!(result.unwrap_err().kind, ErrorKind::Resource, "{ordinal}");
+        let retry = inspect(bytecode, 0).0.unwrap();
+        assert_eq!(retry.bytecode(), expected.bytecode());
+        assert_eq!(retry.source_sha256, expected.source_sha256);
+        assert_eq!(retry.transformer_output, expected.transformer_output);
+    }
+    println!(
+        "{mode}: recovered at {} allocation ordinals ({first}..={last})",
+        last - first + 1
+    );
+}

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T02:30:05.258499+00:00",
-  "scope_change": "新增小步 T05-01.45。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "复验当前 SDK 的独立宿主消费者",
-  "current_task_id": "T05-01",
-  "current_detail": "长后缀分片修订版 SDK 通过 3 个 JVM 与 Rust 包外程序逐字节对照、36 个 Rust 宿主合同及 1 个编译器生存期反例。",
+  "updated": "2026-12-08T02:43:46.351876+00:00",
+  "scope_change": "新增小步 T04-04.304。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "复验检查器修订的双配置工作区与最新 JVM 全部迁移断言",
+  "current_task_id": "T04-04",
+  "current_detail": "检查器修订与 JVM 1dedf37 的 4560 个迁移断言、1341 个共享程序全部通过。std 工作区通过 3407 项，无默认特性通过 2851 项。Clippy 通过，并核对了对应源码和日志摘要。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-inspection-language",
+      "title": "复验检查器修订的双配置工作区与最新 JVM 全部迁移断言",
+      "detail": "检查器修订与 JVM 1dedf37 的 4560 个迁移断言、1341 个共享程序全部通过。std 工作区通过 3407 项，无默认特性通过 2851 项。Clippy 通过，并核对了对应源码和日志摘要。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-inspection-language/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7e3b97b74cfacf883f7116de33876db494e694fe83426a40ddf10e383333c850"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-inspection-denial",
+      "title": "修复检查摘要、反汇编和宽整数调试格式的分配拒绝",
+      "detail": "固定含宽有理数与闭包的程序，在编译完成至检查结果返回之间，std 与无默认特性分别验证两个入口的单次及持续分配拒绝，合计 756 次。每次均返回资源错误，重新调用后结果一致。原版在 64 或 7 字节分配处中止，首轮修复还在整数调试格式化的 1 字节分配处中止。编译期与宿主输出阶段继续由 .08、.09、.22 跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-inspection-denial/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6c34a1c391e1cff2f72bc54064dc2131ee0ec69f1b3f731e133e91d65cc831bb"
+    },
     {
       "id": "jvm-rc5-1dedf37-r01-widthkit-host",
       "title": "复验当前 SDK 的独立宿主消费者",

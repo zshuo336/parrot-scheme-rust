@@ -6,11 +6,52 @@ use num_bigint::{BigInt, BigUint, MagnitudeDivision, MagnitudeGcd, Sign};
 use num_rational::BigRational;
 use num_traits::{One, Signed, ToPrimitive, Zero};
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub enum Number {
     Exact(BigRational),
     Inexact(f64),
     Complex(Box<(Number, Number)>),
+}
+
+// Preserve the public Debug representation while rendering exact integers through
+// the same checked decimal conversion used by the Scheme writer.
+impl core::fmt::Debug for Number {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Exact(value) => f.debug_tuple("Exact").field(&DebugRatio(value)).finish(),
+            Self::Inexact(value) => f.debug_tuple("Inexact").field(value).finish(),
+            Self::Complex(pair) => f.debug_tuple("Complex").field(pair).finish(),
+        }
+    }
+}
+
+struct DebugRatio<'a>(&'a BigRational);
+
+impl core::fmt::Debug for DebugRatio<'_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("Ratio")
+            .field("numer", &DebugInteger(self.0.numer()))
+            .field("denom", &DebugInteger(self.0.denom()))
+            .finish()
+    }
+}
+
+struct DebugInteger<'a>(&'a BigInt);
+
+impl core::fmt::Debug for DebugInteger<'_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        use core::fmt::Display;
+        if let Some(value) = self.0.to_i128() {
+            return Display::fmt(&value, f);
+        }
+        let text = crate::number_text::integer(self.0, 10, &mut || Ok(()))
+            .map_err(|_| core::fmt::Error)?;
+        f.pad_integral(
+            self.0.sign() != Sign::Minus,
+            "",
+            text.strip_prefix('-').unwrap_or(&text),
+        )
+    }
 }
 
 pub(crate) struct NumericPrefix<'a> {

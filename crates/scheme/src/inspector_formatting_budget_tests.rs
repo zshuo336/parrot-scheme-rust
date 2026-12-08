@@ -87,3 +87,41 @@ fn formatted_text_keeps_utf8_and_debug_representation() {
         result.len() as u64
     );
 }
+
+#[test]
+fn exact_operand_debug_matches_the_original_rational_representation() {
+    use crate::Number;
+    use num_bigint::BigInt;
+    use num_rational::BigRational;
+
+    let wide = BigInt::from(1u32) << 4096usize;
+    for value in [
+        BigRational::from_integer(BigInt::from(0)),
+        BigRational::from_integer(BigInt::from(i128::MIN)),
+        BigRational::from_integer(BigInt::from(u128::MAX)),
+        BigRational::new(-&wide, BigInt::from(3)),
+        BigRational::new(BigInt::from(7), wide),
+    ] {
+        // The former derived Number::Debug formatted the Ratio field directly.
+        #[derive(Debug)]
+        enum Original<'a> {
+            Exact(&'a BigRational),
+        }
+        let reference = Original::Exact(&value);
+        let Original::Exact(field) = reference;
+        assert_eq!(field, &value);
+        let number = Number::Exact(value.clone());
+        assert_eq!(
+            alloc::format!("{number:?}"),
+            alloc::format!("{reference:?}")
+        );
+        assert_eq!(
+            alloc::format!("{number:#?}"),
+            alloc::format!("{reference:#?}")
+        );
+        assert_eq!(
+            alloc::format!("{number:+025?}"),
+            alloc::format!("{reference:+025?}")
+        );
+    }
+}

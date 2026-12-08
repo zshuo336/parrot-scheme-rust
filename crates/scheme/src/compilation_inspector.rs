@@ -147,7 +147,7 @@ impl CompilationInspector {
             budget
                 .allocate(64 + (state.steps.len() as u64) * 8 + (state.printed.len() as u64) * 2)?;
             Ok(Inspection {
-                source_sha256: reader.source().identity().sha256.clone(),
+                source_sha256: Collector::copy_text(&reader.source().identity().sha256)?,
                 transformer_output: core::mem::take(&mut state.printed),
                 truncated: state.truncated,
                 steps: core::mem::take(&mut state.steps),
@@ -245,10 +245,7 @@ impl Collector {
             return Err(error);
         }
         if formatted.is_err() {
-            return Err(Error::new(
-                crate::ErrorKind::Resource,
-                "Inspection formatting failed",
-            ));
+            return Err(Error::allocation_failed("Inspection formatting failed"));
         }
         Ok(output.text)
     }
@@ -281,7 +278,7 @@ impl Collector {
             .steps
             .try_reserve(1)
             .map_err(|_| Error::allocation_failed("Inspection step allocation failed"))?;
-        let keyword = Self::copy_name(keyword)?;
+        let keyword = Self::copy_text(keyword)?;
         state.text += before.units + after.units;
         state.steps.push(ExpansionStep {
             keyword,
@@ -534,7 +531,8 @@ impl Collector {
                     .map(|depth| self.format(format_args!(" depth={depth}")))
                     .transpose()?
                     .unwrap_or_default();
-                let operation = op.descriptor().opcode.to_uppercase();
+                let mut operation = Self::copy_text(op.descriptor().opcode)?;
+                operation.make_ascii_uppercase();
                 let operand = if let compiler::Op::Closure(id) = op {
                     self.format(format_args!("code #{id}"))?
                 } else {
@@ -548,11 +546,11 @@ impl Collector {
         }
         Ok(())
     }
-    fn copy_name(name: &str) -> Result<String> {
+    fn copy_text(text: &str) -> Result<String> {
         let mut copy = String::new();
-        copy.try_reserve_exact(name.len())
-            .map_err(|_| Error::allocation_failed("Inspection name allocation failed"))?;
-        copy.push_str(name);
+        copy.try_reserve_exact(text.len())
+            .map_err(|_| Error::allocation_failed("Inspection text copy allocation failed"))?;
+        copy.push_str(text);
         Ok(copy)
     }
     fn record_identifier(
@@ -573,7 +571,7 @@ impl Collector {
             .try_reserve(1)
             .map_err(|_| Error::allocation_failed("Inspection identifier allocation failed"))?;
         identifiers.push(InspectionIdentifier {
-            name: Self::copy_name(name)?,
+            name: Self::copy_text(name)?,
             reference_identity,
             binding_identity,
         });
