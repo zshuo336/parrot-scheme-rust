@@ -21,7 +21,7 @@ def install(kit):
     with tempfile.TemporaryDirectory(dir=kit.parent) as temp:
         source, snapshot = extract_current(temp)
         paths = [source / MANUAL]
-        for pattern in ('docs/reference/*.md', 'docs/reference/*.json', 'docs/examples/**/*.sps',
+        for pattern in ('docs/reference/r6rs-errata.html', 'docs/reference/*.md', 'docs/reference/*.json', 'docs/examples/**/*.sps',
                         'docs/examples/**/*.sls', 'testkit/r6rs/**/*.ss', 'testkit/r6rs/**/*.json'):
             paths.extend(source.glob(pattern))
         for path in paths:

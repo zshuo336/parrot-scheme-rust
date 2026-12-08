@@ -16,6 +16,7 @@ enum AtomPhase {
     Diagnostic(usize),
     Number(NumberInput),
     ExactDecimal(ExactDecimal),
+    InexactDecimal(super::inexact_decimal::InexactDecimal),
     ExactRectangular(Box<ExactRectangular>),
 }
 
@@ -51,6 +52,17 @@ impl Atom {
             match &mut self.phase {
                 AtomPhase::Diagnostic(offset) => {
                     return copy_diagnostic(reader, start, &mut self.decoded, offset);
+                }
+                AtomPhase::InexactDecimal(decimal) => {
+                    return match decimal.read(
+                        &reader.source[start..reader.at],
+                        &mut self.decoded,
+                        reader,
+                    )? {
+                        Poll::Ready(Some(number)) => Ok(Poll::Ready(Datum::Number(number))),
+                        Poll::Ready(None) => self.finish_general(reader, start),
+                        Poll::Pending => Ok(Poll::Pending),
+                    };
                 }
                 AtomPhase::ExactDecimal(decimal) => {
                     let raw = &reader.source[start..reader.at];
@@ -205,6 +217,10 @@ impl Atom {
                 self.phase = AtomPhase::ExactDecimal(decimal);
                 return Ok(Poll::Pending);
             }
+        }
+        if let Some(decimal) = super::inexact_decimal::InexactDecimal::new(raw) {
+            self.phase = AtomPhase::InexactDecimal(decimal);
+            return Ok(Poll::Pending);
         }
         self.finish_general(reader, start)
     }

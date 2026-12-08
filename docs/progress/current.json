@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T06:47:39.395448+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.439。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
-  "current_task_id": "T06-04",
-  "current_detail": "宿主异常与诊断修订版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "updated": "2026-12-08T07:11:26.099429+00:00",
+  "scope_change": "新增小步 T00-04.286。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "正式启用 49959c45 的 JVM 语言基线",
+  "current_task_id": "T00-04",
+  "current_detail": "正式语言对标切换至 49959c45 ，同步离线勘误原文并采用通过跨架构验证的长非精确十进制分片转换。原版与确定性 JVM 各通过 1415 个方法，Rust 核对 4565 个断言、1343 个共享程序及 404 项规范义务。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,227 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-errata-49959c4-r01-source",
+      "title": "切换唯一上游快照及当前规范索引",
+      "detail": "正式语言对标切换至 49959c45 ，同步离线勘误原文并采用通过跨架构验证的长非精确十进制分片转换。原版与确定性 JVM 各通过 1415 个方法，Rust 核对 4565 个断言、1343 个共享程序及 404 项规范义务。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "30986c3d059a10485dc83db03bca45f81be4d3fca92753279f0a720ecb3f612b"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-final-differential",
+      "title": "逐项比对 1343 个共享程序",
+      "detail": "差分 1343/1343 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9f688e42a2a30d3bb0f14f07c6074ba44cbf5ab71f652226b074ef54f324f800"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-decimal-targets",
+      "title": "跨 JVM、AArch64 和 M7 核对十进制读取与舍入",
+      "detail": "六个非精确长十进制程序在 49959c4 JVM、AArch64 仿真及 Cortex-M7 外部堆和附加内部堆分别执行，24 次均通过。通过字节向量核对浮点位模式，含次正规数的舍入边界、带符号下溢和指数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-decimal-targets/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8f8562430bf1fb0063c81fa8be78cde9f071d2c16c19831ea9cf1b075fbb101d"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-inexact-decimal",
+      "title": "校验 740 个长十进制输入与两套配置的取消恢复",
+      "detail": "长非精确十进制改为分片转换。740 个输入与 49959c4 JVM 逐位核对，其中 28 个错误输入均被拒绝。三类含 32000 位输入交错测量 120 次，最长单片中位数依次从 38.93、21.50、50.47 微秒降至 15.66、6.98、6.38 微秒；累计读取中位数分别增加约 1.4%、6.2%、0.7%。两种 Rust 配置均通过最小次正规数舍入、负零、取消、回收和同一 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-inexact-decimal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f3362d8158b1b7a994339cb4811dc27b1c35cfc3916c1bf6fde4c5a7ba4985b3"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-index",
+      "title": "重建 R6RS 声明、断言和测试索引",
+      "detail": "按 49959c45 生成 748 个声明、404 项规范义务与 1162 个 Rust 测试入口的双向索引。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "169d9e996147b6b563057e6b0fb6f7919e12a0b94c684d652c32b8f65b42f6c4"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-standard",
+      "title": "按最新手册对应的 JVM 复验 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "102a70452410183da703c5966ab91bf692afd28443aab7854e5c4871fae67f42"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-migration",
+      "title": "按正式提交核对全部 JVM 断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "51ade9b93d3776355dd2f33181b08ff75069af195824b196dfc293552c200f21"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-workspace",
+      "title": "完成两种 Rust 配置的同源码工作区回归",
+      "detail": "十进制 Reader 修订版在完整 std 配置通过 3431 项，无默认特性配置通过 2874 项，并通过 Clippy。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3bf8763f33a39235296c7c6a8391b1746f888d09858e800c3cd81e854c2dec22"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-reference",
+      "title": "确定性参考 JVM 完整复建 1415 个用例",
+      "detail": "JVM原始JUnit 1415项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "04897135e529c915bee0b0add1508769e0d5e6201562fdfa9c7bd9a0df14b8ca"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-original",
+      "title": "原版 JVM 完整复建 1415 个用例",
+      "detail": "JVM原始JUnit 1415项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "92dcc70c9d07055ad1161df5bbf7e2425e97cd667eddd182db42e61bca091e76"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-errata-docs",
+      "title": "逐文件审查最新上游并重放勘误示例",
+      "detail": "审查 49959c4 的 573 个文件，三份发布工具、三份文档及属性与勘误 HTML 共八处新增或改动。Java 运行时、测试和共享语料逐文件相同。手册包含主报告 33 条、库报告 49 条勘误。离线组装器补入 HTML 后校验全部本地链接，五份关联语料的 35 个程序在 Rust 与 JVM 共执行 70 次，均符合预期输出。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-errata-docs/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0871a6a3e4c00c3e57e9b4e3be8f2f928797fceb7e3ebe324e2fd6f4b282754c"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宿主异常与诊断修订版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "655c883986ba739292fd27dc07d72ae57b39bc9bbb32ff97cc59b336598da29f"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8d7fa48596a35a2a9e2dbfd00bbdd04a4828d81ecb12cace39e3ab863b9bb1d5"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-rk3576",
+      "title": "生成可独立执行的宿主异常与诊断修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "69280b063dbcf9e80782e140ec82b88dc08ccb62916e9506b0f753c7bc50bc98"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-arm",
+      "title": "宿主异常与诊断修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "10be3460f4c462c2a4a571e089ad3ce392d0938cbdf23fd86215a377fa385bc4"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-format-open-sites",
+      "title": "归并剩余分配入口",
+      "detail": "通过公开宏展开与反汇编入口，命中格式化函数的 11 处调用中的 9 处。两种构建配置在每处分别注入一次和持续分配拒绝，36 次均返回资源错误，随后重试的字节码和展开正文与基线一致；另一个预存 VM 经 GC 后返回 42。两种配置各剩 2 处格式化调用未命中，全部待分类位置降至 173/164。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-format-open-sites/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "55b37171292dfc4ea567b1b1d5bb9c51e424d1dcc256a44ba10c49677bf380ca"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-format-recovery",
+      "title": "按真实格式化调用位置注入单次和持续分配拒绝",
+      "detail": "通过公开宏展开与反汇编入口，命中格式化函数的 11 处调用中的 9 处。两种构建配置在每处分别注入一次和持续分配拒绝，36 次均返回资源错误，随后重试的字节码和展开正文与基线一致；另一个预存 VM 经 GC 后返回 42。两种配置各剩 2 处格式化调用未命中，全部待分类位置降至 173/164。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-format-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f67c9fdfd958485909e14b5335b968dad6700c148e88f90e9ee8fee18c0552d9"
+    },
     {
       "id": "jvm-macro-doc-187bd80-r01-debugkit-gates-15",
       "title": "核对该源码版本的 19 道软件发行检查",

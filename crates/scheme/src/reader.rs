@@ -2,6 +2,7 @@ use crate::{Error, ErrorKind, Limits, Number, Result};
 mod atom;
 mod exact_decimal;
 mod exact_rectangular;
+mod inexact_decimal;
 mod location_copy;
 mod retirement;
 use alloc::{

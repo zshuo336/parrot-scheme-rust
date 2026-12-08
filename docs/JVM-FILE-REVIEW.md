@@ -1,5 +1,11 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 R6RS 勘误与离线手册
+
+从指定的 `../languages/parrot-scheme-jvm` 采集提交 `49959c4562984aa33921af693cf37c1a6cd131e9` 的 573 个文件。相对 `187bd808`，变动涉及八个文件，包括中文勘误、官方 HTML、手册和离线打包工具。运行时和测试源码逐文件相同。Rust SDK 加入随包 HTML 后，主报告 33 条、库报告 49 条勘误可离线查阅。五组关联语料的 35 个程序在 Rust 与 JVM 上共执行 70 次，输出均符合预期。[勘误审查与离线链接](progress/evidence/jvm-errata-49959c4-r01-errata-docs/report.json)
+
+原版和确定性参考各通过 1,415 个 JVM 测试方法。Rust 的长非精确十进制读取在 740 个正常和错误输入上与 JVM 一致。新版本通过 3,431 项默认配置测试、2,874 项无默认特性测试、4,565 个迁移断言和 1,343 个共享程序。[长十进制对照](progress/evidence/jvm-errata-49959c4-r01-inexact-decimal/report.json) · [工作区](progress/evidence/jvm-errata-49959c4-r01-workspace/report.json) · [断言迁移](progress/evidence/jvm-errata-49959c4-r01-migration/report.json) · [行为差分](progress/evidence/jvm-errata-49959c4-r01-final-differential/report.json)
+
 ## 2026-12-08 卫生宏与版本库手册
 
 从 Rust 仓库根目录解析，JVM 的唯一上游为 `../languages/parrot-scheme-jvm`。核心源码位于该仓库的 `core/src/main/java/parrot/lang/scheme/`，其中 `Engine.java` 管理求值与调度，`Reader.java` 读取语法，`Compiler.java` 编译程序。每次采集新快照时先核对来源目录，再用归档 SHA-256 关联测试和发行记录。[当前来源配置](../compat/current-jvm-source.json)
