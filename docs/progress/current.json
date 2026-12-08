@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T11:39:57.492228+00:00",
-  "scope_change": "新增小步 T00-01.08。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "核对唯一 JVM 对标目录并更新 SDK 验收命令",
-  "current_task_id": "T00-01",
-  "current_detail": "从指定的 languages/parrot-scheme-jvm 只读取样，归档逐一核对 573 个文件及模式，工作区提交已前进到 903855f。SDK 手册的参考构建和共享示例均从当前来源配置选取 JVM。新提交的两项记录身份测试、五项规范义务在独立批次复验。",
+  "updated": "2026-12-08T11:52:16.197062+00:00",
+  "scope_change": "新增小步 T06-04.507、T06-04.508。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "开始验收记录身份与字节序勘误版的四份发行归档",
+  "current_task_id": "T06-04",
+  "current_detail": "本次发行候选绑定 28602cd1 的原件，1344 个共享程序和 4569 个迁移断言均通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,201 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-migration",
+      "title": "绑定 4569 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a2216ec5286dbba64d3891f11b29afb4a5dafd67d1c4ccb8980f391f931c80f8"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-differential",
+      "title": "绑定 1344 个共享程序",
+      "detail": "差分 1344/1344 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b923032152490068c57f3738297b808bc6811d5909d41bf19d3cf03fa97814e4"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-source",
+      "title": "将 28602cd 设为正式兼容基线",
+      "detail": "已采用指定目录的 28602cd 快照。原版和确定性 JVM 各通过 1418 项，Rust 默认配置通过 3447 项，无默认特性通过 2886 项。4569 个迁移断言、1344 个共享程序、409 项规范义务均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "16dbaeb1238ac1bf0a05953b4c5baac8348ac56ba19415551e20ac40c4d02102"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-record-programs",
+      "title": "复验记录勘误用例的输入与结果",
+      "detail": "同一个 Rust 二进制对修正前后的两份上游输入逐项与对应 JVM CLI 比较。原用例在两个 VM 中均拒绝重复定义 parent，改名后均得到 ((#t #t) (#f #f) (#f #f) 42 7)。不可变记录用例在两份快照的两个 VM 中均得到上游预期值。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-record-programs/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8414e7682887c0461276d17136cb775e4fd54619fbc4e37bbafde850246e2e46"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-final-differential",
+      "title": "核对该快照的 1344 个双 VM 共享程序",
+      "detail": "差分 1344/1344 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "17bd9e35f6413807feaa9010ddece61b6b89c18325d6420ed0f28c6c8c1d5686"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-index",
+      "title": "导出新增五项义务的规范索引",
+      "detail": "748 个声明、409 项义务和 1165 个 Rust 测试入口均可双向查询。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "97f8ff09ca6015a57faff1d78527810114e67426165daf57c01aa1925f31edd9"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-standard",
+      "title": "复验 409 项 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f62ffb44c9c6b14e65d41f5895b9aaf9c50acb7ee0ba0ef085df62450aa5fa94"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-migration",
+      "title": "对标 1418 个方法和 4569 个 Java 断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "267d460c320bf6fbf1071c71ac1cf42692fefd22dcc299652ca51c5ecddc7f24"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-core",
+      "title": "核对 core 工作区全部 2886 项测试",
+      "detail": "自动测试 2886/2886 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "18d20f2b562e060b72ea9c46c4afa7358516187a1d9807886a3a3f64e4f7fe0b"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-std",
+      "title": "核对 std 工作区全部 3447 项测试",
+      "detail": "自动测试 3447/3447 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fcfd8e2a4c99dcf2d5c759be1bc12c8d0a9cd0961faf5bafde50a70f68cb8c57"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-review",
+      "title": "逐文件审查记录身份和字节序勘误",
+      "detail": "28602cd 的 573 个文件与 05952c0 逐项核对，5 个文件改动，生产 Java 文件全部相同。新增两项记录实例身份用例及五项记录和字节序规范义务。原版和确定性参考分别通过 1418/1418。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d9208e99c7ec4d16bb20dd779b586e0ed0cc96f7c3ed6cda70a9937c4d96c5a2"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-reference",
+      "title": "确定性参考 JVM 复验 1418 个测试方法",
+      "detail": "JVM原始JUnit 1418项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "584762f5cfbb4f1ab29e2295d412c5f54624859f63b796f3583a52cd0cc32e69"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-original",
+      "title": "原版 JVM 复验 1418 个测试方法",
+      "detail": "JVM原始JUnit 1418项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5ce307c946d1eac804f45903dfd4f5a6ec6efef6520e6c0de6324542956af463"
+    },
+    {
+      "id": "jvm-identity-903855f-r01-reference",
+      "title": "保留 903855f 的记录身份测试失败",
+      "detail": "JVM原始JUnit 1418项，失败0，错误1。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-identity-903855f-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3c9524c692517bc31d5bf3b183094595ca4b630500a0e91be453ab6e26b89fea"
+    },
+    {
+      "id": "jvm-identity-903855f-r01-original",
+      "title": "保留 903855f 的记录身份测试失败",
+      "detail": "JVM原始JUnit 1418项，失败0，错误1。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-identity-903855f-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "03796d4727fa03a533e2cf47a0507c8b8808df610e8c6c104dc6c0df685f5c9e"
+    },
     {
       "id": "jvm-record-05952c0-r01-current-source-sdk-guide",
       "title": "核对唯一 JVM 对标目录并更新 SDK 验收命令",

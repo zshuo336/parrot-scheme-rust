@@ -22105,3 +22105,24 @@ fn java_1544_exactexponentiationtest_exactcomplexintegerpowersusetherepresentabl
         "#t",
     );
 }
+
+#[test]
+fn java_1545_recordcontracttest_inheritedmutablefieldsgiveeachconstructorcallfreshstorage_1() {
+    check(
+        "RecordContractTest#inheritedMutableFieldsGiveEachConstructorCallFreshStorage/1",
+        "(import (rnrs) (rnrs eval)) (define-record-type base (fields (mutable x))) (define-record-type leaf (parent base) (fields tag)) (define a (make-leaf 7 't)) (define alias a) (define b (make-leaf 7 't)) (define base-instance (make-base 7)) (define (compare a b) (list (eq? a b) (eqv? a b))) (let ((same (compare a alias)) (fresh (compare a b)) (types (compare a base-instance)))   (base-x-set! alias 42) (list same fresh types (base-x a) (base-x b)))",
+        "write",
+        "((#t #t) (#f #f) (#f #f) 42 7)",
+    );
+}
+
+#[test]
+fn java_1546_recordcontracttest_immutablerecordidentitypermitsbothchoicesonlyforequivalentfields_1()
+{
+    check(
+        "RecordContractTest#immutableRecordIdentityPermitsBothChoicesOnlyForEquivalentFields/1",
+        "(import (rnrs) (rnrs eval)) (define-record-type point (fields x)) (define-record-type marker (fields x)) (define shared (cons 1 2)) (define a (make-point shared)) (define b (make-point shared)) (define c (make-point (cons 1 2))) (define other (make-marker shared)) (define (compare a b) (list (eq? a b) (eqv? a b))) (list (compare a a) (compare a c) (compare a other)       (boolean? (eqv? a b)) (eq? (eq? a b) (eqv? a b)))",
+        "write",
+        "((#t #t) (#f #f) (#f #f) #t #t)",
+    );
+}

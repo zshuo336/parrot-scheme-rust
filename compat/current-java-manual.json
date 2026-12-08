@@ -95,7 +95,7 @@
     "core/src/test/java/parrot/lang/scheme/R6rsReaderGrammarTest.java": "ab5d422665609544ed6d545e91c5f9585fa5214d9d8ce2d59f2121b47a675a20",
     "core/src/test/java/parrot/lang/scheme/ReaderTest.java": "4f17906b072c3d8262bb03486dfe5cfc6c0603ef3cd56b67ffb1cf4c7ef932fe",
     "core/src/test/java/parrot/lang/scheme/ReaderToolBudgetTest.java": "a0243f1b79e34fe04abdf4f1f14e9362eb98bda21e827fdb391bc3550e7892b5",
-    "core/src/test/java/parrot/lang/scheme/RecordContractTest.java": "d0263e853e972be9a5427282758387e493210f5473f2ed1cae6fb4327f6f246b",
+    "core/src/test/java/parrot/lang/scheme/RecordContractTest.java": "f313dd9dfedeb54d90af1e3038d92bdfefe99e852b39f692bf2c7e0808ad7e3f",
     "core/src/test/java/parrot/lang/scheme/RecordTest.java": "d81bb04bc42924e8b68862740af1a04d0483d89488d26c7ec7eee6cd7392eaad",
     "core/src/test/java/parrot/lang/scheme/ResourceBudgetTest.java": "231006f6fe5abd1366dbf24eebf7ca0bd775e48911586f9cd18e210b9b581b08",
     "core/src/test/java/parrot/lang/scheme/RetainedInputHygieneTest.java": "08339d552c61bb4d1c2f976d91ec7e3f724f73b12bde8a3fdbce5f5eb2d12724",

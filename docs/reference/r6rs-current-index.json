@@ -1,8 +1,8 @@
 {
   "standard": "R6RS",
   "complete_conformance": false,
-  "jvm_commit": "05952c02ffa4699ff260bf6d57a3b3586f92fcea",
-  "jvm_archive_sha256": "df9eed2593f37e6775f4883bb9064497ed1e7ebb06ae6d29e7743275e48c7968",
+  "jvm_commit": "28602cd1829da8b610adddf04298bf1c6c122377",
+  "jvm_archive_sha256": "5c3cfedb667fdfead03f6f8ae471ff74897803fdac824f82664fde99e22d455b",
   "declarations": {
     "declaration-ca9907d525037e00baaf": {
       "signature": "<number> syntax",
@@ -14028,6 +14028,60 @@
         "BytevectorContractTest#unicodeEncodingsMatchIndependentCharsetsAndUtf32ScalarWordsWithoutAddingBom"
       ]
     },
+    "BV-BYTE-ORDER": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-3.html#node_sec_2.1",
+      "requirement": "小端将最低有效字节放在最低索引，大端将最高有效字节放在最低索引。这一规则也适用于 IEEE 浮点字的字节顺序。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": [
+        "与独立补码数组、Java ByteBuffer 和主机字节序比对。"
+      ],
+      "negative": [
+        "既检查读回的值，也逐字节比对实际存储，以发现读写均颠倒字节序的错误。"
+      ],
+      "bundle": "r6rs-bytevector-obligations.json",
+      "methods": [
+        "BytevectorContractTest#integerFieldsMatchIndependentTwosComplementArraysAcrossSizesSignsAndOffsets",
+        "BytevectorContractTest#ieeeRepresentationsMatchIndependentByteBuffersIncludingSignedZeroAndSubnormals",
+        "BytevectorContractTest#nativeIntegerFieldsUseHostByteOrderAndRejectOnlyUnalignedNativeAccess"
+      ]
+    },
+    "BV-FIXED-32": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-3.html#node_sec_2.6",
+      "requirement": "32 位无符号及补码有符号整数各支持指定端序和本机端序。后者要求索引是 4 的倍数。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": [
+        "逐字节核对显式端序写入、对齐与非对齐偏移、符号边界及两个对齐位置的本机操作。"
+      ],
+      "negative": [
+        "越界或数值超范围必须引发断言。本机端序对非对齐索引拒绝读和写。"
+      ],
+      "bundle": "r6rs-bytevector-obligations.json",
+      "methods": [
+        "BytevectorContractTest#integerFieldsMatchIndependentTwosComplementArraysAcrossSizesSignsAndOffsets",
+        "BytevectorContractTest#nativeIntegerFieldsUseHostByteOrderAndRejectOnlyUnalignedNativeAccess",
+        "BytevectorContractTest#invalidTypesRangesListsAndMutationFailuresDoNotModifyDestinations"
+      ]
+    },
+    "BV-FIXED-64": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-3.html#node_sec_2.7",
+      "requirement": "64 位无符号及补码有符号整数各支持指定端序和本机端序。后者要求索引是 8 的倍数。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": [
+        "逐字节核对显式端序写入、对齐与非对齐偏移、符号边界及两个对齐位置的本机操作。"
+      ],
+      "negative": [
+        "越界或数值超范围必须引发断言。本机端序对非对齐索引拒绝读和写。"
+      ],
+      "bundle": "r6rs-bytevector-obligations.json",
+      "methods": [
+        "BytevectorContractTest#integerFieldsMatchIndependentTwosComplementArraysAcrossSizesSignsAndOffsets",
+        "BytevectorContractTest#nativeIntegerFieldsUseHostByteOrderAndRejectOnlyUnalignedNativeAccess",
+        "BytevectorContractTest#invalidTypesRangesListsAndMutationFailuresDoNotModifyDestinations"
+      ]
+    },
     "CND-001": {
       "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-8.html#node_sec_7.2.1",
       "requirement": "组合条件按参数及分量原顺序扁平化，保留简单条件对象身份；空组合没有任一简单子类型。",
@@ -18124,7 +18178,8 @@
       "bundle": "r6rs-record-obligations.json",
       "methods": [
         "RecordTest#localSyntacticRecordsAreGenerativeAndRespectScope",
-        "RecordContractTest#nestedIntroductionsAndRepeatedExpansionsKeepIndependentRecords"
+        "RecordContractTest#nestedIntroductionsAndRepeatedExpansionsKeepIndependentRecords",
+        "RecordContractTest#fullUidRegistryStillAllowsFreshTypesInTheSameSession"
       ]
     },
     "REC-007": {
@@ -18297,6 +18352,39 @@
       "methods": [
         "DescriptorContractTest#generatedRecordOperationsCheckArityAndTypesWithoutRevealingOpaqueRecords",
         "DescriptorContractTest#everyRecordProcedureChecksPublicArityBeforeItsArgumentDomain"
+      ]
+    },
+    "REC-FRESH-LOCATION": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-7.html#node_sec_6.1",
+      "requirement": "含可变字段的类型（包括继承所得）每次构造产生新位置，eq? 和 eqv? 必须区分两次构造。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": [
+        "透过同一个实例的别名修改继承字段后，原引用读到新值。"
+      ],
+      "negative": [
+        "用相同参数再次构造时身份不同，另一实例的字段保留原值。"
+      ],
+      "bundle": "r6rs-record-obligations.json",
+      "methods": [
+        "RecordContractTest#inheritedMutableFieldsGiveEachConstructorCallFreshStorage"
+      ]
+    },
+    "REC-INSTANCE-EQUIVALENCE": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-7.html#node_sec_6.1",
+      "requirement": "同一实例的两次引用必须等价，类型不同或有不等价的字段值则必须不等价。由两次构造所得、同类型且字段等价的不可变记录允许实现选择。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": [
+        "同一实例的两个比较均为真。相同不可变字段的两个新实例允许任一布尔结果，两个比较必须一致。"
+      ],
+      "negative": [
+        "不同类型即使字段值相同也比较为假。两个字段分别保存内容相同但身份不同的数对时，记录也必须比较为假。"
+      ],
+      "bundle": "r6rs-record-obligations.json",
+      "methods": [
+        "RecordContractTest#inheritedMutableFieldsGiveEachConstructorCallFreshStorage",
+        "RecordContractTest#immutableRecordIdentityPermitsBothChoicesOnlyForEquivalentFields"
       ]
     },
     "RHI-001": {
@@ -24247,6 +24335,19 @@
         "java_1205_recordcontracttest_explicitsyntacticprotocolsmustbeproceduresincludingfalse_4"
       ]
     },
+    "RecordContractTest#fullUidRegistryStillAllowsFreshTypesInTheSameSession": {
+      "1": [
+        "java_interaction::full_record_uid_registry_still_allows_fresh_types_in_the_same_session"
+      ],
+      "2": [
+        "java_interaction::full_record_uid_registry_still_allows_fresh_types_in_the_same_session"
+      ]
+    },
+    "RecordContractTest#immutableRecordIdentityPermitsBothChoicesOnlyForEquivalentFields": {
+      "1": [
+        "java_1546_recordcontracttest_immutablerecordidentitypermitsbothchoicesonlyforequivalentfields_1"
+      ]
+    },
     "RecordContractTest#implicitMutableNamesKeepTheRecordContextInBothMacroEngines": {
       "1": [
         "java_1196_recordcontracttest_implicitmutablenameskeeptherecordcontextinbothmacroengines_1"
@@ -24276,6 +24377,11 @@
     "RecordContractTest#inheritedFieldOffsetsAndMutationMatchAnIndependentLayoutOracle": {
       "1": [
         "java_alignment_contracts::inherited_field_offsets_match_independent_layout_oracle"
+      ]
+    },
+    "RecordContractTest#inheritedMutableFieldsGiveEachConstructorCallFreshStorage": {
+      "1": [
+        "java_1545_recordcontracttest_inheritedmutablefieldsgiveeachconstructorcallfreshstorage_1"
       ]
     },
     "RecordContractTest#mixedContextMutableNamesFollowTheRecordRatherThanTheField": {
@@ -26763,6 +26869,9 @@
     ],
     "java_0092_bytevectorcontracttest_nativeintegerfieldsusehostbyteorderandrejectonlyunalignednativeaccess_7": [
       "BV-07",
+      "BV-BYTE-ORDER",
+      "BV-FIXED-32",
+      "BV-FIXED-64",
       "declaration-1ea166563be442db9ff8",
       "declaration-4597619a3c5fad60fe9d",
       "declaration-482861209e2f088ef19f",
@@ -26806,6 +26915,7 @@
     "java_0095_bytevectorcontracttest_ieeerepresentationsmatchindependentbytebuffersincludingsignedzeroandsubnormals_6": [
       "BV-08",
       "BV-09",
+      "BV-BYTE-ORDER",
       "declaration-135d5c709e83b9731f31",
       "declaration-17eb4990237473562924",
       "declaration-4b61b84cc3720e45c237",
@@ -26865,6 +26975,8 @@
       "BV-05",
       "BV-06",
       "BV-07",
+      "BV-FIXED-32",
+      "BV-FIXED-64",
       "declaration-1b90e84a6cdeb98f62f4",
       "declaration-1ea166563be442db9ff8",
       "declaration-22e7ed7fc143a8f513cf",
@@ -33887,6 +33999,13 @@
       "LU-08",
       "LU-09"
     ],
+    "java_1545_recordcontracttest_inheritedmutablefieldsgiveeachconstructorcallfreshstorage_1": [
+      "REC-FRESH-LOCATION",
+      "REC-INSTANCE-EQUIVALENCE"
+    ],
+    "java_1546_recordcontracttest_immutablerecordidentitypermitsbothchoicesonlyforequivalentfields_1": [
+      "REC-INSTANCE-EQUIVALENCE"
+    ],
     "java_alignment_contracts::identifier_setters_accept_vector_dotted_and_nested_patterns_in_both_paths": [
       "ITP-001",
       "ITP-004"
@@ -34285,6 +34404,9 @@
     "java_bytevector_contract::all_integer_fields_match_independent_twos_complement_arrays": [
       "BV-05",
       "BV-06",
+      "BV-BYTE-ORDER",
+      "BV-FIXED-32",
+      "BV-FIXED-64",
       "declaration-1b90e84a6cdeb98f62f4",
       "declaration-1ea166563be442db9ff8",
       "declaration-25ef8a5fac849ab2966a",
@@ -34427,6 +34549,7 @@
     "java_bytevector_contract::ieee_fields_match_host_byte_buffers_and_exact_float_bits": [
       "BV-08",
       "BV-09",
+      "BV-BYTE-ORDER",
       "declaration-135d5c709e83b9731f31",
       "declaration-17eb4990237473562924",
       "declaration-4b61b84cc3720e45c237",
@@ -34443,6 +34566,8 @@
       "BV-05",
       "BV-06",
       "BV-07",
+      "BV-FIXED-32",
+      "BV-FIXED-64",
       "declaration-1b90e84a6cdeb98f62f4",
       "declaration-1ea166563be442db9ff8",
       "declaration-22e7ed7fc143a8f513cf",
@@ -34530,6 +34655,9 @@
     ],
     "java_bytevector_contract::native_fields_match_host_order_and_only_native_access_requires_alignment": [
       "BV-07",
+      "BV-BYTE-ORDER",
+      "BV-FIXED-32",
+      "BV-FIXED-64",
       "declaration-1ea166563be442db9ff8",
       "declaration-4597619a3c5fad60fe9d",
       "declaration-482861209e2f088ef19f",
@@ -35317,6 +35445,9 @@
     ],
     "java_final_language::retained_bindings_preserve_each_public_contract_and_reject_imported_declarations": [
       "RHI-003"
+    ],
+    "java_interaction::full_record_uid_registry_still_allows_fresh_types_in_the_same_session": [
+      "REC-006"
     ],
     "java_intrinsic_limits::cancellation_remains_host_failure_with_a_language_handler": [
       "IL-02"
@@ -36128,6 +36259,6 @@
       "declaration-ee3db47ba37fbc24ed78"
     ]
   },
-  "standard_report_sha256": "b1aef0439a62d73c2d3a47fcd05be65757186524de6556097cdaf33d05e321b3",
-  "migration_report_sha256": "472a1040a49867c990b263d92cafe2409df7111dc80ea135135cda85e1152439"
+  "standard_report_sha256": "4baf9c9c07586c4fac627a2da1d3cfc0e1e24ccd04e5376dafd3ed2037b38c46",
+  "migration_report_sha256": "297d1de78176491ac04fd2a3487bb8ea317d6d8ed263fa2a5ec1c1a056917594"
 }

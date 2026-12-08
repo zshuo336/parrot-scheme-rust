@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-record-05952c0-r01-current-source-sdk-guide",
+  "revision": "jvm-record-identity-28602cd-r01-identitykit-contracts",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "df9eed2593f37e6775f4883bb9064497ed1e7ebb06ae6d29e7743275e48c7968"
+  "current_jvm_archive_sha256": "5c3cfedb667fdfead03f6f8ae471ff74897803fdac824f82664fde99e22d455b"
 }

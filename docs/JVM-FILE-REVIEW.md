@@ -1,5 +1,13 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 记录实例身份与固定宽度字节序
+
+从指定目录 `../languages/parrot-scheme-jvm` 采集提交 `28602cd1829da8b610adddf04298bf1c6c122377` 的 573 个文件。相对 `05952c0`，变更涉及记录测试、中文语言手册、两份规范义务清单及验证脚本。全部生产 Java 文件的摘要相同。原版与确定性 JVM 各通过 1,418 个 JUnit 方法。[逐文件审查](progress/evidence/jvm-record-identity-28602cd-r01-review/report.json)
+
+继承可变字段时，分别构造的两个实例各有独立存储。同一实例的别名可以观察到修改。对于不可变记录，比较还要考虑记录类型和对应字段是否等价。新增的 Rust 测试保留了这两份 Scheme 输入及上游允许的返回值。新索引增加两项记录义务和三项字节序义务。[迁移断言](progress/evidence/jvm-record-identity-28602cd-r01-migration/report.json) · [规范索引](progress/evidence/jvm-record-identity-28602cd-r01-index/report.json)
+
+本次默认配置逐名通过 3,447 项，无默认特性逐名通过 2,886 项。4,569 个迁移断言、1,344 个共享程序和 409 项规范义务均已完成远端复验。[软件验收](progress/evidence/jvm-record-identity-28602cd-r01-source/report.json)
+
 ## 2026-12-08 记录类型修订版 0.2.5-rc.1
 
 指定上游 `../languages/parrot-scheme-jvm` 的提交 `05952c02ffa4699ff260bf6d57a3b3586f92fcea` 含 573 个文件。与 `773bb52` 相比有 12 个文件修改，文件清单和权限相同。运行时、JUnit 用例和共享程序的改动均涉及非生成式记录 UID 的容量限制。[逐文件审查](progress/evidence/jvm-record-05952c0-r01-review/report.json)
