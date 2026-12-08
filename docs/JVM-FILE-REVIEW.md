@@ -1,5 +1,13 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 卫生宏与版本库手册
+
+从 Rust 仓库根目录解析，JVM 的唯一上游为 `../languages/parrot-scheme-jvm`。核心源码位于该仓库的 `core/src/main/java/parrot/lang/scheme/`，其中 `Engine.java` 管理求值与调度，`Reader.java` 读取语法，`Compiler.java` 编译程序。每次采集新快照时先核对来源目录，再用归档 SHA-256 关联测试和发行记录。[当前来源配置](../compat/current-jvm-source.json)
+
+本批核对提交 `187bd808d8af1ac1cb83211561e24299bd7e262f` 的 571 个文件。与 `eb2c9185` 相比，仅语言手册有变。手册的三个 Scheme 代码块在 Rust 和 JVM 上执行，卫生宏均输出 `(20 10)`，版本库导入均输出 `27`。归档 SHA-256 为 `c6009ce8f7b21e2260ea4c26f2fe4f7efdab109f2bfe9dbb2541cffe6bcf7917`。[手册与源码审查](progress/evidence/jvm-macro-doc-187bd80-r01-manual/report.json)
+
+原版和确定性参考 JVM 各通过 1,415 个测试方法。Rust 通过 4,565 个迁移断言，1,343 个共享程序与确定性参考的行为一致。每个发行包另行绑定其源码和验收报告。[原版 JVM](progress/evidence/jvm-macro-doc-187bd80-r01-original/report.json) · [确定性参考](progress/evidence/jvm-macro-doc-187bd80-r01-reference/report.json) · [断言迁移](progress/evidence/jvm-macro-doc-187bd80-r01-migration/report.json) · [行为差分](progress/evidence/jvm-macro-doc-187bd80-r01-final-differential/report.json)
+
 ## 2026-12-08 RC5 复建清单与 SDK 验证说明
 
 本次审查从唯一上游 `../languages/parrot-scheme-jvm` 采集提交 `1dedf37`。569 个文件中，567 个内容相同。变动的两个文件是 `.github/rebuild.json` 和 `docs/VERIFICATION.md`。归档 SHA-256 为 `b111f481f46a4239eeb3f797835440cd7dcde774b639ebf9ffc2dd74366eab8c`。[逐文件审查](progress/evidence/jvm-rc5-1dedf37-r01-scope/report.json)
