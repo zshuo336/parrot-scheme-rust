@@ -1,5 +1,11 @@
 # Reader 任务验收裁定
 
+## 2026-12-08 大型 datum 注释的分片释放
+
+文本 Reader 读取 `#;` 时会解析并校验其后的一项 datum。宿主使用 `DatumReader::read_slice` 或 `Submission::read_slice` 读取时，释放这个 datum 的子节点也消耗本次步数。预算用完返回 `Pending`，下次调用从保留的节点继续释放。顶层和容器内都遵循这个规则。例如 `(x #;#(1 2 3) . y)` 读成 `(x . y)`，而 `#;#vu8(256) 42` 会在读取注释时报告词法错误。[跨端行为](progress/evidence/jvm-exit-10a338d-r01-reader-comment-targets/report.json)
+
+远端 Linux 单核上，跳过含 8,192 个字符串的顶层向量注释时，步数预算为 1 的单片最多释放 1 次堆内存，此前为 8,194 次。12 次测量中，最长单片的中位数从 88.68 微秒降到 27.01 微秒，读完此输入的调用数从 8,195 次增至 16,388 次。宿主直接销毁已返回的位置树仍是同步操作，MCU 和 RK3576 的真机时延另行验收。[分片与取消](progress/evidence/jvm-exit-10a338d-r01-reader-comment-retirement/report.json) · [位置树释放](progress/evidence/jvm-exit-10a338d-r01-reader-vector-growth/report.json)
+
 ## 2026-12-01 标量转义与交互恢复
 
 字符串和标识符内的十六进制转义使用 ASCII 十六进制数字，以分号结束。Reader 每读入一位就检查值是否超过 U+10FFFF。读到分号时，空值和代理项 U+D800 至 U+DFFF 都触发词法错误。
