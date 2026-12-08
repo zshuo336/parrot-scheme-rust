@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T00:58:00.620301+00:00",
-  "scope_change": "新增小步 T05-01.18。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "复验当前 SDK 的独立宿主消费者",
-  "current_task_id": "T05-01",
-  "current_detail": "精确链表下标与宽向量比较修订版 SDK 通过 3 个 JVM 与 Rust 包外程序逐字节对照、36 个 Rust 宿主合同及 1 个编译器生存期反例。",
+  "updated": "2026-12-08T01:05:44.157537+00:00",
+  "scope_change": "新增小步 T06-04.219。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "从0.2.3 宽极坐标、数值入口及混合比较修订版 SDK 执行两小时压力验收",
+  "current_task_id": "T06-04",
+  "current_detail": "本版本 SDK 完成实足两小时压力测试，共 56433 轮。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-nan-ccae001-r01-parts-soak",
+      "title": "从0.2.3 宽极坐标、数值入口及混合比较修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-parts-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "687356eeebf3ed42a62164665e86a067251d70c2a49f67dd8bfad3c7411461cd"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-early-migration",
+      "title": "当前上游 1,411 个方法中的 4,557 个语言断言全部通过",
+      "detail": "当前上游 1,411 个方法中的 4,557 个语言断言全部通过。1,542 个断言位置自动生成测试，其余按人工映射逐项关联唯一的执行结果，另核对编译时和包外探针。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-early-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "094e278aa3b0a8e23f578219606d97840ad5dc6e76cb78d3031759f0f374255d"
+    },
     {
       "id": "jvm-update-083cc3d-r01-cycle-host",
       "title": "复验当前 SDK 的独立宿主消费者",
