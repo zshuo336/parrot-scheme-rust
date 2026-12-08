@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T02:00:43.054805+00:00",
-  "scope_change": "新增小步 T00-04.165、T00-04.166。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "1dedf37 的原版与确定性 JVM 在指定构建机各通过 1413 个测试方法，失败、错误及跳过均为零",
-  "current_task_id": "T00-04",
-  "current_detail": "1dedf37 的原版与确定性 JVM 在指定构建机各通过 1413 个测试方法，失败、错误及跳过均为零。",
+  "updated": "2026-12-08T02:13:48.066586+00:00",
+  "scope_change": "新增小步 T06-04.242。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "从宽哈希键与宿主结果修订版 SDK 执行两小时压力验收",
+  "current_task_id": "T06-04",
+  "current_detail": "本版本 SDK 完成实足两小时压力测试，共 53655 轮。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-soak",
+      "title": "从宽哈希键与宿主结果修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eaf88aa11f9f59b73be4cabd87bfb7f307adc310883dad10f7deb0b2eb0398f6"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-width-latency",
+      "title": "在十进制扫描片内累计精度，消除完成时的整段重扫",
+      "detail": "在 x86_64 固定单核上，4096、32768、65526 个前导零各交错测量新旧版本 52 次。最长合法样本完成后缀的执行片中位耗时由 47.39 微秒降到 0.89 微秒，分片次数相同。初次计时另触及词法长度上限，正式计时只采用合法标记。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-width-latency/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "59a4e081435ab40b9b58035de3c7aa54f65c7566b29b0f56386e9dbe8c47058d"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-clone-review",
+      "title": "实测当前 SDK 中的宿主和异步句柄分配",
+      "detail": "当前 SDK 的 std 和 no_std 共执行 242 个分配计数探针，按编译器实际调用定位。新增原生库、宿主引用、令牌、执行身份与授权句柄，分别还剩 191 和 182 个复制位置待审查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-clone-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8a01f6df7b4b0b8a639f9cc054556a4d9a64447a26d8a8599c6698a46f61d853"
+    },
     {
       "id": "jvm-rc5-1dedf37-r01-reference",
       "title": "复验 RC5 确定性 JVM",
