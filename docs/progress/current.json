@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T03:35:34.837073+00:00",
-  "scope_change": "新增小步 T04-04.334。更新小步 T04-04.22。移除 0，父任务新增及移除均为 0。",
-  "headline": "核对缺少来源标识的字节码位置格式化",
-  "current_task_id": "T04-04",
-  "current_detail": "四个公共输入在两配置各覆盖 10 个检查器格式化位置。隔离夹具另将有效编译产物的位置来源设为 None，用同一反汇编过程实际触达第 11 处。11 处全部观察到真实分配。扣除这些位置后，std 和无默认特性分别还有 192 和 183 处复制或格式化调用待分类。",
+  "updated": "2026-12-08T03:41:03.479890+00:00",
+  "scope_change": "新增小步 T06-04.405。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "核对本次宽精确数分片输出候选各项软件退出条件与遗留问题",
+  "current_task_id": "T06-04",
+  "current_detail": "逐项核对 61 个父任务及关闭记录。本次宽精确数分片输出候选的 19 道软件发行检查当前已有 0 道同源码通过报告。该 JVM 批次登记的 0 份失败报告中，0 份已关联专项复验，0 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。 上版精度和资源恢复报告另含原异常、旧契约与后续实测，均可从任务记录追溯。 循环下标批次的首次差分已关联更正后的完整报告。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-software-exit-initial",
+      "title": "软件退出与遗留问题逐条裁定",
+      "detail": "逐项核对 61 个父任务及关闭记录。本次宽精确数分片输出候选的 19 道软件发行检查当前已有 0 道同源码通过报告。该 JVM 批次登记的 0 份失败报告中，0 份已关联专项复验，0 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。 上版精度和资源恢复报告另含原异常、旧契约与后续实测，均可从任务记录追溯。 循环下标批次的首次差分已关联更正后的完整报告。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-software-exit-initial/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "924924bfa427a4c9f7775b877d0ec48d733ab21e0d2b1a9f8d14c44801bd4dca"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-source",
+      "title": "启用 1dedf37 的正式软件验收工作区",
+      "detail": "正式远端工作区采用已核对 1dedf37 的宽精确数分片输出修正。完整语言测试按同源码报告复用，四种发行归档与两种仿真从该版本构建。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "83fae8ef427ac4e60a54a2f53bb314cf1de8e3db3bc9f6f420535a5126b6a623"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-ownerkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-ownerkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "269366ad531469bc7df5ba2210732653c8e6771c81582a67a86ae46166e3c492"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-ownerkit-rk3576",
+      "title": "生成可独立执行的检查器内存恢复修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-ownerkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9163496e07fa87390e243fafbe9d18deaef7974df5cd9710e39ce918fd6202dd"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-ownerkit-arm",
+      "title": "检查器内存恢复修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-ownerkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c5afe84f7954ff88cd85f487683171ff6c259b184e82fbfc04e737c8b7d21213"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-ownerkit-stream-open-sites",
+      "title": "归并剩余分配入口",
+      "detail": "在禁止实际分配的窗口复制收集器句柄及两种宿主流，涵盖两个 Option 的空值和各有效变体。两个配置各 6 项通过，分别核销 12 和 12 个编译器调用位置。结合检查器 11 处已观测的格式化分配，仍有 180/171 处候选待分类。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-ownerkit-stream-open-sites/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "152307f1ba8e3e7889592d46059f70b66730aa1fcee01742a634898aa57078d1"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-ownerkit-stream-copies",
+      "title": "测量共享宿主流及检查器句柄的全部复制变体",
+      "detail": "在禁止实际分配的窗口复制收集器句柄及两种宿主流，涵盖两个 Option 的空值和各有效变体。两个配置各 6 项通过，分别核销 12 和 12 个编译器调用位置。结合检查器 11 处已观测的格式化分配，仍有 180/171 处候选待分类。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-ownerkit-stream-copies/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "955c2b4540fd73bb52c8dfbf0278d703f7640c56552045cb72b6219125c6f14c"
+    },
     {
       "id": "jvm-rc5-1dedf37-r01-ownerkit-span-open-sites",
       "title": "归并剩余分配入口",
