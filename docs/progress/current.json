@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T13:41:15.633282+00:00",
-  "scope_change": "新增小步 T04-01.195。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-08T14:02:54.574181+00:00",
+  "scope_change": "新增小步 T00-04.371。更新小步 0。移除 0，父任务新增及移除均为 0。",
   "headline": "逐项核对当前发行包的 19 道软件检查",
   "current_task_id": "T06-04",
-  "current_detail": "基本语法版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "current_detail": "基本语法版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,214 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-appendixd-3304fc5-r01-core",
+      "title": "完整工作区核对哈希表枚举修订",
+      "detail": "自动测试 2907/2907 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7ff8e51ae80f957e55a5b2f27e8affc088a1a6ab2ecb01fd0d13019a96c9c272"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录身份与字节序勘误版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "50f40a23a1a67e039aa417d5da8e2d8d13466ce4087c0922607bc87c440984b6"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-std",
+      "title": "完整工作区核对哈希表枚举修订",
+      "detail": "自动测试 3469/3469 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e9e52383707455c36e462bc2ae7112d67393bab7b890d0a8c0dafc0cd11abddf"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-soak",
+      "title": "从记录身份与字节序勘误版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2fbd52ed28f819f6770a9d4027a7896eb665e2c4b519589bf5258c5ff975aed8"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-reference",
+      "title": "复验确定性 JVM",
+      "detail": "JVM原始JUnit 1430项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "324a9fc87b30a214d99d49c63ae046f474481ccf3437b2b3d42153a72134fd8c"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-original",
+      "title": "复验附录 D 快照的原版 JVM",
+      "detail": "JVM原始JUnit 1430项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "34088932f7f003f108bcf5b222b2b3d16c80b7e05a6e2783e93ac464e0c818b8"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "基本语法版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dac04b27624daadbff48192b52fcdea3ec5da123e737e87310eab69431ff4f45"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a6429f210a30faea7da4f2c2edf662a0b5d86c57e03234d17f40477a8c78d113"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-rk3576",
+      "title": "生成可独立执行的基本语法版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "18962b8a109b20b523724249f25892884a63f1affb1c562a5219e79a641fa150"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-arm",
+      "title": "基本语法版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "53439e1f9e82170bc228a91693d86c03b8e5321eeb7ae5d21b58a8861f08ce12"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-hashtable-enumeration",
+      "title": "验证键向量、值向量和返回容器的分配拒绝与重试",
+      "detail": "哈希表枚举在原版中拒绝 37 个槽的键/值缓冲区或两个槽的结果容器时，8 个进程均因真实分配失败终止。改为直接从原表读取并可失败地预留返回向量，保留枚举顺序、值引用和原有计费。两种构建配置各 8 个故障子进程均返回资源错误，原表、目标绑定、GC、同 VM 重试以及修改结果向量后的隔离通过。完整工作区与双 VM 差分已启动。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-hashtable-enumeration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "774d38071314148b5d7469fb24793e52030917c5fd519114a49f14058eb1dc23"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "基本语法版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "357003aae81306aa8656e1209798e5442d1af410c6bdc6e52c5936804bdf0bb9"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-mcu-full-internal",
+      "title": "基本语法版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d58c2453c4bda70cb0c7a0813e937375cd2e478282ae87eca34bca40eb3cf195"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-mcu-full",
+      "title": "基本语法版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ef124c30b0ffe31840ae5878789f30e644210f2d635bcd6a8e08e4858b1bc53f"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-cortex-m7-qemu",
+      "title": "基本语法版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "33ee72fb5f3f028a726554ca9e95342e3a274fb383bd9ee775e145043a0f58e6"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-inspection-format-ordinals",
+      "title": "逐分配序号复验检查器的错误返回与重试",
+      "detail": "针对 SDK 检查器 11 处格式化调用，每处选用覆盖它且分配次数最少的观测用例。两种配置各覆盖 55/55 个实测分配序号，逐个模拟单次与持续拒绝，220/220 个子进程返回资源错误且重试输出与基准一致。10 处通过直接运行 Scheme 触发，另 1 处使用无来源标识的指令位置。当前默认配置、无默认特性仍有 78/83 个复制或格式化位置待分类。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-inspection-format-ordinals/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4408ddafa27321e5c80689f2760c34afc076a4aaf385d1b4fe6bfcd72a39ca96"
+    },
     {
       "id": "jvm-appendixd-3304fc5-r01-appendix-review",
       "title": "用两份规范报告与三个运行时验证附录 D 示例",
