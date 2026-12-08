@@ -78,6 +78,10 @@ impl ResourceBudget {
         let mut ledger = self.0.lock();
         operation(&mut ledger)
     }
+    // Only the standalone reader owns this ledger. Host-owned ledgers are cumulative.
+    pub(crate) fn reset_reader_usage(&mut self) {
+        self.with_ledger(|ledger| ledger.usage = ResourceUsage::default());
+    }
     pub fn usage(&self) -> ResourceUsage {
         self.with_ledger(|ledger| ledger.usage)
     }

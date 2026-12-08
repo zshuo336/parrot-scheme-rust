@@ -3149,7 +3149,11 @@ fn numeric_reader_diagnostic_denial_preserves_the_host_vm() {
         ),
         _ => unreachable!(),
     };
-    let mut vm = Vm::default();
+    let mut vm = Vm::new(parrot_scheme_rust::Limits {
+        number_bits: 65_536,
+        ..Default::default()
+    })
+    .unwrap();
     vm.eval("(define retained 41)").unwrap();
     let normal = vm
         .prepare_named("numeric.ss", literal)

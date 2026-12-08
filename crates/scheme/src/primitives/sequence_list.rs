@@ -97,8 +97,14 @@ impl SequenceList {
                 } => {
                     vm.charge_work((width - 1) as u64)?;
                     let bytes = bytevector(vm, &self.source)?;
-                    let field =
-                        crate::bytevectors::integer(bytes, i * width, width, little, signed)?;
+                    let field = crate::bytevectors::integer(
+                        bytes,
+                        i * width,
+                        width,
+                        little,
+                        signed,
+                        (vm.limits.exact_bits() / 8) as usize,
+                    )?;
                     vm.num(Number::Exact(num_rational::BigRational::from_integer(
                         field,
                     )))?

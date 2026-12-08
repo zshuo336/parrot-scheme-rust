@@ -184,7 +184,7 @@ impl ExactDecimal {
         runtime_costs::integer_bits(body_len * 4, reader.budget, reader.cancellation)?;
         let fraction = self.digits - self.point.unwrap_or(self.digits);
         self.scale = crate::number::input_decimal_scale(fraction, self.exponent)?;
-        crate::number::check_decimal_order(significant, self.scale, reader.limits.number_bits)?;
+        crate::number::check_decimal_order(significant, self.scale, reader.limits.exact_bits())?;
         runtime_costs::integer_bits(
             (body_len + u64::from(self.scale.unsigned_abs())) * 4,
             reader.budget,
@@ -277,12 +277,14 @@ impl ExactDecimal {
                 rational,
                 width.get(),
                 true,
-                reader.limits.number_bits,
+                reader.limits.exact_bits(),
                 reader.budget,
                 reader.cancellation,
             )?,
             None => Number::Exact(rational),
         };
-        Ok(Poll::Ready(Some(value.bounded(reader.limits.number_bits)?)))
+        Ok(Poll::Ready(Some(
+            value.bounded(reader.limits.exact_bits())?,
+        )))
     }
 }

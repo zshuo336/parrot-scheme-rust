@@ -109,7 +109,7 @@ impl ExactRectangular {
                     text,
                     10,
                     Some(true),
-                    reader.limits.number_bits,
+                    reader.limits.exact_bits(),
                     reader.budget,
                     reader.cancellation,
                 )?

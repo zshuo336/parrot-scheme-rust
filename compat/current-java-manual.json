@@ -7,9 +7,9 @@
     "core/src/test/java/parrot/lang/scheme/BaseNumericContractTest.java": "2d901dad1516c3b96b44ff2580556557bde8bbf0943bb6f851fa1975cf782a79",
     "core/src/test/java/parrot/lang/scheme/BaseObjectContractTest.java": "d11e34d2199e71700669e96d5ba53fcc039cd119538965cd2e90f968ce772eda",
     "core/src/test/java/parrot/lang/scheme/BindingContextIdentityTest.java": "b65629bb8b3d6bea59f15213363e9eb590144e0a2225d58860348d4c99a6cd1e",
-    "core/src/test/java/parrot/lang/scheme/BitwiseContractTest.java": "b9d022362442f0b3c59563c44bfc78e13dafabcae0c405da224cd33ec90868a7",
+    "core/src/test/java/parrot/lang/scheme/BitwiseContractTest.java": "aa755094755621ada7488cc85e47d0c7518349f744a3008b53be1f5b4b4ca9fa",
     "core/src/test/java/parrot/lang/scheme/BodyBindingRegionTest.java": "884affa82b7ecdd04acd623dd3f8c18b5995d995c6273b7c69845a5bacc74ccf",
-    "core/src/test/java/parrot/lang/scheme/BytevectorContractTest.java": "e7786d53f11dbf9e0f43af20f2dae6bc10d1a48bab217f65e28da801c614856f",
+    "core/src/test/java/parrot/lang/scheme/BytevectorContractTest.java": "509734125600832c6d7be3876cfda9d985aa4a735fe574830fe0372c423fc714",
     "core/src/test/java/parrot/lang/scheme/BytevectorLibraryTest.java": "ca48ecb8a4469ca2ce3b2529dd338c34fe6fd55951f511e255e5152767dcf686",
     "core/src/test/java/parrot/lang/scheme/CallTraceTest.java": "4b3b6a1946f5cd0568803d420a2718dc598a5f03745f0d6c3188dfe039fbd3a8",
     "core/src/test/java/parrot/lang/scheme/CallbackDatumReaderTest.java": "dad22db6334b19fe0831dd8843ad930c6a63a5f40d8d18cfd462709eb8547f96",
@@ -33,8 +33,9 @@
     "core/src/test/java/parrot/lang/scheme/EvalConditionTest.java": "da2f041328f00d253f5ebc93db0379010ff746085dbd80204e3cee8544d8353f",
     "core/src/test/java/parrot/lang/scheme/EvalTest.java": "2229fdaeb7a6e32962e912e1a20a0efd869e360a6e6152db1e8db233d865edca",
     "core/src/test/java/parrot/lang/scheme/ExactAxisExponentiationTest.java": "21230b1f4e969af342015f0023ee7ff12fada5492cd05ac79a14ff8ca3e27f9b",
-    "core/src/test/java/parrot/lang/scheme/ExactComplexRangeTest.java": "2f43fb58ab5f8c569af1918510dbbb9783534c67b1ba1f67bf490a116faa7977",
-    "core/src/test/java/parrot/lang/scheme/ExactExponentiationTest.java": "0f778748dd2a56bad937a673bdc5667478e53a5513bbb9aa300216a32ebc5d0f",
+    "core/src/test/java/parrot/lang/scheme/ExactComplexRangeTest.java": "c6dc4cc23401b33fc517c6f37fe96ce707739974dfa1924d95d756432ad7e7fa",
+    "core/src/test/java/parrot/lang/scheme/ExactExponentiationTest.java": "6deb8eaacb8d568bf5294f0082d8f89836de1671d67a137ed5d3c9828447436c",
+    "core/src/test/java/parrot/lang/scheme/ExactRangeTest.java": "d724bd758705c2c5b62cf9e0eaa84e142cfaf50750bd1258750cc55f991109b0",
     "core/src/test/java/parrot/lang/scheme/ExactTranscendentalTest.java": "60f423c386e58c6417b6fc5a0df47748a10baed83736cfcdae0bd506a1d55d38",
     "core/src/test/java/parrot/lang/scheme/ExceptionTest.java": "313534a9656ef3e87cbe3f490135b9d4734580f22e986ad2b9876dbaa90d051c",
     "core/src/test/java/parrot/lang/scheme/ExecutorScopeTest.java": "3c3778e21272c17cbc350a95d27ac17d223df66850e18ef1d61611bbfc8eb9e6",
@@ -42,7 +43,7 @@
     "core/src/test/java/parrot/lang/scheme/ExpansionReentryTest.java": "de5425cbbf876ce2ddee085a2817ba6ce2b2f198c34b03e1a76a0ae44e340251",
     "core/src/test/java/parrot/lang/scheme/ExpansionSourceTest.java": "356374b339ca906f768e91139f82b24f08254a5b3fb01b616e995d985b637c1a",
     "core/src/test/java/parrot/lang/scheme/ExpansionVmTest.java": "fc6090742494be37653833880383f68765251413c077d5e0febd95aa5208ed1b",
-    "core/src/test/java/parrot/lang/scheme/ExternalR6rsRegressionTest.java": "42e9d549f51ede5e2d1fb72db76e89cc9d173d0386f851c806f5dfa85531313a",
+    "core/src/test/java/parrot/lang/scheme/ExternalR6rsRegressionTest.java": "c6529f001ed93f77b4a5412f8eefa035266a99c6116c64dfb6f772ce4190c6a7",
     "core/src/test/java/parrot/lang/scheme/FiberTest.java": "540c63b213ebb378d5b15befdea164c98590d6840e5ba276e6d49a425f6e011f",
     "core/src/test/java/parrot/lang/scheme/FilePortTest.java": "4da05ca8b8ebe5483262d3d31e180f3cf8c7d01a9c6bc80fa37cdfebaa0e762f",
     "core/src/test/java/parrot/lang/scheme/FileProgramContractTest.java": "871ecaac107841782c2c39e351221c1cb87fe8a73fb0fc696b1196e77561b12a",
@@ -60,8 +61,8 @@
     "core/src/test/java/parrot/lang/scheme/InteractionBoundaryTest.java": "69f00109bf21b93fc507c8795bfdb83c6b4e919103233ff5b32134264c190160",
     "core/src/test/java/parrot/lang/scheme/InteractionCancellationTest.java": "c81868303bb659b5ba8f25d5d738a1690659e3f127313c1ae0ba57f9bae0b828",
     "core/src/test/java/parrot/lang/scheme/InteractionTest.java": "5eaa0a17b3e179e937bb3a1b6598923d4da32605c450b2b83d117b51ed985a3d",
-    "core/src/test/java/parrot/lang/scheme/IntrinsicLimitTest.java": "cb13a9dc32c496c1f2a02a364ac3aa2448e44f32bb88040771c7f9fb625d4f82",
-    "core/src/test/java/parrot/lang/scheme/LanguageFoundationTest.java": "5d6495c976897e900824dc0ca45bf239185b3d8c4e67a9d3f9731449b06b4e64",
+    "core/src/test/java/parrot/lang/scheme/IntrinsicLimitTest.java": "2719a12743b2b2c6755d0c9f6ef04779b1664e34e8340c25e72c68cc3483a46a",
+    "core/src/test/java/parrot/lang/scheme/LanguageFoundationTest.java": "789b508598372fb20d0747c493b6e7cd717fc723dd987bbe0fae08513be69f2e",
     "core/src/test/java/parrot/lang/scheme/LazyPromiseTest.java": "a2b46eae7ba8e225a0fff5f3d7e01167fe2f2e60cda30d6e0a061549c41161c5",
     "core/src/test/java/parrot/lang/scheme/LibraryImportIdentityTest.java": "01ebf57dcd98a3e13f2825b529e32435a1f1dfc09b2db195f5e9471b9d44eae6",
     "core/src/test/java/parrot/lang/scheme/LibraryInvocationTest.java": "35d1359dfa48ed6075efb0b9432350c6b40255c6bac3a815d32519bd4889a54b",
@@ -74,12 +75,12 @@
     "core/src/test/java/parrot/lang/scheme/MacroLiteralIdentityTest.java": "0bca10a27d12750ee425d878af49c2790db9737f21bf70a80bd9498e00fa338e",
     "core/src/test/java/parrot/lang/scheme/MacroTemplateValidationTest.java": "dd0f7f6ba265314b5f88e928159ae2a15c5cb3bd2d5ebda5f030ee9fd9ad5e9f",
     "core/src/test/java/parrot/lang/scheme/MinMaxCheckingTest.java": "0788bb8167fffd34179c02041595b87c65b60ddd810b2d826a7b508a3fc9ec0b",
-    "core/src/test/java/parrot/lang/scheme/MixedArithmeticContractTest.java": "cfac8cfa94f82432fb117900435970b76591240193b48b4b77fbdd631919c822",
+    "core/src/test/java/parrot/lang/scheme/MixedArithmeticContractTest.java": "f89c81b3c26bb4c386ccc89bc2a1a050c14b074c4ee051898bf052608dee04c3",
     "core/src/test/java/parrot/lang/scheme/MutableObjectContractTest.java": "a785a9ccc0165f03664b3777e787fdcf9f9a08a36cdc5ba3d1cac9e48d914887",
     "core/src/test/java/parrot/lang/scheme/NativeLibraryTest.java": "541a19c6379daafcc7298d6a6e9c7e663b4f90576ef1609513510dd9cb3cfbb0",
     "core/src/test/java/parrot/lang/scheme/NumberResourceTest.java": "0083e6e10551a5568bfbfbc9b49f08bd38cbd9ef9c91fb73b5738d0685ac3a7c",
-    "core/src/test/java/parrot/lang/scheme/NumericLibraryTest.java": "84c9bd0b9f86eb63641e2b7a4cf90264f281e5a281c0051409ba843c4d14262d",
-    "core/src/test/java/parrot/lang/scheme/NumericMantissaWidthTest.java": "58622d7e9d63d913de54d8ae89bc4894644d02d475f051f95f42c25d2f983b73",
+    "core/src/test/java/parrot/lang/scheme/NumericLibraryTest.java": "cb1b16a4f05bfc81e39575c2bf38ce4ea0491d683c187e7d317f13ff402c857e",
+    "core/src/test/java/parrot/lang/scheme/NumericMantissaWidthTest.java": "a17dc7c4fa3c9746774b807f2b8f4074de2366d5866da4b5d267667c89ecd66a",
     "core/src/test/java/parrot/lang/scheme/NumericRepresentationTest.java": "b0f604501de2f30f0e5cced4b38710bd2295f2161ed26e83bf172df3dd50827a",
     "core/src/test/java/parrot/lang/scheme/PatternBindingIdentityTest.java": "8bfc6011e6fdde22b27c23cb58adc78b0e00c24d9aa557fd1cd52fc301af844e",
     "core/src/test/java/parrot/lang/scheme/PortContractTest.java": "d465b65b0b2886ad3e188fbc67b6b829636be302821885b89144b5d8a52ae277",
@@ -94,7 +95,7 @@
     "core/src/test/java/parrot/lang/scheme/R6rsLexicalBoundaryTest.java": "5c9b52e82cc7973ac54df97f0263292f864c05373baca9bc6fad393312b14d02",
     "core/src/test/java/parrot/lang/scheme/R6rsLexicalExamplesTest.java": "062836696a9abc62b12d0a794548a652cd90fb5b05fdc5b92bf4a773fa52931a",
     "core/src/test/java/parrot/lang/scheme/R6rsReaderGrammarTest.java": "ab5d422665609544ed6d545e91c5f9585fa5214d9d8ce2d59f2121b47a675a20",
-    "core/src/test/java/parrot/lang/scheme/ReaderTest.java": "4f17906b072c3d8262bb03486dfe5cfc6c0603ef3cd56b67ffb1cf4c7ef932fe",
+    "core/src/test/java/parrot/lang/scheme/ReaderTest.java": "e022592838fbee80a6f71233b9b8772f74b4d3d0069ef8becf15b35996869c67",
     "core/src/test/java/parrot/lang/scheme/ReaderToolBudgetTest.java": "a0243f1b79e34fe04abdf4f1f14e9362eb98bda21e827fdb391bc3550e7892b5",
     "core/src/test/java/parrot/lang/scheme/RecordContractTest.java": "f313dd9dfedeb54d90af1e3038d92bdfefe99e852b39f692bf2c7e0808ad7e3f",
     "core/src/test/java/parrot/lang/scheme/RecordTest.java": "d81bb04bc42924e8b68862740af1a04d0483d89488d26c7ec7eee6cd7392eaad",
@@ -8674,6 +8675,24 @@
         "FileProgramContractTest#zipOutputAndDuplexPreserveExistingBytesWithNoTruncate/1",
         "FileProgramContractTest#zipOutputAndDuplexPreserveExistingBytesWithNoTruncate/2",
         "FileProgramContractTest#zipOutputAndDuplexPreserveExistingBytesWithNoTruncate/3"
+      ]
+    },
+    {
+      "rust_tests": [
+        "source_string_port_and_eval_read_the_same_wide_binary_integer"
+      ],
+      "assertions": [
+        "ExactRangeTest#sourceStringPortAndEvalReadTheSameWideBinaryInteger/1"
+      ]
+    },
+    {
+      "rust_tests": [
+        "shift_storage_is_charged_before_materialization_and_vm_remains_reusable"
+      ],
+      "assertions": [
+        "ExactRangeTest#shiftStorageIsChargedBeforeMaterializationAndTheNextEvaluationCanRun/1",
+        "ExactRangeTest#shiftStorageIsChargedBeforeMaterializationAndTheNextEvaluationCanRun/2",
+        "ExactRangeTest#shiftStorageIsChargedBeforeMaterializationAndTheNextEvaluationCanRun/4"
       ]
     }
   ]

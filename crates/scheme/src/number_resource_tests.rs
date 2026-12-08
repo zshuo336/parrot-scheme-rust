@@ -44,7 +44,7 @@ fn numeric_syntax_rejects_library_extensions_before_width_restrictions() {
 
 #[test]
 fn numeric_token_limit_applies_after_candidate_detection() {
-    let within = alloc::format!("{}1", "0".repeat(65535));
+    let within = alloc::format!("{}1", "0".repeat(crate::reader::MAX_NUMERIC_TOKEN - 1));
     assert_eq!(
         Number::parse(&within, 65536).unwrap().unwrap(),
         Number::integer(1)
@@ -55,7 +55,7 @@ fn numeric_token_limit_applies_after_candidate_detection() {
         ErrorKind::Restriction
     );
     assert!(Number::parse(&"a".repeat(65537), 65536).unwrap().is_none());
-    let unknown_prefix = alloc::format!("#e#q{}", "0".repeat(65536));
+    let unknown_prefix = alloc::format!("#e#q{}", "0".repeat(crate::reader::MAX_NUMERIC_TOKEN));
     assert_eq!(
         Number::parse(&unknown_prefix, 65536).unwrap_err().kind,
         ErrorKind::Restriction
@@ -122,7 +122,11 @@ fn callback_numeric_restrictions_keep_their_condition_class() {
         ("#e1e30000", "restriction"),
     ] {
         let literal = crate::Datum::String(text.into()).write();
-        let mut vm = Vm::default();
+        let mut vm = Vm::new(crate::Limits {
+            number_bits: 65_536,
+            ..Default::default()
+        })
+        .unwrap();
         let result = vm.eval(&alloc::format!("(import (rnrs) (rnrs mutable-strings)) (let* ((text {literal}) (at 0) (p (make-custom-textual-input-port \"number\" (lambda (b start count) (if (= at (string-length text)) 0 (begin (string-set! b start (string-ref text at)) (set! at (+ at 1)) 1))) #f #f #f))) (guard (c ((implementation-restriction-violation? c) 'restriction) ((lexical-violation? c) 'reader)) (get-datum p)))")).unwrap();
         assert_eq!(result.values, [expected]);
         assert_eq!(vm.eval("42").unwrap().values, ["42"]);

@@ -24,9 +24,9 @@ fn list_materialization_capacity_uses_the_dynamic_handler() {
 #[test]
 fn exact_magnitude_exponent_conversion_limits_are_catchable() {
     restricted(&[
-        "(expt 2 65537)",
-        "(expt 2 65536)",
-        "(expt 1+i 131072)",
+        "(expt 2 18446744073709551616)",
+        "(expt 2 -18446744073709551616)",
+        "(expt 1+i 18446744073709551616)",
         "(bitwise-copy-bit 0 (expt 2 100) 1)",
     ]);
 }
@@ -118,7 +118,7 @@ fn uncaught_restriction_does_not_poison_interaction() {
     let mut engine = Engine::default();
     let session = engine.interaction().unwrap();
     session.evaluate("init.ss", "(define n 40)").unwrap();
-    let error = session.evaluate("limit.ss", "(expt 2 65537)").unwrap_err();
+    let error = session.evaluate("limit.ss", "(expt 2 18446744073709551616)").unwrap_err();
     assert_eq!(error.kind, ErrorKind::Restriction);
     assert_eq!(
         session.evaluate("reuse.ss", "(+ n 2)").unwrap().values,

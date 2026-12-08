@@ -203,7 +203,7 @@ fn compilation_tools_probe_keeps_expansion_and_external_token_checks() {
 #[test]
 fn intrinsic_probe_keeps_macro_handler_port_state_wind_and_session_reuse() {
     let mut engine = Engine::default();
-    assert_eq!(engine.evaluate_named("macro.ss", "(import (for (rnrs) run expand)) (define-syntax answer (lambda (s) (guard (c ((implementation-restriction-violation? c) #'42)) (expt 2 65537) #'0))) (answer)").unwrap().values, ["42"]);
+    assert_eq!(engine.evaluate_named("macro.ss", "(import (for (rnrs) run expand)) (define-syntax answer (lambda (s) (guard (c ((implementation-restriction-violation? c) #'42)) (expt 2 18446744073709551616) #'0))) (answer)").unwrap().values, ["42"]);
     check(
         &mut engine,
         "intrinsic-probe.ss",
@@ -213,14 +213,14 @@ fn intrinsic_probe_keeps_macro_handler_port_state_wind_and_session_reuse() {
     check(
         &mut engine,
         "intrinsic-probe.ss",
-        "(define trace '()) (define result (guard (c ((implementation-restriction-violation? c) 'restriction)) (dynamic-wind (lambda () (set! trace (cons 'before trace))) (lambda () (expt 2 65537)) (lambda () (set! trace (cons 'after trace)))))) (list result trace)",
+        "(define trace '()) (define result (guard (c ((implementation-restriction-violation? c) 'restriction)) (dynamic-wind (lambda () (set! trace (cons 'before trace))) (lambda () (expt 2 18446744073709551616)) (lambda () (set! trace (cons 'after trace)))))) (list result trace)",
         "(restriction (after before))",
     );
     let session = engine.interaction().unwrap();
     session.evaluate("init.ss", "(define n 40)").unwrap();
     assert_eq!(
         session
-            .evaluate("limit.ss", "(expt 2 65537)")
+            .evaluate("limit.ss", "(expt 2 18446744073709551616)")
             .unwrap_err()
             .kind,
         ErrorKind::Restriction

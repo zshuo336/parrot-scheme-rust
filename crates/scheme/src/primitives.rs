@@ -404,7 +404,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             }
             for n in ns {
                 result = crate::runtime_costs::integers(vm, &[&result, &n], || {
-                    result.calculate(&n, op, vm.limits.number_bits)
+                    result.calculate(&n, op, vm.limits.exact_bits())
                 })?;
             }
             vm.num(result)?
@@ -645,7 +645,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             }
             match Number::parse_radix_with_resources(
                 &s,
-                vm.limits.number_bits,
+                vm.limits.exact_bits(),
                 radix,
                 vm.heap.budget.as_ref(),
                 Some(&vm.cancellation),

@@ -698,7 +698,7 @@ fn complex_components_each_honor_width_and_share_exactness() {
 }
 #[test]
 fn mantissa_width_and_exact_exponent_restrictions() {
-    for text in ["#e1.1|1048576", "#e1e30000|1"] {
+    for text in ["#e1.1|18446744073709551616", "#e1e3000000000|1"] {
         assert_eq!(
             DatumReader::new("mantissa-limit.ss", text, Limits::default())
                 .and_then(|mut r| r.read_all())

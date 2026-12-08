@@ -120,6 +120,7 @@ impl<I: DatumInput> StreamDatumReader<I> {
         })
     }
     pub fn read_next(&mut self) -> Result<Option<LocatedDatum>> {
+        let budget = crate::resources::ResourceBudget::new(self.limits.resources)?;
         let mut parser = Reader {
             source: Cow::Owned(core::mem::take(&mut self.buffer)),
             at: 0,
@@ -134,8 +135,7 @@ impl<I: DatumInput> StreamDatumReader<I> {
                 position: self.position,
             }),
             input: Some(&mut self.input),
-
-            budget: None,
+            budget: Some(&budget),
         };
         let parsed = (|| {
             parser.skip(0)?;
@@ -176,6 +176,7 @@ impl<I: DatumInput> StreamDatumReader<I> {
 pub struct DatumReader {
     pending: Option<(TextPhase, DatumState)>,
     pub(crate) budget: Option<crate::resources::ResourceBudget>,
+    standalone_budget: Option<crate::resources::ResourceBudget>,
     source: crate::SourceText,
     at: usize,
     nodes: usize,
@@ -194,7 +195,7 @@ impl DatumReader {
         let name = name.into();
         let budget = crate::resources::ResourceBudget::new(limits.resources)?;
         budget.source(&name, text, &cancellation)?;
-        let mut reader = Self::with_cancellation(name, text, limits, cancellation)?;
+        let mut reader = Self::from_text(name, text, limits, cancellation)?;
         reader.budget = Some(budget);
         Ok(reader)
     }
@@ -209,12 +210,28 @@ impl DatumReader {
     ) -> Result<Self> {
         let source =
             crate::SourceText::from_utf8(name.into(), bytes, limits.source_bytes, &cancellation)?;
-        Ok(Self::from_source(source, limits, cancellation))
+        Self::from_source(source, limits, cancellation).standalone()
     }
     pub fn new(name: impl Into<String>, text: &str, limits: Limits) -> Result<Self> {
         Self::with_cancellation(name, text, limits, crate::Cancellation::default())
     }
     pub fn with_cancellation(
+        name: impl Into<String>,
+        text: &str,
+        limits: Limits,
+        cancellation: crate::Cancellation,
+    ) -> Result<Self> {
+        Self::from_text(name, text, limits, cancellation)?.standalone()
+    }
+
+    fn standalone(mut self) -> Result<Self> {
+        self.standalone_budget = Some(crate::resources::ResourceBudget::new(
+            self.limits.resources,
+        )?);
+        Ok(self)
+    }
+
+    pub(crate) fn from_text(
         name: impl Into<String>,
         text: &str,
         limits: Limits,
@@ -244,6 +261,7 @@ impl DatumReader {
             source,
             pending: None,
             budget: None,
+            standalone_budget: None,
             at: 0,
             nodes: 0,
             limits,
@@ -264,7 +282,27 @@ impl DatumReader {
     /// 最多执行指定次数的语法树解析循环。Pending 后可再次调用，也可用 read_next 读完。
     /// 空白、注释、标记扫描和容器位置值的复制均按步推进。四种进制的长整数字面量转换按步推进。分数、复数与含小数点或指数的转换及部分复制和释放仍可能同步。
     pub fn read_slice(&mut self, steps: NonZeroUsize) -> Result<Poll<Option<LocatedDatum>>> {
-        self.read_with_budget(&mut steps.get(), false)
+        self.begin_standalone_read()?;
+        let result = self.read_with_budget(&mut steps.get(), false);
+        if !matches!(result, Ok(Poll::Pending)) {
+            self.finish_standalone_read();
+        }
+        result
+    }
+
+    fn begin_standalone_read(&mut self) -> Result<()> {
+        if self.budget.is_none() && self.standalone_budget.is_none() {
+            self.standalone_budget = Some(crate::resources::ResourceBudget::new(
+                self.limits.resources,
+            )?);
+        }
+        Ok(())
+    }
+
+    fn finish_standalone_read(&mut self) {
+        if let Some(standalone) = &mut self.standalone_budget {
+            standalone.reset_reader_usage();
+        }
     }
 
     fn read_with_budget(
@@ -288,7 +326,7 @@ impl DatumReader {
             located: true,
             source_text: Some(&self.source),
             stream: None,
-            budget: self.budget.as_ref(),
+            budget: self.budget.as_ref().or(self.standalone_budget.as_ref()),
             input: None,
         };
         let result = (|| loop {
@@ -350,6 +388,13 @@ impl DatumReader {
         })
     }
     pub fn read_all(&mut self) -> Result<Vec<LocatedDatum>> {
+        self.begin_standalone_read()?;
+        let result = self.collect_remaining();
+        self.finish_standalone_read();
+        result
+    }
+
+    fn collect_remaining(&mut self) -> Result<Vec<LocatedDatum>> {
         let mut forms = Vec::new();
         while self
             .read_forms(&mut forms, NonZeroUsize::MAX, false)?
@@ -703,6 +748,19 @@ fn line_ending(c: char) -> bool {
     matches!(c, '\n' | '\r' | '\u{85}' | '\u{2028}')
 }
 
+pub(crate) const MAX_IDENTIFIER_TOKEN: usize = 65_536;
+pub(crate) const MAX_NUMERIC_TOKEN: usize = 1_048_576;
+
+pub(crate) fn token_unit_limit(first: Option<char>, second: Option<char>) -> usize {
+    let numeric = matches!(first, Some('0'..='9' | '#' | '.'))
+        || matches!(first, Some('+' | '-')) && second != Some('>');
+    if numeric {
+        MAX_NUMERIC_TOKEN
+    } else {
+        MAX_IDENTIFIER_TOKEN
+    }
+}
+
 pub fn read(source: &str, limits: &Limits) -> Result<Vec<Datum>> {
     read_controlled(source, limits, None)
 }
@@ -728,6 +786,7 @@ pub(crate) fn read_controlled(
                 "Source exceeds byte limit",
             ));
         }
+        let budget = crate::resources::ResourceBudget::new(limits.resources)?;
         let mut reader = Reader {
             source: Cow::Borrowed(source),
             at: 0,
@@ -738,8 +797,7 @@ pub(crate) fn read_controlled(
             source_text: None,
             stream: None,
             input: None,
-
-            budget: None,
+            budget: Some(&budget),
         };
         let mut result = Vec::new();
         reader.skip(0)?;
@@ -756,7 +814,11 @@ pub(crate) fn read_controlled(
 }
 
 /// 发生词法错误时也返回已消费的字节数，端口可从该位置继续读取。
-pub(crate) fn read_port_one(source: &str, limits: &Limits) -> (Result<Option<Datum>>, usize) {
+pub(crate) fn read_port_one(
+    source: &str,
+    limits: &Limits,
+    budget: Option<&crate::resources::ResourceBudget>,
+) -> (Result<Option<Datum>>, usize) {
     if source.len() > limits.source_bytes {
         return (
             Err(Error::try_message(
@@ -777,7 +839,7 @@ pub(crate) fn read_port_one(source: &str, limits: &Limits) -> (Result<Option<Dat
         stream: None,
         input: None,
 
-        budget: None,
+        budget,
     };
     let result = (|| {
         reader.skip(0)?;

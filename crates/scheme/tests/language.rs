@@ -356,7 +356,6 @@ fn wide_fields_bound_significant_bits_in_both_byte_orders() {
         check(
             &format!(
                 "(define b (make-bytevector 8193 255))
-            (define (limited f) (guard (c ((implementation-restriction-violation? c) 'limit)) (f)))
             (bytevector-u8-set! b {top} 0)
             (let ((maximum (bytevector-uint-ref b 0 '{order} 8193)))
               (bytevector-fill! b 0) (bytevector-u8-set! b {top} 255)
@@ -364,11 +363,11 @@ fn wide_fields_bound_significant_bits_in_both_byte_orders() {
                 (bytevector-sint-set! b 0 minimum '{order} 8193)
                 (list (bitwise-length maximum) (= minimum (bitwise-not maximum))
                       (= minimum (bytevector-sint-ref b 0 '{order} 8193))
-                      (limited (lambda () (bytevector-uint-ref b 0 '{order} 8193)))
+                      (bitwise-length (bytevector-uint-ref b 0 '{order} 8193))
                       (begin (bytevector-u8-set! b {top} 254)
-                             (limited (lambda () (bytevector-sint-ref b 0 '{order} 8193)))))))"
+                             (bitwise-length (bytevector-sint-ref b 0 '{order} 8193))))))"
             ),
-            "(65536 #t #t limit limit)",
+            "(65536 #t #t 65544 65537)",
         );
     }
 }

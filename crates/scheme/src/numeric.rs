@@ -387,7 +387,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             if let (true, Ok(power)) = (ns[0].is_exact(), ns[1].as_integer()) {
                 let magnitude = power.magnitude();
                 let limit =
-                    crate::power_work::ExactPower::exponent_limit(&ns[0], vm.limits.number_bits);
+                    crate::power_work::ExactPower::exponent_limit(&ns[0], vm.limits.exact_bits());
                 let exponent = match magnitude.to_u32() {
                     Some(n) if u64::from(n) <= limit => n,
                     _ => {
@@ -416,7 +416,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
                     ns[0].try_copy()?,
                     exponent,
                     power.is_negative(),
-                    vm.limits.number_bits,
+                    vm.limits.exact_bits(),
                 );
                 return run_work(vm, crate::native_work::NativeWork::Power(work));
             } else {

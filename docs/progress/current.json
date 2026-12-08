@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T15:06:56.261428+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.536。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
-  "current_task_id": "T06-04",
-  "current_detail": "标准过程调用版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "updated": "2026-12-08T15:19:26.697781+00:00",
+  "scope_change": "新增小步 T04-01.203。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "采用宽精确数的已验收源码",
+  "current_task_id": "T00-02",
+  "current_detail": "采用指定 JVM 的 c19aecc 精确数更新。双 JVM 各 1,433 项，Rust 默认配置 3,479 项、无默认特性 2,913 项，迁移断言 4,596 项、共享程序 1,364 项和 439 项规范义务均已通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,227 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-wide-angle-625bafa-r01-index",
+      "title": "导出超大角度版规范双向索引",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a59bd08b2419e8402a0e74935a165b4962ed9974d073185b6de3b0211df796a6"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-standard",
+      "title": "关联最新 JVM 和 Rust 的规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "944fb022b5316d916b97f0a937d0f462fd0df74de62d775e3ccd6b13ebf17331"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-migration",
+      "title": "验证最新 JVM 全部语言断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "57acb3d67b5dd1d84de19ef036b164fa43b1650b7c0356e8768493ec1bf0507c"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-core",
+      "title": "验证超大角度版完整工作区",
+      "detail": "自动测试 2917/2917 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e51cda472ed221835d0c784bf2d0184e817dd93ccc7c70038d26d798903e27b8"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-std",
+      "title": "验证超大角度版完整工作区",
+      "detail": "自动测试 3483/3483 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d5cc8aeb632a2624a42002b72c9dc1aa370885543c4f7ddcc979faeacc675b2b"
+    },
+    {
+      "id": "jvm-exact-range-c19aecc-r01-source",
+      "title": "晋级精确数与读取预算修正版",
+      "detail": "采用指定 JVM 的 c19aecc 精确数更新。双 JVM 各 1,433 项，Rust 默认配置 3,479 项、无默认特性 2,913 项，迁移断言 4,596 项、共享程序 1,364 项和 439 项规范义务均已通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exact-range-c19aecc-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8f9ab0fda4a5f2c621cd9faee713579bd90a779c9d39b584a283d69fe78910fb"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-callkit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "标准过程调用版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-callkit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "57b950bac2f99f96be3b9501f45dadea5f35f6f32bbae918f1de7af3bc65e6be"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-callkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-callkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "93414b1f0a851cc3d1427727c6fbfd92148cc614a3bc617426f36028934003a5"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-callkit-rk3576",
+      "title": "生成可独立执行的标准过程调用版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-callkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "33f31f4f89e280dd2e284ec06c55c21d0f1869c1fab75872fc9537021c3233d4"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-callkit-arm",
+      "title": "标准过程调用版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-callkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "97b5ade8c61c3ac3fc89bb2ece5a1e36b7556d889bad1de8eb5744f61af5a1a4"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-angle-focus",
+      "title": "迁移超大角度四个 Rust 用例",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-angle-focus/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c38d2d99603fac53b9f6ce486b04b2baef4c8d885835c9926552cf1c50246bbb"
+    },
+    {
+      "id": "jvm-exact-range-c19aecc-r01-final-differential",
+      "title": "复核精确数修正版与确定性 JVM 的共享语料",
+      "detail": "差分 1364/1364 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exact-range-c19aecc-r01-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cde56a692b5c2c933493b15abfd4bd622963761b409a664adacc747a9000d20a"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-callkit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "标准过程调用版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-callkit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ac888876fa099bc3eb87804ebb760616a636295bd53c6aad5ccc17c0e24230ee"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-callkit-mcu-full-internal",
+      "title": "标准过程调用版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-callkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bc973dfc0766c50c6ba5c986bff4b4f4d3246149a133728a47c5785f2563fb27"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-callkit-mcu-full",
+      "title": "标准过程调用版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-callkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "70f6d6e90231d2bf49860aff0845cdc75ace81fbfef042f43fb51404f8b642e7"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-callkit-cortex-m7-qemu",
+      "title": "标准过程调用版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-callkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c2a35cb5528569bab0b682f68f3a555b78ec12f42e4d4afe2627090e61faa29f"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-dual-jvm",
+      "title": "复核最新精确角度约简双 JVM",
+      "detail": "上游 625bafa 的原版、确定性数学修正版均通过 1,437/1,437 个 JUnit 方法，其中 4 个新用例已执行。归档、逐文件清单和两个报告摘要均已核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-dual-jvm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2a7ddfc6b78b9bf7147326adbe23b600a44d3075bdf26d05e7de7172c93fe66c"
+    },
     {
       "id": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-gates-19",
       "title": "核对该源码版本的 19 道软件发行检查",

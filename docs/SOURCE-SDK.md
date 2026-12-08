@@ -8,6 +8,12 @@
 
 板级宿主可在 `Vm::new(Limits { .. })` 中显式配置 `heap_objects` 和 `heap_bytes`。宿主配额耗尽时，求值返回 `ErrorKind::Resource`。宿主配额充足时，将超过 1,048,576 个元素的正规表物化为向量会触发 Scheme 可用 `guard` 捕获的 `&implementation-restriction`。该表仍可用于 `length` 和 `list?`。[上游原样程序的双端结果](evidence/jvm-intrinsic-limits-7edc610-r01-after.json)
 
+## 精确数和读取预算
+
+VM 使用宿主的累计分配额度计算单个精确数的位数上限，最多接受 2,147,483,640 位。宿主可以用 Limits::number_bits 再设置更低的上限，例如 65,536。分配额度和运算额度分别计量。精确位移会在产生结果前预留工作量及存储，超过运行额度时返回资源错误。普通标识符最多 65,536 个 UTF-16 单元，数字词元最多 1,048,576 个单元，源文件和端口还须满足配置的字节上限。
+
+独立 DatumReader 的 read_next 按单个 datum 计量，read_all 的多项输入共享本次读取额度。使用 with_resources 创建的读取器在连续调用间累计计量。在 VM 的输入端口读取数字时使用当前求值的资源账本。
+
 ## 从解包目录复建
 
 在具有 Python 3、锁定 Rust 工具链及本机链接器的机器上，从解包目录运行以下命令。第二个参数指向从同版 Linux 安装包解出的可执行文件；省略 `--published-cli` 可单独运行源码复建。

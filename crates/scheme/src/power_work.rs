@@ -86,7 +86,7 @@ impl ExactPower {
                     self.result
                         .take()
                         .unwrap_or_else(Number::one)
-                        .bounded(vm.limits.number_bits)?,
+                        .bounded(vm.limits.exact_bits())?,
                 ));
             }
             Stage::Complete => {
@@ -195,11 +195,11 @@ mod tests {
         let vm = Vm::default();
         for exponent in [0, 1, 2, 3, 8, 31] {
             let expected =
-                ExactPower::new(Number::integer(2), exponent, false, vm.limits.number_bits)
+                ExactPower::new(Number::integer(2), exponent, false, vm.limits.exact_bits())
                     .finish(&vm)
                     .unwrap();
             let mut work =
-                ExactPower::new(Number::integer(2), exponent, false, vm.limits.number_bits);
+                ExactPower::new(Number::integer(2), exponent, false, vm.limits.exact_bits());
             let observed = loop {
                 if let Some(result) = work.advance(&vm).unwrap() {
                     break result;

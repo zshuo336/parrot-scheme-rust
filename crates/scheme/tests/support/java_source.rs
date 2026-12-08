@@ -426,15 +426,15 @@ fn public_identity_rejects_unpaired_utf16_before_creating_a_digest() {
 #[test]
 fn reader_limits_before_stack_overflow_and_linear_token_work() {
     let started = std::time::Instant::now();
-    for source in [
-        format!("{}0{}", "(".repeat(140), ")".repeat(140)),
-        "中".repeat(400_000),
-        format!("{}1", "#e".repeat(40_000)),
+    for (source, kind) in [
+        (format!("{}0{}", "(".repeat(140), ")".repeat(140)), ErrorKind::Restriction),
+        ("中".repeat(400_000), ErrorKind::Restriction),
+        (format!("{}1", "#e".repeat(40_000)), ErrorKind::Reader),
     ] {
         let error = DatumReader::new("limit.ss", &source, Limits::default())
             .and_then(|mut r| r.read_all())
             .unwrap_err();
-        assert_eq!(error.kind, ErrorKind::Restriction);
+        assert_eq!(error.kind, kind);
     }
     assert!(started.elapsed() < std::time::Duration::from_secs(2));
     assert!(matches!(

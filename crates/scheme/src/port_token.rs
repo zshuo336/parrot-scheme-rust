@@ -30,7 +30,7 @@ pub(crate) fn token_text(chars: &[char]) -> Result<String> {
 }
 
 pub(crate) fn atom(vm: &mut Vm, owner: Value, text: &str) -> Result<Action> {
-    let (result, bytes) = crate::reader::read_port_one(text, &vm.limits);
+    let (result, bytes) = crate::reader::read_port_one(text, &vm.limits, vm.heap.budget.as_ref());
     match result {
         Ok(Some(datum)) if bytes == text.len() => {
             Action::return_values([vm.import(&datum, true, 0)?])
@@ -97,8 +97,15 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             progress,
         }))?]);
     }
-    let (owner, mut progress) = match vm.heap.get(&a[0])? {
-        Object::ReaderToken(token) => (token.owner.clone(), token.progress),
+    let (owner, mut progress, token_limit) = match vm.heap.get(&a[0])? {
+        Object::ReaderToken(token) => (
+            token.owner.clone(),
+            token.progress,
+            crate::reader::token_unit_limit(
+                token.chars.first().copied(),
+                token.chars.get(1).copied(),
+            ),
+        ),
         _ => return Err(Error::new(ErrorKind::Type, "Expected reader token")),
     };
     let value = match name {
@@ -146,7 +153,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                     "Port reader source size limit exceeded",
                 ));
             }
-            if progress.escape != 1 && progress.size > 65536 {
+            let allowed = if progress.escape == 2 {
+                crate::reader::MAX_IDENTIFIER_TOKEN
+            } else {
+                token_limit
+            };
+            if progress.escape != 1 && progress.size > allowed {
                 return Err(Error::new(
                     ErrorKind::Restriction,
                     "Port reader token size limit exceeded",

@@ -38,7 +38,7 @@ impl Default for AtomPhase {
 
 #[derive(Default)]
 pub(super) struct Atom {
-    // An atom is limited to 65,536 UTF-16 code units.
+    // Count source spelling in UTF-16 units, including identifier escapes.
     units: u32,
     numeric_prefix: bool,
     phase: AtomPhase,
@@ -138,8 +138,13 @@ impl Atom {
                     if c == '\\' {
                         self.phase = AtomPhase::Prefix;
                     } else {
-                        if self.units > 65536 {
-                            return Err(token_limit());
+                        if self.units as usize > super::MAX_IDENTIFIER_TOKEN {
+                            let mut prefix = reader.source[start..reader.at].chars();
+                            if self.units as usize
+                                > super::token_unit_limit(prefix.next(), prefix.next())
+                            {
+                                return Err(token_limit());
+                            }
                         }
                         self.invalid_subsequent |= !first && !subsequent(c);
                         push_char(&mut self.decoded, c)?;
@@ -165,7 +170,7 @@ impl Atom {
                         .take()?
                         .ok_or_else(|| reader.incomplete("Unclosed inline hex escape"))?;
                     self.units += c.len_utf16() as u32;
-                    if self.units > 65536 {
+                    if self.units as usize > super::MAX_IDENTIFIER_TOKEN {
                         return Err(token_limit().at(reader.at));
                     }
                     if c == ';' {
@@ -229,7 +234,7 @@ impl Atom {
         let raw = &reader.source[start..reader.at];
         if let Some(n) = Number::parse_radix_with_resources(
             raw,
-            reader.limits.number_bits,
+            reader.limits.exact_bits(),
             10,
             reader.budget,
             reader.cancellation,
@@ -389,7 +394,7 @@ impl NumberInput {
     ) -> Result<Poll<Datum>> {
         let part = Number::finish_real(
             value,
-            reader.limits.number_bits,
+            reader.limits.exact_bits(),
             self.exact,
             self.part.negative,
         )?;
@@ -404,7 +409,7 @@ impl NumberInput {
                     if negative { "-1" } else { "+1" },
                     self.radix,
                     self.exact,
-                    reader.limits.number_bits,
+                    reader.limits.exact_bits(),
                     reader.budget,
                     reader.cancellation,
                 )?;
@@ -544,7 +549,8 @@ impl Character {
             }
             reader.take()?;
             self.units += c.len_utf16();
-            if self.units > 65536 {
+            let mut prefix = reader.source[start + 2..reader.at].chars();
+            if self.units > super::token_unit_limit(prefix.next(), prefix.next()) {
                 return Err(token_limit());
             }
             if self.hex {

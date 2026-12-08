@@ -127,9 +127,10 @@ pub(crate) fn integer(
     size: usize,
     little: bool,
     signed: bool,
+    max_bytes: usize,
 ) -> Result<BigInt> {
     range(bytes, offset, size)?;
-    crate::integer_input::binary_field(&bytes[offset..offset + size], little, signed, 8192)
+    crate::integer_input::binary_field(&bytes[offset..offset + size], little, signed, max_bytes)
 }
 fn check_integer(number: &BigInt, size: usize, signed: bool) -> Result<()> {
     let bits = size as u64 * 8 - u64::from(signed);
@@ -389,7 +390,14 @@ fn value(vm: &mut Vm, name: &str, args: &[Value]) -> Result<Value> {
                 f64::from_bits(bits)
             })
         } else {
-            let n = integer(source, offset, count, le, signed)?;
+            let n = integer(
+                source,
+                offset,
+                count,
+                le,
+                signed,
+                (vm.limits.exact_bits() / 8) as usize,
+            )?;
             Number::Exact(num_rational::BigRational::from_integer(n))
         };
         vm.num(n)
@@ -532,7 +540,10 @@ mod field_tests {
                     for little in [true, false] {
                         let mut bytes = vec![0xa5; size];
                         put_integer(&mut bytes, little, &number);
-                        assert_eq!(integer(&bytes, 0, size, little, signed).unwrap(), number);
+                        assert_eq!(
+                            integer(&bytes, 0, size, little, signed, 8192).unwrap(),
+                            number
+                        );
                     }
                 }
             }

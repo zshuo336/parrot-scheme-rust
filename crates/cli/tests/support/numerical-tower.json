@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "standard": "R6RS",
+  "cases": [
+    {
+      "id": "numeric-tower-classification",
+      "sections": [
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-6.html#node_sec_3.1"
+      ],
+      "program": "#!r6rs\n(import (rnrs) (rnrs eval))\n(define (classify z) (map (lambda (p) (p z)) (list number? complex? real? rational? integer? exact?)))\n(for-each (lambda (z) (write (classify z)) (newline)) (list 2 -1/3 3.0 1/7+2/5i +inf.0 +nan.0))\n",
+      "stdout": "(#t #t #t #t #t #t)\n(#t #t #t #t #f #t)\n(#t #t #t #t #t #f)\n(#t #t #f #f #f #t)\n(#t #t #t #f #f #f)\n(#t #t #t #f #f #f)\n"
+    },
+    {
+      "id": "numeric-tower-exactness",
+      "sections": [
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-6.html#node_sec_3.2"
+      ],
+      "program": "#!r6rs\n(import (rnrs) (rnrs eval))\n(define b (expt 2 70000))\n(define q (/ (+ b 1) b))\n(write (list (exact? q) (= (numerator q) (+ b 1)) (= (denominator q) b) (inexact? (inexact q)) (= (- q 1) (/ 1 b)))) (newline)\n",
+      "stdout": "(#t #t #t #t #t)\n"
+    },
+    {
+      "id": "numeric-tower-specialized",
+      "sections": [
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-6.html#node_sec_3.3"
+      ],
+      "program": "#!r6rs\n(import (rnrs) (rnrs eval))\n(write (list (fixnum? (greatest-fixnum)) (exact? (least-fixnum)) (fixnum? (+ 1 (greatest-fixnum))) (flonum? 2.5) (inexact? 2.5))) (newline)\n",
+      "stdout": "(#t #t #f #t #t)\n"
+    },
+    {
+      "id": "numeric-tower-wide-power",
+      "sections": [
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-6.html#node_sec_3.4"
+      ],
+      "program": "#!r6rs\n(import (rnrs) (rnrs eval))\n(define n (expt 2 75000))\n(write (list (bitwise-length n) (bitwise-bit-count n) (bitwise-length (denominator (expt 2 -75000))) (= n (bitwise-copy-bit 0 75000 1)))) (newline)\n",
+      "stdout": "(75001 1 75001 #t)\n"
+    },
+    {
+      "id": "numeric-tower-wide-fields",
+      "sections": [
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-6.html#node_sec_3.4"
+      ],
+      "program": "#!r6rs\n(import (rnrs) (rnrs eval))\n(define (check order) (let ((b (make-bytevector 8751 0)) (n (- (expt 2 70000) 123))) (bytevector-uint-set! b 0 n order 8751) (let ((ok (= n (bytevector-uint-ref b 0 order 8751)))) (bytevector-sint-set! b 0 (- n) order 8751) (and ok (= (- n) (bytevector-sint-ref b 0 order 8751))))))\n(write (list (check (endianness big)) (check (endianness little)))) (newline)\n",
+      "stdout": "(#t #t)\n"
+    },
+    {
+      "id": "numeric-tower-infinities",
+      "sections": [
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-6.html#node_sec_3.5"
+      ],
+      "program": "#!r6rs\n(import (rnrs) (rnrs eval))\n(write (list (< -inf.0 (- (expt 2 70000))) (< (expt 2 70000) +inf.0) (real? +nan.0) (rational? +nan.0) (nan? (+ +inf.0 -inf.0)))) (newline)\n",
+      "stdout": "(#t #t #t #f #t)\n"
+    },
+    {
+      "id": "numeric-tower-signed-zero",
+      "sections": [
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-6.html#node_sec_3.6"
+      ],
+      "program": "#!r6rs\n(import (rnrs) (rnrs eval))\n(write (list (= -0.0 0.0) (negative? (/ 1.0 -0.0)) (positive? (/ 1.0 0.0)) (eqv? -0.0 0.0))) (newline)\n",
+      "stdout": "(#t #t #t #f)\n"
+    }
+  ]
+}

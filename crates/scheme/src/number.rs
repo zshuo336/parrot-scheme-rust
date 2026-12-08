@@ -671,7 +671,8 @@ impl Number {
         if token == "..." || !candidate {
             return Ok(None);
         }
-        if token.len() > 65536 && token.encode_utf16().take(65537).count() > 65536 {
+        let limit = crate::reader::MAX_NUMERIC_TOKEN;
+        if token.len() > limit && token.encode_utf16().take(limit + 1).count() > limit {
             return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Numeric token exceeds length limit",

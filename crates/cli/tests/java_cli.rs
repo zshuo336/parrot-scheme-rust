@@ -311,3 +311,31 @@ fn broken_output_never_reports_success() {
 mod cli_boundary;
 #[path = "support/java_main_diagnostics.rs"]
 mod main_diagnostics;
+
+#[test]
+fn numerical_tower_programs_match_the_upstream_outputs() {
+    let corpus: serde_json::Value =
+        serde_json::from_str(include_str!("support/numerical-tower.json")).unwrap();
+    let directory = Directory::new();
+    let cases = corpus["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 7);
+    for case in cases {
+        let id = case["id"].as_str().unwrap();
+        let path = directory.file(&format!("{id}.sps"), case["program"].as_str().unwrap());
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_parrot-scheme-rust"))
+            .arg(path)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{id}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert!(output.stderr.is_empty(), "{id}");
+        assert_eq!(
+            output.stdout,
+            case["stdout"].as_str().unwrap().as_bytes(),
+            "{id}"
+        );
+    }
+}

@@ -7362,23 +7362,21 @@ fn java_0479_exactcomplexrangetest_invalidargumentsandthepublicexactmagnitudelim
     );
 }
 #[test]
-fn java_0480_exactcomplexrangetest_invalidargumentsandthepublicexactmagnitudelimitremainchecked_3()
-{
+fn java_0480_exactcomplexrangetest_invalidargumentsandthepublicexactmagnitudelimitremainchecked_3() {
     check(
         "ExactComplexRangeTest#invalidArgumentsAndThePublicExactMagnitudeLimitRemainChecked/3",
-        "(import (rnrs)) (let ((scale (- (bitwise-arithmetic-shift 1 65534) 1))) (magnitude (make-rectangular (* 3 scale) (* 4 scale))))",
-        "error",
-        "restriction",
+        "(import (rnrs)) (let ((scale (- (bitwise-arithmetic-shift 1 65534) 1))) (= (* 5 scale) (magnitude (make-rectangular (* 3 scale) (* 4 scale)))))",
+        "write",
+        "#t",
     );
 }
 #[test]
-fn java_0481_exactcomplexrangetest_invalidargumentsandthepublicexactmagnitudelimitremainchecked_4()
-{
+fn java_0481_exactrangetest_shiftstorageischargedbeforematerializationandthenextevaluationcanrun_3() {
     check(
-        "ExactComplexRangeTest#invalidArgumentsAndThePublicExactMagnitudeLimitRemainChecked/4",
-        "(import (rnrs)) (let ((scale (- (bitwise-arithmetic-shift 1 65534) 1))) (magnitude (make-rectangular (* 3 scale) (* 4 scale))))",
-        "error_any",
-        "",
+        "ExactRangeTest#shiftStorageIsChargedBeforeMaterializationAndTheNextEvaluationCanRun/3",
+        "(import (rnrs) (rnrs eval)) (guard (c (else 'caught)) (bitwise-length (bitwise-arithmetic-shift-left 1 16000000)))",
+        "write",
+        "16000001",
     );
 }
 #[test]
@@ -7721,7 +7719,7 @@ fn java_0501_exactexponentiationtest_exactintegerfastpathsandpublicbudgetsremain
 fn java_0502_exactexponentiationtest_exactintegerfastpathsandpublicbudgetsremainchecked_2() {
     check(
         "ExactExponentiationTest#exactIntegerFastPathsAndPublicBudgetsRemainChecked/2",
-        "(import (rnrs)) (expt 2 65537)",
+        "(import (rnrs)) (expt 2 18446744073709551616)",
         "error",
         "restriction",
     );
@@ -7730,7 +7728,7 @@ fn java_0502_exactexponentiationtest_exactintegerfastpathsandpublicbudgetsremain
 fn java_0503_exactexponentiationtest_exactintegerfastpathsandpublicbudgetsremainchecked_3() {
     check(
         "ExactExponentiationTest#exactIntegerFastPathsAndPublicBudgetsRemainChecked/3",
-        "(import (rnrs)) (expt 2 65537)",
+        "(import (rnrs)) (expt 2 18446744073709551616)",
         "error_any",
         "",
     );
@@ -7739,7 +7737,7 @@ fn java_0503_exactexponentiationtest_exactintegerfastpathsandpublicbudgetsremain
 fn java_0504_exactexponentiationtest_exactintegerfastpathsandpublicbudgetsremainchecked_4() {
     check(
         "ExactExponentiationTest#exactIntegerFastPathsAndPublicBudgetsRemainChecked/4",
-        "(import (rnrs)) (expt 1+i 131072)",
+        "(import (rnrs)) (expt 1+i 18446744073709551616)",
         "error",
         "restriction",
     );
@@ -7748,7 +7746,7 @@ fn java_0504_exactexponentiationtest_exactintegerfastpathsandpublicbudgetsremain
 fn java_0505_exactexponentiationtest_exactintegerfastpathsandpublicbudgetsremainchecked_5() {
     check(
         "ExactExponentiationTest#exactIntegerFastPathsAndPublicBudgetsRemainChecked/5",
-        "(import (rnrs)) (expt 1+i 131072)",
+        "(import (rnrs)) (expt 1+i 18446744073709551616)",
         "error_any",
         "",
     );
@@ -7757,7 +7755,7 @@ fn java_0505_exactexponentiationtest_exactintegerfastpathsandpublicbudgetsremain
 fn java_0506_exactexponentiationtest_exactintegerfastpathsandpublicbudgetsremainchecked_6() {
     check(
         "ExactExponentiationTest#exactIntegerFastPathsAndPublicBudgetsRemainChecked/6",
-        "(import (rnrs)) (expt 2 65536)",
+        "(import (rnrs)) (expt 2 -18446744073709551616)",
         "error",
         "restriction",
     );
@@ -7766,7 +7764,7 @@ fn java_0506_exactexponentiationtest_exactintegerfastpathsandpublicbudgetsremain
 fn java_0507_exactexponentiationtest_exactintegerfastpathsandpublicbudgetsremainchecked_7() {
     check(
         "ExactExponentiationTest#exactIntegerFastPathsAndPublicBudgetsRemainChecked/7",
-        "(import (rnrs)) (expt 2 65536)",
+        "(import (rnrs)) (expt 2 -18446744073709551616)",
         "error_any",
         "",
     );
@@ -8798,7 +8796,7 @@ fn java_0609_externalr6rsregressiontest_shiftingstillcheckstypesdirectionsandlef
 fn java_0610_externalr6rsregressiontest_shiftingstillcheckstypesdirectionsandleftshiftbudget_2() {
     check(
         "ExternalR6rsRegressionTest#shiftingStillChecksTypesDirectionsAndLeftShiftBudget/2",
-        "(import (rnrs)) (bitwise-arithmetic-shift-left 1 65537)",
+        "(import (rnrs)) (bitwise-arithmetic-shift-left 1 (expt 2 64))",
         "error",
         "restriction",
     );
@@ -8807,7 +8805,7 @@ fn java_0610_externalr6rsregressiontest_shiftingstillcheckstypesdirectionsandlef
 fn java_0611_externalr6rsregressiontest_shiftingstillcheckstypesdirectionsandleftshiftbudget_3() {
     check(
         "ExternalR6rsRegressionTest#shiftingStillChecksTypesDirectionsAndLeftShiftBudget/3",
-        "(import (rnrs)) (bitwise-arithmetic-shift-left 1 65537)",
+        "(import (rnrs)) (bitwise-arithmetic-shift-left 1 (expt 2 64))",
         "error_any",
         "",
     );
@@ -10608,7 +10606,7 @@ fn java_0717_interactiontest_interactiveredefinitionandmixedtoplevelformsdonotre
 fn java_0718_intrinsiclimittest_atransformermayhandleitsownimplementationrestriction_1() {
     check(
         "IntrinsicLimitTest#aTransformerMayHandleItsOwnImplementationRestriction/1",
-        "(import (for (rnrs) run expand)) (define-syntax answer (lambda (s) (guard (c ((implementation-restriction-violation? c) #'42)) (expt 2 65537) #'0))) (answer)",
+        "(import (for (rnrs) run expand)) (define-syntax answer (lambda (s) (guard (c ((implementation-restriction-violation? c) #'42)) (expt 2 18446744073709551616) #'0))) (answer)",
         "write",
         "42",
     );
@@ -10626,7 +10624,7 @@ fn java_0719_intrinsiclimittest_oversizedreadresultpreservesthenextbyteandoutput
 fn java_0720_intrinsiclimittest_restrictionunwindsdynamicwindbeforereturningtotheguard_1() {
     check(
         "IntrinsicLimitTest#restrictionUnwindsDynamicWindBeforeReturningToTheGuard/1",
-        "(import (rnrs) (rnrs eval)) (define trace '()) (define result (guard (c ((implementation-restriction-violation? c) 'restriction) (else 'wrong)) (dynamic-wind (lambda () (set! trace (cons 'before trace))) (lambda () (expt 2 65537)) (lambda () (set! trace (cons 'after trace)))) 'unexpected)) (list result trace)",
+        "(import (rnrs) (rnrs eval)) (define trace '()) (define result (guard (c ((implementation-restriction-violation? c) 'restriction) (else 'wrong)) (dynamic-wind (lambda () (set! trace (cons 'before trace))) (lambda () (expt 2 18446744073709551616)) (lambda () (set! trace (cons 'after trace)))) 'unexpected)) (list result trace)",
         "write",
         "(restriction (after before))",
     );
@@ -11314,7 +11312,7 @@ fn java_0790_languagefoundationtest_rationalarithmeticnormalizesandexactnessispr
         "LanguageFoundationTest#rationalArithmeticNormalizesAndExactnessIsPreserved/10",
         "#e1e9999999",
         "error",
-        "restriction",
+        "resource",
     );
 }
 #[test]
@@ -14178,23 +14176,21 @@ fn java_1007_mixedarithmeticcontracttest_exactcomplexdivisionboundsthepublicresu
     );
 }
 #[test]
-fn java_1008_mixedarithmeticcontracttest_exactcomplexdivisionboundsthepublicresultafterintermediatecancellation_2()
- {
+fn java_1008_mixedarithmeticcontracttest_exactcomplexdivisionboundsthepublicresultafterintermediatecancellation_2() {
     check(
         "MixedArithmeticContractTest#exactComplexDivisionBoundsThePublicResultAfterIntermediateCancellation/2",
-        "(import (rnrs)) (* (make-rectangular (expt 2 40000) 1) (expt 2 40000))",
-        "error_any",
-        "",
+        "(import (rnrs)) (let* ((h (expt 2 40000)) (z (* (make-rectangular h 1) h))) (and (= (real-part z) (bitwise-arithmetic-shift-left 1 80000)) (= (imag-part z) h)))",
+        "write",
+        "#t",
     );
 }
 #[test]
-fn java_1009_mixedarithmeticcontracttest_exactcomplexdivisionboundsthepublicresultafterintermediatecancellation_3()
- {
+fn java_1009_exactrangetest_sourcestringportandevalreadthesamewidebinaryinteger_2() {
     check(
-        "MixedArithmeticContractTest#exactComplexDivisionBoundsThePublicResultAfterIntermediateCancellation/3",
-        "(import (rnrs)) (* (make-rectangular (expt 2 40000) 1) (expt 2 40000))",
-        "error",
-        "restriction",
+        "ExactRangeTest#sourceStringPortAndEvalReadTheSameWideBinaryInteger/2",
+        "(import (rnrs) (rnrs eval)) (define text (string-append \"#b1\" (make-string 69999 #\\0) \"1\")) (define (valid? n) (and (= 70001 (bitwise-length n)) (= 2 (bitwise-bit-count n)))) (list (valid? (string->number text)) (valid? (read (open-string-input-port text))) (valid? (eval (string->number text) (environment '(rnrs)))))",
+        "write",
+        "(#t #t #t)",
     );
 }
 #[test]
@@ -21788,19 +21784,19 @@ fn java_1519_exactaxisexponentiationtest_largeintegerpowerspreserveexactcyclesan
 fn java_1520_intrinsiclimittest_numericstringconversionreturnsfalseforunrepresentableinputs_1() {
     check(
         "IntrinsicLimitTest#numericStringConversionReturnsFalseForUnrepresentableInputs/1 [输入 1]",
-        "(import (rnrs) (rnrs eval)) (string->number \"#e1e30000\")",
+        "(import (rnrs) (rnrs eval)) (string->number \"#e1e3000000000\")",
         "write",
         "#f",
     );
     check(
         "IntrinsicLimitTest#numericStringConversionReturnsFalseForUnrepresentableInputs/1 [输入 2]",
-        "(import (rnrs) (rnrs eval)) (string->number \"#e1e-30000\")",
+        "(import (rnrs) (rnrs eval)) (string->number \"#e1e-3000000000\")",
         "write",
         "#f",
     );
     check(
         "IntrinsicLimitTest#numericStringConversionReturnsFalseForUnrepresentableInputs/1 [输入 3]",
-        "(import (rnrs) (rnrs eval)) (string->number \"#e1.1|1048576\")",
+        "(import (rnrs) (rnrs eval)) (string->number \"#e1.1|18446744073709551616\")",
         "write",
         "#f",
     );
@@ -21816,9 +21812,9 @@ fn java_1520_intrinsiclimittest_numericstringconversionreturnsfalseforunrepresen
 fn java_1521_intrinsiclimittest_numericstringconversionreturnsfalseforunrepresentableinputs_2() {
     check(
         "IntrinsicLimitTest#numericStringConversionReturnsFalseForUnrepresentableInputs/2",
-        "(import (rnrs) (rnrs eval)) (string->number (make-string 65537 #\\1) 16)",
+        "(import (rnrs) (rnrs eval)) (bitwise-length (string->number (make-string 65537 #\\1) 16))",
         "write",
-        "#f",
+        "262145",
     );
 }
 
@@ -22244,5 +22240,15 @@ fn java_1558_primitivesyntaxtest_primitivereferencescallsandkeywordshavedistinct
         "(import (for (rnrs) run expand) (for (rnrs mutable-strings) run expand) (rnrs eval)) (define env (environment '(rnrs))) (define (test pred expr) (guard (c (else (pred c))) (eval expr env) #f)) (define-syntax op (syntax-rules () ((_ x) (+ x 1)))) (list (let ((x 40)) (let ((read (lambda () x))) (set! x 42) (read)))   ((if #f + *) 3 4) (test syntax-violation? '(lambda () missing))   (test syntax-violation? '()) (test assertion-violation? '(1 2))   (test assertion-violation? '((lambda (x) x)))   (let ((op (lambda (x) x))) (op 7)) (let ((+ *)) (op 10)))",
         "write",
         "(42 12 #t #t #t #t 7 11)",
+    );
+}
+
+#[test]
+fn java_1559_exactrangetest_widepoweranditsreciprocalkeepthemathematicalvalue_1() {
+    check(
+        "ExactRangeTest#widePowerAndItsReciprocalKeepTheMathematicalValue/1",
+        "(import (rnrs) (rnrs eval)) (let ((z (expt 2 75000)) (q (expt 2 -75000))) (list (exact? q) (= (numerator q) 1) (= z (denominator q)) (= z (bitwise-arithmetic-shift-left 1 75000)) (= (* z q) 1)))",
+        "write",
+        "(#t #t #t #t #t)",
     );
 }

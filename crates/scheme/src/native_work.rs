@@ -316,7 +316,7 @@ impl ArithmeticFold {
                     self.result.integer_ref()? / &common,
                     denominator / &common,
                 );
-                self.result = Number::Exact(quotient).bounded(vm.limits.number_bits)?;
+                self.result = Number::Exact(quotient).bounded(vm.limits.exact_bits())?;
                 self.reduction = None;
             }
             return Ok(None);
@@ -337,7 +337,8 @@ impl ArithmeticFold {
             }
             let next = self.inputs.next().expect("remaining arithmetic operand");
             self.result = crate::runtime_costs::integers(vm, &[&self.result, &next], || {
-                self.result.calculate(&next, self.op, vm.limits.number_bits)
+                self.result
+                    .calculate(&next, self.op, vm.limits.exact_bits())
             })?;
             return Ok(None);
         }

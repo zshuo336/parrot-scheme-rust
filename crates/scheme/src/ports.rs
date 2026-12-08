@@ -1666,7 +1666,8 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 .iter()
                 .map(|c| char::from_u32(*c).expect("port scalar"))
                 .collect();
-            let (datum, bytes) = crate::reader::read_port_one(&source, &vm.limits);
+            let (datum, bytes) =
+                crate::reader::read_port_one(&source, &vm.limits, vm.heap.budget.as_ref());
             match datum {
                 Ok(datum) => {
                     if datum.is_none() && available < p.data.len() {

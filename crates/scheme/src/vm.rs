@@ -94,6 +94,12 @@ pub struct Limits {
     pub output_bytes: usize,
     pub gc_interval: usize,
 }
+impl Limits {
+    pub(crate) fn exact_bits(&self) -> u64 {
+        self.number_bits
+            .min((self.resources.allocation_bytes.min(i32::MAX as u64 / 8)) * 8)
+    }
+}
 impl Default for Limits {
     fn default() -> Self {
         Self {
@@ -101,7 +107,7 @@ impl Default for Limits {
             source_bytes: 1 << 20,
             syntax_depth: 128,
             syntax_nodes: 100_000,
-            number_bits: 65536,
+            number_bits: (i32::MAX as u64 / 8) * 8,
             code_instructions: 1_000_000,
             // Leave space for a million-pair list, its input vector and its handler.
             heap_objects: 1_100_000,
@@ -1505,7 +1511,7 @@ impl Vm {
             return Err(Error::try_message(ErrorKind::State, "VM already running"));
         }
         self.admit_input_source(name, source)?;
-        let mut reader = crate::DatumReader::with_cancellation(
+        let mut reader = crate::DatumReader::from_text(
             name,
             source,
             self.limits.clone(),
@@ -3268,7 +3274,7 @@ impl Vm {
         self.lookup(&self.standard, name)
     }
     pub(crate) fn num(&mut self, number: Number) -> Result<Value> {
-        let n = number.bounded(self.limits.number_bits)?;
+        let n = number.bounded(self.limits.exact_bits())?;
         self.heap.alloc(Object::Number(n))
     }
     pub(crate) fn list(

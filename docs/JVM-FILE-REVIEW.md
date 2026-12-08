@@ -1,5 +1,9 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 宽精确数与宿主预算
+
+基线 c19aecc 的完整快照含 581 个文件。两个 JVM 各通过 1,433 个 JUnit 方法。Rust 工作区默认配置通过 3,479 项，无默认特性通过 2,913 项。两端重放 1,364 个共享程序并核验 4,596 项迁移断言。数值塔另以 Chez 核对 7 个程序。[迁移原件](progress/evidence/jvm-exact-range-c19aecc-r01-migration/report.json) · [共享程序](progress/evidence/jvm-exact-range-c19aecc-r01-final-differential/report.json)
+
 ## 2026-12-08 逐个执行 R6RS 标准库导出过程
 
 指定 JVM 上游的提交 `754b2132` 包含 578 个文件。与前版比较，新增调用用例和运行工具，更新验证文档。按原版 JVM、确定性 JVM、冻结 Chez 和 Rust 分别执行 264 个程序。每端都通过 614 个过程对应的 3,801 个标准调用和 6 个异常退出检查。[上游清单](progress/evidence/jvm-procedure-calls-754b213-r01-call-inventory/report.json) · [四端实测](progress/evidence/jvm-procedure-calls-754b213-r01-calls-four-runtimes/report.json)

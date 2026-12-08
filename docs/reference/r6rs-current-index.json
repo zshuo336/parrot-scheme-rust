@@ -1,8 +1,8 @@
 {
   "standard": "R6RS",
   "complete_conformance": false,
-  "jvm_commit": "754b2132f4e1bf3484483ca964c257ae81052310",
-  "jvm_archive_sha256": "c4cc80b5d57e66b5d43a15c404289bb88a1941c661b3b756f17820dd5cda513c",
+  "jvm_commit": "c19aeccf7a9da5db70646ab408ab0c408760c355",
+  "jvm_archive_sha256": "f0becf7abcf27b1d22c8fff27995ce66827a0f423d4fb4e1f85202a72fc891a2",
   "declarations": {
     "declaration-ca9907d525037e00baaf": {
       "signature": "<number> syntax",
@@ -17591,6 +17591,85 @@
         "MacroLiteralIdentityTest#auxiliaryAndNonIdentifierLiteralsRemainSyntaxViolations"
       ]
     },
+    "TOWER-MODEL-1": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-6.html#node_sec_3.1",
+      "requirement": "数值塔的包含关系可由五个类型谓词观察。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "精确整数也是有理数、实数、复数和数。",
+      "negative": "非零虚部的复数不满足实数谓词。",
+      "bundle": "r6rs-numerical-tower-obligations.json",
+      "methods": [
+        "BaseNumericContractTest#numericTowerPredicatesDistinguishRealObjectsFromZeroImaginaryValues"
+      ]
+    },
+    "TOWER-MODEL-2": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-6.html#node_sec_3.2",
+      "requirement": "精确加减乘除给出数学上正确的精确结果。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "与独立有理数模型、复平面分量模型比较。",
+      "negative": "把单精度或双精度舍入结果当成精确有理数会被检测。",
+      "bundle": "r6rs-numerical-tower-obligations.json",
+      "methods": [
+        "BaseNumericContractTest#exactArithmeticMatchesIndependentReducedFractionEquations",
+        "BaseNumericContractTest#exactComplexArithmeticMatchesIndependentCartesianFractions",
+        "ExactRangeTest#widePowerAndItsReciprocalKeepTheMathematicalValue"
+      ]
+    },
+    "TOWER-MODEL-3": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-6.html#node_sec_3.3",
+      "requirement": "fixnum 采用实现给定的闭区间，flonum 是非精确实数的子类。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "检查两端点和浮点舍入。",
+      "negative": "检查范围外整数和二进制舍入中点。",
+      "bundle": "r6rs-numerical-tower-obligations.json",
+      "methods": [
+        "SpecializedNumericContractTest#fixnumMetadataPredicatesAndComparisonsCoverTheEntireClosedRange",
+        "FlonumTest#conversionsRoundExactlyAtHalfwayValuesAndSubnormalBoundaries"
+      ]
+    },
+    "TOWER-MODEL-4": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-6.html#node_sec_3.4",
+      "requirement": "超过原 65,536 位的整数和分数继续保持精确，记录资源和表示边界。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "同一宽整数经源码、端口、eval 和幂运算重现。",
+      "negative": "宿主分配额度耗尽时终止当次计算，随后可以重新求值。",
+      "bundle": "r6rs-numerical-tower-obligations.json",
+      "methods": [
+        "ExactRangeTest#sourceStringPortAndEvalReadTheSameWideBinaryInteger",
+        "ExactRangeTest#widePowerAndItsReciprocalKeepTheMathematicalValue",
+        "ExactRangeTest#shiftStorageIsChargedBeforeMaterializationAndTheNextEvaluationCanRun"
+      ]
+    },
+    "TOWER-MODEL-5": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-6.html#node_sec_3.5",
+      "requirement": "无穷和 NaN 遵守非精确实数分类。",
+      "strength": "实现政策",
+      "status": "已映射",
+      "positive": "正负无穷满足实数谓词。",
+      "negative": "无穷和 NaN 不满足有理数谓词。",
+      "bundle": "r6rs-numerical-tower-obligations.json",
+      "methods": [
+        "FlonumTest#ieeePredicatesHandleSignedZeroNaNAndAllArguments",
+        "BaseNumericContractTest#numericTowerPredicatesDistinguishRealObjectsFromZeroImaginaryValues"
+      ]
+    },
+    "TOWER-MODEL-6": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-6.html#node_sec_3.6",
+      "requirement": "本 VM 区分二进制浮点的正零与负零。",
+      "strength": "实现政策",
+      "status": "已映射",
+      "positive": "用有符号零参与除法得到符号对应的无穷。",
+      "negative": "数值相等的两个零不能在所有浮点运算中互换。",
+      "bundle": "r6rs-numerical-tower-obligations.json",
+      "methods": [
+        "FlonumTest#ieeePredicatesHandleSignedZeroNaNAndAllArguments",
+        "FlonumTest#arithmeticPreservesIeeeValuesAndValidatesAllInputs"
+      ]
+    },
     "OBI-001": {
       "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-13.html#node_sec_12.5",
       "requirement": "新绑定按名字与完整mark链捕获等价引用，不被两个标识符的旧替换key分开。固定、rest、case-lambda、let族、值绑定、内部与顶层定义、记录和枚举均一致。",
@@ -21675,6 +21754,33 @@
         "java_0465_exactcomplexrangetest_logarithmsusetheexactnormandprincipalargument_5"
       ]
     },
+    "ExactRangeTest#shiftStorageIsChargedBeforeMaterializationAndTheNextEvaluationCanRun": {
+      "1": [
+        "shift_storage_is_charged_before_materialization_and_vm_remains_reusable"
+      ],
+      "2": [
+        "shift_storage_is_charged_before_materialization_and_vm_remains_reusable"
+      ],
+      "3": [
+        "java_0481_exactrangetest_shiftstorageischargedbeforematerializationandthenextevaluationcanrun_3"
+      ],
+      "4": [
+        "shift_storage_is_charged_before_materialization_and_vm_remains_reusable"
+      ]
+    },
+    "ExactRangeTest#sourceStringPortAndEvalReadTheSameWideBinaryInteger": {
+      "1": [
+        "source_string_port_and_eval_read_the_same_wide_binary_integer"
+      ],
+      "2": [
+        "java_1009_exactrangetest_sourcestringportandevalreadthesamewidebinaryinteger_2"
+      ]
+    },
+    "ExactRangeTest#widePowerAndItsReciprocalKeepTheMathematicalValue": {
+      "1": [
+        "java_1559_exactrangetest_widepoweranditsreciprocalkeepthemathematicalvalue_1"
+      ]
+    },
     "ExpansionBindingRestrictionTest#bindingComparisonsDuringDefinitionExpansionAreUndeferred": {
       "1": [
         "java_expansion_bindings::comparisons_during_definition_expansion_are_undeferred"
@@ -21931,9 +22037,54 @@
         "java_files::archive::zip_output_and_duplex_preserve_existing_bytes_with_no_truncate"
       ]
     },
+    "FlonumTest#arithmeticPreservesIeeeValuesAndValidatesAllInputs": {
+      "1": [
+        "java_0641_flonumtest_arithmeticpreservesieeevaluesandvalidatesallinputs_1"
+      ],
+      "2": [
+        "java_0642_flonumtest_arithmeticpreservesieeevaluesandvalidatesallinputs_2"
+      ]
+    },
+    "FlonumTest#conversionsRoundExactlyAtHalfwayValuesAndSubnormalBoundaries": {
+      "1": [
+        "java_0637_flonumtest_conversionsroundexactlyathalfwayvaluesandsubnormalboundaries_1"
+      ],
+      "2": [
+        "java_numeric::rational_halfway_subnormal_and_overflow_conversions"
+      ],
+      "3": [
+        "java_numeric::rational_halfway_subnormal_and_overflow_conversions"
+      ],
+      "4": [
+        "java_numeric::rational_halfway_subnormal_and_overflow_conversions"
+      ],
+      "5": [
+        "java_numeric::rational_halfway_subnormal_and_overflow_conversions"
+      ],
+      "6": [
+        "java_numeric::rational_halfway_subnormal_and_overflow_conversions"
+      ],
+      "7": [
+        "java_numeric::rational_halfway_subnormal_and_overflow_conversions"
+      ],
+      "8": [
+        "java_numeric::rational_halfway_subnormal_and_overflow_conversions"
+      ]
+    },
     "FlonumTest#exactBinaryConversionsRoundTripRandomFiniteDoubleValues": {
       "1": [
         "java_numeric::exact_binary_roundtrips_original_java_random_sequence"
+      ]
+    },
+    "FlonumTest#ieeePredicatesHandleSignedZeroNaNAndAllArguments": {
+      "1": [
+        "java_0638_flonumtest_ieeepredicateshandlesignedzeronanandallarguments_1"
+      ],
+      "2": [
+        "java_0639_flonumtest_ieeepredicateshandlesignedzeronanandallarguments_2"
+      ],
+      "3": [
+        "java_0640_flonumtest_ieeepredicateshandlesignedzeronanandallarguments_3"
       ]
     },
     "GeneralSemanticsTest#unspecifiedResultsSucceedWithoutDependingOnTheirValueOrCount": {
@@ -23301,9 +23452,6 @@
       ],
       "2": [
         "java_1008_mixedarithmeticcontracttest_exactcomplexdivisionboundsthepublicresultafterintermediatecancellation_2"
-      ],
-      "3": [
-        "java_1009_mixedarithmeticcontracttest_exactcomplexdivisionboundsthepublicresultafterintermediatecancellation_3"
       ]
     },
     "MixedArithmeticContractTest#finiteMixedOperationsRoundTheResultAfterExactScaling": {
@@ -26504,6 +26652,7 @@
       "BN-01",
       "BN-08",
       "BN-18",
+      "TOWER-MODEL-2",
       "declaration-363e3f17a4d72ffb86ea",
       "declaration-3acd083812c093ebb9ff",
       "declaration-5f9ae3c38d31ae6dd479",
@@ -26514,6 +26663,7 @@
     "base_numeric_contract_tests::exact_fraction_arithmetic_matches_independent_equations": [
       "BN-01",
       "BN-08",
+      "TOWER-MODEL-2",
       "declaration-363e3f17a4d72ffb86ea",
       "declaration-3acd083812c093ebb9ff",
       "declaration-5f9ae3c38d31ae6dd479",
@@ -26654,6 +26804,8 @@
     "java_0000_basenumericcontracttest_numerictowerpredicatesdistinguishrealobjectsfromzeroimaginaryvalues_1": [
       "BN-02",
       "BN-03",
+      "TOWER-MODEL-1",
+      "TOWER-MODEL-5",
       "declaration-23c19d075a366741f408",
       "declaration-32a28b89b54e763bcccf",
       "declaration-357ff650bb42d5f331a0",
@@ -26708,6 +26860,7 @@
     "java_0004_basenumericcontracttest_exactarithmeticmatchesindependentreducedfractionequations_4": [
       "BN-01",
       "BN-08",
+      "TOWER-MODEL-2",
       "declaration-363e3f17a4d72ffb86ea",
       "declaration-3acd083812c093ebb9ff",
       "declaration-5f9ae3c38d31ae6dd479",
@@ -29321,6 +29474,9 @@
       "BN-15",
       "BN-18"
     ],
+    "java_0481_exactrangetest_shiftstorageischargedbeforematerializationandthenextevaluationcanrun_3": [
+      "TOWER-MODEL-4"
+    ],
     "java_0560_expansionbindingrestrictiontest_deferredvariableinitializersmayusenewbindings_1": [
       "EXP-003"
     ],
@@ -29367,6 +29523,27 @@
       "FP-EXIT",
       "declaration-62da4b7cc59a2b0cffba",
       "declaration-b1e54dd1a3ea525bf23c"
+    ],
+    "java_0637_flonumtest_conversionsroundexactlyathalfwayvaluesandsubnormalboundaries_1": [
+      "TOWER-MODEL-3"
+    ],
+    "java_0638_flonumtest_ieeepredicateshandlesignedzeronanandallarguments_1": [
+      "TOWER-MODEL-5",
+      "TOWER-MODEL-6"
+    ],
+    "java_0639_flonumtest_ieeepredicateshandlesignedzeronanandallarguments_2": [
+      "TOWER-MODEL-5",
+      "TOWER-MODEL-6"
+    ],
+    "java_0640_flonumtest_ieeepredicateshandlesignedzeronanandallarguments_3": [
+      "TOWER-MODEL-5",
+      "TOWER-MODEL-6"
+    ],
+    "java_0641_flonumtest_arithmeticpreservesieeevaluesandvalidatesallinputs_1": [
+      "TOWER-MODEL-6"
+    ],
+    "java_0642_flonumtest_arithmeticpreservesieeevaluesandvalidatesallinputs_2": [
+      "TOWER-MODEL-6"
     ],
     "java_0648_generalsemanticstest_unspecifiedresultssucceedwithoutdependingontheirvalueorcount_1": [
       "GEN-09"
@@ -31188,14 +31365,8 @@
       "declaration-eb795fa6f1f0c9c4684c",
       "declaration-fb9bcf35e914524f240b"
     ],
-    "java_1009_mixedarithmeticcontracttest_exactcomplexdivisionboundsthepublicresultafterintermediatecancellation_3": [
-      "BN-24",
-      "declaration-363e3f17a4d72ffb86ea",
-      "declaration-3acd083812c093ebb9ff",
-      "declaration-5f9ae3c38d31ae6dd479",
-      "declaration-7b30beee3f1bc236039f",
-      "declaration-eb795fa6f1f0c9c4684c",
-      "declaration-fb9bcf35e914524f240b"
+    "java_1009_exactrangetest_sourcestringportandevalreadthesamewidebinaryinteger_2": [
+      "TOWER-MODEL-4"
     ],
     "java_1010_mutableobjectcontracttest_pairmutatorspreservealiasesandsupportbothofficialcyclicexamples_1": [
       "R5M-09",
@@ -32971,6 +33142,7 @@
     "java_1281_specializednumericcontracttest_fixnummetadatapredicatesandcomparisonscovertheentireclosedrange_1": [
       "SN-01",
       "SN-04",
+      "TOWER-MODEL-3",
       "declaration-0768520bdf633ed43ad4",
       "declaration-11306757b69bc7a25283",
       "declaration-258b0152cee14ed9425f",
@@ -32991,6 +33163,7 @@
     "java_1282_specializednumericcontracttest_fixnummetadatapredicatesandcomparisonscovertheentireclosedrange_8": [
       "SN-01",
       "SN-04",
+      "TOWER-MODEL-3",
       "declaration-0768520bdf633ed43ad4",
       "declaration-11306757b69bc7a25283",
       "declaration-258b0152cee14ed9425f",
@@ -34579,6 +34752,10 @@
       "declaration-ca9907d525037e00baaf",
       "declaration-e0682d4b7059abfa8e4b"
     ],
+    "java_1559_exactrangetest_widepoweranditsreciprocalkeepthemathematicalvalue_1": [
+      "TOWER-MODEL-2",
+      "TOWER-MODEL-4"
+    ],
     "java_alignment_contracts::identifier_setters_accept_vector_dotted_and_nested_patterns_in_both_paths": [
       "ITP-001",
       "ITP-004"
@@ -36093,6 +36270,9 @@
       "BN-04",
       "SN-17"
     ],
+    "java_numeric::rational_halfway_subnormal_and_overflow_conversions": [
+      "TOWER-MODEL-3"
+    ],
     "java_program_context_arguments": [
       "FP-CONTEXT",
       "declaration-85c4851709ad0181563d"
@@ -36602,6 +36782,9 @@
     "probe::retained_input": [
       "RHI-003"
     ],
+    "shift_storage_is_charged_before_materialization_and_vm_remains_reusable": [
+      "TOWER-MODEL-4"
+    ],
     "shortest_decimal_tests::default_subnormal_widths_describe_the_actual_grid": [
       "LEX-030"
     ],
@@ -36619,6 +36802,9 @@
     ],
     "shortest_decimal_tests::seeded_subnormal_samples_match_independent_double_rounding": [
       "LEX-030"
+    ],
+    "source_string_port_and_eval_read_the_same_wide_binary_integer": [
+      "TOWER-MODEL-4"
     ],
     "specialized_numeric_tests::conversions_and_invalid_domains": [
       "SN-17",
@@ -36772,6 +36958,7 @@
     "specialized_numeric_tests::fixnum_metadata_and_comparisons": [
       "SN-01",
       "SN-04",
+      "TOWER-MODEL-3",
       "declaration-0768520bdf633ed43ad4",
       "declaration-11306757b69bc7a25283",
       "declaration-258b0152cee14ed9425f",
@@ -36857,6 +37044,6 @@
       "declaration-ee3db47ba37fbc24ed78"
     ]
   },
-  "standard_report_sha256": "47f2c5d5dece8eea020e3c0a79fe1e8c5bab25ec9834829b5d43cd2f7c9cd07e",
-  "migration_report_sha256": "d76b8e59d7bb35de28d4c400ef4b7314ed6663b8a01681c2544dda9f499cd11d"
+  "standard_report_sha256": "14aa145adc88f56c1e5059689d755623e5de90cd5f1a1a0e0e15e422cbaa1cc8",
+  "migration_report_sha256": "3acf9c6ea9c2941209e72a43845742e573e380ae859adc9f22c1703660461b9c"
 }

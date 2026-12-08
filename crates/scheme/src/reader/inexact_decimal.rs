@@ -48,9 +48,10 @@ impl InexactDecimal {
         if let Some(start) = self.exponent_start {
             if byte.is_ascii_digit() {
                 self.exponent_digits = true;
-                // A token has at most 65536 UTF-16 code units. Larger
-                // exponents already determine zero or infinity.
-                self.exponent = (self.exponent * 10 + i32::from(byte - b'0')).min(100000);
+                // A compensating mantissa fits in one token. Beyond that length
+                // and the binary64 decimal range only zero or infinity is possible.
+                let limit = super::MAX_NUMERIC_TOKEN as i32 + 1024;
+                self.exponent = (self.exponent * 10 + i32::from(byte - b'0')).min(limit);
             } else if self.cursor == start && matches!(byte, b'-' | b'+') {
                 self.exponent_negative = byte == b'-';
             } else {

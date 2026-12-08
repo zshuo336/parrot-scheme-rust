@@ -182,16 +182,21 @@ fn nonnegative_index(n: &BigInt) -> Result<()> {
         Ok(())
     }
 }
-fn bounded_index(n: &BigInt, limit: u64) -> Result<usize> {
-    n.to_usize()
-        .filter(|i| (*i as u64) <= limit.min(65536))
-        .ok_or_else(|| {
-            error(
-                ErrorKind::Restriction,
-                "Bit operation exceeds exact number limit",
-            )
-        })
+fn bounded_index(vm: &Vm, n: &BigInt, limit: u64) -> Result<usize> {
+    let bits = n.to_usize().filter(|&i| i as u64 <= limit).ok_or_else(|| {
+        error(
+            ErrorKind::Restriction,
+            "Bit operation exceeds exact number limit",
+        )
+    })?;
+    bit_storage(vm, bits as u64)?;
+    Ok(bits)
 }
+fn bit_storage(vm: &Vm, bits: u64) -> Result<()> {
+    let words = 1 + bits / 32;
+    crate::runtime_costs::reserve(vm, 4 * words, 64 + 16 * words)
+}
+
 fn high_bits(n: &BigInt, start: &BigInt) -> BigInt {
     if start >= &BigInt::from(bit_length(n)) {
         BigInt::from(if n.is_negative() { -1 } else { 0 })
@@ -199,24 +204,25 @@ fn high_bits(n: &BigInt, start: &BigInt) -> BigInt {
         n >> start.to_usize().expect("index below stored integer width")
     }
 }
-fn low_bits(n: BigInt, width: &BigInt, limit: u64) -> Result<BigInt> {
+fn low_bits(vm: &Vm, n: BigInt, width: &BigInt, limit: u64) -> Result<BigInt> {
     if !n.is_negative() && width >= &BigInt::from(n.bits()) {
         return Ok(n);
     }
-    Ok(n & ((BigInt::one() << bounded_index(width, limit)?) - 1))
+    Ok(n & ((BigInt::one() << bounded_index(vm, width, limit)?) - 1))
 }
 fn copy_field(
+    vm: &Vm,
     n: &BigInt,
     start: &BigInt,
     width: &BigInt,
     from: BigInt,
     limit: u64,
 ) -> Result<BigInt> {
-    let changed = low_bits(high_bits(n, start) ^ from, width, limit)?;
+    let changed = low_bits(vm, high_bits(n, start) ^ from, width, limit)?;
     if changed.is_zero() {
         Ok(n.clone())
     } else {
-        Ok(n ^ (changed << bounded_index(start, limit)?))
+        Ok(n ^ (changed << bounded_index(vm, start, limit)?))
     }
 }
 fn integer_result(vm: &mut Vm, n: BigInt) -> Result<Action> {
@@ -352,6 +358,7 @@ impl ReverseField {
         }
         let reversed = core::mem::take(&mut self.reversed);
         let result = copy_field(
+            vm,
             &self.original,
             &self.start,
             &self.field_width,
@@ -360,7 +367,7 @@ impl ReverseField {
             } else {
                 reversed
             },
-            vm.limits.number_bits,
+            vm.limits.exact_bits(),
         )?;
         Ok(Some(Number::Exact(BigRational::from_integer(result))))
     }
@@ -379,7 +386,7 @@ fn unbounded_bits(vm: &mut Vm, op: &str, ns: Vec<BigInt>, limit: u64) -> Result<
             return integer_result(vm, n.clone());
         }
         let mut out = n.clone();
-        out.set_bit(bounded_index(&ns[1], limit)? as u64, !ns[2].is_zero());
+        out.set_bit(bounded_index(vm, &ns[1], limit)? as u64, !ns[2].is_zero());
         return integer_result(vm, out);
     }
     nonnegative_index(&ns[2])?;
@@ -389,10 +396,10 @@ fn unbounded_bits(vm: &mut Vm, op: &str, ns: Vec<BigInt>, limit: u64) -> Result<
         return Err(error(ErrorKind::Assertion, "Invalid bit field"));
     }
     if op == "bit-field" {
-        return integer_result(vm, low_bits(high_bits(n, start), &width, limit)?);
+        return integer_result(vm, low_bits(vm, high_bits(n, start), &width, limit)?);
     }
     if op == "copy-bit-field" {
-        return integer_result(vm, copy_field(n, start, &width, ns[3].clone(), limit)?);
+        return integer_result(vm, copy_field(vm, n, start, &width, ns[3].clone(), limit)?);
     }
     if op == "rotate-bit-field" {
         nonnegative_index(&ns[3])?;
@@ -402,7 +409,12 @@ fn unbounded_bits(vm: &mut Vm, op: &str, ns: Vec<BigInt>, limit: u64) -> Result<
     }
     // A permutation commutes with complement. Only store differences from the sign bit.
     let upper = high_bits(n, start);
-    let bits = low_bits(if n.is_negative() { !upper } else { upper }, &width, limit)?;
+    let bits = low_bits(
+        vm,
+        if n.is_negative() { !upper } else { upper },
+        &width,
+        limit,
+    )?;
     if bits.is_zero() {
         return integer_result(vm, n.clone());
     }
@@ -413,17 +425,17 @@ fn unbounded_bits(vm: &mut Vm, op: &str, ns: Vec<BigInt>, limit: u64) -> Result<
         }
         let split = &width - &count;
         let wrapped = high_bits(&bits, &split);
-        let unwrapped = low_bits(bits, &split, limit)?;
+        let unwrapped = low_bits(vm, bits, &split, limit)?;
         let permuted = if unwrapped.is_zero() {
             wrapped
         } else {
-            wrapped | (unwrapped << bounded_index(&count, limit)?)
+            wrapped | (unwrapped << bounded_index(vm, &count, limit)?)
         };
         let updated = if n.is_negative() { !permuted } else { permuted };
-        return integer_result(vm, copy_field(n, start, &width, updated, limit)?);
+        return integer_result(vm, copy_field(vm, n, start, &width, updated, limit)?);
     }
     let first = bits.trailing_zeros().expect("nonzero field");
-    let size = bounded_index(&(&width - BigInt::from(first)), limit)?;
+    let size = bounded_index(vm, &(&width - BigInt::from(first)), limit)?;
     let mut args = ns.into_iter();
     let mut work = ReverseField {
         original: args.next().expect("validated integer arity"),
@@ -529,7 +541,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             "copy-bit" | "bit-field" | "copy-bit-field" | "rotate-bit-field" | "reverse-bit-field"
         )
     {
-        return unbounded_bits(vm, op, ns, vm.limits.number_bits);
+        return unbounded_bits(vm, op, ns, vm.limits.exact_bits());
     }
     let boolean = match op {
         "zero?" => Some(ns[0].is_zero()),
@@ -617,7 +629,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             .map(BigInt::from)
             .unwrap_or_else(|| BigInt::from(-1)),
         "copy-bit" => {
-            let position = index(&ns[1], fixed, vm.limits.number_bits)?;
+            let position = index(&ns[1], fixed, vm.limits.exact_bits())?;
             if fixed && position == 60 {
                 return Err(error(
                     ErrorKind::Assertion,
@@ -632,8 +644,8 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             if fixed { wrapped(n) } else { n }
         }
         "bit-field" | "copy-bit-field" | "rotate-bit-field" | "reverse-bit-field" => {
-            let start = index(&ns[1], fixed, vm.limits.number_bits)?;
-            let end = index(&ns[2], fixed, vm.limits.number_bits)?;
+            let start = index(&ns[1], fixed, vm.limits.exact_bits())?;
+            let end = index(&ns[2], fixed, vm.limits.exact_bits())?;
             let width = end
                 .checked_sub(start)
                 .ok_or_else(|| error(ErrorKind::Assertion, "Invalid bit field"))?;
@@ -645,7 +657,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
                 if op == "copy-bit-field" {
                     bits = &ns[3] & &mask;
                 } else if op == "rotate-bit-field" {
-                    let mut count = index(&ns[3], fixed, vm.limits.number_bits)?;
+                    let mut count = index(&ns[3], fixed, vm.limits.exact_bits())?;
                     if fixed && count > width {
                         return Err(error(ErrorKind::Assertion, "Rotation exceeds field width"));
                     }
@@ -684,13 +696,23 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             } else if ns[0].is_zero() {
                 BigInt::zero()
             } else {
-                let amount = bounded_index(&shift.abs(), vm.limits.number_bits)?;
+                let width = bit_length(&ns[0]);
+                let result_bits = &shift + BigInt::from(width);
+                if result_bits > BigInt::from(vm.limits.exact_bits()) {
+                    return Err(error(
+                        ErrorKind::Restriction,
+                        "Shift exceeds exact number range",
+                    ));
+                }
+                let amount = shift.abs().to_usize().ok_or_else(|| {
+                    error(ErrorKind::Restriction, "Shift exceeds exact number range")
+                })?;
+                if !fixed {
+                    bit_storage(vm, result_bits.to_u64().expect("nonnegative bounded width"))?;
+                }
                 if shift.is_negative() {
                     &ns[0] >> amount
                 } else {
-                    if ns[0].bits().saturating_add(amount as u64) > vm.limits.number_bits {
-                        return Err(error(ErrorKind::Restriction, "Shift result limit exceeded"));
-                    }
                     &ns[0] << amount
                 }
             }

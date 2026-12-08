@@ -113,7 +113,7 @@ fn wide_permutations_are_limited_by_the_significant_result() {
             expected
         );
     }
-    let source = "(guard (c ((implementation-restriction-violation? c) 'restriction)) (bitwise-reverse-bit-field 3 0 65537))";
+    let source = "(guard (c ((implementation-restriction-violation? c) 'restriction)) (bitwise-reverse-bit-field 3 0 (expt 2 64)))";
     assert_eq!(vm.eval(source).unwrap().values, ["restriction"]);
 }
 fn truth(a: &BigInt, b: &BigInt, c: &BigInt, op: &str) -> BigInt {
