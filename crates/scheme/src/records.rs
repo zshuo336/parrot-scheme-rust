@@ -236,7 +236,7 @@ pub(crate) fn make_type(vm: &mut Vm, mut t: RecordType) -> Result<Value> {
             return Ok(existing.clone());
         }
     }
-    if t.depth > 128 || t.total() > 65536 || vm.record_uids.len() >= 4096 {
+    if t.depth > 128 || t.total() > 65536 {
         return Err(Error::new(
             ErrorKind::Restriction,
             "Record descriptor limit exceeded",
@@ -244,6 +244,12 @@ pub(crate) fn make_type(vm: &mut Vm, mut t: RecordType) -> Result<Value> {
     }
     let insert = t.uid.clone().zip(vacant);
     if insert.is_some() {
+        if vm.record_uids.len() >= 4096 {
+            return Err(Error::new(
+                ErrorKind::Restriction,
+                "Record UID registry limit exceeded",
+            ));
+        }
         vm.record_uids
             .try_reserve(1)
             .map_err(|_| Error::allocation_failed("Record UID registry allocation failed"))?;

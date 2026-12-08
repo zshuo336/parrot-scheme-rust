@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T10:46:34.095218+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.472。移除 0，父任务新增及移除均为 0。",
-  "headline": "宽序列装配故障测试完成双配置复验",
-  "current_task_id": "T04-03",
-  "current_detail": "装配故障用例改为在同一输入前缀测得 EOF 边界，再完成闭括号及前 2047 个子项的位置复制，在父节点装配处拒绝分配。两种 Rust 配置各通过引号、点对和列表的单次及持续拒绝共六个子进程，保留了大子树分片回收与原 VM 重用断言。仅修改候选测试；32768 元素样本的时延回退仍待处理。",
+  "updated": "2026-12-08T11:03:24.151822+00:00",
+  "scope_change": "新增小步 T06-04.506。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐项核对当前发行包的 19 道软件检查",
+  "current_task_id": "T06-04",
+  "current_detail": "记录 UID 容量修订版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,188 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录 UID 容量修订版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d9c7a3b837384c409e414b5dc102357f8a37bb60a67172c9c4ce39ac7511821c"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-migration",
+      "title": "绑定 4567 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8ea5f7d0de4211c86aa2480652ef094910c1657f064fa364ea522817e2456aee"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-differential",
+      "title": "绑定 1344 个共享程序",
+      "detail": "差分 1344/1344 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eefa93e3fe715c9b6e307540a0c64ae7934fc6ddb5a47c302d1265beb059db45"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-source",
+      "title": "将 05952c0 设为后续对标基线",
+      "detail": "指定 JVM 05952c0 的 573 个文件已核对。原版和确定性 JVM 各通过 1416 个测试方法。Rust 默认配置通过 3444 项，无默认特性通过 2883 项；4567 个迁移断言、1344 个共享程序和 404 项 R6RS 义务均已复验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f68c6deae1894f597499d45deca60c044b711ea29f260f9cbcd2231920da549c"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-final-differential",
+      "title": "核对 1344 个共享程序",
+      "detail": "差分 1344/1344 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ac80abeb6d43d09ec2f0fb6b3a35259794a34534be0e93e5a24479515dda46d5"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-core",
+      "title": "无默认特性逐名通过 2883 项",
+      "detail": "自动测试 2883/2883 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4e6af81eeebb7828862caa6ec5e35a958a395923cae3785da97d9f9fa4c97631"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-std",
+      "title": "默认配置逐名通过 3444 项",
+      "detail": "自动测试 3444/3444 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c2fad03ca17256ce09c361063dcc27e19118b2ebe033d56ca77658cd9e4a6b1a"
+    },
+    {
+      "id": "jvm-release-024-773bb52-r02-reader-release-profile",
+      "title": "逐片测量宽序列分配和释放耗时",
+      "detail": "32768 个元素、预算 32、固定 CPU 交错运行。排除每版 1 次预热后，候选 16/16 次在最慢分片释放同样大小的 2621440 字节旧缓冲区。最长分片中位数 125.43 微秒，该片内分配器累计耗时中位数 96.49 微秒。对照版最长分片中位数 41.36 微秒。本次仅归因于该主机和工作负载。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-024-773bb52-r02-reader-release-profile/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a3a063996af3a7f4e3d269f8a2c64f893e2d270599d3e18c47dcbb5097766862"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-index",
+      "title": "生成 0.2.5-rc.1 的规范和测试双向索引",
+      "detail": "候选版 748 个声明、404 项义务和 1162 个 Rust 测试入口逐项与前一版本比较，映射完全一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "848fe8dd06ff43ead4ebe23d2c57ae0e26c857a718f5a3e671cb2961ccf71e61"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-standard",
+      "title": "用 0.2.5-rc.1 原版 JUnit 原件复验 R6RS 条款",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9c67f059d99ba76f7c6495cdddc5fe04de3261ea49f6c0e57c1ba0cbe53f1795"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-migration",
+      "title": "核对候选版 1416 个方法的 Rust 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a3d79c685c0fa94c00522c535ea1f896deaf3fb7098fe8c8f30c7fd48ff2f42c"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-review",
+      "title": "核对 0.2.5-rc.1 的 573 个上游文件和记录类型改动",
+      "detail": "05952c0 与上一快照均有 573 个文件，12 个文件修改，新增 0、删除 0。Records.java 将容量限制移到新增 UID；上游增加一个交互会话方法、两处断言和一个共享程序。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "357f648c810f45f8cbed25364f8364b0b3bb55efed4ac2e40b6775468f303254"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-reference",
+      "title": "确定性参考 JVM 通过 1416 个测试方法",
+      "detail": "JVM原始JUnit 1416项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8a7e2aaaf44e7cf6a8afdf75d93ecebbb553eeeda2bee2389ffdaf7a46e530ee"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-original",
+      "title": "原版 JVM 通过 1416 个测试方法",
+      "detail": "JVM原始JUnit 1416项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "834934b33c3ff2efb80d4b96d35a7870b7ac2896c1910feedecac0b788a65254"
+    },
     {
       "id": "jvm-exit-10a338d-r01-commentkit-gates-19",
       "title": "核对该源码版本的 19 道软件发行检查",

@@ -1,5 +1,13 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 记录类型修订版 0.2.5-rc.1
+
+指定上游 `../languages/parrot-scheme-jvm` 的提交 `05952c02ffa4699ff260bf6d57a3b3586f92fcea` 含 573 个文件。与 `773bb52` 相比有 12 个文件修改，文件清单和权限相同。运行时、JUnit 用例和共享程序的改动均涉及非生成式记录 UID 的容量限制。[逐文件审查](progress/evidence/jvm-record-05952c0-r01-review/report.json)
+
+一个会话可以登记 4,096 个非生成式记录 UID。登记满后，使用新的 UID 会引发 `&implementation-restriction`。重复使用兼容的 UID 返回同一描述符。传入 `#f` 仍可创建具有独立身份的新类型，局部 `define-record-type` 也可继续构造和读取记录。上游原版和确定性 JVM 各通过 1,416 个 JUnit 方法。[原版](progress/evidence/jvm-record-05952c0-r01-original/report.json) · [确定性参考](progress/evidence/jvm-record-05952c0-r01-reference/report.json)
+
+Rust 默认配置逐名通过 3,444 项，无默认特性逐名通过 2,883 项。来自上游的 4,567 个断言全部迁移，1,344 个共享程序在两个 VM 上逐项比对通过。重新生成的规范索引覆盖 748 个声明和 404 项义务。[迁移断言](progress/evidence/jvm-record-05952c0-r01-migration/report.json) · [共享程序](progress/evidence/jvm-record-05952c0-r01-final-differential/report.json) · [规范索引](progress/evidence/jvm-record-05952c0-r01-index/report.json)
+
 ## 2026-12-08 正式版 0.2.4
 
 Rust 从 `../languages/parrot-scheme-jvm` 采集工作树提交 `773bb52878d372200dbef8c5f25378e8a992cdb2`。标签 `v0.2.4` 对应 `d55920c`，随后的提交更新了源码接入说明和复建清单。工作树和远端归档的 573 个文件逐项匹配。与 `10a338d` 比较，9 个版本、启动器及文档文件有变化，语言实现、测试源码及 Scheme 语料的内容和权限一致。[逐文件审查](progress/evidence/jvm-release-024-773bb52-r02-review/report.json)

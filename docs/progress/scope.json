@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-release-024-773bb52-r02-reader-growth-fault-boundary",
+  "revision": "jvm-record-05952c0-r01-recordkit-gates-4",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "4584300f5edee067b2de6c10a3d9032d970e1551ed7341f1382a8d22d3f08732"
+  "current_jvm_archive_sha256": "df9eed2593f37e6775f4883bb9064497ed1e7ebb06ae6d29e7743275e48c7968"
 }

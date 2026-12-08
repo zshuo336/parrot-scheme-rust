@@ -25,6 +25,37 @@ fn value(session: &Interaction, source: &str) -> String {
         .values
         .join(" ")
 }
+
+#[test]
+fn full_record_uid_registry_still_allows_fresh_types_in_the_same_session() {
+    let mut engine = Engine::default();
+    let session = engine.interaction().unwrap();
+    value(
+        &session,
+        "(import (rnrs))
+         (define (descriptor uid) (make-record-type-descriptor 'event #f uid #f #f '#()))
+         (define first (descriptor 'first))
+         (do ((i 1 (+ i 1))) ((= i 4096)) (descriptor (string->symbol (number->string i))))",
+    );
+    assert_eq!(
+        value(
+            &session,
+            "(guard (c ((implementation-restriction-violation? c) #t)) (descriptor 'extra) #f)",
+        ),
+        "#t"
+    );
+    assert_eq!(
+        value(
+            &session,
+            "(define (local value) (define-record-type item (fields x)) (item-x (make-item value)))
+             (let ((a (descriptor #f)) (b (descriptor #f)))
+               (list (eqv? first (descriptor 'first)) (record-type-generative? a)
+                     (eqv? a b) (local 42)))",
+        ),
+        "(#t #t #f 42)"
+    );
+}
+
 #[test]
 fn temporary_eval_code_does_not_exhaust_the_interaction_unit_limit() {
     let mut engine = Engine::default();
