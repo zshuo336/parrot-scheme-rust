@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T07:51:39.607841+00:00",
-  "scope_change": "新增小步 T00-04.294。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "正式启用 10a338d4 的 JVM 语言基线",
-  "current_task_id": "T00-04",
-  "current_detail": "正式对齐 10a338d4 的精确整数退出语义，宿主接收有符号低 32 位。合入可恢复的原生分派快照。原版及确定性 JVM 各通过 1415 个方法，Rust 双配置通过 3432/2875 项，另核对 4565 个迁移断言和 1343 个共享程序。",
+  "updated": "2026-12-08T08:24:40.755620+00:00",
+  "scope_change": "新增小步 T04-04.411。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "合入已完成双配置和跨运行时复验的输出优化",
+  "current_task_id": "T04-04",
+  "current_detail": "合入 datum 文本的单缓冲区写出和 write-char 的栈缓冲。两套工作区逐名通过 3432/2875 项、迁移断言 4565 项、共享程序 1343 项、规范义务 404 项。三种端侧仿真另通过 18 次专项输出核对。发行包和长稳按各自源码记录。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,500 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-exit-10a338d-r01-datum-render-source",
+      "title": "合入 datum 输出优化并绑定同源码复验结果",
+      "detail": "合入 datum 文本的单缓冲区写出和 write-char 的栈缓冲。两套工作区逐名通过 3432/2875 项、迁移断言 4565 项、共享程序 1343 项、规范义务 404 项。三种端侧仿真另通过 18 次专项输出核对。发行包和长稳按各自源码记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-datum-render-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a8c31eb0034b87e498f699c09120e7ae889a17e92d1be945ba3db09a9b9044aa"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宽整数退出与原生分派修订版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fdf4fc394b94d474522f3ecd6a0975a313002bb811f03ad8da97f1a9b54329ca"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "df9d3c98a5c82d05a04954c19e841396e69e0b2943b59e5e6dbcf722cddb2580"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-rk3576",
+      "title": "生成可独立执行的宽整数退出与原生分派修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "134e365f10ece3322477af75db0f4c349317a072ccf506de975a6bd28505d7bd"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-arm",
+      "title": "宽整数退出与原生分派修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "60b5133990461972ea14a65b7623c86dc27d67f94b326c038e36bee625e4feb0"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-reader-comment-retirement",
+      "title": "限制跳过一个注释时单片释放的节点数",
+      "detail": "顶层、容器内和双重 datum 注释使用同一分片释放逻辑。每个注释含 8192 个字符串，两个预算、新旧版本共 144 个有效样本。顶层预算为 1 时，单片释放次数从 8194 降到 1，最长单片的中位数从 88.68 降至 27.01 微秒，调用数从 8195 增至 16388。双配置各通过 76 项 Reader 测试，含取消后按单节点回收；整体验收另行合批。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-reader-comment-retirement/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1556cd945f3fb0a3cfbe24f5e0c350370d931b2b4ee6cf57f0b491085e9bd5b9"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-datum-render-differential",
+      "title": "比对输出修订版与 JVM 的 1343 个共享程序",
+      "detail": "差分 1343/1343 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-datum-render-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "57f5636c3460280afa2dfb5de6ed089647a0534065d8375c32621ae3d8c89630"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-reader-vector-growth",
+      "title": "实测宽向量解析时的地址变化和销毁开销",
+      "detail": "同核采集 5 种宽度的向量，共 60 个有效样本，每个解析结果均核对节点值及位置树子项。16384 项时，扩容后地址变更涉及的原缓冲长度合计中位数为 1218688 字节，这类分片的最长用时中位数为 18.26 微秒。直接销毁返回值的中位数为 180.97 微秒，释放两块内存。实际复制字节数由分配器决定，节点释放和板上时延继续验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-reader-vector-growth/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "454dcca3f922843d09dd085534ab2c9f4a70e6e85fbe0d3aa2bb01992d9cb840"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宽整数退出与原生分派修订版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0670360d16be33679fbec21a013eb4e618d5822f33153ca9b62680abf058dba6"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-mcu-full-internal",
+      "title": "宽整数退出与原生分派修订版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "67dc38c392beebbe570898653159c233aebc252c8116868724a03eb14c5294c0"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-mcu-full",
+      "title": "宽整数退出与原生分派修订版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9ec5ac5a0c4b651cdd93b72988ff85f1a6325dc4af146e1537f5ebbe8ed5a519"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-cortex-m7-qemu",
+      "title": "宽整数退出与原生分派修订版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f2692ed4730d49b398e6a4d1ff3b82a495031303da76d72bb542ad0683c69ef3"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-datum-render-standard",
+      "title": "复核输出修订版的 R6RS 义务及 JUnit 原件",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-datum-render-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "812a7e95b1ef19930c5716d6786bfa1af411ccc9792f51eca70c10e4ff0e3bdf"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-datum-render-migration",
+      "title": "核对输出修订版的全部 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-datum-render-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b96226ae340d9242378be5c0c47a484521777624736a52b28900190f114312ea"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-datum-render-workspace",
+      "title": "逐名复验 datum 输出修订的两个完整工作区",
+      "detail": "输出优化候选的默认配置 3432 项、无默认特性 2875 项逐名与现行版本核对，全部通过。Clippy 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-datum-render-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "21def85891a674c197f32395249528e5d2edc13e0baf1e8370d130c15d62780b"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-datum-render-targets",
+      "title": "重放大型 datum 格式化的三类端侧输入",
+      "detail": "同一宿主夹具分别在 AArch64 和 Cortex-M7 两种堆配置运行，对 8192 字节、96 层向量、2048 组带 Unicode 字符的点对逐字节核对 write 和 display 的拼写，18 次均通过。两种 M7 均核实 VM 销毁后活跃堆为零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-datum-render-targets/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "00dd9e2bf1d097258af82b199a6be52732834e525075ed2d015b3c58459045d4"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-format-open-sites",
+      "title": "归并剩余分配入口",
+      "detail": "已逐位置覆盖实际 SDK 检查器的 11 个格式化调用。10 处使用公开 Scheme 输入，另 1 处在隔离夹具中提供缺少源标识的指令位置。两种编译配置分别注入单次与持续拒绝，44 次均返回资源错误，随后重试的反汇编与宏展开结果同基准一致。std 和无默认特性分别尚余 169 和 161 个复制或格式化位置待分类。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-format-open-sites/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9ca276271b9ffaacb2a52b4d61784e3ed7c9fe4cfa250b26821ac21bd8d2ffbc"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-inspection-format-oom",
+      "title": "按真实格式化调用位置注入单次和持续分配拒绝",
+      "detail": "已逐位置覆盖实际 SDK 检查器的 11 个格式化调用。10 处使用公开 Scheme 输入，另 1 处在隔离夹具中提供缺少源标识的指令位置。两种编译配置分别注入单次与持续拒绝，44 次均返回资源错误，随后重试的反汇编与宏展开结果同基准一致。std 和无默认特性分别尚余 169 和 161 个复制或格式化位置待分类。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-inspection-format-oom/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4cb74abdfd0759d905eeed3d5c0375d1210318dc246ae3430c1c4ab32fe03077"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-datum-render",
+      "title": "核对流式 datum 写出和字符端口候选",
+      "detail": "同核交错测量正式版和独立候选的 write/display，共 192 次有效样本。8192 字节的字节向量 write 从 8206 次分配降至 13 次，96 层向量从 288 次降至 7 次，2048 组点对从 12301 次降至 13 次。两种 Rust 配置各通过 74 个 Reader 测试及 1 个检查器字面量测试；14 个 Unicode 边界字符和非法端口的输出与 JVM 一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-datum-render/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1299ed9141e5aa0eb6b18d99333fd51ddcff1e64b9761a64dd49a8a971af3569"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-open-handles",
+      "title": "归并剩余分配入口",
+      "detail": "实际发行 SDK 的两套配置共重放 264 个类型探针。三个注册表状态均实测零分配，按编译器的两种类型全名核对了每套配置各 2 个调用位置。剩余 180/172 个复制或格式化位置待分类。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-open-handles/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c45ccdc62298bffaff2a6e933ab77d0eb11cca51cd8db91500f334329a5627fe"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-handle-probes",
+      "title": "实测发行 SDK 中空表、独占表和共享表的复制",
+      "detail": "实际发行 SDK 的两套配置共重放 264 个类型探针。三个注册表状态均实测零分配，按编译器的两种类型全名核对了每套配置各 2 个调用位置。剩余 180/172 个复制或格式化位置待分类。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-handle-probes/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "45ab0d84ad7a1e31b37f08874585852632a67db54f7c155ae5b093ac9599fa32"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宽整数退出与原生分派修订版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a95b74be6e6811171dc9553f0fa8598d184be953c2a6170c8dd2b9ae2d6b1924"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b9240394327b60cc0c94b41a490623e213bca8762d0487f5cfe50db2801af6ba"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宽整数退出与原生分派修订版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a7a41dac873c852332a1ec54da5f5bf884d15a1d8335e3718097a59e68d69f5f"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 34,507 / 31,486 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1f3d5c0d5c5c08acf368bfca9c353b3864e57ce797234bd89d3550813e2cf093"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-sdk",
+      "title": "交付宽整数退出与原生分派修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a5346aeec78dc29d948dadcb445a88afd88ae6c77bfa217337050317eae128ab"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宽整数退出与原生分派修订版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6f7192a404fa873eee992d47d9e6eed17888a77c8f0f97330091cfb906d976b9"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "55864d2739267f3e6bbe7d83a54383d1e20061ca19577efd5137d1e0897d0d76"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-install",
+      "title": "宽整数退出与原生分派修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "29a429df411944d11db0af42fc9e8aefcc516e875b2c54e1d340084385150a57"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宽整数退出与原生分派修订版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "708a28c1adf706cb00be9af60f12050836d9bbd4ad7e423d614c304065967ba0"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-linux-repeat",
+      "title": "核验宽整数退出与原生分派修订版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d3778ab210c791345767ad9f9076602e6aefefe7b477cfcac7b3d88ec97aa016"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宽整数退出与原生分派修订版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dbfa69b05254accafcbbc5163c72429f371bf0024dda4d98dced18cbf87490bd"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-workspace",
+      "title": "宽整数退出与原生分派修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,432 项、排除 CLI 的无默认特性配置 2,875 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0714f02f6a30f02ee9e2e22a214a9eed56cd751e0b5deef4260a880f0fe4af79"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8aa8494ee481016f0d046c3137bbae28acc29a14564489752c9397ff2a056686"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宽整数退出与原生分派修订版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6760a99d84d32531612cbe794731ec1397e406b83a2aef7c7d2933f2318b8952"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-migration",
+      "title": "绑定 4565 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8b4c3bf4b447d774da3bf8cd14452fa657f349310ff5a0c8cc64f2099f5481d0"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-exitkit-differential",
+      "title": "绑定 1343 个共享程序",
+      "detail": "差分 1343/1343 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-exitkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e5d5cf5a03a941de58b523c8212e768e4c3212a42f3c4289ebf0410fa0e74bfa"
+    },
+    {
+      "id": "jvm-errata-49959c4-r01-idle-incremental-cache",
+      "title": "回收旧候选的 Cargo 增量编译缓存",
+      "detail": "在 38 个停用超过 4 小时的构建目录回收 33.67 GiB Rust 增量编译缓存，按元数据统计独占块。清理前逐目录核对 Cargo 锁、活动进程、软链接和最后修改时间。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-errata-49959c4-r01-idle-incremental-cache/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "797beb6246588cce624f47f3518f1b93bb4bb941f0ac1bfb6f85432de680b40d"
+    },
     {
       "id": "jvm-exit-10a338d-r01-source",
       "title": "切换唯一上游快照及当前规范索引",

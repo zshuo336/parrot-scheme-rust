@@ -5,13 +5,7 @@ mod exact_rectangular;
 mod inexact_decimal;
 mod location_copy;
 mod retirement;
-use alloc::{
-    borrow::Cow,
-    boxed::Box,
-    format,
-    string::{String, ToString},
-    vec::Vec,
-};
+use alloc::{borrow::Cow, boxed::Box, format, string::String, vec::Vec};
 use core::{num::NonZeroUsize, task::Poll};
 use location_copy::LocationCopy;
 
@@ -427,6 +421,19 @@ fn check_reader_work(cancellation: Option<&crate::Cancellation>, consumed: usize
     Ok(())
 }
 
+fn byte_digits(byte: u8, buffer: &mut [u8; 3]) -> &str {
+    let mut index = buffer.len();
+    let mut value = byte;
+    loop {
+        index -= 1;
+        buffer[index] = b'0' + value % 10;
+        value /= 10;
+        if value == 0 {
+            return core::str::from_utf8(&buffer[index..]).expect("ASCII decimal digits");
+        }
+    }
+}
+
 fn render_text(
     text: &str,
     emit: &mut impl FnMut(char) -> Result<()>,
@@ -494,89 +501,17 @@ impl Datum {
         self.render(true)
     }
     pub(crate) fn render(&self, display: bool) -> String {
-        self.render_checked(display, &mut || Ok(()))
-            .expect("infallible datum renderer")
-    }
-    pub(crate) fn render_checked(
-        &self,
-        display: bool,
-        check: &mut impl FnMut() -> Result<()>,
-    ) -> Result<String> {
-        check()?;
-        Ok(match self {
-            Self::Unspecified => "#<unspecified>".into(),
-            Self::Boolean(b) => if *b { "#t" } else { "#f" }.into(),
-            Self::Number(n) => n.write(),
-            Self::Character(c) => {
-                if display {
-                    c.to_string()
-                } else {
-                    format!("#\\x{:x}", *c as u32)
-                }
-            }
-            Self::String(_) | Self::Symbol(_) => {
-                let mut text = String::new();
-                self.render_to(
-                    display,
-                    &mut |c| {
-                        text.push(c);
-                        Ok(())
-                    },
-                    check,
-                )?;
-                text
-            }
-            Self::List(xs, tail) => {
-                let mut s = String::from("(");
-                let mut elements = xs.as_slice();
-                let mut rest = tail.as_deref();
-                let mut first = true;
-                loop {
-                    for x in elements {
-                        if !first {
-                            s.push(' ');
-                        }
-                        first = false;
-                        s.push_str(&x.render_checked(display, check)?);
-                    }
-                    if let Some(Self::List(xs, tail)) = rest {
-                        elements = xs;
-                        rest = tail.as_deref();
-                    } else {
-                        break;
-                    }
-                }
-                if let Some(t) = rest {
-                    s.push_str(" . ");
-                    s.push_str(&t.render_checked(display, check)?);
-                }
-                s.push(')');
-                s
-            }
-            Self::Vector(xs) => {
-                let mut out = String::from("#(");
-                for (i, x) in xs.iter().enumerate() {
-                    if i > 0 {
-                        out.push(' ');
-                    }
-                    out.push_str(&x.render_checked(display, check)?);
-                }
-                out.push(')');
-                out
-            }
-            Self::Bytevector(xs) => {
-                let mut out = String::from("#vu8(");
-                for (i, byte) in xs.iter().enumerate() {
-                    check()?;
-                    if i > 0 {
-                        out.push(' ');
-                    }
-                    out.push_str(&byte.to_string());
-                }
-                out.push(')');
-                out
-            }
-        })
+        let mut text = String::new();
+        self.render_to(
+            display,
+            &mut |character| {
+                text.push(character);
+                Ok(())
+            },
+            &mut || Ok(()),
+        )
+        .expect("infallible datum renderer");
+        text
     }
     pub(crate) fn render_to(
         &self,
@@ -673,7 +608,8 @@ impl Datum {
                     if index > 0 {
                         emit(' ')?;
                     }
-                    render_text(&value.to_string(), emit, check)?;
+                    let mut digits = [0; 3];
+                    render_text(byte_digits(*value, &mut digits), emit, check)?;
                 }
                 emit(')')?;
             }
@@ -1686,6 +1622,7 @@ impl Reader<'_> {
 #[cfg(test)]
 mod stream_tests {
     use super::*;
+    use alloc::string::ToString;
 
     #[test]
     fn prefixed_integer_conversion_rounds_binary64_at_even_ties_and_overflow() {

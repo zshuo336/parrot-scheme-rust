@@ -4,10 +4,7 @@ use crate::{
     heap::{Object, Value},
     vm::{Bundle, Vm},
 };
-use alloc::{
-    string::{String, ToString},
-    vec::Vec,
-};
+use alloc::{string::String, vec::Vec};
 use core::cmp::Ordering;
 use num_bigint::BigInt;
 use num_rational::BigRational;
@@ -1084,7 +1081,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         }
         "write-char" => {
             arity(&a, 1, 2)?;
-            return crate::ports::write_text(vm, a.get(1).cloned(), &character(&a[0])?.to_string());
+            let mut buffer = [0; 4];
+            let text = character(&a[0])?.encode_utf8(&mut buffer);
+            return crate::ports::write_text(vm, a.get(1).cloned(), text);
         }
         "exit" => {
             arity(&a, 0, 1)?;
