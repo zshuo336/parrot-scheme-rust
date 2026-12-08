@@ -26,6 +26,11 @@ BASE_CASES = [name for name in EXPECTED if name in {
     'reader-comment-depth', 'stream-allocation-recovery'}]
 
 
+def emulation_timeout(shared_cases):
+    # 完整 JVM 语料在共享构建机上可能超过十分钟。
+    return 1800 if shared_cases else 600
+
+
 def parse_list_shape(output):
     rows = [line.split('\t') for line in output.splitlines() if line.startswith('LIST-SHAPE\t')]
     if len(rows) != 2:
@@ -244,7 +249,7 @@ def main():
         execution = run(emulator['prefix'] + [
             '-M', 'mps2-an500', '-cpu', 'cortex-m7', '-display', 'none', '-serial', 'none',
             '-monitor', 'none', '-semihosting-config', 'enable=on,target=native',
-            '-kernel', str(binary)], 600)
+            '-kernel', str(binary)], emulation_timeout(selected_cases))
         output = execution['stdout'] + execution['stderr']
         sliced_work = parse_work_evidence(output)
         reader_slices = parse_reader_slices(output, args.base_profile)
@@ -301,6 +306,7 @@ def main():
             'completion_record': complete,
             'sliced_work': sliced_work,
             'reader_slices': reader_slices, 'list_shape': list_shape,
+            'emulation_timeout_seconds': emulation_timeout(selected_cases),
             'artifact': artifact, 'steps': steps, 'source_digests': before,
             'firmware_sources': sources, 'source_unchanged': unchanged,
             'tool_sha256': tool, 'source_checker_sha256': checker_sha, 'emulator_manifest_sha256': emulator_sha,

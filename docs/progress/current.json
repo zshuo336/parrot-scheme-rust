@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T09:21:23.422350+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.449。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-08T09:51:45.421815+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.493。移除 0，父任务新增及移除均为 0。",
   "headline": "逐项核对当前发行包的 19 道软件检查",
   "current_task_id": "T06-04",
-  "current_detail": "宿主 I/O 及原生错误诊断修订版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "current_detail": "公开宿主 I/O 及原生错误诊断修订版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,487 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-exit-10a338d-r01-publicnativekit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "公开宿主 I/O 及原生错误诊断修订版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-publicnativekit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8ab8529e976c56c858881998acb35b4a8b0709a18092f5c39bbb4c7657c6cf3c"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-publicnativekit-workspace",
+      "title": "公开宿主 I/O 及原生错误诊断修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,438 项、排除 CLI 的无默认特性配置 2,880 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-publicnativekit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7a62a93c2602b84ff9074f9e6df90a3158c60346b2c6131c6a3cfebbd48eaf02"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-publicnativekit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-publicnativekit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f01b8759e394e7b3b54b54bc41c050838289afe38bbd85c3e8a054abec97b415"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-publicnativekit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "公开宿主 I/O 及原生错误诊断修订版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-publicnativekit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8f43cc4537fd9ac10bd5aad8f52356dbd62fa367d4aa98cb9c7953d81b8494f9"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-publicnativekit-migration",
+      "title": "绑定 4565 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-publicnativekit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5d95a98ca575a932442c81f871564bda84fd7577e7e92f5fb8569bff3d12e2c6"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-publicnativekit-differential",
+      "title": "绑定 1343 个共享程序",
+      "detail": "差分 1343/1343 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-publicnativekit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "55212faf8e1e229815d97abfee6a845e606a3db31c3fc4b5255ee4c8506019be"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-published-native-public-index",
+      "title": "更新公开源码对应的规范索引",
+      "detail": "公开源码对应的 R6RS 和迁移索引已更新。逐项核对 748 个声明、404 项义务和 1162 个 Rust 测试入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-published-native-public-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "be3a6dc5fca585ac582c52cd1fa5927b23fb394a3094be667c5591098e924d72"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-published-native-source",
+      "title": "同步已经复验的公开源码",
+      "detail": "正式远端工作区已切换到公开提交的源码。四份归档和长稳使用此源码另行记账。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-published-native-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "830102ae2085821b7a8ddb44572e6ba86c454fb311a0bbf2fd7b4ede71201a73"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-nativekit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宿主 I/O 及原生错误诊断修订版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-nativekit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5597994959338885d049498fd04be5715340a1e8fd0391c8656b55a4fe1e1a03"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-nativekit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-nativekit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c216486a11048dd61baa4c7bb87bc8f3f0c605f6c74b6b1ce32baa7e7636d04f"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-nativekit-rk3576",
+      "title": "生成可独立执行的宿主 I/O 及原生错误诊断修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-nativekit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "538bc87c0d593bdd79743f87e76b8936b807951f9d8e28b864effbb0a88426d7"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-nativekit-arm",
+      "title": "宿主 I/O 及原生错误诊断修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-nativekit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "079f3806c88a02d9cab1f1ccdc56707aa05c9d05ad7b18c1e183ba377d76b44b"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-nativekit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宿主 I/O 及原生错误诊断修订版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-nativekit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "03c764e025339ee7fdf52258adbb4c72ba4771797254c8e393b6c53dba830582"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-m7-emulation-timeout",
+      "title": "验收完整语料与短固件的宿主时限",
+      "detail": "SDK 固件的全语料仿真与包内重放使用 1800 秒宿主上限，短用例保留 600 秒。55 项报告解析正反例通过，两个 OOM 固件按约定退出 1，离线包的三种固件按预期重放。首次超时与相同 ELF 的成功复验分别保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-m7-emulation-timeout/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c6d26bb92f8ae76aee9a74d10a81d74e7b97a1eddde188b3bcb7fd0ab774887f"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-nativekit-cortex-m7-qemu",
+      "title": "从离线包重放三种 M7 固件",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-nativekit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4f0b7a6dc56f054a390405fd8716f4792a91d26c48a2f524ce98374ec208670d"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-engine-admission-errors",
+      "title": "修复并专项验证 12 个宿主拒绝入口",
+      "detail": "在隔离候选中，Engine、Fiber 和 Interaction 的 16 处固定错误改用可恢复诊断。对 12 个实际宿主调用分别运行正常、单次拒绝与持续拒绝，共 36 次；原 Fiber 和原 Engine 继续得到 42。宿主分配测试 30 项、Engine 单元 4 项和 Clippy 通过。此候选等待合批回归与发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-engine-admission-errors/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e8b1305caec2cb8cb76e0ee1ba8759178b2e71683d7acef717a9c640a0d16fb1"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-nativekit-gates-14",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宿主 I/O 及原生错误诊断修订版已有 14/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-nativekit-gates-14/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "76eef66dcf423343138bb707c1223efc24f093a82ffc8a3f9aa8258aa763e9bb"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-nativekit-mcu-full-internal",
+      "title": "在 M7 内外联合堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-nativekit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e9cebb9a1314c4091a032031ee7d80668b80b5c88a4e22c6097d0e47b30b3f32"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-sdk-public-clone-measurements",
+      "title": "归并剩余分配入口",
+      "detail": "从已归档 SDK 的两份重建库运行 32 个观测，逐项核对实际库特性、目标文件摘要和分配次数。默认配置新分类 15 处，无默认特性新分类 13 处。待分类从 144/136 降至 129/123。非空容器的逐位置拒绝与恢复仍待验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-sdk-public-clone-measurements/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "59f39d85ae5d951c63e6b1e97e7ee27439cb96357f8a32a70e67b22ecc0b61e6"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-nativekit-gates-13",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宿主 I/O 及原生错误诊断修订版已有 13/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-nativekit-gates-13/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b9da12c16d0975c797fe9cb1d9afce4d8e5f1d531f04f9944e3c9b3e1fdec806"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-nativekit-mcu-full-r02",
+      "title": "同一外部堆固件重放全部共享程序",
+      "detail": "重放首次超时的同一外部堆固件。按 JVM 差分清单逐项核对退出、完成行、栈保护和堆释放。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-nativekit-mcu-full-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a94f140580cd9960eb7bf270abdc33ac3ecd52a85d2485796ebbe7cf1c73924f"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-nativekit-mcu-full-timeout",
+      "title": "记录首次 M7 外部堆全语料运行超时",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-nativekit-mcu-full-timeout/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "14ea8f1d8f360f56204d68ce1370624a7e49dcc718096ef05677bfd16a2c5adb"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-published-native-git",
+      "title": "将公开提交与实际复验源码逐文件绑定",
+      "detail": "公开 Git 提交 d40cf189 的 368 个工作区输入与复验源码逐项相同。一次局部变量改名消除了发布字节审计的命中。此提交还包含先前批次的发行记录。双配置 3438 / 2880、共享程序 1343、迁移断言 4565、R6RS 义务 404 以及三种端侧仿真均按这里的实际源码复验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-published-native-git/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "58ecfadd80e9b8d26dbd359f32338359715645c85e7eaa990523969b34726269"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-published-native-differential",
+      "title": "比对公开源码命名修订修订版与 JVM 的 1343 个共享程序",
+      "detail": "差分 1343/1343 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-published-native-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1e40178fdc2e13ff41586e77ba8fbac38601db2348fa7ce818ea0d3828ef6cdc"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-published-native-index",
+      "title": "逐项核对当前候选的规范映射",
+      "detail": "以公开源码命名修订修订的同源码报告重建 R6RS 索引。748 个声明、404 项义务、1162 个 Rust 测试入口及各条断言的映射均已逐项核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-published-native-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a085e5d63055d6041f96c29b5cdb37a5080b858efa8f4b29648da6f5c4dffe67"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-nativekit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宿主 I/O 及原生错误诊断修订版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-nativekit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d9a34b71a577d1175183f80d9b00bd3dd9f1dc96c2402e737f6242515525c029"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-published-native-standard",
+      "title": "复核公开源码命名修订修订版的 R6RS 义务及 JUnit 原件",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-published-native-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "16c359f50bba3774895905f96607c7b2d7c5fe86eb1c116ca33f264e269e4d42"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-sdk-format-open-sites",
+      "title": "归并剩余分配入口",
+      "detail": "对同一 SDK 的检查器 11 个格式化位置在两种配置逐项重放 44 次单次或持续分配拒绝，返回资源错误后重试成功。结合本轮 44 组新增类型观测，std 与无默认特性各余 144 / 136 处复制或格式化调用待分类。已知可分配位置另按 .08 和 .09 逐项注入。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-sdk-format-open-sites/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7fdb3b4ff3a4ed4b5535c166ab9f78e53811712b434bd07930a4bb0e44800377"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-published-native-migration",
+      "title": "核对公开源码命名修订修订版的全部 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-published-native-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "69ba33f29132445c27a37ead66e4662fc28faf02b1fc9a64a1d78d55145db269"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-nativekit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-nativekit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ebe00f81950d739f3c0e1bf52b25b140ab86163e76a096608b4e7463611382ba"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-nativekit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宿主 I/O 及原生错误诊断修订版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-nativekit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f1c139a4317df8ea48281932f6eace9c8fa468288abd3cdc85bf34af185210ec"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-sdk-clone-types",
+      "title": "实测容器复制、文本生成和共享句柄的分配",
+      "detail": "实际发行 SDK 在 std 和无默认特性合计运行 308 组类型观测。每种配置新增 22 组，覆盖拥有容器、切片、标量文本及共享句柄。新类型在实际编译清单分别匹配 21 / 21 处。此批分类后仍有 155 / 147 处待审查，另有 207 / 203 处已观察到对应类型可分配，需要逐位置注入。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-sdk-clone-types/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "274c46800d978bbcee0bf299e09a5f1d8fb438d082d187555eed421b8b2f8970"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-nativekit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 34,500 / 31,485 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-nativekit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cfb3681a538a976d037d028c6950d65612e526a6bdea6d5e74d19c3d59ba2401"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-nativekit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宿主 I/O 及原生错误诊断修订版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-nativekit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cfa34d9d5067be7fc6810ad0972e502c912094b4604730d27bb6849e0161570a"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-nativekit-sdk",
+      "title": "交付宿主 I/O 及原生错误诊断修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-nativekit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c59b37f4add71430a8f98208298000d4fc3b3174b16fec156ce0e8e20de65092"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-published-native-workspace",
+      "title": "逐名复验 公开源码命名修订修订的两个完整工作区",
+      "detail": "公开源码命名修订候选的默认配置 3438 项、无默认特性 2880 项按同一份完整清单逐名核对，全部通过。Clippy 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-published-native-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5be6fc83be554f4dd0efa88304e2e5f0ab25eeea59d3b582aac79fcd7fe2104a"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-published-native-targets",
+      "title": "复验原生调用的公开诊断和原 VM 恢复",
+      "detail": "通过三个仿真配置核对原生回调错误、过多结果、重复注册、参数个数和 VM 恢复。两种 M7 配置均通过基础固件 27 项检查，销毁后活跃堆为零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-published-native-targets/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0220249f24bcdd70768dea76c7fb903a11f0ead5025cf6791e292747fd0968f4"
+    },
     {
       "id": "jvm-errata-49959c4-r01-decimalreadkit-gates-19",
       "title": "核对该源码版本的 19 道软件发行检查",

@@ -12,7 +12,7 @@ import tarfile
 import tempfile
 
 from evidence_context import context
-from run_mcu_emulation import BASE_CASES, EXPECTED, sha
+from run_mcu_emulation import BASE_CASES, EXPECTED, emulation_timeout, sha
 from run_update_regression import matches_reference_sources, source_digests
 from current_jvm import current_corpus_identity
 
@@ -147,7 +147,7 @@ def main():
             command = emulator["prefix"]+["-M","mps2-an500","-cpu","cortex-m7","-display","none","-serial",
                 "none","-monitor","none","-semihosting-config","enable=on,target=native","-kernel",str(unpacked/(mode+".elf"))]
             replay = subprocess.run(command, env=dict(os.environ, **emulator["environment"]), text=True,
-                                    capture_output=True, timeout=600)
+                                    capture_output=True, timeout=emulation_timeout(data['shared_cases']))
             prior = data["steps"][1]
             require(replay.returncode == prior["exit_code"] == int(mode=="oom") and replay.stdout == prior["stdout"]
                     and replay.stderr == prior["stderr"], f"{mode} 解包重放输出或退出码改变")

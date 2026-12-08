@@ -2,7 +2,7 @@
 
 ## 当前 JVM
 
-当前索引来自指定 JVM 上游 `10a338d4`，关联 748 个声明、404 项规范义务和 1,162 个 Rust 测试入口。可按 `declarations` 查声明，按 `method_assertions` 查 JVM 方法及迁移断言，按 `rust_test_entries` 从 Rust 用例反查义务。[双向索引](r6rs-current-index.json) · [本次索引验收](../progress/evidence/jvm-exit-10a338d-r01-io-cause-public-index/report.json)
+当前索引来自指定 JVM 上游 `10a338d4`，关联 748 个声明、404 项规范义务和 1,162 个 Rust 测试入口。可按 `declarations` 查声明，按 `method_assertions` 查 JVM 方法及迁移断言，按 `rust_test_entries` 从 Rust 用例反查义务。[双向索引](r6rs-current-index.json) · [本次索引验收](../progress/evidence/jvm-exit-10a338d-r01-published-native-public-index/report.json)
 
 **SN-07** 的 `fxbit-set?` 按符号扩展读取任意非负 fixnum 位号，包括 `(greatest-fixnum)`。`fxcopy-bit` 的位号满足 `0 ≤ 位号 < (fixnum-width) − 1`，写入值为 0 或 1。写符号位会引发断言条件。
 
