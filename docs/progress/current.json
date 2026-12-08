@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T04:14:55.925855+00:00",
-  "scope_change": "新增小步 T06-04.397、T06-04.398。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "宽精确数分片输出修订版 AArch64 仿真全部共享语料",
+  "updated": "2026-12-08T04:17:20.722402+00:00",
+  "scope_change": "新增小步 T04-01.153。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "宽数输出修订发行验收进度",
   "current_task_id": "T06-04",
-  "current_detail": "AArch64 双配置仿真合计 7,111 项通过，含 1,341 个共享程序，板测包已重新构建校验。",
+  "current_detail": "宽数输出修订已有 18/19 道发行检查取得同源码通过证据。待回读：两小时长稳。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-fixnum-70823a5-r01-index",
+      "title": "更新当前 R6RS 声明和测试的双向索引",
+      "detail": "索引含 748 个声明、404 项规范义务和 1162 个 Rust 测试入口。SN-07 与 SN-08 逐字核对最新上游。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cc0cd14455f7b792f88339a449b00e2eff8eb8ad425c735cb8383562c2e40b97"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-standard",
+      "title": "按新 JVM 勘误复验 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bfe329d921f1139fd31e3b211e53598feb2fcd0c0ece156914fba21680c96a02"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-migration",
+      "title": "按新 JVM 逐项核对全部迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "82483a1e8e2d024fa9ba1ef7404f7dd966e03dd039db9ffd7003c530fde323d4"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-gate-progress-18",
+      "title": "软件退出与遗留问题逐条裁定",
+      "detail": "宽数输出修订已有 18/19 道发行检查取得同源码通过证据。待回读：两小时长稳。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-gate-progress-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c043965f52eeb26e34db11275bce437dee7ae6ee9bbeeececafe2f20c5c6fb38"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6bc1f304e55302bf9fc1d19efd65818a3108c0e836e8fe58f98c83590cc652f6"
+    },
     {
       "id": "jvm-rc5-1dedf37-r01-radixkit-rk3576",
       "title": "生成可独立执行的宽精确数分片输出修订版 RK3576 板测包",
