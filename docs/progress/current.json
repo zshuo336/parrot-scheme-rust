@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T00:50:24.964035+00:00",
-  "scope_change": "新增小步 T04-01.51。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "精确链表下标与宽向量比较修订版 R6RS 规范义务复核",
-  "current_task_id": "T04-01",
-  "current_detail": "按083cc3d 快照核验 404 项 R6RS 规范义务，并与本次实际通过的 Rust 迁移断言关联。",
+  "updated": "2026-12-08T00:52:25.361479+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.270。移除 0，父任务新增及移除均为 0。",
+  "headline": "核验两个过时期望的同源码全量复跑",
+  "current_task_id": "T06-04",
+  "current_detail": "两个过时期望已修订并用相同源码重跑完整差分，1,338/1,338 个程序的输出、返回值、错误与退出状态全部一致。首次失败原件已保留。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1f36107254eda0a3e1786f637befb95b95e7a6e4efacdfe600fdb3467b50ab76"
+    },
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-install",
+      "title": "精确链表下标与宽向量比较修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "131e2943b4668932c44b2eeeb83e60dd7cf3502993c381ece9f80924ab78abd1"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-early-workspace",
+      "title": "复验最新工作区并为归档保留可复用收据",
+      "detail": "最新列表查找候选无过滤运行全部工作区测试，std 3,397 项、no_std 2,841 项，零失败、零忽略。Clippy 全目标告警作为错误通过。后续断言汇总和发行检查直接复用同一份工作区运行收据。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-early-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8b4db2f44d43ac5d5d261f0cdb189a5928ebab1cf11eb0fb42a88500a8ee283e"
+    },
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-index",
+      "title": "更新精确链表下标与宽向量比较修订版 R6RS 双向索引",
+      "detail": "当前公开索引关联 748 个声明、404 项规范义务、1,159 个 Rust 测试入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e7cf6b556a230cefc31373467358e0babcb7225fff81a5230fe6630aebd747a1"
+    },
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-workspace",
+      "title": "精确链表下标与宽向量比较修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,391 项、排除 CLI 的无默认特性配置 2,835 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c544d458cea6de99a6c1d43164446fbb3f2a1b606e1290b739bbf93db9cdaaa3"
+    },
     {
       "id": "jvm-update-083cc3d-r01-cycle-standard",
       "title": "精确链表下标与宽向量比较修订版 R6RS 规范义务复核",
