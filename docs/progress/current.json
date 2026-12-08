@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T19:52:37.290386+00:00",
-  "scope_change": "新增小步 T06-04.679。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-08T20:06:21.654608+00:00",
+  "scope_change": "新增小步 T04-04.587。更新小步 0。移除 0，父任务新增及移除均为 0。",
   "headline": "逐项核对当前发行包的 19 道软件检查",
   "current_task_id": "T06-04",
-  "current_detail": "ac0d489 版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "current_detail": "ac0d489 版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,344 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-library-phases-worktree-r01-certified",
+      "title": "绑定六库示例与语法对象修订的同源码验收",
+      "detail": "从指定 JVM 的 595 个文件取得 6cfad4a，合并两个内存恢复修订，std 3,511 项、no_std 2,938 项、双 VM 共享程序 1,372 个、迁移断言 4,614 项、13 个真实示例和 M7 两入口仿真均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-certified/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2c802b73eedcab6a1d416fa4fa8883056733982e82e0725f985ae75ce4e9904c"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-final-differential",
+      "title": "在新快照与修订后的 Rust VM 上逐项重放",
+      "detail": "差分 1372/1372 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ceb4b0c99c8508e3d3d346e201095254bd790c743e5161b2f4d7ce9af4f2fb05"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-verificationkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "ac0d489 版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-verificationkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "de932a6a46651df310b273346a6c8246475fe0e335bec7057e7ad0a166f14562"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-verificationkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-verificationkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2c2b264e1ed9a91ec44ea386708a54b5a716f2e2347fcbd665a15247aefb7187"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-verificationkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "ac0d489 版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-verificationkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "951dad541862badb330afcc8b664a3b205874e97463e21aaa2dd866def355c58"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-verificationkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 35,253 / 32,212 条 MIR 调用。68 项源码位置检查通过，另对 18 个 Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-verificationkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "32d4cca42c518dab736dc06b3fa4dee698958b706db27c1f3bc8137680dedaa7"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-verificationkit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "ac0d489 版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-verificationkit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bc30d52fb263f39db3769714d47579e458e585bae520ac882ad4c20ec176f6b5"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-verificationkit-sdk",
+      "title": "交付ac0d489 版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-verificationkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "549bfe53abb4b89218f84d2299784cb4b2605f0d53d6f5b077d7d3c8ec2b59b3"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-symbols-m7",
+      "title": "验证裸机 ABI 下符号和语法对象的分配恢复",
+      "detail": "Cortex-M7 no_std 仿真中两种转换均在真实分配拒绝后返回资源错误，原绑定保留，同一 VM 回收后重试成功。VM 释放后活跃堆归零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-symbols-m7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6357792f6364939962ed84a38dc8f4b7735635b9ee9156b97823c502813f0399"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-standard",
+      "title": "重建 R6RS 规范义务映射",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "11fe4a0c0f6c6fd7e99938a65ac85e1d80e6ccffd9cb2015b281dfc647833e94"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-migration",
+      "title": "核对新增示例后的全部逐断言迁移",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0fe270eb7ea80510b66bd1137f5e8a1dbf4ce034af2719da7892b93625ba7945"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-examples",
+      "title": "核对六库示例及原有示例的完整输出",
+      "detail": "13 个示例场景在新 JVM 和 Rust 上分别逐字节校验标准输出、错误流和退出码，Rust 自带示例驱动也通过 13 项。第七章六库示例的两个外层变量均保持 outer。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-examples/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4bc7549118036b5c7a3b7c7b3216dc3db4a7d0bc0556292efc0d81cb357e9896"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-junit-pair",
+      "title": "复验新 JVM 的全部语言测试方法",
+      "detail": "新快照的原版和确定性参考各独立构建并通过 1,442 个 JUnit 方法，两份原件的声明与执行方法集合相同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-junit-pair/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b6454565f0a9643fc9cd6cb096b65b754d74de884a84e4397423d982b4e7a390"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-symbols-std",
+      "title": "核对符号与语法对象修订的 std 完整工作区",
+      "detail": "自动测试 3511/3511 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-symbols-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4fc5bc0ad6c0ca5b6ffa4aa601be6b89d1cc541770041ee0376031adcf4250f7"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-symbols-core",
+      "title": "核对符号与语法对象修订的 core 完整工作区",
+      "detail": "自动测试 2938/2938 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-symbols-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a7d26e799081e02621caa018bc07c493cd348650d9f5e46a738c09361c063bf6"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-syntax-values-recovery",
+      "title": "逐申请点验证两个语法转换入口可以恢复",
+      "detail": "std 和 no_std 的 28 组输入均可逐申请点拒绝、保留旧绑定、在同一 VM 回收并重试。两个配置分别覆盖 106 和 106 个拒绝位置（含单次与持续模式）。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-syntax-values-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4a308745e4cc2fd8e5692ed205f1ab68fc683f9cb09e6912820bba7b96caaa9f"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-syntax-values-before",
+      "title": "复现两个语法转换入口在内存不足时中止宿主",
+      "detail": "在两个语法转换入口复现 12 次宿主 SIGABRT。datum->syntax 与 syntax->datum 各有 3 类输入，单次和持续拒绝分配都会触发。已保留两阶段失败原件，等待同一 VM 的回收与重试复验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-syntax-values-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7085c0b726d3053cb09ed43db81ef72962118bafd5220ac867ef5c7097cf50cc"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-review",
+      "title": "逐文件审查第七章六库示例",
+      "detail": "从指定 JVM 目录采集提交 6cfad4a 的 595 个文件。逐文件及模式核对，修改 2 个示例文档和驱动，新增 6 个库及其主程序，移除 0。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2e8a1390a3ab7ef7a8216eb09d948f3d9c385d883f947d9827b526da188f2878"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-verificationkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "ac0d489 版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-verificationkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3cf5af050555cbf6a590663bc84aa52ed8ce23ba9a9d24afdbc509574624fcc4"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-verificationkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-verificationkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1de2ca9bc6b52e174379267271785d4ae69edc695e45c5d4e05104ffa3ad4725"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-verificationkit-install",
+      "title": "ac0d489 版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-verificationkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "983226c5e5aac08e7e88a754a7ce1fa03b8cfff06859d2b5fdae85b71f71f7ee"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-verificationkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "ac0d489 版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-verificationkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "65e9c2deac623a35dba509854b928cfad2ee364064774c8d73dd465d8590cc7d"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-verificationkit-linux-repeat",
+      "title": "核验ac0d489 版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-verificationkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bb87fb5be2d77318c60acbc9dbf6437fbb34e3ce827bd8f7a4ee9ccb71095afd"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-verificationkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "ac0d489 版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-verificationkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6dda51979e024492bf25438d81f93f93dfd7c3b1253556a0b67ab9a1a8b73c7b"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-verificationkit-workspace",
+      "title": "ac0d489 版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,509 项、排除 CLI 的无默认特性配置 2,936 项，复用了宽序列 Reader 修订候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-verificationkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "89bf174171acea5016b0cc8303e636cc0c2b0db586c4f2071b1bcdf6494c7650"
+    },
+    {
+      "id": "jvm-verification-ac0d489-r01-verificationkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-verification-ac0d489-r01-verificationkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f78654e0712a3eebeb852477ba205c2bda8fbffae3f82216084ad2140136edc4"
+    },
     {
       "id": "jvm-verification-ac0d489-r01-verificationkit-gates-4",
       "title": "核对该源码版本的 19 道软件发行检查",

@@ -5143,7 +5143,12 @@ fn wide_sequence_hint_recovers_from_each_optional_reservation_failure() {
         return;
     };
     let kind = allocation_mode(&mode);
-    let bytes = WIDTH * if kind == "values" { size_of::<Datum>() } else { size_of::<LocatedDatum>() };
+    let bytes = WIDTH
+        * if kind == "values" {
+            size_of::<Datum>()
+        } else {
+            size_of::<LocatedDatum>()
+        };
     let text = format!("#({}) 42", "#t ".repeat(WIDTH));
     let mut reader = DatumReader::new("wide.ss", &text, Limits::default()).unwrap();
     limit_injection_to_current_thread();
@@ -5162,4 +5167,68 @@ fn wide_sequence_hint_recovers_from_each_optional_reservation_failure() {
         assert!(matches!(node.value, Datum::Vector(items) if items.len() == WIDTH));
     }
     assert_eq!(reader.read_next().unwrap().unwrap().value.write(), "42");
+}
+
+#[test]
+fn datum_to_syntax_recovers_at_each_call_allocation() {
+    const NAME: &str = "datum_to_syntax_recovers_at_each_call_allocation";
+    const CHILD: &str = "PARROT_SCHEME_DATUM_TO_SYNTAX_RECOVERY";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["same", "different", "aggregate", "existing"]);
+        return;
+    };
+    let kind = allocation_mode(&mode);
+    limit_injection_to_current_thread();
+    let input = match kind {
+        "same" => "'anchor",
+        "different" => "'+",
+        "aggregate" => "'#((new-name . anchor) \"text\" #vu8(1 2 3))",
+        "existing" => "#'anchor",
+        _ => unreachable!(),
+    };
+    let init = format!("(define template #'anchor) (define input {input}) (define saved 'old)");
+    let check = match kind {
+        "same" => "(and (bound-identifier=? saved template) (eq? (syntax->datum saved) 'anchor))",
+        "different" => "(and (free-identifier=? saved #'+) (eq? (syntax->datum saved) '+))",
+        "aggregate" => "(equal? (syntax->datum saved) input)",
+        "existing" => "(eq? saved input)",
+        _ => unreachable!(),
+    };
+    check_call_recovery(
+        "datum->syntax",
+        &init,
+        "(set! saved (datum->syntax template input))",
+        "(eq? saved 'old)",
+        check,
+    );
+}
+
+#[test]
+fn syntax_to_datum_recovers_at_each_call_allocation() {
+    const NAME: &str = "syntax_to_datum_recovers_at_each_call_allocation";
+    const CHILD: &str = "PARROT_SCHEME_SYNTAX_TO_DATUM_RECOVERY";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["raw", "wrapped", "symbol"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let input = match allocation_mode(&mode) {
+        "raw" => "'#((a . 2) a #t)",
+        "wrapped" => "#'#((a . 2) a #t)",
+        "symbol" => "'a",
+        _ => unreachable!(),
+    };
+    let init = format!("(define input {input}) (define saved 'old)");
+    let check = if input == "'a" {
+        "(eq? saved 'a)"
+    } else {
+        "(equal? saved '#((a . 2) a #t))"
+    };
+    check_call_recovery(
+        "syntax->datum",
+        &init,
+        "(set! saved (syntax->datum input))",
+        "(eq? saved 'old)",
+        check,
+    );
 }

@@ -4,7 +4,8 @@ use crate::{
     heap::{Object, Value},
     native_work::PendingWork,
 };
-use alloc::{sync::Arc, vec::Vec};
+use alloc::vec::Vec;
+use triomphe::Arc;
 
 pub(crate) struct SymbolText {
     name: Arc<str>,

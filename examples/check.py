@@ -30,6 +30,12 @@ def main():
         check(script, ROOT, [EXAMPLES / script], expected)
     include = EXAMPLES / "medium/include"
     check("展开期读取定义", include, [include / "main.ss"], "50")
+    phases = EXAMPLES / "large/library-phases"
+    libraries = []
+    for file in sorted(phases.rglob("*.sls")):
+        libraries.extend(["--library", file])
+    check("库导入与展开期宏", phases, [*libraries, phases / "main.ss"],
+          "Boom! 108\nBoom! 24\n((2 4) (-2 -4) outer outer)")
     oscillator = EXAMPLES / "large/runge-kutta"
     check("四阶振荡器", oscillator,
           ["--library", oscillator / "runge-kutta.sls", oscillator / "main.ss"],

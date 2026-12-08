@@ -12,13 +12,19 @@ pub(crate) enum Value {
     Nil,
     Boolean(bool),
     Character(char),
-    Symbol(Arc<str>),
+    Symbol(triomphe::Arc<str>),
     Object(usize),
     Primitive(&'static str),
     Host(usize),
     NativeHost(usize),
 }
 impl Value {
+    pub(crate) fn symbol(name: &str) -> Result<Self> {
+        let name = triomphe::Arc::try_from_header_and_str((), name)
+            .map_err(|_| Error::allocation_failed("Symbol spelling allocation failed"))?;
+        Ok(Self::Symbol(name.into()))
+    }
+
     pub fn truth(&self) -> bool {
         *self != Self::Boolean(false)
     }
@@ -1250,6 +1256,7 @@ mod tests {
 
     #[test]
     fn symbol_values_share_immutable_names_and_compare_by_content() {
+        use triomphe::Arc;
         let name: Arc<str> = "long-symbol".repeat(4096).into();
         let value = Value::Symbol(name.clone());
         let values = vec![value.clone(); 4096];
@@ -1263,7 +1270,7 @@ mod tests {
         assert!(!Arc::ptr_eq(&name, &distinct));
         assert_eq!(value, Value::Symbol(distinct));
         drop(values);
-        assert_eq!(Arc::strong_count(&name), 2);
+        assert_eq!(Arc::count(&name), 2);
     }
     #[test]
     fn source_metadata_follows_object_identity_and_reclaimed_slots_are_clean() {

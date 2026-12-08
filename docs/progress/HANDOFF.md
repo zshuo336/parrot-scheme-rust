@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 6cfad4a 的语言验收
+
+唯一上游为 `../languages/parrot-scheme-jvm`。std 与 no_std 分别通过 3,511 和 2,938 项测试，迁移断言 4,614 项、差分程序 1,372 个均通过。两个语法转换在内存申请被拒后保留原绑定，可在原 VM 重试。Cortex-M7 仿真同样通过，两组执行均在销毁 VM 后释放全部堆分配。[验收记录](evidence/jvm-library-phases-worktree-r01-certified/report.json)
+
 ## 当前 JVM ac0d489
 
 唯一 JVM 上游为 `../languages/parrot-scheme-jvm`。已冻结 588 个文件，归档 SHA-256 为 `fdc0960ebee723bad2530515678b833266d1b9754c898ad5a5603b3173518190`。本次文档更新与宽序列 Reader 的语言验收已逐项关联。[正式来源](evidence/jvm-verification-ac0d489-r01-source/report.json)

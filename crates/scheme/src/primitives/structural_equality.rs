@@ -5,8 +5,9 @@ use crate::{
     heap::{Object, Value},
     native_work::PendingWork,
 };
-use alloc::{sync::Arc, vec::Vec};
+use alloc::vec::Vec;
 use hashbrown::HashTable;
+use triomphe::Arc;
 
 type ObjectPair = (usize, usize);
 

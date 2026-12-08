@@ -261,14 +261,11 @@ pub(crate) fn call(vm: &mut Vm, name: &str, mut args: Bundle) -> Result<Action> 
 fn value(vm: &mut Vm, name: &str, args: &[Value]) -> Result<Value> {
     if name == "native-endianness" {
         arity(args, 0, 0)?;
-        return Ok(Value::Symbol(
-            if cfg!(target_endian = "little") {
-                "little"
-            } else {
-                "big"
-            }
-            .into(),
-        ));
+        return Value::symbol(if cfg!(target_endian = "little") {
+            "little"
+        } else {
+            "big"
+        });
     }
     if name == "bytevector-copy!" {
         arity(args, 5, 5)?;

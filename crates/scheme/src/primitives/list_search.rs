@@ -7,7 +7,7 @@ use crate::{
     gc_work::{RootScan, TraceSink},
     native_work::PendingWork,
 };
-use alloc::sync::Arc;
+use triomphe::Arc;
 
 enum Compare {
     Symbols(Arc<str>, Arc<str>, usize),

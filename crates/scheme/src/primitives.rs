@@ -729,7 +729,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             name.try_reserve_exact(bytes)
                 .map_err(|_| Error::allocation_failed("Symbol spelling allocation failed"))?;
             name.extend(chars);
-            Value::Symbol(name.as_str().into())
+            Value::symbol(&name)?
         }
         "cons" => {
             arity(&a, 2, 2)?;

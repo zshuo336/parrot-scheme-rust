@@ -1,6 +1,6 @@
 use super::{Action, Bundle, Error, ErrorKind, Result, Value, Vm, arity};
 use crate::native_work::PendingWork;
-use alloc::sync::Arc;
+use triomphe::Arc;
 
 enum Phase {
     Validate(usize),

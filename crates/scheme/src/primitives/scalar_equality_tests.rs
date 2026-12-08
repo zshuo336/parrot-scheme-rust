@@ -4,7 +4,7 @@ use alloc::vec;
 #[test]
 fn direct_symbol_comparison_preserves_work_charges_and_short_circuit() {
     use crate::{ResourceLimits, heap::Value, resources::ResourceBudget};
-    use alloc::sync::Arc;
+    use triomphe::Arc;
     let left: Arc<str> = "x".repeat(96).into();
     for (right, expected, units) in [
         (left.clone(), true, 3),

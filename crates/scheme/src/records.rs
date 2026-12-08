@@ -4,7 +4,8 @@ use crate::{
     primitives::Action,
     vm::{Bundle, Vm},
 };
-use alloc::{sync::Arc, vec, vec::Vec};
+use alloc::{vec, vec::Vec};
+use triomphe::Arc;
 
 pub(crate) const NAMES: &[&str] = &[
     "make-record-type-descriptor",
@@ -446,7 +447,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
                     let condition = vm.failure_condition(
                         "&assertion",
                         "Expected procedure",
-                        Some(Value::Symbol("condition-accessor".into())),
+                        Some(Value::symbol("condition-accessor")?),
                         vec![args[1].clone()],
                     )?;
                     return Ok(Action::Raise(condition, false));

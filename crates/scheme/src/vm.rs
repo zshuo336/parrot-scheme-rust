@@ -607,7 +607,7 @@ pub struct Vm {
     pub(crate) syntax_temporary: u64,
     dynamic: Vec<Dynamic>,
     dynamic_id: u64,
-    pub(crate) record_uids: Vec<(alloc::sync::Arc<str>, Value)>,
+    pub(crate) record_uids: Vec<(triomphe::Arc<str>, Value)>,
     pub(crate) condition_types: BTreeMap<String, Value>,
     activations: Vec<Activation>,
     activation: u64,
@@ -3302,7 +3302,7 @@ impl Vm {
     pub(crate) fn import_symbol(&self, name: &str) -> Result<Value> {
         self.charge_work(name.chars().count() as u64)?;
         self.reserve_symbol_storage(name.encode_utf16().count(), 0)?;
-        Ok(Value::Symbol(name.into()))
+        Value::symbol(name)
     }
     pub(crate) fn reserve_symbol_storage(
         &self,

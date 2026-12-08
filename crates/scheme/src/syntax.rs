@@ -9,7 +9,7 @@ use alloc::{
     boxed::Box,
     collections::{BTreeMap, BTreeSet},
     format,
-    string::{String, ToString},
+    string::String,
     sync::Arc,
     vec,
     vec::Vec,
@@ -588,7 +588,7 @@ mod tests {
     }
 }
 fn assertion(message: &str) -> Error {
-    Error::new(ErrorKind::Assertion, message)
+    Error::try_message(ErrorKind::Assertion, message)
 }
 #[cfg(test)]
 mod syntax_list_workspace_tests {
@@ -941,7 +941,7 @@ fn vector_workspace<T>(
 }
 fn tick(vm: &mut Vm, depth: usize) -> Result<()> {
     if depth > vm.limits.syntax_depth {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Restriction,
             "Syntax object exceeds structural limit",
         ));
@@ -950,12 +950,12 @@ fn tick(vm: &mut Vm, depth: usize) -> Result<()> {
 }
 fn strip(vm: &mut Vm, v: &Value, depth: usize, active: &mut ActiveObjects) -> Result<Value> {
     tick(vm, depth)?;
-    match vm.heap.get(v) {
-        Ok(Object::Syntax(s)) => {
+    match vm.heap.get_optional(v) {
+        Some(Object::Syntax(s)) => {
             let syntax = s.clone();
             strip_datum(vm, &syntax.datum, depth, active)
         }
-        Ok(Object::Pair(..) | Object::PagedPair) => {
+        Some(Object::Pair(..) | Object::PagedPair) => {
             let mut spine = Vec::new();
             let mut items = Vec::new();
             let mut tail = v.clone();
@@ -974,7 +974,7 @@ fn strip(vm: &mut Vm, v: &Value, depth: usize, active: &mut ActiveObjects) -> Re
             }
             vm.list(&items, tail, true)
         }
-        Ok(Object::Vector(input, _)) => {
+        Some(Object::Vector(input, _)) => {
             let count = input.len();
             let (id, mut items) = vector_workspace(vm, active, v, count)?;
             for index in 0..count {
@@ -1016,40 +1016,67 @@ fn strip_datum(vm: &mut Vm, d: &Datum, depth: usize, active: &mut ActiveObjects)
         _ => vm.import(&d.runtime()?, false, depth),
     }
 }
-fn wrap(
-    vm: &mut Vm,
-    v: &Value,
+fn syntax_box<T>(value: T) -> Result<Box<T>> {
+    <Box<T> as fallible_collections::FallibleBox<T>>::try_new(value)
+        .map_err(|_| Error::allocation_failed("Syntax node allocation failed"))
+}
+
+fn identifier_text(value: &str) -> Result<String> {
+    let mut copy = identifier_buffer(value.len())?;
+    copy.push_str(value);
+    Ok(copy)
+}
+
+fn copy_binding(binding: crate::compiler::ResolvedBinding<&str>) -> Result<IdentifierBinding> {
+    use crate::compiler::ResolvedBinding::*;
+    Ok(match binding {
+        Runtime(s) => Runtime(identifier_text(s)?),
+        Standard(s) => Standard(identifier_text(s)?),
+        Syntax(s) => Syntax(identifier_text(s)?),
+        Unbound(s) => Unbound(identifier_text(s)?),
+        Macro(id) => Macro(id),
+    })
+}
+
+fn copy_definition((key, regions): (&str, &[usize])) -> Result<DefinitionReference> {
+    let mut copy = Vec::new();
+    copy.try_reserve_exact(regions.len())
+        .map_err(|_| Error::allocation_failed("Syntax definition regions allocation failed"))?;
+    copy.extend_from_slice(regions);
+    Ok(DefinitionReference {
+        key: identifier_text(key)?,
+        regions: copy,
+    })
+}
+
+fn wrap_identifier(
+    vm: &Vm,
     template: &Wrapped,
-    depth: usize,
-    active: &mut ActiveObjects,
+    original: &Identifier,
+    name: &str,
 ) -> Result<Datum> {
-    tick(vm, depth)?;
-    if let Value::Symbol(name) = v {
-        let Datum::Identifier(original) = &template.datum else {
-            unreachable!()
-        };
-        if name.as_ref() == original.name {
-            let bytes = template.bytes() as u64;
-            crate::runtime_costs::reserve(vm, bytes, bytes)?;
-            return Ok(Datum::Identifier(original.clone()));
-        }
-        let qualified = original.key != original.name;
-        let key_len = if qualified {
+    let (key, binding, definition) = if name == original.name {
+        let bytes = template.bytes() as u64;
+        crate::runtime_costs::reserve(vm, bytes, bytes)?;
+        (
+            identifier_text(&original.key)?,
+            original.binding.map_name(String::as_str),
             original
-                .key
-                .len()
-                .saturating_add(1)
-                .saturating_add(name.len())
+                .definition
+                .as_ref()
+                .map(|r| (r.key.as_str(), r.regions.as_slice())),
+        )
+    } else {
+        let qualified = original.key != original.name;
+        let prefix = if qualified {
+            original.key.len().saturating_add(1)
         } else {
-            name.len()
+            0
         };
+        let key_len = prefix.saturating_add(name.len());
         let binding = template.context.binding(name);
-        let definition = template.context.definition_references.get(name.as_ref());
-        let (def_key, regions) = definition.map_or(
-            (
-                name.as_ref(),
-                template.context.definition_regions.as_slice(),
-            ),
+        let (def_key, regions) = template.context.definition_references.get(name).map_or(
+            (name, template.context.definition_regions.as_slice()),
             |r| (r.key.as_str(), r.regions.as_slice()),
         );
         let bytes = core::mem::size_of::<Identifier>()
@@ -1067,17 +1094,31 @@ fn wrap(
             key.push('/');
         }
         key.push_str(name);
-        return Ok(Datum::Identifier(Box::new(Identifier {
-            name: name.to_string(),
-            key,
-            binding: binding.map_name(|s| (*s).into()),
-            reference: original.reference.clone(),
-            definition: Some(DefinitionReference {
-                key: def_key.into(),
-                regions: regions.to_vec(),
-            }),
-            source: original.source.clone(),
-        })));
+        (key, binding, Some((def_key, regions)))
+    };
+    Ok(Datum::Identifier(syntax_box(Identifier {
+        name: identifier_text(name)?,
+        key,
+        binding: copy_binding(binding)?,
+        definition: definition.map(copy_definition).transpose()?,
+        reference: original.reference.clone(),
+        source: original.source.clone(),
+    })?))
+}
+
+fn wrap(
+    vm: &mut Vm,
+    v: &Value,
+    template: &Wrapped,
+    depth: usize,
+    active: &mut ActiveObjects,
+) -> Result<Datum> {
+    tick(vm, depth)?;
+    if let Value::Symbol(name) = v {
+        let Datum::Identifier(original) = &template.datum else {
+            unreachable!()
+        };
+        return wrap_identifier(vm, template, original, name);
     }
     Ok(match vm.heap.get_optional(v) {
         Some(Object::Syntax(_)) => Datum::Embedded(v.clone()),
@@ -1097,7 +1138,7 @@ fn wrap(
             let tail = if tail == Value::Nil {
                 None
             } else {
-                Some(Box::new(wrap(vm, &tail, template, depth + 1, active)?))
+                Some(syntax_box(wrap(vm, &tail, template, depth + 1, active)?)?)
             };
             for id in spine {
                 active.remove(&id);
@@ -1159,7 +1200,7 @@ pub(crate) fn share<T>(value: T) -> Result<triomphe::Arc<T>> {
         .map_err(|_| Error::allocation_failed("Shared syntax allocation failed"))
 }
 
-fn temporary_text(capacity: usize) -> Result<String> {
+fn identifier_buffer(capacity: usize) -> Result<String> {
     let mut text = String::new();
     text.try_reserve_exact(capacity)
         .map_err(|_| Error::allocation_failed("Syntax identifier text allocation failed"))?;
@@ -1177,11 +1218,11 @@ fn temporary_identifier(
     let owner = vm.roots.identity();
     let serial_digits = serial.ilog10() as usize + 1;
     let owner_digits = owner.checked_ilog10().unwrap_or(0) as usize + 1;
-    let mut name = temporary_text("temporary-".len() + serial_digits)?;
+    let mut name = identifier_buffer("temporary-".len() + serial_digits)?;
     write!(name, "temporary-{serial}").expect("space for the decimal serial");
-    let mut key = temporary_text("\0temporary/".len() + owner_digits + 1 + serial_digits)?;
+    let mut key = identifier_buffer("\0temporary/".len() + owner_digits + 1 + serial_digits)?;
     write!(key, "\0temporary/{owner}/{serial}").expect("space for the owner and serial");
-    let mut binding = temporary_text(key.len())?;
+    let mut binding = identifier_buffer(key.len())?;
     binding.push_str(&key);
     let id = <Box<_> as FallibleBox<_>>::try_new(Identifier {
         name,
@@ -1346,14 +1387,14 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
         "syntax->datum" => strip(vm, &a[0], 0, &mut ActiveObjects::default())?,
         "datum->syntax" => {
             let template = identifier(vm, &a[0])?;
-            if matches!(vm.heap.get(&a[1]), Ok(Object::Syntax(_))) {
+            if matches!(vm.heap.get_optional(&a[1]), Some(Object::Syntax(_))) {
                 a[1].clone()
             } else {
                 let datum = wrap(vm, &a[1], &template, 0, &mut ActiveObjects::default())?;
-                vm.heap.alloc(Object::Syntax(triomphe::Arc::new(Wrapped {
+                vm.heap.alloc(Object::Syntax(share(Wrapped {
                     datum,
                     context: template.context.clone(),
-                })))?
+                })?))?
             }
         }
         "generate-temporaries" => {

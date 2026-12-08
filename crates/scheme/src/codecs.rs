@@ -425,7 +425,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         "utf-8-codec" => vm.codecs[1].clone(),
         "utf-16-codec" => vm.codecs[2].clone(),
         "native-transcoder" => vm.native_transcoder.clone(),
-        "native-eol-style" => Value::Symbol(eol_name(vm.expansion.native_eol).into()),
+        "native-eol-style" => Value::symbol(eol_name(vm.expansion.native_eol))?,
         "make-transcoder" => {
             let kind = match vm.heap.get(&a[0]) {
                 Ok(Object::Codec(c)) => *c,
@@ -460,10 +460,8 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             }))?
         }
         "transcoder-codec" => transcoder(vm, &a[0])?.codec,
-        "transcoder-eol-style" => Value::Symbol(eol_name(transcoder(vm, &a[0])?.eol).into()),
-        "transcoder-error-handling-mode" => {
-            Value::Symbol(mode_name(transcoder(vm, &a[0])?.mode).into())
-        }
+        "transcoder-eol-style" => Value::symbol(eol_name(transcoder(vm, &a[0])?.eol))?,
+        "transcoder-error-handling-mode" => Value::symbol(mode_name(transcoder(vm, &a[0])?.mode))?,
         "bytevector->string" => {
             let bytes = match vm.heap.get(&a[0]) {
                 Ok(Object::Bytevector(b, _)) => b.iter().map(|b| u32::from(*b)).collect::<Vec<_>>(),

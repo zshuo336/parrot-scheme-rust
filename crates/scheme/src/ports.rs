@@ -1575,7 +1575,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 }
             }
             return ret(if name == "output-port-buffer-mode" {
-                Value::Symbol(p.buffer_mode.unwrap_or_else(|| "none".into()).into())
+                Value::symbol(p.buffer_mode.as_deref().unwrap_or("none"))?
             } else {
                 Value::Unspecified
             });

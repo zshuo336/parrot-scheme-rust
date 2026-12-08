@@ -1,5 +1,9 @@
 # JVM 实现文件逐项审查
 
+## 6cfad4a 的六库示例
+
+从指定 JVM 工作区采集 595 个文件。与 ac0d489 比较，示例文档和驱动有修改，新增六个 Scheme 库与一个主程序。两个 CLI 的 13 个示例场景逐字节相同。六库场景验证运行期导入、展开期宏、私有绑定及调用者作用域。[逐文件审查](progress/evidence/jvm-library-phases-worktree-r01-review/report.json) · [运行记录](progress/evidence/jvm-library-phases-worktree-r01-examples/report.json)
+
 ## ac0d489 发行验收说明
 
 逐文件核对全部 588 个文件。README.md 和 docs/VERIFICATION.md 增补 0.2.5 的独立验证结果及标签与主线的义务数量，其余 586 个文件摘要一致。该版本的 JVM 原版与确定性参考各通过 1,442 项测试。[文件差异](progress/evidence/jvm-verification-ac0d489-r01-review/report.json) · [测试原件](progress/evidence/jvm-verification-ac0d489-r01-junit-pair/report.json)

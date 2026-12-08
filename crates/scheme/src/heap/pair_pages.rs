@@ -1,7 +1,8 @@
 //! 长序列的 pair 页。句柄保留每个元素的身份，连续 cdr 由页号和下标导出。
 use super::{Heap, Object, Value};
 use crate::{Error, ErrorKind, Result, SourceSpan};
-use alloc::{boxed::Box, sync::Arc, vec::Vec};
+use alloc::{boxed::Box, vec::Vec};
+use triomphe::Arc;
 
 pub(crate) const PAGE_TAG: usize = 1 << (usize::BITS - 1);
 const WIDTH: usize = 256;
