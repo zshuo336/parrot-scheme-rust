@@ -1,8 +1,8 @@
 {
   "standard": "R6RS",
   "complete_conformance": false,
-  "jvm_commit": "3a6923da05633f5fdd6d7b3acbda337ada10545f",
-  "jvm_archive_sha256": "4886c364961e18e339d2f154428646f0e3cac2d89b1e199e4f27a9237cdfebbb",
+  "jvm_commit": "b71efb8d97be483336e2c0e809b832c790c80c0d",
+  "jvm_archive_sha256": "7a902305e780c8cbf6a12fb52a6ec115f59dfc6b9ba68b82dbbd3b95ff2a24bc",
   "declarations": {
     "declaration-ca9907d525037e00baaf": {
       "signature": "<number> syntax",
@@ -15793,17 +15793,17 @@
     },
     "LIMIT-01": {
       "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-8.html#node_sec_5.3",
-      "requirement": "合法构造长度与格式化精度超出可支持范围时报告实现限制。哈希表容量提示允许大于可存条目数，按本地表容量上限预留。",
+      "requirement": "构造长度超出可表示范围时报告实现限制。格式化精度接受正精确整数。哈希表容量提示允许大于可存条目数。",
       "strength": "要求",
       "status": "已映射",
-      "positive": "长度 1048575 可构造。超过构造长度上限和格式化精度上限的输入通过 guard 检查实现限制。容量提示 1048576、2^40 和 2^4096 有成功用例。",
+      "positive": "长度 1048575 可构造。精度和哈希表容量提示均测到 2^4096。格式化输出核对精度后缀和读回值。",
       "negative": "合法超限输入不能伪报参数断言；失败后继续调用正常过程。",
       "bundle": "r6rs-implementation-limit-obligations.json",
       "methods": [
         "ImplementationRestrictionTest#legalUnsupportedConstructorLengthsRaiseImplementationRestriction",
         "ImplementationRestrictionTest#largestSupportedConstructorLengthsStillAllocateCorrectly",
         "ImplementationRestrictionTest#largeHashtableHintsDoNotRequireLargeCollections",
-        "ImplementationRestrictionTest#legalUnsupportedFormattingPrecisionIsNotAnAssertion",
+        "ImplementationRestrictionTest#formattingUsesTheRequestedWidthWithoutAllocatingThatManyBits",
         "PackagedCliIT#supportedDomainsAndImplementationRestrictionsSurvivePackaging"
       ]
     },
@@ -21663,6 +21663,11 @@
         "java_0689_identifiersyntaxtest_variabletemplatesprovidereadandassignmentexpansion_1"
       ]
     },
+    "ImplementationRestrictionTest#formattingUsesTheRequestedWidthWithoutAllocatingThatManyBits": {
+      "1": [
+        "java_0709_implementationrestrictiontest_formattingusestherequestedwidthwithoutallocatingthatmanybits_1"
+      ]
+    },
     "ImplementationRestrictionTest#invalidLengthCapacityAndPrecisionDomainsRemainAssertions": {
       "1": [
         "java_0711_implementationrestrictiontest_invalidlengthcapacityandprecisiondomainsremainassertions_1"
@@ -21693,14 +21698,6 @@
     "ImplementationRestrictionTest#legalUnsupportedConstructorLengthsRaiseImplementationRestriction": {
       "1": [
         "java_0704_implementationrestrictiontest_legalunsupportedconstructorlengthsraiseimplementationrestriction_1"
-      ]
-    },
-    "ImplementationRestrictionTest#legalUnsupportedFormattingPrecisionIsNotAnAssertion": {
-      "1": [
-        "java_0709_implementationrestrictiontest_legalunsupportedformattingprecisionisnotanassertion_1"
-      ],
-      "2": [
-        "java_0710_implementationrestrictiontest_legalunsupportedformattingprecisionisnotanassertion_2"
       ]
     },
     "ImplementationRestrictionTest#outOfBoundsIndicesRemainAssertionsEvenWhenTheirIntegersAreHuge": {
@@ -29073,10 +29070,7 @@
     "java_0708_implementationrestrictiontest_largehashtablehintsdonotrequirelargecollections_1": [
       "LIMIT-01"
     ],
-    "java_0709_implementationrestrictiontest_legalunsupportedformattingprecisionisnotanassertion_1": [
-      "LIMIT-01"
-    ],
-    "java_0710_implementationrestrictiontest_legalunsupportedformattingprecisionisnotanassertion_2": [
+    "java_0709_implementationrestrictiontest_formattingusestherequestedwidthwithoutallocatingthatmanybits_1": [
       "LIMIT-01"
     ],
     "java_0711_implementationrestrictiontest_invalidlengthcapacityandprecisiondomainsremainassertions_1": [
@@ -36130,6 +36124,6 @@
       "declaration-ee3db47ba37fbc24ed78"
     ]
   },
-  "standard_report_sha256": "abe87bfcf2d653d0b0a8fe7f36a903d26cd3e430a0f4fe65d83fc49a9eb237d3",
-  "migration_report_sha256": "b9b2206e6d6a9b195cef6f47a98de47c24a935ed45ce2f1435ac387344e94ad9"
+  "standard_report_sha256": "f1b4fbe3b5fa30a3c043f8e7ef5577fd73cc8f39ebd34847f81ebc422e803405",
+  "migration_report_sha256": "cbc116dc01bb869224ce8b1741c889cf8fcff3c47bc7a45476b6874776993456"
 }
