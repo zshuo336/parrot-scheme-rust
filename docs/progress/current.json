@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T04:52:50.380795+00:00",
-  "scope_change": "新增小步 T04-04.381。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "按新 JVM 合批验收 Scheme 条件分配拒绝修复",
-  "current_task_id": "T04-04",
-  "current_detail": "修复异常条件构造与处理器传递的分配拒绝后，同源码通过 std 3419 项、无默认特性 2863 项、4560 个迁移断言、1341 个共享程序和 Clippy。",
+  "updated": "2026-12-08T05:03:43.377564+00:00",
+  "scope_change": "新增小步 T00-04.252。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "正式启用 baf5265 的 JVM 语言基线",
+  "current_task_id": "T00-04",
+  "current_detail": "正式语言对标切换至 baf5265 并采用异常条件分配恢复修订。原版与确定性 JVM 各通过 1413 个方法，Rust 核对 4560 个断言、1341 个共享程序及 404 项规范义务。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,201 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-maven-baf5265-r01-source",
+      "title": "切换唯一上游快照及当前规范索引",
+      "detail": "正式语言对标切换至 baf5265 并采用异常条件分配恢复修订。原版与确定性 JVM 各通过 1413 个方法，Rust 核对 4560 个断言、1341 个共享程序及 404 项规范义务。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-maven-baf5265-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "edcecb5ffdc143b36d70c1e1d948de2ef0c63636b406b0224316d43793dbc822"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-controlkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-controlkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "72f44ebeabff24766c7622f5046006122d22ae9f34c0c620c7b85a81167dc5e1"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-controlkit-rk3576",
+      "title": "生成可独立执行的记录与续延修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-controlkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2c343164d23e8b6f136f4f3b49cfaa4948787b65c97fe419e9f3557ce8d43ddc"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-controlkit-arm",
+      "title": "记录与续延修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-controlkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c46847c370c9c36d038457922fd3a87564f93ed00e0fd7246710353d3df82869"
+    },
+    {
+      "id": "jvm-maven-baf5265-r01-differential",
+      "title": "复验最新 JVM 与 Rust 的全部共享程序",
+      "detail": "差分 1341/1341 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-maven-baf5265-r01-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "09e6e8bda6e07d48ed205e2f081f016528466f36ea4753fed290673b9482990f"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-controlkit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录与续延修订版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-controlkit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4c9a5daf5c9a1762e6292a7a41c77f64132fe6fdd5157e1818819f44a04b56a4"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-controlkit-mcu-full-internal",
+      "title": "记录与续延修订版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-controlkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "22eb7a59c23d2fdf3a0af4ce175494d4f8f2bb02a5e511625929f83f16017b8d"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-controlkit-mcu-full",
+      "title": "记录与续延修订版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-controlkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dcd2790578fdcbb40a80a463c14d98b2f36416e0f50775a54b6d243aabb1ba82"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-controlkit-cortex-m7-qemu",
+      "title": "记录与续延修订版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-controlkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aa572e78fcafa1763ff635f96f512c75aaa0337411c9f7f5f5904ff8d4a4c5a5"
+    },
+    {
+      "id": "jvm-maven-baf5265-r01-index",
+      "title": "更新当前 R6RS 声明和测试的双向索引",
+      "detail": "索引含 748 个声明、404 项规范义务和 1162 个 Rust 测试入口。逐条与上一基线核对声明、义务、方法断言及反向映射。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-maven-baf5265-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "573afa94e7e049f26ed3e8b1578f547674663f6e370f89c468eb5d4a747b6daa"
+    },
+    {
+      "id": "jvm-maven-baf5265-r01-standard",
+      "title": "按新 JVM 勘误复验 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-maven-baf5265-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c23df173a90309cfc5fcf084bbdf000687e02eff97890358c842b6dc1cc20378"
+    },
+    {
+      "id": "jvm-maven-baf5265-r01-migration",
+      "title": "按新 JVM 逐项核对全部迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-maven-baf5265-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b590cbf574e5e8e64736eeafc1c70f860763e8a339fec768bf6ded9e34eaad2a"
+    },
+    {
+      "id": "jvm-maven-baf5265-r01-reference",
+      "title": "复验 baf5265 确定性 JVM",
+      "detail": "JVM原始JUnit 1413项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-maven-baf5265-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1f685645a7757706b3a785d88099fac49521abc00b24f586902c6bb521ea8a78"
+    },
+    {
+      "id": "jvm-maven-baf5265-r01-original",
+      "title": "复验 baf5265 原版 JVM",
+      "detail": "JVM原始JUnit 1413项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-maven-baf5265-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2e1b28cccce9acd07ee8f060d665c6870f5b711846da960ed26c30760d0405c5"
+    },
+    {
+      "id": "jvm-maven-baf5265-r01-scope",
+      "title": "逐文件审查最新 JVM 的离线 Maven SDK 打包变更",
+      "detail": "逐文件核对 569 项，567 个内容相同，权限全部一致。Java SDK 打包脚本开始附带已有离线 Maven 接入工具，说明同步更新。语言源码、标准库、R6RS 声明及语言测试均相同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-maven-baf5265-r01-scope/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fe3a0585488a7ab8aaefe797f62ac7a85e421aac4b247bab634739327af81ebf"
+    },
     {
       "id": "jvm-fixnum-70823a5-r01-failures-language",
       "title": "按新 JVM 合批验收 Scheme 条件分配拒绝修复",

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-fixnum-70823a5-r01-failures-language",
+  "revision": "jvm-maven-baf5265-r01-source",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "c493520c586ef82225fc570eaf55f94cb6c45895db60bc22c07565dffef74fbd"
+  "current_jvm_archive_sha256": "a0cc3c690232f41270f84c806f1a4a9e1b11da6064fcd93f58d54fdc0fca276b"
 }
