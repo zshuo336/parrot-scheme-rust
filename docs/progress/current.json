@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T13:33:26.099227+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.559。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-08T13:41:15.633282+00:00",
+  "scope_change": "新增小步 T04-01.195。更新小步 0。移除 0，父任务新增及移除均为 0。",
   "headline": "逐项核对当前发行包的 19 道软件检查",
   "current_task_id": "T06-04",
-  "current_detail": "基本语法版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "current_detail": "基本语法版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-appendixd-3304fc5-r01-appendix-review",
+      "title": "用两份规范报告与三个运行时验证附录 D 示例",
+      "detail": "指定 JVM 上游 3304fc5 相对 222a657 仅修订附录 D 惰性流的说明，逐文件核对 576 个源码成员及模式。以原版和确定性 JVM 的既有 JUnit 原件各重跑新版规范审计，均核对 1430 个方法、748 个声明、433 项义务。两个 JVM 与本批 Rust CLI 各运行振荡器与显式求尾程序，6/6 输出逐字节符合预期，重复求同一尾部时导数调用次数由 4 增至 8。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-appendix-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3b0ff8cbcd9c7b8d5d136d487ee86ee0afc0a172bedfc5c31fbce19503819eaa"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "基本语法版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "039c1ad68fecd7cabcc84a60100e7f5f4a221c793211265eeb82258f89c18650"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b62c6dd733656fedf371798c617aa722614e4fe044a895a975cce959473ceec2"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-clone-storage-review",
+      "title": "按两种配置重新测量并分类复制分配",
+      "detail": "当前 SDK 完成 376 项复制分配实测和 32 项独立补充测量。逐位置核对默认配置 1302 项、无默认特性 1181 项。尚待分类 89/94 项。分配行为有证据的位置仍需按调用路径核对拒绝和恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-clone-storage-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "663f15e3d899b4626d2b7b64bc5454ce4fe5515ce14320f471ac268933fcbf0a"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "基本语法版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "45c7b7c03fdda8de47fd23d8d2da0b86313f3c6b798de46f6058070267ed1008"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 34,611 / 31,570 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1ac1a1e88c9cf14566b2c9f8c8d0c45bb6bbcf602a2ca20553e2c72319333143"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-sdk",
+      "title": "交付基本语法版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "81ddede93ee5f6fd2d941c86a23f4932a092ec2e394332979d784108f24535e2"
+    },
     {
       "id": "jvm-primitive-review-222a657-r01-primitivekit-gates-9",
       "title": "核对该源码版本的 19 道软件发行检查",
