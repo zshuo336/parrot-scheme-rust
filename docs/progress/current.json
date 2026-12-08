@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T03:32:07.632574+00:00",
-  "scope_change": "新增小步 T04-03.102。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "合批验收宽数分片输出与当前 JVM 的语言行为",
-  "current_task_id": "T04-03",
-  "current_detail": "同一源码通过 std 3413 项、无默认特性 2857 项、JVM 迁移断言 4560 个及共享程序 1341 个，Clippy 通过。",
+  "updated": "2026-12-08T03:35:34.837073+00:00",
+  "scope_change": "新增小步 T04-04.334。更新小步 T04-04.22。移除 0，父任务新增及移除均为 0。",
+  "headline": "核对缺少来源标识的字节码位置格式化",
+  "current_task_id": "T04-04",
+  "current_detail": "四个公共输入在两配置各覆盖 10 个检查器格式化位置。隔离夹具另将有效编译产物的位置来源设为 None，用同一反汇编过程实际触达第 11 处。11 处全部观察到真实分配。扣除这些位置后，std 和无默认特性分别还有 192 和 183 处复制或格式化调用待分类。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-ownerkit-span-open-sites",
+      "title": "归并剩余分配入口",
+      "detail": "四个公共输入在两配置各覆盖 10 个检查器格式化位置。隔离夹具另将有效编译产物的位置来源设为 None，用同一反汇编过程实际触达第 11 处。11 处全部观察到真实分配。扣除这些位置后，std 和无默认特性分别还有 192 和 183 处复制或格式化调用待分类。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-ownerkit-span-open-sites/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f28712821808b03693f71b6ba84e08419ce0d7709a7aa77b9306f773cf70bdee"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-ownerkit-format-span",
+      "title": "核对检查器全部 11 个格式化调用点",
+      "detail": "四个公共输入在两配置各覆盖 10 个检查器格式化位置。隔离夹具另将有效编译产物的位置来源设为 None，用同一反汇编过程实际触达第 11 处。11 处全部观察到真实分配。扣除这些位置后，std 和无默认特性分别还有 192 和 183 处复制或格式化调用待分类。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-ownerkit-format-span/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d9cf94d33a6b075161ac8c2bf4c6e3902d57c1586e9c405c3ad8b9e1a90dd767"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-ownerkit-mcu-full-internal",
+      "title": "检查器内存恢复修订版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-ownerkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7a25ef370749d5c659425816354d68fe7e010f8977a67827f059e93abcf7969c"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-ownerkit-mcu-full",
+      "title": "检查器内存恢复修订版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-ownerkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d5470b11be7baac8608a76ec2b6ee1ed385121a6aa2a808a43dab9e7b34534dc"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-ownerkit-cortex-m7-qemu",
+      "title": "检查器内存恢复修订版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-ownerkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "756e5c4a38c229a217351448b38fbe4b77c5d8652c262a8312352b83db82126b"
+    },
     {
       "id": "jvm-rc5-1dedf37-r01-radix-language",
       "title": "合批验收宽数分片输出与当前 JVM 的语言行为",
