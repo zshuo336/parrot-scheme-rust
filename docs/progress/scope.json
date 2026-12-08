@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-bytewidth-67462ce-r01-slicekit-gates-15",
+  "revision": "jvm-exports-eb2c918-r01-source",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "6f0aa1f3a126a1f10dc85695f6197722a969edaf3bcdbfb8fca805327e165b11"
+  "current_jvm_archive_sha256": "8de9f6d4fd6c9d2b9639b00d78b63fea5f2d1405e05539f4825d271cddd37419"
 }

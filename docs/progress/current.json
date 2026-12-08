@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T05:59:59.180298+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.428。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
-  "current_task_id": "T06-04",
-  "current_detail": "异常分片修订版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "updated": "2026-12-08T06:04:28.109630+00:00",
+  "scope_change": "新增小步 T00-04.270。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "正式启用 eb2c9185 的 JVM 语言基线",
+  "current_task_id": "T00-04",
+  "current_detail": "正式语言对标切换至 eb2c9185 并采用 26 个标准库全部导出绑定的 Rust 测试。原版与确定性 JVM 各通过 1415 个方法，Rust 核对 4565 个断言、1343 个共享程序及 404 项规范义务。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-exports-eb2c918-r01-source",
+      "title": "切换唯一上游快照及当前规范索引",
+      "detail": "正式语言对标切换至 eb2c9185 并采用 26 个标准库全部导出绑定的 Rust 测试。原版与确定性 JVM 各通过 1415 个方法，Rust 核对 4565 个断言、1343 个共享程序及 404 项规范义务。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exports-eb2c918-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c8cd9abd2e8c28c7afd1e5cde9a64d61323372de0609e53a5d17438fb4774301"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "06a8eabbba99ef0d3757aa4c37995499a1bcf2f4bc2ecef72b03bdf5d9a5095a"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-gates-17",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "异常分片修订版已有 17/19 道发行检查取得同源码通过证据。待验收项目为四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-gates-17/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "313be30c5a8ea5e6091213344e08d46e798f8a9e5a0fbb5c103095e543d18bbc"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-rk3576",
+      "title": "生成可独立执行的异常分片修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "407ad11f78cb4be0c4b3b702670e02dcaecadd3dddf20939e6fa67908e3387f8"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slicekit-arm",
+      "title": "异常分片修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slicekit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b768408985ee639e782222304587007b66a908e9f69460ccff53c472c59757bd"
+    },
+    {
+      "id": "jvm-exports-eb2c918-r01-final-differential",
+      "title": "逐项比对 1343 个共享程序",
+      "detail": "差分 1343/1343 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exports-eb2c918-r01-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e29e04a71804740511942a2989e219cf62e04ed988e254a208dbf96eef833927"
+    },
     {
       "id": "jvm-bytewidth-67462ce-r01-slicekit-gates-15",
       "title": "核对该源码版本的 19 道软件发行检查",
