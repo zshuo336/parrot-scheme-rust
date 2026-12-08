@@ -764,9 +764,55 @@ fn reserve_input_values<'a>(
     reserve_input_nodes(roots, budget, &expansion.cancellation)
 }
 fn reserve_input_nodes<'a>(
+    roots: impl Iterator<Item = &'a RuntimeDatum>,
+    budget: &crate::resources::ResourceBudget,
+    cancellation: &crate::Cancellation,
+) -> Result<()> {
+    crate::arithmetic_slice::finish(reserve_input_nodes_sliced(
+        roots,
+        budget,
+        cancellation,
+        core::num::NonZeroUsize::MAX,
+    ))
+}
+
+pub(crate) async fn yield_to_host() {
+    let mut yielded = false;
+    core::future::poll_fn(|context| {
+        if yielded {
+            core::task::Poll::Ready(())
+        } else {
+            yielded = true;
+            context.waker().wake_by_ref();
+            core::task::Poll::Pending
+        }
+    })
+    .await
+}
+
+async fn reserve_located_inputs(
+    nodes: &[crate::LocatedDatum],
+    expansion: &Expansion,
+    steps: core::num::NonZeroUsize,
+) -> Result<()> {
+    expansion.cancellation.check()?;
+    if let Some(budget) = &expansion.budget {
+        reserve_input_nodes_sliced(
+            nodes.iter().map(|node| &node.value),
+            budget,
+            &expansion.cancellation,
+            steps,
+        )
+        .await?;
+    }
+    Ok(())
+}
+
+async fn reserve_input_nodes_sliced<'a>(
     mut roots: impl Iterator<Item = &'a RuntimeDatum>,
     budget: &crate::resources::ResourceBudget,
     cancellation: &crate::Cancellation,
+    steps: core::num::NonZeroUsize,
 ) -> Result<()> {
     enum InputFrame<'a> {
         Items(core::slice::Iter<'a, RuntimeDatum>),
@@ -785,7 +831,13 @@ fn reserve_input_nodes<'a>(
             .map_err(|_| Error::allocation_failed("Compiler input work allocation failed"))
     };
     reserve_stack(&mut pending, 1)?;
+    let mut remaining = steps.get();
     loop {
+        if remaining == 0 {
+            yield_to_host().await;
+            remaining = steps.get();
+        }
+        remaining -= 1;
         cancellation.check()?;
         let datum = match pending.last_mut() {
             None => match roots.next() {
@@ -849,11 +901,24 @@ pub(crate) fn compile_libraries(
     expansion: &mut Expansion,
     native: &[crate::NativeLibrary],
 ) -> Result<Program> {
-    reserve_input_values(
-        expansion.locations.iter().map(|node| &node.value),
+    crate::arithmetic_slice::finish(compile_libraries_sliced(
+        limits,
+        sources,
         expansion,
-    )?;
-    reserve_input_values(sources.iter().map(|node| &node.value), expansion)?;
+        native,
+        core::num::NonZeroUsize::MAX,
+    ))
+}
+
+pub(crate) async fn compile_libraries_sliced(
+    limits: &Limits,
+    sources: &[crate::LocatedDatum],
+    expansion: &mut Expansion,
+    native: &[crate::NativeLibrary],
+    steps: core::num::NonZeroUsize,
+) -> Result<Program> {
+    reserve_located_inputs(&expansion.locations, expansion, steps).await?;
+    reserve_located_inputs(sources, expansion, steps).await?;
     let mut realm = Realm {
         library_set: expansion.library_set.clone(),
         ..Realm::default()
@@ -863,29 +928,46 @@ pub(crate) fn compile_libraries(
     let forms = realm.add_libraries(&expansion.locations, expansion)?;
     realm.attach_source_nodes(sources, expansion)?;
     realm.attach_source_nodes(&expansion.locations, expansion)?;
-    compile_with_imports(
+    compile_with_imports_sliced(
         &forms,
         limits,
         None,
-        CompileMode::Program,
+        (CompileMode::Program, steps),
         realm,
         expansion,
         None,
     )
+    .await
 }
+#[cfg(test)]
 pub(crate) fn compile_interaction(
+    limits: &Limits,
+    realm: Realm,
+    sources: &[crate::LocatedDatum],
+    native: &[crate::NativeLibrary],
+    expansion: &mut Expansion,
+) -> Result<Program> {
+    crate::arithmetic_slice::finish(compile_interaction_sliced(
+        limits,
+        realm,
+        sources,
+        native,
+        expansion,
+        core::num::NonZeroUsize::MAX,
+    ))
+}
+
+pub(crate) async fn compile_interaction_sliced(
     limits: &Limits,
     mut realm: Realm,
     sources: &[crate::LocatedDatum],
     native: &[crate::NativeLibrary],
     expansion: &mut Expansion,
+    steps: core::num::NonZeroUsize,
 ) -> Result<Program> {
-    reserve_input_values(
-        expansion.locations.iter().map(|node| &node.value),
-        expansion,
-    )?;
+    reserve_located_inputs(&expansion.locations, expansion, steps).await?;
     if realm.interaction.is_none() {
-        reserve_input_values(sources.iter().map(|node| &node.value), expansion)?;
+        reserve_located_inputs(sources, expansion, steps).await?;
         realm.add_native_libraries(native, expansion)?;
         realm.add_libraries(sources, expansion)?;
         realm.attach_source_nodes(sources, expansion)?;
@@ -909,15 +991,16 @@ pub(crate) fn compile_interaction(
     }
     let forms = realm.add_libraries(&expansion.locations, expansion)?;
     realm.attach_source_nodes(&expansion.locations, expansion)?;
-    compile_with_imports(
+    compile_with_imports_sliced(
         &forms,
         limits,
         None,
-        CompileMode::Interaction,
+        (CompileMode::Interaction, steps),
         realm,
         expansion,
         None,
     )
+    .await
 }
 pub(crate) fn compile_expression(
     form: &RuntimeDatum,
@@ -967,10 +1050,30 @@ fn compile_with_imports(
     limits: &Limits,
     imports: Option<crate::libraries::Imports>,
     mode: CompileMode,
+    realm: Realm,
+    expansion: &mut Expansion,
+    executor: Option<&mut crate::vm::Vm>,
+) -> Result<Program> {
+    crate::arithmetic_slice::finish(compile_with_imports_sliced(
+        forms,
+        limits,
+        imports,
+        (mode, core::num::NonZeroUsize::MAX),
+        realm,
+        expansion,
+        executor,
+    ))
+}
+async fn compile_with_imports_sliced(
+    forms: &[RuntimeDatum],
+    limits: &Limits,
+    imports: Option<crate::libraries::Imports>,
+    schedule: (CompileMode, core::num::NonZeroUsize),
     mut realm: Realm,
     expansion: &mut Expansion,
     executor: Option<&mut crate::vm::Vm>,
 ) -> Result<Program> {
+    let (mode, steps) = schedule;
     expansion.cancellation.check()?;
     reserve_compilation_input(forms, expansion)?;
     let expression = matches!(mode, CompileMode::Expression);
@@ -1111,7 +1214,7 @@ fn compile_with_imports(
     if expression {
         c.expr(0, &syntax[0], true, 0)?;
     } else {
-        c.body(0, &syntax, false)?;
+        c.body_region_sliced(0, &syntax, false, steps).await?;
     }
     c.emit(0, Op::Return)?;
     c.validate_frozen()?;
@@ -2603,15 +2706,48 @@ impl Compiler<'_> {
         self.macro_scopes = saved;
         result
     }
+    async fn body_region_sliced(
+        &mut self,
+        f: usize,
+        forms: &[Datum],
+        local: bool,
+        steps: core::num::NonZeroUsize,
+    ) -> Result<()> {
+        let mut staged = self.prepare_body_sliced(f, forms, local, steps).await?;
+        let saved = core::mem::take(&mut self.macro_scopes);
+        let result = self
+            .compile_body_forms_sliced(f, forms, &mut staged, &saved, steps)
+            .await;
+        self.macro_scopes = saved;
+        result
+    }
     fn prepare_body(
         &mut self,
         f: usize,
         forms: &[Datum],
         local: bool,
     ) -> Result<Vec<(StagedForm, Vec<SyntaxScope>)>> {
+        let mut body = self.begin_body_expansion(local)?;
+        let result = self.expand_body(forms, &mut body, 0, Some(0));
+        self.finish_body_expansion(f, body, result)
+    }
+    async fn prepare_body_sliced(
+        &mut self,
+        f: usize,
+        forms: &[Datum],
+        local: bool,
+        steps: core::num::NonZeroUsize,
+    ) -> Result<Vec<(StagedForm, Vec<SyntaxScope>)>> {
+        let mut body = self.begin_body_expansion(local)?;
+        let result = self
+            .expand_body_sliced(forms, &mut body, 0, Some(0), steps)
+            .await;
+        self.finish_body_expansion(f, body, result)
+    }
+    fn begin_body_expansion(&mut self, local: bool) -> Result<BodyExpansion> {
         self.ensure_binding_region()?;
         let region_depth = self.macro_scopes.len();
-        let mut body = BodyExpansion {
+        let body = BodyExpansion {
             scope_depth: region_depth,
             forms: Vec::new(),
             declared: BTreeSet::new(),
@@ -2626,17 +2762,24 @@ impl Compiler<'_> {
             macro_depth: self.macro_scopes.len(),
             names: BTreeMap::new(),
         });
-        let expanded = self.expand_body(forms, &mut body, 0, Some(0));
+        Ok(body)
+    }
+    fn finish_body_expansion(
+        &mut self,
+        f: usize,
+        body: BodyExpansion,
+        expanded: Result<()>,
+    ) -> Result<Vec<(StagedForm, Vec<SyntaxScope>)>> {
         self.binding_uses.pop();
         expanded?;
-        if local && !body.expression {
+        if body.local && !body.expression {
             return Err(error("Body requires final expression"));
         }
         if body.forms.is_empty() {
             self.emit(f, Op::Constant(RuntimeDatum::Unspecified))?;
             return Ok(body.forms);
         }
-        if local || !self.interactive || self.namespace.is_some() {
+        if body.local || !self.interactive || self.namespace.is_some() {
             for name in &body.definitions {
                 self.emit(f, Op::Declare(self.slot(name)))?;
             }
@@ -2652,17 +2795,47 @@ impl Compiler<'_> {
     ) -> Result<()> {
         let n = forms.len();
         for (i, (form, inner)) in forms.iter_mut().enumerate() {
-            let mut scope = self.copy_syntax_scopes(saved, inner.len())?;
-            scope.append(inner);
-            self.macro_scopes = scope;
-            let form = match form {
-                StagedForm::Input(index) => &input[*index],
-                StagedForm::Expanded(form) => form,
-            };
-            self.expr_with_definition(f, form, i + 1 == n, 0, true)?;
-            if i + 1 < n {
-                self.emit(f, Op::Pop)?;
+            self.compile_staged_form(f, input, form, inner, saved, i + 1 == n)?;
+        }
+        Ok(())
+    }
+    async fn compile_body_forms_sliced(
+        &mut self,
+        f: usize,
+        input: &[Datum],
+        forms: &mut [(StagedForm, Vec<SyntaxScope>)],
+        saved: &[SyntaxScope],
+        steps: core::num::NonZeroUsize,
+    ) -> Result<()> {
+        let n = forms.len();
+        for (i, (form, inner)) in forms.iter_mut().enumerate() {
+            if i != 0 && i % steps.get() == 0 {
+                yield_to_host().await;
+                self.expansion.cancellation.check()?;
             }
+            self.compile_staged_form(f, input, form, inner, saved, i + 1 == n)?;
+        }
+        Ok(())
+    }
+    fn compile_staged_form(
+        &mut self,
+        f: usize,
+        input: &[Datum],
+        form: &StagedForm,
+        inner: &mut Vec<SyntaxScope>,
+        saved: &[SyntaxScope],
+        last: bool,
+    ) -> Result<()> {
+        let mut scope = self.copy_syntax_scopes(saved, inner.len())?;
+        scope.append(inner);
+        self.macro_scopes = scope;
+        let form = match form {
+            StagedForm::Input(index) => &input[*index],
+            StagedForm::Expanded(form) => form,
+        };
+        self.expr_with_definition(f, form, last, 0, true)?;
+        if !last {
+            self.emit(f, Op::Pop)?;
         }
         Ok(())
     }
@@ -2721,8 +2894,33 @@ impl Compiler<'_> {
         nesting: usize,
         input_start: Option<usize>,
     ) -> Result<()> {
-        // Begin拼接保留声明顺序，使用借用的切片避免每层占用大型展开帧。
+        self.advance_body(&mut vec![(forms, nesting, input_start)], body, usize::MAX)
+    }
+    async fn expand_body_sliced(
+        &mut self,
+        forms: &[Datum],
+        body: &mut BodyExpansion,
+        nesting: usize,
+        input_start: Option<usize>,
+        steps: core::num::NonZeroUsize,
+    ) -> Result<()> {
         let mut pending = vec![(forms, nesting, input_start)];
+        loop {
+            self.advance_body(&mut pending, body, steps.get())?;
+            if pending.is_empty() {
+                return Ok(());
+            }
+            yield_to_host().await;
+            self.expansion.cancellation.check()?;
+        }
+    }
+    // begin 拼接与先前的同步路径共用借用栈。递归语法处理直接进入普通函数。
+    fn advance_body(
+        &mut self,
+        pending: &mut Vec<(&[Datum], usize, Option<usize>)>,
+        body: &mut BodyExpansion,
+        mut remaining: usize,
+    ) -> Result<()> {
         while let Some((forms, nesting, input_start)) = pending.pop() {
             if nesting > self.limits.syntax_depth {
                 return Err(Error::new(
@@ -2731,6 +2929,15 @@ impl Compiler<'_> {
                 ));
             }
             for (index, form) in forms.iter().enumerate() {
+                if remaining == 0 {
+                    pending.push((
+                        &forms[index..],
+                        nesting,
+                        input_start.map(|offset| offset + index),
+                    ));
+                    return Ok(());
+                }
+                remaining -= 1;
                 let begin = match form {
                     Datum::List(items, None, _) => items
                         .first()

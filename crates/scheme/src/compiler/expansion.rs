@@ -430,6 +430,48 @@ mod tests {
         expansion.cancellation = crate::Cancellation::default();
         assert_eq!(octet(expansion, port).unwrap_err().kind, ErrorKind::Io);
     }
+
+    #[test]
+    fn dropped_or_cancelled_body_compilation_retires_expansion_ports() {
+        use core::{
+            future::Future,
+            num::NonZeroUsize,
+            pin::pin,
+            task::{Context, Poll, Waker},
+        };
+        for cancel in [false, true] {
+            let (mut vm, files, captured) = monitored(b"data");
+            let token = crate::Cancellation::default();
+            vm.set_cancellation(token.clone()).unwrap();
+            let source = "(import (for (rnrs) run expand) (parrot capture))
+                (define-syntax m (let ((p (open-file-input-port \"input\")))
+                    (remember p) (display \"opened\") (lambda (s) #'41)))
+                (m) 2 3 4 5 6 7 8 9 42";
+            let mut sub = vm.prepare_named("abandon.ss", source).unwrap();
+            assert!(sub.read_slice(NonZeroUsize::MAX).unwrap().is_ready());
+            {
+                let mut running = pin!(sub.start_cooperatively(NonZeroUsize::MIN));
+                let mut cx = Context::from_waker(Waker::noop());
+                while captured.lock().unwrap().is_none() {
+                    assert!(running.as_mut().poll(&mut cx).is_pending());
+                }
+                assert_eq!(files.0.load(Ordering::SeqCst), 1);
+                if cancel {
+                    token.cancel();
+                    let Poll::Ready(Err(error)) = running.as_mut().poll(&mut cx) else {
+                        panic!("expected cancellation")
+                    };
+                    assert_eq!(error.kind, ErrorKind::Cancelled);
+                }
+            }
+            assert_eq!(files.0.load(Ordering::SeqCst), 0);
+            assert_eq!(vm.captured_output(), "opened");
+            let port = captured.lock().unwrap().clone().unwrap();
+            captured_port_is_retired(&mut vm, &port);
+            vm.set_cancellation(crate::Cancellation::default()).unwrap();
+            assert_eq!(vm.eval("(+ 41 1)").unwrap().values, ["42"]);
+        }
+    }
     #[test]
     fn cancelled_transformer_retires_captured_port_before_start_returns() {
         struct Cancel(crate::Cancellation);

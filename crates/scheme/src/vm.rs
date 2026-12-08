@@ -67,13 +67,43 @@ impl Submission<'_> {
     }
 
     /// 读完剩余输入，同步编译并启动 VM。随后由宿主调用 Vm::run_slice 执行。
-    pub fn start(mut self) -> Result<()> {
-        while self.read_slice(NonZeroUsize::MAX)?.is_pending() {}
-        self.vm
-            .cancellation
-            .check()
-            .and_then(|()| self.vm.start_forms(self.forms))
-            .map_err(|error| self.vm.locate_error(error))
+    pub fn start(self) -> Result<()> {
+        crate::arithmetic_slice::finish(self.start_cooperatively(NonZeroUsize::MAX))
+    }
+
+    /// 在驱动 future 的线程读取源码并启动 VM。每批读取步骤和编译输入遍历
+    /// 达到 steps 时唤醒调用方并让出。顶层 body 展开与生成按表单分片，单个宏调用、
+    /// 嵌套表达式、字节码验证与安装仍可同步执行。
+    /// 等待期间可以丢弃 future 并重用 VM，已计入的资源费用保留。
+    pub async fn start_cooperatively(mut self, steps: NonZeroUsize) -> Result<()> {
+        while self.read_slice(steps)?.is_pending() {
+            compiler::yield_to_host().await;
+        }
+        let result = match self.vm.cancellation.check() {
+            Ok(()) => self.vm.start_forms(self.forms, steps).await,
+            Err(error) => Err(error),
+        };
+        result.map_err(|error| self.vm.locate_error(error))
+    }
+}
+
+// 无论宿主轮询完成还是中途释放 future，已发生的展开输出都归还原 VM。
+struct CompilationCapture<'a> {
+    expansion: &'a mut compiler::Expansion,
+    output: &'a mut String,
+    error_output: &'a mut String,
+    limit: usize,
+    close_on_drop: bool,
+}
+impl Drop for CompilationCapture<'_> {
+    fn drop(&mut self) {
+        core::mem::swap(self.output, &mut self.expansion.output);
+        core::mem::swap(self.error_output, &mut self.expansion.error_output);
+        if self.close_on_drop {
+            let _ = self
+                .expansion
+                .close_into(self.output, self.error_output, self.limit);
+        }
     }
 }
 
@@ -1609,12 +1639,16 @@ impl Vm {
         Ok(reader)
     }
 
-    fn start_forms(&mut self, locations: Vec<crate::LocatedDatum>) -> Result<()> {
+    async fn start_forms(
+        &mut self,
+        locations: Vec<crate::LocatedDatum>,
+        steps: NonZeroUsize,
+    ) -> Result<()> {
         if !self.interactive {
             self.library_initializers.clear();
             self.library_states.clear();
         }
-        let mut expansion = self.expansion.take_for_compilation();
+        let expansion = &mut self.expansion;
         expansion.locations = locations;
         expansion.used = 0;
         expansion.filesystem = self.files.filesystem.clone();
@@ -1623,27 +1657,36 @@ impl Vm {
         expansion.native_domain = self.native_domain.clone();
         expansion.host_io = self.host_io.clone();
         expansion.budget = self.heap.budget.clone();
+        debug_assert!(self.output.is_empty() && self.error_output.is_empty());
+        let mut capture = CompilationCapture {
+            expansion,
+            output: &mut self.output,
+            error_output: &mut self.error_output,
+            limit: self.limits.output_bytes,
+            close_on_drop: !self.interactive,
+        };
         let program = if self.interactive {
-            compiler::compile_interaction(
+            compiler::compile_interaction_sliced(
                 &self.limits,
                 self.realm.clone(),
                 &self.library_locations,
                 &self.native_libraries,
-                &mut expansion,
+                capture.expansion,
+                steps,
             )
+            .await
         } else {
-            compiler::compile_libraries(
+            compiler::compile_libraries_sliced(
                 &self.limits,
                 &self.library_locations,
-                &mut expansion,
+                capture.expansion,
                 &self.native_libraries,
+                steps,
             )
+            .await
         };
-        // 本次提交的运行时缓冲区已清空，直接接收展开阶段已验收的两个缓冲区。
-        debug_assert!(self.output.is_empty() && self.error_output.is_empty());
-        core::mem::swap(&mut self.output, &mut expansion.output);
-        core::mem::swap(&mut self.error_output, &mut expansion.error_output);
-        self.expansion = expansion;
+        capture.close_on_drop = false;
+        drop(capture);
         let program = match program {
             Ok(program) => program,
             Err(error) => {
@@ -4233,5 +4276,97 @@ mod control_snapshot_budget_tests {
         assert_eq!(vm.dynamic.len(), 1);
         assert_eq!(vm.frames.len(), 1);
         assert_eq!(vm.resources(), Default::default());
+    }
+}
+
+#[cfg(test)]
+mod cooperative_submission_tests {
+    use crate::{Cancellation, ErrorKind, RunState, Vm};
+    use alloc::task::Wake;
+    use alloc::{format, sync::Arc};
+    use core::{
+        future::Future,
+        num::NonZeroUsize,
+        pin::pin,
+        sync::atomic::{AtomicUsize, Ordering},
+        task::{Context, Poll, Waker},
+    };
+
+    #[derive(Default)]
+    struct Notifications(AtomicUsize);
+    impl Wake for Notifications {
+        fn wake(self: Arc<Self>) {
+            self.wake_by_ref();
+        }
+        fn wake_by_ref(self: &Arc<Self>) {
+            self.0.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+    #[test]
+    fn cooperative_compiler_resumes_after_reading_with_equal_resource_charges() {
+        let program = format!("(begin {} 42)", "1 ".repeat(257));
+        for interactive in [false, true] {
+            let mut reference = Vm::default();
+            let mut vm = Vm::default();
+            if interactive {
+                reference.enable_interaction().unwrap();
+                vm.enable_interaction().unwrap();
+            }
+            reference.start(&program).unwrap();
+            let mut sub = vm.prepare_named("embedded.ss", &program).unwrap();
+            assert!(sub.read_slice(NonZeroUsize::MAX).unwrap().is_ready());
+            {
+                let mut future = pin!(sub.start_cooperatively(NonZeroUsize::new(16).unwrap()));
+                let wakes = Arc::new(Notifications::default());
+                let waker = Waker::from(wakes.clone());
+                let mut polls = 0;
+                loop {
+                    match future.as_mut().poll(&mut Context::from_waker(&waker)) {
+                        Poll::Ready(result) => {
+                            result.unwrap();
+                            break;
+                        }
+                        Poll::Pending => {
+                            polls += 1;
+                            assert_eq!(wakes.0.load(Ordering::Relaxed), polls);
+                        }
+                    }
+                }
+                assert!(polls >= 16);
+            }
+            assert_eq!(vm.resources(), reference.resources());
+            let RunState::Complete(value) = vm.run_slice(10000).unwrap() else {
+                panic!("expected 42")
+            };
+            assert_eq!(value.values, ["42"]);
+        }
+    }
+    #[test]
+    fn abandoning_or_cancelling_compiler_input_preserves_the_interaction() {
+        let source = format!("(set! kept (begin {} 0))", "1 ".repeat(257));
+        for cancel in [false, true] {
+            let mut vm = Vm::default();
+            vm.enable_interaction().unwrap();
+            vm.eval("(define kept 42)").unwrap();
+            let token = Cancellation::default();
+            vm.set_cancellation(token.clone()).unwrap();
+            let mut sub = vm.prepare_named("cancel.ss", &source).unwrap();
+            assert!(sub.read_slice(NonZeroUsize::MAX).unwrap().is_ready());
+            {
+                let mut future = pin!(sub.start_cooperatively(NonZeroUsize::MIN));
+                let mut context = Context::from_waker(Waker::noop());
+                assert!(future.as_mut().poll(&mut context).is_pending());
+                if cancel {
+                    token.cancel();
+                    let Poll::Ready(Err(error)) = future.as_mut().poll(&mut context) else {
+                        panic!("expected cancellation")
+                    };
+                    assert_eq!(error.kind, ErrorKind::Cancelled);
+                }
+            }
+            assert!(!vm.is_running());
+            vm.set_cancellation(Cancellation::default()).unwrap();
+            assert_eq!(vm.eval("kept").unwrap().values, ["42"]);
+        }
     }
 }

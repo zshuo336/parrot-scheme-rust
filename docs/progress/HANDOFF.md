@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 在宿主线程分片编译
+
+新提交接口支持在所属线程分片读取、编译输入遍历、顶层 body 展开和代码生成。双配置 3,520 / 2,943 项逐名通过，迁移断言 4,614 项、共享程序 1,372 项、规范义务 493 条、M7 五组会话及最低 Rust 版本检查通过。主机上 4,096 个宏调用的同步 / 分片最长轮询中位值为 13.400 / 2.211 ms。 `Submission::start_cooperatively` 接收每轮步骤数，允许宿主按需轮询或释放 future。独立程序会在中途释放时关闭展开阶段占用的端口，交互会话可继续使用。整段同步启动继续使用 `Submission::start`。单个宏转换、嵌套表达式、字节码验证和安装仍有同步区段。[远端验收](evidence/jvm-library-phases-worktree-r01-compiler-body-fixed-verified-source/report.json)
+
 ## VM 执行身份与异步宿主等待
 
 旧执行身份或已退役 token 仍由宿主持有时，VM 为新提交申请独立代号。申请失败会返回资源错误，宿主可在同一 VM 重试。独占代号在下一次提交中可复用，实测少一次堆申请。注册异步等待时，身份、槽容量和关闭回调的申请失败均可在原回调内重试。10 个故障组合、双配置 3,517 / 2,941 项、4,614 项迁移断言、1,372 个共享程序和 5 个 M7 仿真会话已通过。[远端验收](evidence/jvm-library-phases-worktree-r01-execution-wait-verified-source/report.json)

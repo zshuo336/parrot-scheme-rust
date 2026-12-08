@@ -565,11 +565,11 @@ impl Number {
         precision: Option<u32>,
         charge: &mut impl FnMut(u64, u64) -> Result<()>,
     ) -> Result<String> {
-        if radix != 10
-            && let Self::Complex(parts) = self
-            && parts.0.is_exact()
-            && let Self::Inexact(y) = parts.1
-        {
+        let imaginary = match self {
+            Self::Complex(parts) if radix != 10 && parts.0.is_exact() => Some(&parts.1),
+            _ => None,
+        };
+        if let Some(Self::Inexact(y)) = imaginary {
             // The pure-imaginary syntax leaves its real zero implicit and exact.
             return crate::number_text::join(&[if y.is_sign_negative() {
                 "#i-0i"
