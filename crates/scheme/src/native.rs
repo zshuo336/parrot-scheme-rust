@@ -1,5 +1,5 @@
 use crate::{Cancellation, Datum, Error, ErrorKind, Limits, Number, Result, Root, Vm};
-use alloc::{collections::BTreeMap, format, string::String, sync::Arc, vec::Vec};
+use alloc::{collections::BTreeMap, string::String, sync::Arc, vec::Vec};
 use core::sync::atomic::{AtomicBool, Ordering};
 
 /// A host-selected execution domain shared by VMs on one scheduler or OS thread.
@@ -17,7 +17,7 @@ impl NativeExecutionDomain {
 
     pub(crate) fn check_entry(&self) -> Result<()> {
         if self.active.load(Ordering::Acquire) {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Native callbacks cannot recursively evaluate Scheme",
             ));
@@ -48,7 +48,7 @@ impl NativeFunction {
         F: for<'a> Fn(&mut NativeContext<'a>, &[Root]) -> Result<Vec<Root>> + Send + Sync + 'static,
     {
         if minimum > maximum || maximum > 4096 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Range,
                 "Native arity must be between 0 and 4096",
             ));
@@ -73,7 +73,7 @@ impl NativeFunction {
             + 'static,
     {
         let mut function = Self::new(minimum, maximum, |_, _| {
-            Err(Error::new(
+            Err(Error::try_message(
                 ErrorKind::State,
                 "Missing asynchronous dispatch",
             ))
@@ -125,19 +125,19 @@ impl NativeLibrary {
             || name == "rnrs"
             || name.starts_with("rnrs ")
         {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Range,
                 "Invalid or reserved native library name",
             ));
         }
         if version.is_empty() || version.len() > 16 || version.iter().any(|v| *v < 0) {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Range,
                 "Native versions require 1 to 16 nonnegative 63-bit components",
             ));
         }
         if functions.is_empty() || functions.len() > 256 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Range,
                 "Native library requires 1 to 256 functions",
             ));
@@ -147,7 +147,7 @@ impl NativeLibrary {
                 || name.starts_with('%')
                 || !matches!(crate::read(name, &Limits::default())?.as_slice(), [Datum::Symbol(parsed)] if parsed == name)
             {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Range,
                     "Invalid native export identifier",
                 ));
@@ -233,13 +233,13 @@ impl NativeContext<'_> {
             .declaration
             .is_some_and(|spec| timeout.is_zero() || timeout > spec.declaration().maximum_wait)
         {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::HostContract,
                 "Host wait exceeds the function contract",
             ));
         }
         if !self.asynchronous || self.pending.is_some() {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Host,
                 "Only one pending registration per asynchronous invocation",
             ));
@@ -250,7 +250,7 @@ impl NativeContext<'_> {
             None => {
                 self.vm.operation_serial =
                     self.vm.operation_serial.checked_add(1).ok_or_else(|| {
-                        Error::new(ErrorKind::Resource, "Operation identity exhausted")
+                        Error::try_message(ErrorKind::Resource, "Operation identity exhausted")
                     })?;
                 self.operation = Some(self.vm.operation_serial);
                 self.vm.operation_serial
@@ -323,7 +323,7 @@ std::thread_local! { static IN_NATIVE: core::cell::Cell<bool> = const { core::ce
 pub(crate) fn check_entry() -> Result<()> {
     #[cfg(feature = "std")]
     if IN_NATIVE.with(|active| active.get()) {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::State,
             "Native callbacks cannot recursively evaluate Scheme",
         ));
@@ -346,7 +346,7 @@ impl Boundary {
                 .active
                 .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
                 .map_err(|_| {
-                    Error::new(
+                    Error::try_message(
                         ErrorKind::State,
                         "Native callbacks cannot recursively evaluate Scheme",
                     )
@@ -377,6 +377,20 @@ pub(crate) fn reserve_results(vm: &Vm, count: usize) -> Result<()> {
     Ok(())
 }
 
+fn name_native_error(failure: &mut Error, prefix: &str, library: &str, name: &str) {
+    // 宿主消息可能含私有数据，即使无法构造公开名称也先清空。
+    failure.message.clear();
+    let length = prefix.len() + library.len() + 1 + name.len();
+    if failure.message.try_reserve_exact(length).is_err() {
+        failure.diagnostic_allocation_failed = true;
+        return;
+    }
+    failure.message.push_str(prefix);
+    failure.message.push_str(library);
+    failure.message.push('/');
+    failure.message.push_str(name);
+}
+
 pub(crate) fn invoke(
     vm: &mut Vm,
     index: usize,
@@ -386,7 +400,7 @@ pub(crate) fn invoke(
         .native_functions
         .get(index)
         .cloned()
-        .ok_or_else(|| Error::new(ErrorKind::State, "Invalid native function"))?;
+        .ok_or_else(|| Error::try_message(ErrorKind::State, "Invalid native function"))?;
     let (name, function) = &registration.library.0.exports[registration.export];
     let boundary = Boundary::enter_in(vm.native_domain.as_ref())?;
     #[cfg(feature = "std")]
@@ -401,23 +415,22 @@ pub(crate) fn invoke(
         } else {
             ErrorKind::Arity
         };
-        return Err(Error::new(kind, "Host argument count mismatch"));
+        return Err(Error::try_message(kind, "Host argument count mismatch"));
     }
     vm.cancellation.check()?;
     let arguments = vm.roots.keep_many(arguments)?;
     #[cfg(feature = "std")]
     let operation = if function.async_body.is_some() || function.registry.is_some() {
-        vm.operation_serial = vm
-            .operation_serial
-            .checked_add(1)
-            .ok_or_else(|| Error::new(ErrorKind::Resource, "Operation identity exhausted"))?;
+        vm.operation_serial = vm.operation_serial.checked_add(1).ok_or_else(|| {
+            Error::try_message(ErrorKind::Resource, "Operation identity exhausted")
+        })?;
         Some(vm.operation_serial)
     } else {
         None
     };
     if let Some(spec) = &function.declaration {
         if !spec.accepts_arguments(vm, &arguments)? {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::HostContract,
                 "Host argument contract mismatch",
             ));
@@ -461,7 +474,7 @@ pub(crate) fn invoke(
         if interrupted {
             crate::ThreadInterrupt::current().interrupt();
             vm.cancellation.cancel();
-            Error::new(ErrorKind::Cancelled, "Native callback interrupted")
+            Error::try_message(ErrorKind::Cancelled, "Native callback interrupted")
         } else {
             error
         }
@@ -477,7 +490,7 @@ pub(crate) fn invoke(
                 ));
             }
             if vm.in_expansion() {
-                let error = Error::new(
+                let error = Error::try_message(
                     ErrorKind::Unsupported,
                     "Asynchronous suspension during expansion is unsupported",
                 );
@@ -498,7 +511,7 @@ pub(crate) fn invoke(
             };
             let error = result
                 .err()
-                .unwrap_or_else(|| Error::new(kind, "Abandoned pending registration"));
+                .unwrap_or_else(|| Error::try_message(kind, "Abandoned pending registration"));
             return Err(vm.abandon_operation(registered, crate::PendingState::Abandoned, error));
         }
         (Ok(crate::HostOutcome::Pending(_)), None) => {
@@ -507,7 +520,7 @@ pub(crate) fn invoke(
             } else {
                 ErrorKind::Host
             };
-            Err(Error::new(kind, "Foreign pending token"))
+            Err(Error::try_message(kind, "Foreign pending token"))
         }
         (Ok(crate::HostOutcome::Done(values)), None) => Ok(values),
         (Err(error), None) => Err(error),
@@ -519,34 +532,37 @@ pub(crate) fn invoke(
         }
         if matches!(error.kind, ErrorKind::Host | ErrorKind::State) {
             error.kind = ErrorKind::Host;
-            error.message = format!(
-                "Native operation failed: {}/{name}",
-                registration.library.name()
+            name_native_error(
+                &mut error,
+                "Native operation failed: ",
+                registration.library.name(),
+                name,
             );
         }
         error
     })?;
     if let Some(spec) = &function.declaration {
         if !spec.accepts_results(vm, &output)? {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::HostContract,
                 "Host result contract mismatch",
             ));
         }
     }
     if output.len() > 4096 {
-        return Err(Error::new(
-            ErrorKind::Host,
-            format!(
-                "Invalid native result count: {}/{name}",
-                registration.library.name()
-            ),
-        ));
+        let mut error = Error::from_message(ErrorKind::Host, String::new());
+        name_native_error(
+            &mut error,
+            "Invalid native result count: ",
+            registration.library.name(),
+            name,
+        );
+        return Err(error);
     }
     reserve_results(vm, output.len())?;
     vm.roots.get_many(&output).map(Some).map_err(|error| {
         if error.kind == ErrorKind::State {
-            Error::new(ErrorKind::Host, "Foreign native result")
+            Error::try_message(ErrorKind::Host, "Foreign native result")
         } else {
             error
         }
@@ -556,7 +572,7 @@ pub(crate) fn invoke(
 impl Vm {
     pub fn add_native_library(&mut self, library: NativeLibrary) -> Result<()> {
         if self.is_running() {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Cannot register native library while running",
             ));
@@ -564,7 +580,7 @@ impl Vm {
         if self.native_libraries.len() >= 256
             || self.native_functions.len() + library.0.exports.len() > 4096
         {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Range,
                 "Native registration limit exceeded",
             ));
@@ -574,7 +590,10 @@ impl Vm {
             .iter()
             .any(|item| item.name() == library.name())
         {
-            return Err(Error::new(ErrorKind::Range, "Duplicate native library"));
+            return Err(Error::try_message(
+                ErrorKind::Range,
+                "Duplicate native library",
+            ));
         }
         self.native_libraries
             .try_reserve(1)
@@ -611,7 +630,7 @@ mod tests {
             if let Ok(library) = library {
                 let mut vm = Vm::default();
                 vm.add_native_library(library).unwrap();
-                let source = format!("(import (host names)) ({name})");
+                let source = alloc::format!("(import (host names)) ({name})");
                 assert_eq!(vm.eval(&source).unwrap().values, ["42"]);
             }
         }

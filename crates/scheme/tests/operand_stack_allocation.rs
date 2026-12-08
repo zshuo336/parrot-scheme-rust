@@ -1859,3 +1859,156 @@ fn host_error_allocation_failures_keep_the_category_and_release_the_payload_once
         }
     }
 }
+
+#[test]
+fn native_diagnostic_name_allocation_keeps_host_errors_private_and_vm_reusable() {
+    use parrot_scheme_rust::{Error, NativeFunction, NativeLibrary};
+    let library_name = "host diagnostics";
+    let function_name = "signal";
+    for oversized in [false, true] {
+        let prefix = if oversized {
+            "Invalid native result count: "
+        } else {
+            "Native operation failed: "
+        };
+        let public = format!("{prefix}{library_name}/{function_name}");
+        for (reject, persistent) in [(false, false), (true, false), (true, true)] {
+            let length = public.len();
+            let function = NativeFunction::new(0, 0, move |context, _| {
+                let outcome = if oversized {
+                    Ok(vec![context.integer(4)?; 4097])
+                } else {
+                    Err(Error::new(ErrorKind::Host, "private driver text"))
+                };
+                ACTIVE.set(Some(Injection {
+                    watch_size: length,
+                    reject_watched_size: reject,
+                    persistent,
+                    ..Injection::default()
+                }));
+                outcome
+            })
+            .unwrap();
+            let library = NativeLibrary::new(
+                library_name,
+                vec![1],
+                [(function_name.into(), function)].into(),
+            )
+            .unwrap();
+            let mut vm = Vm::default();
+            vm.add_native_library(library).unwrap();
+            let result = vm.eval("(import (rnrs) (host diagnostics)) (signal)");
+            let memory = ACTIVE.replace(None).expect("native callback must run");
+            let error = result.unwrap_err();
+            assert_eq!(error.kind, ErrorKind::Host);
+            assert!(memory.first_match > 0);
+            if reject {
+                assert_eq!(memory.first_denied_size, length);
+                assert!(error.message.is_empty());
+            } else {
+                assert_eq!(error.message, public);
+            }
+            vm.collect_garbage();
+            assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+        }
+    }
+}
+
+#[test]
+fn native_registration_errors_preserve_categories_when_diagnostic_storage_is_denied() {
+    use parrot_scheme_rust::{NativeFunction, NativeLibrary};
+    for (case, expected, text) in [
+        (
+            "arity",
+            ErrorKind::Range,
+            "Native arity must be between 0 and 4096",
+        ),
+        (
+            "name",
+            ErrorKind::Range,
+            "Invalid or reserved native library name",
+        ),
+        (
+            "version",
+            ErrorKind::Range,
+            "Native versions require 1 to 16 nonnegative 63-bit components",
+        ),
+        (
+            "empty",
+            ErrorKind::Range,
+            "Native library requires 1 to 256 functions",
+        ),
+        (
+            "export",
+            ErrorKind::Range,
+            "Invalid native export identifier",
+        ),
+        ("duplicate", ErrorKind::Range, "Duplicate native library"),
+        (
+            "running",
+            ErrorKind::State,
+            "Cannot register native library while running",
+        ),
+    ] {
+        let mut diagnostic_index = 0;
+        for mode in ["baseline", "single", "persistent"] {
+            let new_fn = || NativeFunction::new(0, 0, |cx, _| Ok(vec![cx.integer(42)?])).unwrap();
+            let name = if case == "name" { "rnrs" } else { "host new" };
+            let version = if case == "version" { vec![] } else { vec![1] };
+            let export = if case == "export" {
+                "bad name"
+            } else {
+                "answer"
+            };
+            let entries = if case == "empty" {
+                Default::default()
+            } else {
+                [(export.into(), new_fn())].into()
+            };
+            let existing =
+                NativeLibrary::new("host base", vec![1], [("answer".into(), new_fn())].into())
+                    .unwrap();
+            let mut vm = Vm::default();
+            vm.add_native_library(existing.clone()).unwrap();
+            if case == "running" {
+                vm.start("42").unwrap();
+            }
+            ACTIVE.set(Some(Injection {
+                at: diagnostic_index,
+                watch_size: text.len(),
+                persistent: mode == "persistent",
+                ..Injection::default()
+            }));
+            let result = match case {
+                "arity" => NativeFunction::new(2, 1, |_, _| Ok(vec![])).map(drop),
+                "duplicate" | "running" => vm.add_native_library(existing),
+                _ => NativeLibrary::new(name, version, entries).map(drop),
+            };
+            let memory = ACTIVE.replace(None).unwrap();
+            let error = result.unwrap_err();
+            assert_eq!(error.kind, expected, "{case}");
+            if mode == "baseline" {
+                assert_eq!(memory.last_match, memory.requests, "{case}");
+                assert!(memory.last_match > 0);
+                diagnostic_index = memory.last_match;
+                assert_eq!(error.message, text);
+            } else {
+                assert_eq!(memory.first_denied_size, text.len());
+                assert!(error.message.is_empty());
+            }
+            if case == "running" {
+                loop {
+                    if let RunState::Complete(result) = vm.run_slice(64).unwrap() {
+                        assert_eq!(result.values, ["42"]);
+                        break;
+                    }
+                }
+            }
+            vm.collect_garbage();
+            assert_eq!(
+                vm.eval("(import (host base)) (answer)").unwrap().values,
+                ["42"]
+            );
+        }
+    }
+}
