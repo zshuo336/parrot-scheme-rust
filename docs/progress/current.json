@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T03:27:29.630645+00:00",
-  "scope_change": "新增小步 T06-04.285。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-08T03:27:44.608987+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.288。移除 0，父任务新增及移除均为 0。",
   "headline": "回收远端已结束批次的增量编译缓存",
   "current_task_id": "T06-04",
   "current_detail": "核对历史工程验证的 23 道检查原件，清理 10 个已结束构建目录的 Rust 增量编译缓存，共 56150 个文件，按唯一占用释放 17.79 GiB。保留测试二进制、完整 stdout/stderr、源码和发行归档。",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-search-3a6923d-r01-search-software-exit-release",
+      "title": "软件退出与遗留问题逐条裁定",
+      "detail": "逐项核对 61 个父任务及关闭记录。百万节点查找候选的 19 道软件发行检查当前已有 19 道同源码通过报告。该 JVM 批次登记的 1 份失败报告中，1 份已关联专项复验，0 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。 当前候选的列表单片工作量仍可达 1633，后继源码的专项峰值为 65，后继源码另行验收。 循环下标批次的首次差分已关联更正后的完整报告。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-software-exit-release/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "53d3a14224e18b368b2365e78119e99b85b09bba964e67f3563814c96773c253"
+    },
     {
       "id": "jvm-search-3a6923d-r01-search-soak",
       "title": "从百万链表查找修订版 SDK 执行两小时压力验收",
