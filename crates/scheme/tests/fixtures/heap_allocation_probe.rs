@@ -18,8 +18,24 @@ static LATER_DENIALS: AtomicUsize = AtomicUsize::new(0);
 static COUNT_PRINT_ALLOCATIONS: AtomicBool = AtomicBool::new(false);
 static PRINT_ALLOCATION: AtomicUsize = AtomicUsize::new(0);
 static DENY_PRINT_ALLOCATION: AtomicUsize = AtomicUsize::new(0);
+// Ordinal comparisons for synchronous host calls must exclude the test harness thread.
+thread_local! {
+    static INJECTION_THREAD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+static THREAD_FILTER_ENABLED: AtomicBool = AtomicBool::new(false);
+
+fn limit_injection_to_current_thread() {
+    INJECTION_THREAD.with(|enabled| enabled.set(true));
+    THREAD_FILTER_ENABLED.store(true, Ordering::Release);
+}
+
 fn reject(size: usize, alignment: usize) -> bool {
     if !ACTIVE.load(Ordering::Relaxed) {
+        return false;
+    }
+    if THREAD_FILTER_ENABLED.load(Ordering::Acquire)
+        && !INJECTION_THREAD.try_with(|enabled| enabled.get()).unwrap_or(false)
+    {
         return false;
     }
     let persistent = PERSISTENT.load(Ordering::Relaxed);

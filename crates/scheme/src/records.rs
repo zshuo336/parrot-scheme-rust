@@ -204,8 +204,16 @@ pub(crate) fn make_type(vm: &mut Vm, mut t: RecordType) -> Result<Value> {
         t.depth = parent.depth + 1;
         t.opaque |= parent.opaque;
     }
+    let mut vacant = None;
     if let Some(uid) = &t.uid {
-        let existing = vm.record_uids.get(uid).or_else(|| {
+        let existing = match vm.record_uids.binary_search_by(|(key, _)| key.cmp(uid)) {
+            Ok(index) => Some(&vm.record_uids[index].1),
+            Err(index) => {
+                vacant = Some(index);
+                None
+            }
+        }
+        .or_else(|| {
             uid.strip_prefix("parrot:r6rs:")
                 .and_then(|name| vm.condition_types.get(name))
         });
@@ -234,10 +242,15 @@ pub(crate) fn make_type(vm: &mut Vm, mut t: RecordType) -> Result<Value> {
             "Record descriptor limit exceeded",
         ));
     }
-    let uid = t.uid.clone();
+    let insert = t.uid.clone().zip(vacant);
+    if insert.is_some() {
+        vm.record_uids
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Record UID registry allocation failed"))?;
+    }
     let value = vm.heap.alloc(Object::RecordType(t))?;
-    if let Some(uid) = uid {
-        vm.record_uids.insert(uid, value.clone());
+    if let Some((uid, index)) = insert {
+        vm.record_uids.insert(index, (uid, value.clone()));
     }
     Ok(value)
 }
@@ -318,7 +331,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
                 };
                 own.push((symbol(&parts[1])?, mutable));
             }
-            make_type(
+            // Reserve delivery storage before a fresh nongenerative UID becomes visible.
+            let mut result = crate::vm::return_bundle([Value::Unspecified])?;
+            result[0] = make_type(
                 vm,
                 RecordType {
                     name,
@@ -331,7 +346,8 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
                     fields: own,
                     offset: 0,
                 },
-            )?
+            )?;
+            return Ok(Action::Return(result));
         }
         "make-record-constructor-descriptor" | "%make-syntactic-constructor-descriptor" => {
             count(&args, 3)?;
@@ -511,4 +527,55 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
         }
     };
     Action::return_values([value])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alloc::format;
+
+    #[test]
+    fn registry_preserves_uids_through_gc_and_accepts_reuse_at_capacity() {
+        fn record(uid: Arc<str>, sealed: bool) -> RecordType {
+            RecordType {
+                name: uid.clone(),
+                uid: Some(uid),
+                parent: None,
+                sealed,
+                opaque: false,
+                declared_opaque: false,
+                depth: 1,
+                fields: Vec::new(),
+                offset: 0,
+            }
+        }
+        let mut vm = Vm::default();
+        let mut records = Vec::new();
+        for step in 0..4096 {
+            let uid: Arc<str> = format!("uid-{:04}", (step * 37) % 4096).into();
+            let descriptor = make_type(&mut vm, record(uid.clone(), false)).unwrap();
+            records.push((uid, descriptor));
+        }
+        assert_eq!(vm.record_uids.len(), 4096);
+        vm.try_collect_garbage().unwrap();
+        for (uid, descriptor) in &records {
+            assert_eq!(
+                make_type(&mut vm, record(uid.clone(), false)).unwrap(),
+                *descriptor
+            );
+        }
+        assert_eq!(
+            make_type(&mut vm, record("overflow".into(), false))
+                .unwrap_err()
+                .kind,
+            ErrorKind::Restriction
+        );
+        assert_eq!(
+            make_type(&mut vm, record(records[12].0.clone(), true))
+                .unwrap_err()
+                .kind,
+            ErrorKind::Assertion
+        );
+        assert_eq!(vm.record_uids.len(), 4096);
+    }
 }

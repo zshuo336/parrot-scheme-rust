@@ -3882,6 +3882,7 @@ fn inspection_returns_resource_errors_through_disassembly_and_finalization() {
         run_allocation_children(NAME, CHILD, &["inspect", "disassemble"]);
         return;
     };
+    limit_injection_to_current_thread();
     let bytecode = allocation_mode(&mode) == "disassemble";
     let libraries = BTreeMap::new();
     let source = "(import (rnrs)) (define (outer x) (lambda (y) (+ x y)))
@@ -3912,11 +3913,24 @@ fn inspection_returns_resource_errors_through_disassembly_and_finalization() {
     let expected = inspected.unwrap();
     assert_eq!(plain.source_sha256, expected.source_sha256);
     assert_eq!(plain.source_sha256.len(), 64);
-    assert_eq!(last > first, bytecode);
+    if bytecode {
+        assert!(last > first, "disassembly must allocate its output");
+    } else {
+        assert_eq!(
+            first, last,
+            "inspection must reach the same final allocation"
+        );
+    }
     for ordinal in first..=last {
         let (result, _) = inspect(bytecode, ordinal);
         assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0, "{ordinal}");
         assert_eq!(result.unwrap_err().kind, ErrorKind::Resource, "{ordinal}");
+        if ordinal == last {
+            assert_eq!(
+                FAILED_BYTES.load(Ordering::Relaxed),
+                expected.source_sha256.len()
+            );
+        }
         let retry = inspect(bytecode, 0).0.unwrap();
         assert_eq!(retry.bytecode(), expected.bytecode());
         assert_eq!(retry.source_sha256, expected.source_sha256);
@@ -4103,4 +4117,116 @@ fn record_fields_and_compound_conditions_recover_at_call_allocations() {
         "(and (eq? result 'old) (eq? (read-slot e) 'original))",
         check,
     );
+}
+
+#[test]
+fn rejected_record_type_creation_leaves_a_fresh_uid_available() {
+    const TEST: &str = "rejected_record_type_creation_leaves_a_fresh_uid_available";
+    const CHILD: &str = "PARROT_SCHEME_RECORD_TYPE_DENIAL";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["fresh", "existing", "anonymous"]);
+        return;
+    };
+    let op = "make-record-type-descriptor";
+    let setup = "(define out 'old) (define fields '#((mutable x) (immutable y)))";
+    let (init, uid, unchanged, check) = match allocation_mode(&mode) {
+        "fresh" => (
+            setup.to_owned(),
+            "'fresh",
+            // Compatible declarations resolve to the first descriptor. A different name
+            // tells us whether the rejected call published its UID.
+            "(and (eq? out 'old) (eq? 'alternate (record-type-name (make-record-type-descriptor 'alternate #f 'fresh #f #f fields))))",
+            "(eq? out (make-record-type-descriptor 'candidate #f 'fresh #f #f fields))",
+        ),
+        "existing" => (
+            format!(
+                "{setup} (define prior (make-record-type-descriptor 'candidate #f 'used #f #f fields))"
+            ),
+            "'used",
+            "(eq? out 'old)",
+            "(eq? out prior)",
+        ),
+        "anonymous" => (
+            setup.to_owned(),
+            "#f",
+            "(eq? out 'old)",
+            "(record-type-generative? out)",
+        ),
+        _ => unreachable!(),
+    };
+    check_call_recovery(
+        op,
+        &init,
+        &format!("(set! out ({op} 'candidate #f {uid} #f #f fields))"),
+        unchanged,
+        check,
+    );
+}
+
+#[test]
+fn continuations_recover_after_refused_capture_and_restore() {
+    const TEST: &str = "continuations_recover_after_refused_capture_and_restore";
+    const CHILD: &str = "PARROT_SCHEME_CONTINUATION_DENIAL";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            TEST,
+            CHILD,
+            &[
+                "capture",
+                "wind-capture",
+                "restore",
+                "wind-restore",
+                "transfer-capture",
+            ],
+        );
+        return;
+    };
+    let init = "(define value 0) (define keep #f) (define (noop) #t)";
+    let (op, setup, call, unchanged, check) = match allocation_mode(&mode) {
+        "capture" => (
+            "call-with-current-continuation",
+            init.to_owned(),
+            "(set! value (+ 3 (call/cc (lambda (k) 9))))",
+            "(zero? value)",
+            "(= value 12)",
+        ),
+        "wind-capture" => (
+            "call-with-current-continuation",
+            init.to_owned(),
+            "(set! value (with-exception-handler noop (lambda () (dynamic-wind noop (lambda () (+ 3 (call/cc (lambda (k) 9)))) noop))))",
+            "(zero? value)",
+            "(= value 12)",
+        ),
+        "restore" => (
+            "#<procedure>",
+            format!("{init} (set! value (+ 3 (call/cc (lambda (k) (set! keep k) 2))))"),
+            "(keep 9)",
+            "(= value 5)",
+            "(= value 12)",
+        ),
+        "wind-restore" => (
+            "#<procedure>",
+            format!(
+                "{init} (set! value (with-exception-handler noop (lambda () (dynamic-wind noop (lambda () (+ 3 (call/cc (lambda (k) (set! keep k) 2)))) noop))))"
+            ),
+            "(keep 9)",
+            "(= value 5)",
+            "(= value 12)",
+        ),
+        "transfer-capture" => (
+            "call-with-current-continuation",
+            format!(
+                "{init} (define jumping #f)
+                (set! value (dynamic-wind
+                    (lambda () (if jumping (call/cc (lambda (k) #t)) #f))
+                    (lambda () (+ 3 (call/cc (lambda (k) (set! keep k) 2))))
+                    noop))"
+            ),
+            "(begin (set! jumping #t) (keep 9))",
+            "(= value 5)",
+            "(= value 12)",
+        ),
+        _ => unreachable!(),
+    };
+    check_call_recovery(op, &setup, call, unchanged, check);
 }

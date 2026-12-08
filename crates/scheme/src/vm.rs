@@ -15,6 +15,7 @@ mod export_datum;
 pub(crate) mod list_spine;
 #[path = "printer.rs"]
 mod printer;
+mod snapshot;
 use core::{num::NonZeroUsize, task::Poll};
 pub use debug::{DebugEvent, DebugFrame, DebugMode, DebugSnapshot, DebugTrace, Debugger};
 
@@ -599,7 +600,7 @@ pub struct Vm {
     pub(crate) syntax_temporary: u64,
     dynamic: Vec<Dynamic>,
     dynamic_id: u64,
-    pub(crate) record_uids: BTreeMap<alloc::sync::Arc<str>, Value>,
+    pub(crate) record_uids: Vec<(alloc::sync::Arc<str>, Value)>,
     pub(crate) condition_types: BTreeMap<String, Value>,
     activations: Vec<Activation>,
     activation: u64,
@@ -674,12 +675,7 @@ impl Vm {
         if let Some(budget) = &self.heap.budget {
             budget.reserve(bytes as u64, 0, 0, (bytes as u64).div_ceil(8))?;
         }
-        let mut copied = Vec::new();
-        copied
-            .try_reserve_exact(contexts.len())
-            .map_err(|_| Error::allocation_failed("Dynamic context allocation failed"))?;
-        copied.extend_from_slice(contexts);
-        Ok(copied)
+        snapshot::dynamics(self, contexts)
     }
     fn push_dynamic(&mut self, context: Dynamic) -> Result<()> {
         self.charge_work(0)?;
@@ -1261,7 +1257,7 @@ impl Vm {
             syntax_temporary: 0,
             dynamic: Vec::new(),
             dynamic_id: 0,
-            record_uids: BTreeMap::new(),
+            record_uids: Vec::new(),
             condition_types: BTreeMap::new(),
             activations: Vec::new(),
             expansion_retired: false,
@@ -2236,7 +2232,7 @@ impl Vm {
         for context in &self.dynamic {
             context.roots(&mut roots, &mut scan)?;
         }
-        scan.copy_iter(&mut roots, self.record_uids.values())?;
+        scan.copy_iter(&mut roots, self.record_uids.iter().map(|(_, rtd)| rtd))?;
         scan.copy_iter(&mut roots, self.condition_types.values())?;
         if let Some(v) = &self.result {
             scan.copy(&mut roots, v)?;
@@ -2561,7 +2557,7 @@ impl Vm {
             {
                 self.set_handlers(handlers)?;
                 self.push_frame(Frame::Transfer {
-                    target: Box::new(target),
+                    target: snapshot::boxed(target)?,
                     values,
                     entering: None,
                 })?;
@@ -2585,7 +2581,7 @@ impl Vm {
                 self.set_handlers(self.copy_dynamic(handlers)?)?;
                 let before = before.clone();
                 self.push_frame(Frame::Transfer {
-                    target: Box::new(target),
+                    target: snapshot::boxed(target)?,
                     values,
                     entering: Some(context),
                 })?;
@@ -2957,13 +2953,11 @@ impl Vm {
                     primitives::Action::Capture(p) => {
                         let bytes = Continuation::snapshot_bytes(&self.frames, &self.dynamic);
                         self.charge_snapshot(bytes)?;
-                        let k = self.heap.alloc(Object::Continuation(Continuation {
-                            frames: self.frames.clone(),
-                            dynamic: self.dynamic.clone(),
-                            activation: self.activation,
-                        }))?;
+                        let target =
+                            snapshot::copy(self, &self.frames, &self.dynamic, self.activation)?;
+                        let k = self.heap.alloc(Object::Continuation(target))?;
                         proc = p;
-                        args = vec![k];
+                        args = return_bundle([k])?;
                     }
                     primitives::Action::Wind(before, thunk, after) => {
                         let handlers = self.handlers()?;
@@ -3221,7 +3215,12 @@ impl Vm {
             }
             Object::Continuation(target) => {
                 self.charge_snapshot(target.logical_bytes())?;
-                Ok(object.clone())
+                Ok(Object::Continuation(snapshot::copy(
+                    self,
+                    &target.frames,
+                    &target.dynamic,
+                    target.activation,
+                )?))
             }
             Object::Native(_) | Object::Closure { .. } => Ok(object.clone()),
             _ => Err(Error::try_message(ErrorKind::Type, "Expected procedure")),

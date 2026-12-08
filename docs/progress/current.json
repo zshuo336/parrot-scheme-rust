@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T04:33:03.715425+00:00",
-  "scope_change": "新增小步 T06-02.270。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "核验当前语言 SDK 的 56 个依赖许可",
-  "current_task_id": "T06-02",
-  "current_detail": "逐个重放依赖的来源和许可，56 个记录均具备对应许可材料。",
+  "updated": "2026-12-08T04:40:37.655994+00:00",
+  "scope_change": "新增小步 T04-04.379。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "修复 Scheme 异常条件构造时的分配拒绝",
+  "current_task_id": "T04-04",
+  "current_detail": "原实现 4 个隔离子进程中止。修订后 error 和 assertion-violation 在有无标准特性、单次与持续拒绝共 8 组，逐序验证 68 次真实拒绝后的返回、原状态、GC 及同 VM 重试。Unicode 消息快照和 irritants 对象身份均经验证。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-fixnum-70823a5-r01-failure-conditions",
+      "title": "逐分配验证 Scheme 条件构造、传递与恢复",
+      "detail": "原实现 4 个隔离子进程中止。修订后 error 和 assertion-violation 在有无标准特性、单次与持续拒绝共 8 组，逐序验证 68 次真实拒绝后的返回、原状态、GC 及同 VM 重试。Unicode 消息快照和 irritants 对象身份均经验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-failure-conditions/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "00a6ecc2de7f3369ff845330e36887b58eca95abdd70c36940920d7a1ac67a55"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-controlkit-workspace",
+      "title": "记录与续延修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,418 项、排除 CLI 的无默认特性配置 2,862 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-controlkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3852c19d1f8134cba0476e5b065e38f2ed5fd8bc1c71c13ddcc528a51a6ba83f"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-controlkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-controlkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "abb7bb4889fbfb0c66aafe2337dd8c4a5545ac5302418067f6a50e0e615a8711"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-controlkit-install",
+      "title": "记录与续延修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-controlkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "36d90cda17feb97c6016f7a4265c570e8590862f2191b21fba476cbfdfd3a492"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-controlkit-migration",
+      "title": "将 4560 个迁移断言绑定到本次发行源码",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-controlkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9efeb083ddc870c56b5ae363000d425e3893d15747f6e19df7a2cd7a7b905ec4"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-controlkit-differential",
+      "title": "将 1341 个双 VM 输出绑定到本次发行源码",
+      "detail": "差分 1341/1341 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-controlkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dd2503a18f68dd0c2f6695be5b3567665d08866270bc5120555deda110f3721d"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-controlkit-linux-repeat",
+      "title": "核验记录与续延修订版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-controlkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6f944b72edad2842717eab399f4ed485f4de0e9165f489e60a9ea490ae94eb93"
+    },
     {
       "id": "jvm-fixnum-70823a5-r01-controlkit-license",
       "title": "核验当前语言 SDK 的 56 个依赖许可",

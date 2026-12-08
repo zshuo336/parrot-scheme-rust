@@ -288,7 +288,7 @@ pub(crate) fn initialize(vm: &mut Vm) -> Result<()> {
         vm.heap.set_binding(&vm.global, d.name, Some(rtd))?;
     }
     // Standard condition descriptors do not occupy the user nongenerative registry.
-    vm.record_uids.clear();
+    vm.record_uids = Vec::new();
     Ok(())
 }
 pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Value> {
