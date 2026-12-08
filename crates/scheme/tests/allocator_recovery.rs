@@ -4230,3 +4230,37 @@ fn continuations_recover_after_refused_capture_and_restore() {
     };
     check_call_recovery(op, &setup, call, unchanged, check);
 }
+
+#[test]
+fn raised_failures_recover_at_each_call_allocation() {
+    const NAME: &str = "raised_failures_recover_at_each_call_allocation";
+    const CHILD: &str = "PARROT_SCHEME_FAILURE_CONDITION_ALLOCATION";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["error", "assertion-violation"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let op = allocation_mode(&mode);
+    let init = "(define msg (string-copy \"Aλ😀\")) (define arg (vector 1 2))
+                (define saved 'original)";
+    let (who, detail) = if op == "error" {
+        (
+            "'producer",
+            "(and (error? saved) (eq? (condition-who saved) 'producer))",
+        )
+    } else {
+        (
+            "#f",
+            "(and (assertion-violation? saved) (not (who-condition? saved)))",
+        )
+    };
+    let program =
+        format!("(set! saved (guard (e (else e)) ({op} {who} msg arg 'last) 'unexpected))");
+    let unchanged = "(and (eq? saved 'original) (string=? msg \"Aλ😀\") (= (vector-ref arg 0) 1))";
+    let expected = format!(
+        "(and {detail} (equal? (condition-irritants saved) (list arg 'last))
+              (eq? (car (condition-irritants saved)) arg)
+              (begin (string-set! msg 0 #\\Z) (string=? (condition-message saved) \"Aλ😀\")))"
+    );
+    check_call_recovery(op, init, &program, unchanged, &expected);
+}

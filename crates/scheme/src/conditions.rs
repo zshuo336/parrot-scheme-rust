@@ -1,9 +1,9 @@
 use crate::{
     Error, ErrorKind, Result,
     heap::{Object, Value},
-    vm::{Bundle, Vm},
+    vm::{Bundle, Vm, return_bundle},
 };
-use alloc::{string::ToString, vec, vec::Vec};
+use alloc::{string::ToString, vec::Vec};
 
 pub(crate) struct Definition {
     pub name: &'static str,
@@ -394,24 +394,39 @@ impl Vm {
         who: Option<Value>,
         irritants: Bundle,
     ) -> Result<Value> {
+        let mut chars = Vec::new();
+        chars
+            .try_reserve_exact(message.chars().count())
+            .map_err(|_| Error::allocation_failed("Condition message allocation failed"))?;
+        chars.extend(message.chars());
+        self.failure_condition_chars(kind, chars, who, &irritants)
+    }
+
+    pub(crate) fn failure_condition_chars(
+        &mut self,
+        kind: &str,
+        message: Vec<char>,
+        who: Option<Value>,
+        irritants: &[Value],
+    ) -> Result<Value> {
         let category = self.condition(
             kind,
             if kind == "&syntax" {
-                vec![Value::Boolean(false), Value::Boolean(false)]
+                return_bundle([Value::Boolean(false), Value::Boolean(false)])?
             } else {
                 Vec::new()
             },
         )?;
-        let text = self
-            .heap
-            .alloc(Object::String(message.chars().collect(), false))?;
-        let text = self.condition("&message", vec![text])?;
-        let irritants = self.list(&irritants, Value::Nil, false)?;
-        let irritants = self.condition("&irritants", vec![irritants])?;
-        let mut parts = vec![category, text, irritants];
-        if let Some(who) = who {
-            parts.push(self.condition("&who", vec![who])?);
-        }
+        let text = self.heap.alloc(Object::String(message, false))?;
+        let text = self.condition("&message", return_bundle([text])?)?;
+        let irritants = self.list(irritants, Value::Nil, false)?;
+        let irritants = self.condition("&irritants", return_bundle([irritants])?)?;
+        let parts = if let Some(who) = who {
+            let who = self.condition("&who", return_bundle([who])?)?;
+            return_bundle([category, text, irritants, who])?
+        } else {
+            return_bundle([category, text, irritants])?
+        };
         self.heap.alloc(Object::Condition(parts))
     }
 }

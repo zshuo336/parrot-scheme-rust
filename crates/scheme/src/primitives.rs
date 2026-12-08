@@ -1113,21 +1113,26 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             {
                 return Err(err(ErrorKind::Type, "Invalid who"));
             }
-            let message = string(vm, &a[1])?.iter().collect::<alloc::string::String>();
+            let source = string(vm, &a[1])?;
+            let mut message = Vec::new();
+            message
+                .try_reserve_exact(source.len())
+                .map_err(|_| Error::allocation_failed("Condition message allocation failed"))?;
+            message.extend_from_slice(source);
             let who = if a[0] == Value::Boolean(false) {
                 None
             } else {
                 Some(a[0].clone())
             };
-            let condition = vm.failure_condition(
+            let condition = vm.failure_condition_chars(
                 if name == "error" {
                     "&error"
                 } else {
                     "&assertion"
                 },
-                &message,
+                message,
                 who,
-                a[2..].to_vec(),
+                &a[2..],
             )?;
             return Ok(Action::Raise(condition, false));
         }

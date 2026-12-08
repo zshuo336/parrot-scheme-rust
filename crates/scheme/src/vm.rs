@@ -2622,13 +2622,14 @@ impl Vm {
         let DynamicKind::Handler(handler) = self.dynamic[index].kind.clone() else {
             unreachable!()
         };
+        let args = return_bundle([condition])?;
         let saved = self.copy_dynamic(&self.dynamic)?;
-        self.dynamic.remove(index);
         self.push_frame(Frame::Raised {
             dynamic: saved,
             continuable,
         })?;
-        self.pending = Some((handler, vec![condition]));
+        self.dynamic.remove(index);
+        self.pending = Some((handler, args));
         Ok(())
     }
     fn step(&mut self) -> Result<()> {

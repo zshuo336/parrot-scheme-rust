@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-fixnum-70823a5-r01-failure-conditions",
+  "revision": "jvm-fixnum-70823a5-r01-failures-language",
   "active_task_ids": [
     "T00-01",
     "T00-02",
