@@ -1,8 +1,8 @@
 {
   "standard": "R6RS",
   "complete_conformance": false,
-  "jvm_commit": "0b2b0af7388cf98111e877b96068fd4a237cc532",
-  "jvm_archive_sha256": "f2216143706a5a0649e1c1066c58d89353ae4126eb71227df8448b3aa6563e80",
+  "jvm_commit": "2cc8f37f76720de4864625bc2d2d6204db3fdc1b",
+  "jvm_archive_sha256": "829f92a22ffe9b2227b397a59d69f523d004fd4877419e36f956d89dd2e461f7",
   "declarations": {
     "declaration-ca9907d525037e00baaf": {
       "signature": "<number> syntax",
@@ -15290,6 +15290,18 @@
         "DescriptorContractTest#evalChecksItsArityAndEnvironmentDomainWhileAllowingEmptyEnvironments"
       ]
     },
+    "EVAL-EXPLICIT-SYNTAX-CONDITION": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-13.html#node_sec_12.9",
+      "requirement": "eval 展开时保留宏提供的条件对象及其字段。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "核对 who、message、原始宏使用及出错标识符，处理后复用环境。",
+      "negative": "宏的 subform 不能被整个 eval 表达式或假值替换。",
+      "bundle": "r6rs-eval-obligations.json",
+      "methods": [
+        "EvalConditionTest#evalPreservesExplicitTransformerConditionsAndTheOffendingIdentifier"
+      ]
+    },
     "EXP-001": {
       "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-13.html",
       "requirement": "定义不能重新绑定本条或先前定义未延迟部分在展开中已使用的标识符。包括展开到定义的宏调用、拼接结构、变换器实际自由引用和绑定比较。",
@@ -16641,6 +16653,57 @@
       "bundle": "r6rs-lexical-obligations.json",
       "methods": [
         "ReaderTest#limitsDepthAndSourceBytesBeforeStackOverflow"
+      ]
+    },
+    "DATUM-BOOLEAN": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-7.html#node_sec_4.2.5",
+      "requirement": "真和假按标准拼写读入。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "Reader 与端口读入两种真值。",
+      "negative": "在布尔词法单元后连接非法字符触发词法错误。",
+      "bundle": "r6rs-lexical-obligations.json",
+      "methods": [
+        "R6rsLexicalExamplesTest#booleansAndEscapedIdentifiersHaveIndependentValues",
+        "R6rsLexicalBoundaryTest#abbreviationPrefixesDoNotTerminateIdentifiersNumbersBooleansCharactersOrDots"
+      ]
+    },
+    "DATUM-COMPOUND": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-7.html#node_sec_4.3",
+      "requirement": "按定界符读入点对、列表、向量和字节向量。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "嵌套复合 datum 与括号、方括号中的点尾。",
+      "negative": "拒绝未配对定界符、缺失点尾和多余元素。",
+      "bundle": "r6rs-lexical-obligations.json",
+      "methods": [
+        "R6rsLexicalExamplesTest#datumExamplesDistinguishDataFromEvaluationAndRequireMatchingDelimiters",
+        "R6rsReaderGrammarTest#compoundGrammarAndAllEightAbbreviationsProduceTheExpectedData"
+      ]
+    },
+    "DATUM-VECTOR": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-7.html#node_sec_4.3.3",
+      "requirement": "向量外部形式允许空向量和嵌套元素。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "读取标准示例中的数、嵌套列表和字符串。",
+      "negative": "向量中出现显式点尾时报告词法错误。",
+      "bundle": "r6rs-lexical-obligations.json",
+      "methods": [
+        "R6rsLexicalExamplesTest#datumExamplesDistinguishDataFromEvaluationAndRequireMatchingDelimiters",
+        "R6rsReaderGrammarTest#compoundGrammarAndAllEightAbbreviationsProduceTheExpectedData"
+      ]
+    },
+    "DATUM-OCTETS": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-7.html#node_sec_4.3.4",
+      "requirement": "按精确八位无符号整数读取字节向量。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "读取空字节向量以及 2、24、123。",
+      "negative": "拒绝负数、256、不精确数、分数、标识符和点尾。",
+      "bundle": "r6rs-lexical-obligations.json",
+      "methods": [
+        "R6rsLexicalExamplesTest#datumExamplesDistinguishDataFromEvaluationAndRequireMatchingDelimiters"
       ]
     },
     "LIM-001": {
@@ -19143,6 +19206,22 @@
         "TopLevelProgramTest#libraryAndInternalBodiesStillRequireDefinitionsBeforeExpressions"
       ]
     },
+    "TOP-INTERLEAVED-EVALUATION": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-11.html#node_sec_8.2",
+      "requirement": "顶层程序中的表达式可以出现在定义之前，按展开后的正文求值。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "记录源顺序中的副作用、宏生成定义和非最终表达式的多值。",
+      "negative": "前向读取得到未初始化错误，受保护的作用域内仍按相应正文规则处理。",
+      "bundle": "r6rs-top-level-obligations.json",
+      "methods": [
+        "TopLevelProgramTest#variableDefinitionsAndExpressionsMayBeInterleavedInSourceOrder",
+        "TopLevelProgramTest#forwardReferencesKeepTheWholeProgramRegionAndUninitializedChecks",
+        "TopLevelProgramTest#syntaxDefinitionsAndMacroGeneratedDefinitionsCanFollowExpressions",
+        "TopLevelProgramTest#nonfinalExpressionsDiscardAnyValueCountAndFinalExpressionsPreserveIt",
+        "PackagedCliIT#topLevelInterleavingSurvivesPackagedLibraryMacroExpansion"
+      ]
+    },
     "TC-01": {
       "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-9.html#node_sec_8.2.4",
       "requirement": "同一预定义codec重复调用保持eqv?身份。",
@@ -21171,6 +21250,11 @@
       ],
       "3": [
         "java_0378_enumerationtest_constructorsremoveduplicatesandkeepuniverseorder_3"
+      ]
+    },
+    "EvalConditionTest#evalPreservesExplicitTransformerConditionsAndTheOffendingIdentifier": {
+      "1": [
+        "java_1552_evalconditiontest_evalpreservesexplicittransformerconditionsandtheoffendingidentifier_1"
       ]
     },
     "EvalConditionTest#exportedVariablesAndMacrosAreCheckedInTheEvalContext": {
@@ -33531,25 +33615,30 @@
       "declaration-9993dd00b9beb07175a3"
     ],
     "java_1423_toplevelprogramtest_forwardreferenceskeepthewholeprogramregionanduninitializedchecks_1": [
-      "TOP-003"
+      "TOP-003",
+      "TOP-INTERLEAVED-EVALUATION"
     ],
     "java_1424_toplevelprogramtest_forwardreferenceskeepthewholeprogramregionanduninitializedchecks_2": [
-      "TOP-003"
+      "TOP-003",
+      "TOP-INTERLEAVED-EVALUATION"
     ],
     "java_1425_toplevelprogramtest_forwardreferenceskeepthewholeprogramregionanduninitializedchecks_3": [
-      "TOP-003"
+      "TOP-003",
+      "TOP-INTERLEAVED-EVALUATION"
     ],
     "java_1426_toplevelprogramtest_syntaxdefinitionsandmacrogenerateddefinitionscanfollowexpressions_1": [
       "TOP-001",
       "TOP-002",
-      "TOP-003"
+      "TOP-003",
+      "TOP-INTERLEAVED-EVALUATION"
     ],
     "java_1427_toplevelprogramtest_recordsconditionsandenumerationscanfollowexpressions_1": [
       "TOP-001",
       "TOP-002"
     ],
     "java_1428_toplevelprogramtest_nonfinalexpressionsdiscardanyvaluecountandfinalexpressionspreserveit_2": [
-      "TOP-005"
+      "TOP-005",
+      "TOP-INTERLEAVED-EVALUATION"
     ],
     "java_1429_toplevelprogramtest_toplevelflexibilitydoesnotpermitduplicateorimportedbindings_1": [
       "TOP-006"
@@ -34167,6 +34256,9 @@
       "SYN-MIXED-WRAPS",
       "SYN-WRAPPED-CONSTANT-CDR"
     ],
+    "java_1552_evalconditiontest_evalpreservesexplicittransformerconditionsandtheoffendingidentifier_1": [
+      "EVAL-EXPLICIT-SYNTAX-CONDITION"
+    ],
     "java_alignment_contracts::identifier_setters_accept_vector_dotted_and_nested_patterns_in_both_paths": [
       "ITP-001",
       "ITP-004"
@@ -34554,7 +34646,8 @@
     "java_boundary_models::top_level_source_order_and_final_value_bundles_are_preserved": [
       "TOP-001",
       "TOP-004",
-      "TOP-005"
+      "TOP-005",
+      "TOP-INTERLEAVED-EVALUATION"
     ],
     "java_boundary_models::version_matching_preserves_every_boolean_grammar_shape": [
       "LIV-008",
@@ -35711,6 +35804,7 @@
     ],
     "java_reader_grammar::abbreviation_prefixes_never_terminate_atomic_tokens_or_dots": [
       "DAT-003",
+      "DATUM-BOOLEAN",
       "LEX-002",
       "LEX-019",
       "declaration-565496ccea9138535622",
@@ -35738,6 +35832,8 @@
       "DAT-005",
       "DAT-006",
       "DAT-007",
+      "DATUM-COMPOUND",
+      "DATUM-VECTOR",
       "LEX-004"
     ],
     "java_reader_grammar::decimal_mantissa_input_is_not_prerounded_to_double": [
@@ -35779,6 +35875,7 @@
     ],
     "java_reader_grammar::official_booleans_and_escaped_identifiers": [
       "DAT-001",
+      "DATUM-BOOLEAN",
       "LEX-001",
       "LEX-004",
       "LEX-015",
@@ -35808,7 +35905,10 @@
       "DAT-003",
       "DAT-004",
       "DAT-005",
-      "DAT-006"
+      "DAT-006",
+      "DATUM-COMPOUND",
+      "DATUM-OCTETS",
+      "DATUM-VECTOR"
     ],
     "java_reader_grammar::official_string_rejections_keep_lexical_and_port_conditions": [
       "LEX-001",
@@ -36147,7 +36247,8 @@
     ],
     "packaged::java_packaged_28": [
       "TOP-002",
-      "TOP-004"
+      "TOP-004",
+      "TOP-INTERLEAVED-EVALUATION"
     ],
     "packaged::java_packaged_40": [
       "LIM-001",
@@ -36436,6 +36537,6 @@
       "declaration-ee3db47ba37fbc24ed78"
     ]
   },
-  "standard_report_sha256": "a8d7d3d3480077f30c71221bf01eb7261cf7b864e97eb176ba4934e2a54fd962",
-  "migration_report_sha256": "798d860a723b114da0d49919ba18f246c4bc65863ed4bbc78f343b4856d49802"
+  "standard_report_sha256": "96738e8b0cad63a3d1202c4abdbe929f6297e80fcc29a2d482db963645442dc8",
+  "migration_report_sha256": "1ad2553b8ef5ef8b7efe0137e585956102a715477273189becf8e2cab1a302f0"
 }

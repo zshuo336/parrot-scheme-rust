@@ -4488,3 +4488,120 @@ fn record_errors_survive_diagnostic_allocation_failure() {
         ["#t"]
     );
 }
+
+mod file_reads {
+    use super::*;
+    use parrot_scheme_rust::{
+        FileError, FileErrorKind, FileHandle, FileOptions, FileResult, FileSystem,
+    };
+    use std::sync::Arc;
+
+    struct Device;
+    struct Reader(String, bool);
+
+    impl FileSystem for Device {
+        fn open(&self, name: &str, _: FileOptions) -> FileResult<Box<dyn FileHandle>> {
+            Ok(Box::new(Reader(name.to_owned(), false)))
+        }
+        fn delete(&self, _: &str) -> FileResult<()> {
+            unreachable!()
+        }
+        fn exists(&self, _: &str) -> FileResult<bool> {
+            Ok(true)
+        }
+    }
+
+    impl FileHandle for Reader {
+        fn read(&mut self, buffer: &mut [u8]) -> FileResult<usize> {
+            if self.1 {
+                return Ok(0);
+            }
+            self.1 = true;
+            buffer.fill(65);
+            match self.0.as_str() {
+                "error" => Err(FileError {
+                    kind: FileErrorKind::Read,
+                    message: "read failed".into(),
+                }),
+                "oversized" => Ok(buffer.len() + 1),
+                "empty" => Ok(0),
+                "partial" => Ok(buffer.len().min(2)),
+                _ => Ok(buffer.len()),
+            }
+        }
+        fn write(&mut self, _: &[u8]) -> FileResult<usize> {
+            unreachable!()
+        }
+        fn position(&mut self) -> FileResult<u64> {
+            Ok(0)
+        }
+        fn seek(&mut self, _: u64) -> FileResult<()> {
+            Ok(())
+        }
+    }
+
+    fn session() -> Vm {
+        let mut vm = Vm::default();
+        vm.set_filesystem(Some(Arc::new(Device))).unwrap();
+        vm.enable_interaction().unwrap();
+        vm.eval("(define buf (make-bytevector 8200 90))").unwrap();
+        vm
+    }
+
+    #[test]
+    fn callback_commits_only_the_reported_prefix() {
+        for (mode, expected) in [
+            ("error", "(read 90 90 90 90 90 90)"),
+            ("oversized", "(assertion 90 90 90 90 90 90)"),
+            ("empty", "(0 90 90 90 90 90 90)"),
+            ("partial", "(2 90 65 65 90 90 90)"),
+            ("full", "(4 90 65 65 65 65 90)"),
+        ] {
+            let mut vm = session();
+            let program = format!(
+                r#"(let* ((p (open-file-input-port "{mode}"))
+                (n (guard (c ((i/o-read-error? c) 'read)
+                             ((assertion-violation? c) 'assertion))
+                    (get-bytevector-n! p buf 1 4))))
+                (close-port p)
+                (cons (if (eof-object? n) 0 n) (map (lambda (i) (bytevector-u8-ref buf i)) '(0 1 2 3 4 5))))"#
+            );
+            assert_eq!(vm.eval(&program).unwrap().values, [expected], "{mode}");
+        }
+    }
+
+    #[test]
+    fn denied_read_window_preserves_bytes_and_vm_recovers() {
+        const NAME: &str = "file_reads::denied_read_window_preserves_bytes_and_vm_recovers";
+        const CHILD: &str = "PARROT_SCHEME_FILE_READ_WINDOW";
+        let Ok(mode) = std::env::var(CHILD) else {
+            run_allocation_children(NAME, CHILD, &["read"]);
+            return;
+        };
+        assert_eq!(allocation_mode(&mode), "read");
+        let mut vm = session();
+        let program = r#"(let ((p (open-file-input-port "full")))
+            (let ((n (get-bytevector-n! p buf 2 991))) (close-port p) n))"#;
+        vm.start(program).unwrap();
+        limit_injection_to_current_thread();
+        // The Scheme port first creates a bytevector, then the driver stages the read.
+        SKIP_EXACT_MATCHES.store(1, Ordering::Relaxed);
+        EXACT_BYTES.store(991, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let failure = loop {
+            match vm.run_slice(1) {
+                Err(error) => break error,
+                Ok(parrot_scheme_rust::RunState::Yielded) => (),
+                Ok(_) => panic!("expected allocation denial"),
+            }
+        };
+        ACTIVE.store(false, Ordering::Relaxed);
+        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 991);
+        assert_eq!(failure.kind, ErrorKind::Resource);
+        check_diagnostic(&failure, Some("File read buffer allocation failed"));
+        let inspect = "(map (lambda (i) (bytevector-u8-ref buf i)) '(1 2 992 993))";
+        assert_eq!(vm.eval(inspect).unwrap().values, ["(90 90 90 90)"]);
+        assert_eq!(vm.eval(program).unwrap().values, ["991"]);
+        assert_eq!(vm.eval(inspect).unwrap().values, ["(90 65 65 90)"]);
+    }
+}

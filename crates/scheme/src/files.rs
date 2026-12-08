@@ -548,19 +548,13 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
     } else {
         0
     };
-    let buffer = if matches!(name, "%file-read" | "%file-write") {
-        match vm.heap.get(&args[1])? {
-            Object::Bytevector(bytes, mutable) if name == "%file-write" || *mutable => {
-                Some(bytes.clone())
-            }
+    let (start, count) = if matches!(name, "%file-read" | "%file-write") {
+        let size = match vm.heap.get(&args[1])? {
+            Object::Bytevector(bytes, mutable) if name == "%file-write" || *mutable => bytes.len(),
             _ => return Err(assertion("Expected file bytevector buffer")),
-        }
-    } else {
-        None
-    };
-    let (start, count) = if let Some(buffer) = &buffer {
-        let start = vm.number(&args[2])?.as_index(buffer.len())?;
-        (start, vm.number(&args[3])?.as_index(buffer.len() - start)?)
+        };
+        let start = vm.number(&args[2])?.as_index(size)?;
+        (start, vm.number(&args[3])?.as_index(size - start)?)
     } else {
         (0, 0)
     };
@@ -570,16 +564,24 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         .handles
         .get_mut(&id)
         .ok_or_else(|| assertion("Closed file handle"))?;
-    let mut buffer = buffer.unwrap_or_default();
+    let mut staged = Vec::new();
     let result = match name {
-        "%file-read" => entry
-            .handle
-            .read(&mut buffer[start..start + count])
-            .map(|n| n as u64),
-        "%file-write" => entry
-            .handle
-            .write(&buffer[start..start + count])
-            .map(|n| n as u64),
+        "%file-read" | "%file-write" => {
+            let Object::Bytevector(bytes, _) = vm.heap.get(&args[1])? else {
+                return Err(assertion("Expected file bytevector buffer"));
+            };
+            let window = &bytes[start..start + count];
+            if name == "%file-write" {
+                entry.handle.write(window).map(|n| n as u64)
+            } else {
+                // 驱动报错或返回超界计数时，保留调用者的原字节。
+                staged
+                    .try_reserve_exact(count)
+                    .map_err(|_| Error::allocation_failed("File read buffer allocation failed"))?;
+                staged.extend_from_slice(window);
+                entry.handle.read(&mut staged).map(|n| n as u64)
+            }
+        }
         "%file-position" => entry.handle.position(),
         "%file-seek" => entry.handle.seek(position).map(|_| 0),
         _ => return Err(Error::new(ErrorKind::State, "Unknown file operation")),
@@ -604,10 +606,6 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
     if matches!(name, "%file-read" | "%file-write") && n > count as u64 {
         return Err(assertion("File callback exceeded supplied buffer"));
     }
-    if name == "%file-read" {
-        vm.heap
-            .replace(&args[1], Object::Bytevector(buffer, true))?;
-    }
     let result = if name == "%file-seek" {
         Value::Unspecified
     } else {
@@ -615,7 +613,13 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             n.into(),
         )))?
     };
-    Action::return_values([result])
+    let action = Action::return_values([result])?;
+    if name == "%file-read" {
+        let received = n as usize;
+        vm.heap.writable_bytes(&args[1])?[start..start + received]
+            .copy_from_slice(&staged[..received]);
+    }
+    Ok(action)
 }
 
 #[cfg(all(test, feature = "std"))]
@@ -633,5 +637,63 @@ mod os_error_tests {
             os_error(ErrorKind::PermissionDenied.into()).kind,
             FileErrorKind::Protection
         ));
+    }
+}
+
+#[cfg(test)]
+mod transfer_tests {
+    use super::*;
+
+    struct ShortReader;
+
+    impl FileHandle for ShortReader {
+        fn read(&mut self, window: &mut [u8]) -> FileResult<usize> {
+            assert_eq!(window, [11, 12, 13]);
+            window.fill(42);
+            Ok(1)
+        }
+        fn write(&mut self, _: &[u8]) -> FileResult<usize> {
+            unreachable!()
+        }
+        fn position(&mut self) -> FileResult<u64> {
+            unreachable!()
+        }
+        fn seek(&mut self, _: u64) -> FileResult<()> {
+            unreachable!()
+        }
+    }
+
+    #[test]
+    fn short_file_read_exposes_only_reported_bytes_in_aliased_buffer() {
+        let mut vm = Vm::default();
+        vm.files.handles.insert(
+            0,
+            Entry {
+                handle: Box::new(ShortReader),
+                port: Value::Unspecified,
+                output: false,
+            },
+        );
+        let target = vm
+            .heap
+            .alloc(Object::Bytevector(vec![10, 11, 12, 13, 14], true))
+            .unwrap();
+        let id = vm.num(Number::integer(0)).unwrap();
+        let start = vm.num(Number::integer(1)).unwrap();
+        let count = vm.num(Number::integer(3)).unwrap();
+        let reply = call(
+            &mut vm,
+            "%file-read",
+            vec![id, target.clone(), start, count],
+        )
+        .unwrap();
+        let Action::Return(values) = reply else {
+            panic!("expected byte count")
+        };
+        assert_eq!(vm.number(&values[0]).unwrap(), Number::integer(1));
+        assert_eq!(
+            vm.heap.writable_bytes(&target).unwrap(),
+            [10, 42, 12, 13, 14]
+        );
     }
 }

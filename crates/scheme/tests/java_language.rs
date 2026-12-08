@@ -22176,3 +22176,13 @@ fn java_1551_syntaxcasetest_partiallistsyntaxpreservescapturedtailidentityandlit
         "42",
     );
 }
+
+#[test]
+fn java_1552_evalconditiontest_evalpreservesexplicittransformerconditionsandtheoffendingidentifier_1() {
+    check(
+        "EvalConditionTest#evalPreservesExplicitTransformerConditionsAndTheOffendingIdentifier/1",
+        "(import (rnrs) (rnrs eval)) (define env (environment '(for (rnrs) run expand))) (define (inspect expr) (guard (c ((syntax-violation? c) (list (condition-who c) (condition-message c) (syntax->datum (syntax-violation-form c)) (identifier? (syntax-violation-subform c)) (syntax->datum (syntax-violation-subform c))))) (eval expr env))) (define expr '(let-syntax ((m (lambda (s) (syntax-case s () [(_ item) (syntax-violation 'custom \"bad item\" s #'item)])))) (m bad))) (list (inspect expr) (eval '(+ 40 2) env))",
+        "write",
+        "((custom \"bad item\" (m bad) #t bad) 42)",
+    );
+}

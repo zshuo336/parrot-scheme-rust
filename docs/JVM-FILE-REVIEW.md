@@ -1,5 +1,14 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 eval 展开保留原语法条件
+
+从指定上游 `../languages/parrot-scheme-jvm` 采集提交 `2cc8f37f76720de4864625bc2d2d6204db3fdc1b`。对比前一快照，573 个文件中有 14 个更新。两种 JVM 各通过 1,424 个方法。上游现在让宏主动抛出的语法条件穿过 eval 边界，Rust 原实现已经保留 who、message、宏调用与出错的标识符。新迁移的断言还验证处理器返回后能够复用同一个环境。[来源审查](progress/evidence/jvm-eval-condition-2cc8f37-r01-review/report.json) · [迁移报告](progress/evidence/jvm-eval-condition-2cc8f37-r01-migration/report.json)
+
+同批修订文件端口。写操作直接借用请求的字节范围，读操作暂存请求范围，驱动成功后只提交其报告的字节数。两种配置均经过短读、意外计数、驱动错误和内存不足的回归，并实际在同一 VM 重试。[故障验证](progress/evidence/jvm-syntax-suffix-0b2b0af-r02-file-slice-recovery/report.json)
+
+默认工作区 3,461 项、无默认特性 2,899 项，4,585 个迁移断言、1,346 个共享程序及 420 项规范义务全部通过。[源码验收](progress/evidence/jvm-eval-condition-2cc8f37-r01-source/report.json)
+
+
 ## 2026-12-08 语法模板的常量列表尾部
 
 从指定上游 `../languages/parrot-scheme-jvm` 采集提交 `0b2b0af7388cf98111e877b96068fd4a237cc532` 的 573 个文件。相对 `b75462f`，12 个文件改动集中在语法模板、上游测试、规范义务和发行版本。原版、确定性参考各通过 1,423 个方法。首次后台执行的 REPL 中断测试暴露了继承忽略 SIGINT 的影响，使用默认信号处理后复验通过。[来源审查](progress/evidence/jvm-syntax-suffix-0b2b0af-r02-review/report.json) · [原版](progress/evidence/jvm-syntax-suffix-0b2b0af-r02-original/report.json)

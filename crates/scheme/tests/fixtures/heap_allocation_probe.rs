@@ -8,6 +8,7 @@ static ACTIVE: AtomicBool = AtomicBool::new(false);
 static THRESHOLD: AtomicUsize = AtomicUsize::new(0);
 static PAYLOAD_MULTIPLE: AtomicUsize = AtomicUsize::new(0);
 static PAYLOAD_ALIGNMENT: AtomicUsize = AtomicUsize::new(0);
+static SKIP_EXACT_MATCHES: AtomicUsize = AtomicUsize::new(0);
 static EXACT_BYTES: AtomicUsize = AtomicUsize::new(0);
 static FAILED_BYTES: AtomicUsize = AtomicUsize::new(0);
 static IMPORTS: AtomicUsize = AtomicUsize::new(0);
@@ -65,6 +66,11 @@ fn reject(size: usize, alignment: usize) -> bool {
         && (expected_alignment == 0 || alignment == expected_alignment)
         && (unit == 0 || size % unit == 0)
     {
+        if exact != 0 && SKIP_EXACT_MATCHES.fetch_update(
+            Ordering::Relaxed, Ordering::Relaxed, |left| left.checked_sub(1),
+        ).is_ok() {
+            return false;
+        }
         if !persistent && !ACTIVE.swap(false, Ordering::Relaxed) {
             return false;
         }

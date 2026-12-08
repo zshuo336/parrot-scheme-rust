@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-gates-12",
+  "revision": "jvm-eval-condition-2cc8f37-r01-source",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "f2216143706a5a0649e1c1066c58d89353ae4126eb71227df8448b3aa6563e80"
+  "current_jvm_archive_sha256": "829f92a22ffe9b2227b397a59d69f523d004fd4877419e36f956d89dd2e461f7"
 }
