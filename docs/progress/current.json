@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T02:47:24.310855+00:00",
-  "scope_change": "新增小步 T06-04.329、T04-04.300、T04-04.301。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "长后缀分片修订版 Cortex-M7 离线固件包重放",
+  "updated": "2026-12-08T02:57:56.941032+00:00",
+  "scope_change": "新增小步 T06-04.267。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "从精确链表下标与宽向量比较修订版 SDK 执行两小时压力验收",
   "current_task_id": "T06-04",
-  "current_detail": "两个堆配置各完成 1,368 项，含 1,341 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
+  "current_detail": "本版本 SDK 完成实足两小时压力测试，共 51781 轮。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-soak",
+      "title": "从精确链表下标与宽向量比较修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ea5611a3dbb154126d290f7637f416802606d0199fe72d2b61f15cb0d0776bc1"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-owner-setup",
+      "title": "验证检查器初始化失败与嵌套宏共享输出的恢复",
+      "detail": "初始化分配拒绝原先在两配置、两入口和两种拒绝模式均使进程中止。改用可返回失败的共享收集器后，16 次账本或收集器分配拒绝均返回资源错误，重试能收到嵌套宏输出。另对同版宿主输出的 52 次拒绝逐一重放通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-owner-setup/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7d714d4a398bba6744524d60e8da421ac7e01c252934528bfc7381f4740720fe"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-widthkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-widthkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4f5dad03697efede72ea4b1ddf5e8026c81154195812d2dad0f3e27e69dfddf1"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-inspection-open-sites",
+      "title": "每个未覆盖入口单次拒绝",
+      "detail": "检查器收尾的单次与持续拒绝各 378 次，宿主输出各 26 次。当前已归档 SDK 仍有 std 182 处、无默认特性 173 处复制或格式化调用待分类，已知需要存储的位置还需按调用逐项验证。两批检查器修正和 SDK 清单分别绑定各自源码摘要。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-inspection-open-sites/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6c19a8af556d9c027c10bdd973022213e49f22dedfb835aaebf77e27b53a607c"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-widthkit-rk3576",
+      "title": "生成可独立执行的长后缀分片修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-widthkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4d1f571e811bf4fa14c644d6bc565b7fe3b028a0b9caa799d99cf5e4869c8d4b"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-widthkit-arm",
+      "title": "长后缀分片修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-widthkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a966f21e461423f2cef38591ec423a903a388da42bdc920de61608eff398bf1e"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-inspection-output",
+      "title": "逐次拒绝检查器输出错误的内存并核对取消与资源类别",
+      "detail": "检查器输出在取消、工作预算、解码缓冲预算和标量输出预算四种路径上，分别逐次拒绝内存及持续拒绝。原版两个配置的 52 次注入中进程中止 40 次，修复后 52 次均保留资源或取消类别并返回。普通宿主错误载荷的既有类型仍可读取。两种配置另各通过 8 个输出合同测试及默认配置 Clippy。首版测试把第 2 次轮询误当成第二个字节，已分别验证复制零字节和一字节时取消。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-inspection-output/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3eb980459c15a2deec668a11814c32d8216b874189d8b2db0c791585bea5a340"
+    },
     {
       "id": "jvm-rc5-1dedf37-r01-widthkit-mcu-full-internal",
       "title": "长后缀分片修订版 M7 内部堆运行完整语料",
