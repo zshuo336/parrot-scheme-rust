@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T04:17:20.722402+00:00",
-  "scope_change": "新增小步 T04-01.153。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "宽数输出修订发行验收进度",
-  "current_task_id": "T06-04",
-  "current_detail": "宽数输出修订已有 18/19 道发行检查取得同源码通过证据。待回读：两小时长稳。",
+  "updated": "2026-12-08T04:25:42.365074+00:00",
+  "scope_change": "新增小步 T00-04.244。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "正式启用 70823a5 的 JVM 语言基线",
+  "current_task_id": "T00-04",
+  "current_detail": "正式语言对标切换至 70823a5。两版 JVM 各通过 1413 个方法，Rust 核对 4560 个断言、1341 个共享程序以及 404 项规范义务。上游勘误的 20 个边界完成四入口对照。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-fixnum-70823a5-r01-source",
+      "title": "切换唯一上游快照及当前规范索引",
+      "detail": "正式语言对标切换至 70823a5。两版 JVM 各通过 1413 个方法，Rust 核对 4560 个断言、1341 个共享程序以及 404 项规范义务。上游勘误的 20 个边界完成四入口对照。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "68d197611308ec7a371453cdf4109dfccb73bf21482171c9bd18eec50841de18"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-differential",
+      "title": "复验最新 JVM 与 Rust 的全部共享程序",
+      "detail": "差分 1341/1341 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dfdc9840a318b85b0458a63d28ea1c6777c84b09d48b00d5af0999bda7988a5a"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-control-targets",
+      "title": "核对续延和 UID 修订的端侧行为",
+      "detail": "4 个续延与记录程序在新 JVM、AArch64 和 Cortex-M7 两种堆共执行 16 次，全部符合预期。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-control-targets/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "42e1a16da9ee138c07032ce9aaa9f3c0425fc2286928eb4458ee81364deed503"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-inspection-replay",
+      "title": "逐次核对检查器的同线程分配及摘要复制",
+      "detail": "原 std 回归在检查器测试的分配计数中下溢。修订后只统计执行线程，验证最终 64 字节源码摘要确实被拒绝。四种模式各 8 轮，共 32 个隔离进程成功重放 3024 次拒绝。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-inspection-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "515ab5f39ef24e47770cf33b3ac3fe05fef1cebb3852aa40c0bceb22cbca573b"
+    },
     {
       "id": "jvm-fixnum-70823a5-r01-index",
       "title": "更新当前 R6RS 声明和测试的双向索引",

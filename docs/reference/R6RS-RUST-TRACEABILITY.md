@@ -2,7 +2,11 @@
 
 ## 当前 JVM
 
-本版使用指定 JVM 上游的提交 `eaec4c7`。发行标签 `v0.2.1` 指向 `c1eed15`。公开索引列出 748 个声明的正反例、404 项规范义务及与两端测试的关联。在 `declarations` 中按签名查声明，在 `method_assertions` 中查 JVM 方法的断言，在 `rust_test_entries` 中从 1,155 个 Rust 测试反查规范义务。[当前双向索引](r6rs-current-index.json) · [验收证据](../progress/evidence/jvm-rebuild-eaec4c7-r01-standard-index/report.json)
+当前索引来自指定 JVM 上游 `70823a5e`，关联 748 个声明、404 项规范义务和 1,162 个 Rust 测试入口。可按 `declarations` 查声明，按 `method_assertions` 查 JVM 方法及迁移断言，按 `rust_test_entries` 从 Rust 用例反查义务。[双向索引](r6rs-current-index.json) · [本次索引验收](../progress/evidence/jvm-fixnum-70823a5-r01-index/report.json)
+
+**SN-07** 的 `fxbit-set?` 按符号扩展读取任意非负 fixnum 位号，包括 `(greatest-fixnum)`。`fxcopy-bit` 的位号满足 `0 ≤ 位号 < (fixnum-width) − 1`，写入值为 0 或 1。写符号位会引发断言条件。
+
+**SN-08** 的 `fxrotate-bit-field` 在半开区间内向高位旋转，次数可以从零取到位域宽度，含两个端点。空域旋转零次和旋转整域宽都返回原值。例如 `(fxrotate-bit-field 42 1 5 4)` 返回 `42`。原版 JVM、确定性 JVM、原生 Rust 与 AArch64 仿真运行了同一份 20 例边界程序。[官方勘误](https://www.r6rs.org/r6rs-errata.html) · [边界验收](../progress/evidence/jvm-fixnum-70823a5-r01-boundary-programs/report.json)
 
 `(assert 42)` 返回 `42`。表达式只求值一次，可变对象保留身份，假值触发 assertion 条件。义务 `CORE-ASSERT-TRUE-VALUE` 关联两个上游方法的十处断言。[Rust 用例](../../crates/scheme/tests/support/java_core_control.rs)
 
@@ -2342,11 +2346,15 @@ LEAST和GREATEST固定为-2^60和2^60-1，fixnum?先要求精确整数再检查�
 
 ### SN-07
 
+> 本节保留历史冻结版本的解释。当前查询和写入边界见本文开头的 SN-07 勘误。
+
 逻辑运算使用有符号无限二补码，负数bit-count为补码有效一位计数的负值减一，length计算取反后的有效位，零的first-bit-set返回-1。500组随机有符号整数与宿主按位运算独立比较，显式例子覆盖60号符号位写入及清除、负值查询、空字段与域外位保持；字段操作只替换掩码区域并按61位wrap。非法索引和字段顺序另用可捕获assertion检查。
 
 关联Rust测试：`unit::specialized_numeric_tests::fixnum_logic_fields_and_shifts`、`unit::specialized_numeric_tests::fixnum_domain_errors_differ_from_unrepresentable_results`。
 
 ### SN-08
+
+> 本节保留历史冻结版本的解释。当前旋转次数的合法范围见本文开头的 SN-08 勘误。
 
 固定宽度旋转先验证start/end索引和非负域宽，再要求非负count严格小于width；因此零宽字段不存在合法旋转次数，不能套用任意精度bitwise旋转的取模及空域直返政策。显式例子核对42的子域旋转结果52及域外位不变；count等于域宽和零宽count=0两项公开guard均要求assertion，其余参数类型和arity由全调用域矩阵覆盖。
 

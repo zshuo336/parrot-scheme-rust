@@ -1,8 +1,8 @@
 {
   "standard": "R6RS",
   "complete_conformance": false,
-  "jvm_commit": "1dedf371fc60da6197b7b4a68ca199452954359b",
-  "jvm_archive_sha256": "b111f481f46a4239eeb3f797835440cd7dcde774b639ebf9ffc2dd74366eab8c",
+  "jvm_commit": "70823a5e32220e0ccf749557530288e83c0361ce",
+  "jvm_archive_sha256": "c493520c586ef82225fc570eaf55f94cb6c45895db60bc22c07565dffef74fbd",
   "declarations": {
     "declaration-ca9907d525037e00baaf": {
       "signature": "<number> syntax",
@@ -18480,23 +18480,24 @@
     },
     "SN-07": {
       "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-12.html#node_sec_11.2",
-      "requirement": "逻辑/计数/长度/首位/查询与复制包含符号位，域外位不变。",
+      "requirement": "位运算按符号扩展。fxbit-set? 接受任意非负 fixnum 位号，fxcopy-bit 的位号必须小于 (fixnum-width) 减一，写入值为 0 或 1。",
       "strength": "要求",
       "status": "已映射",
-      "positive": "当前方法验证实际数值/值数/类型与独立模型；全量原样外部专项保持。",
-      "negative": "独立调用表检查全部arity与每个实参；fixnum域与结果溢出条件分离。",
+      "positive": "负数的符号位及更高位均读为 #t，正数在相同位号读为 #f。修改单个位时，其余位保持原值。",
+      "negative": "负位号、写符号位或写入 0、1 以外的值均触发断言条件。",
       "bundle": "r6rs-specialized-numeric-obligations.json",
       "methods": [
-        "SpecializedNumericContractTest#fixnumLogicFieldsAndShiftsKeepSignBitAndOutsideBits"
+        "SpecializedNumericContractTest#fixnumLogicFieldsAndShiftsKeepSignBitAndOutsideBits",
+        "SpecializedNumericContractTest#fixnumDomainErrorsAndUnrepresentableResultsRemainDifferentConditions"
       ]
     },
     "SN-08": {
       "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-12.html#node_sec_11.2",
-      "requirement": "fixnum旋转次数必须小于域宽，零宽没有合法次数。",
+      "requirement": "fxrotate-bit-field 向高位方向循环旋转半开区间 [start, end)，合法次数为 0 到 end − start，含两个端点。",
       "strength": "要求",
       "status": "已映射",
-      "positive": "当前方法验证实际数值/值数/类型与独立模型；全量原样外部专项保持。",
-      "negative": "独立调用表检查全部arity与每个实参；fixnum域与结果溢出条件分离。",
+      "positive": "旋转整个域宽返回原数。空位域旋转零次也返回原数。",
+      "negative": "旋转次数超过域宽或不满足非负 fixnum 的参数约束时触发断言条件。",
       "bundle": "r6rs-specialized-numeric-obligations.json",
       "methods": [
         "SpecializedNumericContractTest#fixnumLogicFieldsAndShiftsKeepSignBitAndOutsideBits",
@@ -32459,6 +32460,7 @@
     "java_1286_specializednumericcontracttest_fixnumdomainerrorsandunrepresentableresultsremaindifferentconditions_2": [
       "SN-03",
       "SN-06",
+      "SN-07",
       "SN-08",
       "SN-09",
       "declaration-0d7e7a1d83a673d4870b",
@@ -33677,6 +33679,7 @@
     "java_1495_specializednumericcontracttest_fixnumdomainerrorsandunrepresentableresultsremaindifferentconditions_3": [
       "SN-03",
       "SN-06",
+      "SN-07",
       "SN-08",
       "SN-09",
       "declaration-0d7e7a1d83a673d4870b",
@@ -33773,6 +33776,7 @@
     "java_1510_specializednumericcontracttest_fixnumdomainerrorsandunrepresentableresultsremaindifferentconditions_1": [
       "SN-03",
       "SN-06",
+      "SN-07",
       "SN-08",
       "SN-09",
       "declaration-0d7e7a1d83a673d4870b",
@@ -36124,6 +36128,6 @@
       "declaration-ee3db47ba37fbc24ed78"
     ]
   },
-  "standard_report_sha256": "07c5f5d9af4aaab4f38eb0a4d13cbae0254dc3f6aae9de29fcf743ace04d56a7",
-  "migration_report_sha256": "2fa0f0c20dcdda1a24cef7f5b537c72a3f6dda11df17c08db6290976e52d8cb2"
+  "standard_report_sha256": "81400594935d95fb5cc4d92589adcdc5369e294889f9cd6c9baa53485adb94f7",
+  "migration_report_sha256": "3588ef269a95d4e40ba9a6eb7ac72ec89c1821242c0101a93e32bee0370813df"
 }

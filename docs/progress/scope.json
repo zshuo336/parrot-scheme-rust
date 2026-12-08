@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-rc5-1dedf37-r01-radixkit-gate-progress-18",
+  "revision": "jvm-fixnum-70823a5-r01-source",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "b111f481f46a4239eeb3f797835440cd7dcde774b639ebf9ffc2dd74366eab8c"
+  "current_jvm_archive_sha256": "c493520c586ef82225fc570eaf55f94cb6c45895db60bc22c07565dffef74fbd"
 }
