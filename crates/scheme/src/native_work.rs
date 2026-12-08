@@ -14,6 +14,7 @@ pub(crate) enum PendingWork {
     ChunkJoin(crate::custom_join::ChunkJoin),
     Numeric(alloc::boxed::Box<NativeWork>),
     DecimalText(crate::number_text::DecimalText),
+    RadixText(crate::number_text::RadixText),
     Container(crate::container_fill::ContainerFill),
     SequenceList(crate::primitives::sequence_list::SequenceList),
     ListIndex(crate::primitives::list_index::ListIndex),
@@ -47,7 +48,7 @@ impl PendingWork {
         match self {
             Self::ChunkJoin(_) => "%custom-join",
             Self::Numeric(work) => work.name(),
-            Self::DecimalText(_) => "number->string",
+            Self::DecimalText(_) | Self::RadixText(_) => "number->string",
             Self::Container(work) => work.name(),
             Self::SequenceList(work) => work.name(),
             Self::ListIndex(work) => work.name(),
@@ -87,6 +88,7 @@ impl PendingWork {
             Self::ChunkJoin(work) => work.advance(vm),
             Self::Numeric(work) => work.advance(vm)?.map(|n| vm.num(n)).transpose(),
             Self::DecimalText(work) => work.advance(vm),
+            Self::RadixText(work) => work.advance(vm),
             Self::Container(work) => work.advance(vm),
             Self::SequenceList(work) => work.advance(vm),
             Self::ListIndex(work) => work.advance(vm),
@@ -150,6 +152,7 @@ impl PendingWork {
             Self::Casing(work) => roots.push(work.input.clone()),
             Self::Normalization(work) => roots.push(work.input.clone()),
             Self::Numeric(_) => {}
+            Self::RadixText(work) => roots.push(work.source.clone()),
             Self::DecimalText(work) => {
                 if let Some(source) = work.root() {
                     roots.push(source.clone());

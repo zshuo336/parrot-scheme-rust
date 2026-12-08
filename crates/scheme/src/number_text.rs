@@ -1,3 +1,6 @@
+mod radix;
+pub(crate) use radix::RadixText;
+
 use crate::{Error, Result};
 use alloc::{string::String, vec::Vec};
 use num_bigint::{BigInt, Sign};

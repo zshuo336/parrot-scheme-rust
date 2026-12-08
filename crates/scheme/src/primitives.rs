@@ -608,6 +608,14 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                     }
                 }
             }
+            if radix != 10 && vm.is_running() {
+                if let Some(work) = crate::number_text::RadixText::for_wide_exact(&a[0], n, radix)?
+                {
+                    return Ok(Action::Work(crate::native_work::PendingWork::RadixText(
+                        work,
+                    )));
+                }
+            }
             let text = n.write_checked(radix, precision, &mut |work, allocation| {
                 crate::runtime_costs::reserve(vm, work, allocation)
             })?;

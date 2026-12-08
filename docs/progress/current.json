@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T03:27:44.608987+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.288。移除 0，父任务新增及移除均为 0。",
-  "headline": "回收远端已结束批次的增量编译缓存",
-  "current_task_id": "T06-04",
-  "current_detail": "核对历史工程验证的 23 道检查原件，清理 10 个已结束构建目录的 Rust 增量编译缓存，共 56150 个文件，按唯一占用释放 17.79 GiB。保留测试二进制、完整 stdout/stderr、源码和发行归档。",
+  "updated": "2026-12-08T03:32:07.632574+00:00",
+  "scope_change": "新增小步 T04-03.102。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "合批验收宽数分片输出与当前 JVM 的语言行为",
+  "current_task_id": "T04-03",
+  "current_detail": "同一源码通过 std 3413 项、无默认特性 2857 项、JVM 迁移断言 4560 个及共享程序 1341 个，Clippy 通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-radix-language",
+      "title": "合批验收宽数分片输出与当前 JVM 的语言行为",
+      "detail": "同一源码通过 std 3413 项、无默认特性 2857 项、JVM 迁移断言 4560 个及共享程序 1341 个，Clippy 通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radix-language/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e0d481cbf98b6963c04f9d9788840f1f6feab2bb7f00b9a3ae8731eb6c3d0632"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-ownerkit-open-sites",
+      "title": "归并剩余分配入口",
+      "detail": "对本次归档 SDK 重跑 242 项复制分配探针，并从编译器索引提取检查器全部 11 个格式化调用位置。四段宏与闭包程序在 std 和无默认特性中各触及 10 处，每处记录实际分配次数与字节数。其余 1 处未被这些输入触及。两个配置分别仍有 193 与 184 处待分类，观测到分配的位置继续追踪拒绝恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-ownerkit-open-sites/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "029020671b2b5dc3950be6e99916dde44ad059665fb7480ddfad36a16c184dc9"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-ownerkit-format-sites",
+      "title": "重测新归档 SDK 的复制与格式化调用",
+      "detail": "对本次归档 SDK 重跑 242 项复制分配探针，并从编译器索引提取检查器全部 11 个格式化调用位置。四段宏与闭包程序在 std 和无默认特性中各触及 10 处，每处记录实际分配次数与字节数。其余 1 处未被这些输入触及。两个配置分别仍有 193 与 184 处待分类，观测到分配的位置继续追踪拒绝恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-ownerkit-format-sites/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9bfd7bc02b473f2e5db5ebc17fe79689b6cf2617104da2d0fb0bf5459bb45b3c"
+    },
     {
       "id": "jvm-search-3a6923d-r01-search-software-exit-release",
       "title": "软件退出与遗留问题逐条裁定",

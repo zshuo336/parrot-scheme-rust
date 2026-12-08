@@ -3978,3 +3978,24 @@ fn inspection_shares_transformer_output_after_rejected_setup_allocations() {
         assert_eq!(!retry.bytecode().is_empty(), bytecode);
     }
 }
+
+#[test]
+fn wide_power_of_two_radix_output_recovers_from_allocation_failure() {
+    const TEST: &str = "wide_power_of_two_radix_output_recovers_from_allocation_failure";
+    const CHILD: &str = "PARROT_SCHEME_RADIX_OUTPUT_DENIAL";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["2", "8", "16"]);
+        return;
+    };
+    let radix = allocation_mode(&mode);
+    let magnitude = format!("1{}b", "0".repeat(1111));
+    let denominator = format!("2{}d", "0".repeat(1030));
+    let init = format!("(define input #x-{magnitude}/7+5/{denominator}i) (define result 'old)");
+    check_call_recovery(
+        "number->string",
+        &init,
+        &format!("(set! result (number->string input {radix}))"),
+        "(eq? result 'old)",
+        &format!("(= input (string->number result {radix}))"),
+    );
+}

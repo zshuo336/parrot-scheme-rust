@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-rc5-1dedf37-r01-verifier-incremental-cleanup",
+  "revision": "jvm-rc5-1dedf37-r01-radix-language",
   "active_task_ids": [
     "T00-01",
     "T00-02",
