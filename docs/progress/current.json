@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T00:06:24.016229+00:00",
-  "scope_change": "新增小步 T04-01.50。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "更新宽哈希键与宿主结果修订版 R6RS 双向索引",
-  "current_task_id": "T04-01",
-  "current_detail": "当前公开索引关联 748 个声明、404 项规范义务、1,158 个 Rust 测试入口。",
+  "updated": "2026-12-08T00:13:11.743438+00:00",
+  "scope_change": "新增小步 T06-04.238。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "交付宽哈希键与宿主结果修订版的可复建源码 SDK",
+  "current_task_id": "T06-04",
+  "current_detail": "源码 SDK 已双次制包逐字节核对，空缓存重建再次逐名通过 3,389/2,833 项。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-sdk",
+      "title": "交付宽哈希键与宿主结果修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6914b0cb4de7b05f8623af5717e439f514b46a733e89b24403c4051d9819a2af"
+    },
+    {
+      "id": "jvm-update-083cc3d-r01-reference",
+      "title": "运行同快照的确定性 JVM 参考",
+      "detail": "JVM原始JUnit 1410项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f0acc9a49bd5d1c68f08e7d3f42d084d1ddd3a30ecfee513c45fbb5a26cbe43f"
+    },
+    {
+      "id": "jvm-update-083cc3d-r01-original",
+      "title": "运行 083cc3d 原始 JUnit",
+      "detail": "JVM原始JUnit 1410项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "86647e6a296083680f50e8c233cbc3d08cee0ede4a557777667ee73b62234c41"
+    },
+    {
+      "id": "jvm-update-083cc3d-r01-scope",
+      "title": "核对循环链表下标候选的来源、行为与迁移范围",
+      "detail": "指定上游 083cc3d 的 569 个文件中有 13 个变更。新增循环链表精确下标方法与共享程序，JVM 原版及确定性参考各通过 1,410 项。当前迁移范围为 4,553 个断言，RC2 单独验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-scope/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a30899046c7434b77869852029449669ab9195f9a63986e1dd6332ef5e4bdd34"
+    },
     {
       "id": "jvm-wide-577bb6f-r01-wide-index",
       "title": "更新宽哈希键与宿主结果修订版 R6RS 双向索引",
