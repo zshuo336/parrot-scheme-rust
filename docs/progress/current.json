@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T01:16:46.356206+00:00",
-  "scope_change": "新增小步 T00-04.157。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "启动长链查找修订的合批验收",
-  "current_task_id": "T00-04",
-  "current_detail": "正式验收切换到 3a6923d，六个列表查找过程和百万节点长链专项已通过。启动最新源码的一次合批语言、SDK 和两种仿真验收。",
+  "updated": "2026-12-08T01:18:51.489139+00:00",
+  "scope_change": "新增小步 T06-02.168、T06-02.169。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "百万链表查找修订版 Linux CLI 安装升级与回滚",
+  "current_task_id": "T06-02",
+  "current_detail": "Linux CLI 通过 32 项安装、升级和回滚验证。独立解包运行 97 个场景和 19 个当前 JVM 共享示例。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,136 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-search-3a6923d-r01-search-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8b0ded6e1180964a2ad589315818e3662d97ea132ac12d3d94fdba35c1ad53a5"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-install",
+      "title": "百万链表查找修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a830c5d7e9b1c9dbc2bfc5c6f7b9d90f3a2154c242fc54539fc879dbff3f8b20"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-linux-repeat",
+      "title": "百万链表查找修订版 Linux 双构建逐字节核对",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ad69a243b293b5612945afcef4b04f07414fb08a5937594e6bd3761239e8e2e0"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-index",
+      "title": "更新百万链表查找修订版 R6RS 双向索引",
+      "detail": "当前公开索引关联 748 个声明、404 项规范义务、1,163 个 Rust 测试入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4a4430b59e5138133a651b2e10d054049506ea2c2f6fbc576310f3bceebd3aec"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-workspace",
+      "title": "百万链表查找修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,397 项、排除 CLI 的无默认特性配置 2,841 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "07ec21d86040209d32c26c4551f6ee7240ba4b484c50f54552852ea46ebb990b"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-standard",
+      "title": "百万链表查找修订版 R6RS 规范义务复核",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d62225e455e2a086629ce4d4261ee0d7c01e5a984265e8ff8d14e6b426225fe7"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-license",
+      "title": "百万链表查找修订版重放数值依赖补丁及许可清单",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a381d36ea332ae2505742da7290c7cfcae72c900b920c393e1194f9e3702fb2b"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-differential",
+      "title": "百万链表查找修订版重放全部共享程序",
+      "detail": "差分 1339/1339 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "649889da724332c94e0f5e5b4b3ef4423512b12ebd9671bcc909a38c102214c9"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-migration",
+      "title": "按当前 JVM 核验百万链表查找修订版全部迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b3809c5751c77e70d13dda01ebcc03393c10bc8144db25758a07360c70048f97"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-software-exit-initial",
+      "title": "软件退出与遗留问题逐条裁定",
+      "detail": "逐项核对 61 个父任务及关闭记录。百万节点查找候选的 19 道软件发行检查当前已有 0 道同源码通过报告。该 JVM 批次登记的 1 份失败报告中，0 份已关联专项复验，1 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。 循环下标批次的首次差分已关联更正后的完整报告。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-software-exit-initial/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ed52b70dfe5a8c86e4ca57cf412d9a0060fddca2315b8b5f650f3599281ffe9c"
+    },
     {
       "id": "jvm-search-3a6923d-r01-search-source",
       "title": "切换长链查找版本并执行完整合批验收",
