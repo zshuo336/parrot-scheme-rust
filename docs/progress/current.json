@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T10:32:19.412428+00:00",
-  "scope_change": "新增小步 T00-04.318、T00-02.15。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "正式启用 JVM 0.2.4 工作区快照",
-  "current_task_id": "T00-02",
-  "current_detail": "正式对标目录的 773bb52 已在远端核对 573 个文件，原版和确定性 JVM 各通过 1415 个方法。Rust 逐项通过 4565 个迁移断言、1343 个共享程序，重新关联 404 项 R6RS 义务。首次后台启动忽略 SIGINT 的两个失败已归档，独立进程明确恢复信号后通过。",
+  "updated": "2026-12-08T10:43:11.620369+00:00",
+  "scope_change": "新增小步 0。更新小步 T04-03.127。移除 0，父任务新增及移除均为 0。",
+  "headline": "完成宽容器候选的双 VM 差分",
+  "current_task_id": "T04-03",
+  "current_detail": "宽容器候选与 0.2.4 确定性参考的 1343 个共享程序输出完全一致。两套工作区各有一项装配故障注入测试未通过；32768 元素的最长分片中位数上升。源码保持独立。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-release-024-773bb52-r02-reader-growth-differential",
+      "title": "在宽序列扩容期间按步迁移元素与位置树",
+      "detail": "差分 1343/1343 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-024-773bb52-r02-reader-growth-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d2ce5022e0dfa315d71b785f1d95986a1df7621e5f50fc60b7623ead7affa849"
+    },
+    {
+      "id": "jvm-release-024-773bb52-r02-reader-growth-assessment",
+      "title": "在宽序列扩容期间按步迁移元素与位置树",
+      "detail": "宽序列候选在默认配置通过 3448/3449，无默认特性通过 2888/2889。两次失败均在既有读取器装配故障测试，旧固定步数触发 Pending。新拒绝测试在两种配置通过，AArch64 及 M7 两种堆的分片读入与回收通过。32768 个布尔值、预算 32 时，每次运行最长分片的中位数由 62.12 升至 305.82 微秒。候选单独保留，继续调整增长策略及装配故障定位。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-release-024-773bb52-r02-reader-growth-assessment/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ba0d4dd13ab1caf677bd36c4994a253e7adf3f906a27cf5d2ac28ea17b132c66"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-reader-growth-focused",
+      "title": "在宽序列扩容期间按步迁移元素与位置树",
+      "detail": "使用 1 步预算读取 513 个不同符号，逐元素检查顺序、位置、点对尾和后续输入。在位置与值缓冲区各自迁移到一半时取消，逐步回收两段缓冲区。默认配置和无默认特性各 2 项通过。待完成分配拒绝、目标机仿真、时延与合批验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-reader-growth-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "99623f7f8df435e8eb1f338813145ec8d6c7f832804931fb8296c7dc362bf6d7"
+    },
     {
       "id": "jvm-release-024-773bb52-r02-source",
       "title": "选定 773bb52 为后续语言、迁移和发行的 JVM 基线",
