@@ -397,25 +397,22 @@ crate，在隔离的 class 目录重新编译并运行所有通用 JVM 原方法
 `parts` 可追溯每个输入报告及其 SHA-256。历史范围清单中的初审决定继续保留。
 ## 八、离线 SDK 的共享示例复验
 
-从当前带端口修改的 JVM 重建参考时，在指定远端运行以下命令。报告名应使用新批次。
+在指定远端的项目根目录操作。JVM 参考来自 `compat/current-jvm-source.json` 指定的快照。首次验证新快照时执行下列命令。若同一快照已经通过，可复用对应的 JUnit 报告和 JAR。
 
 ```sh
-bash tools/env-run.sh python3 tools/run_jvm_review.py --port-read-all \
-  --report docs/evidence/jvm-port-repeat-01.json
+bash tools/env-run.sh python3 tools/run_jvm_review.py --deterministic-reference
 ```
 
-此入口包含确定性数学、运行时、Reader 和自定义端口的已登记修订。它从源码枚举核心和 CLI 的 JUnit 方法，并核对执行名单、退出状态和跳过数。用同一参考重放 SDK 时，将 `--jvm-reference jvm-port-repeat-01` 加到下方命令。SDK 报告保存 JUnit 报告及实际执行 JAR 的摘要。
-
-在指定远端的项目根目录执行。许可批次和正式回归批次须对应相同的语言源码摘要，正式回归报告含 `full-std` 与 `full-nostd` 的完整日志。新批次使用独立目录。参考 CLI 来自已通过 JUnit 的 `jvm-reader-dot-20261127-r01`。
+选择与待打包 Rust 源码摘要一致的许可和双配置回归批次。将对应编号分别赋给 `SCHEME_LICENSE_BATCH`、`SCHEME_REGRESSION_BATCH`，将新的 SDK 批次名赋给 `SCHEME_SDK_BATCH`，然后执行下列命令。
 
 ```sh
 bash tools/env-run.sh python3 tools/run_source_sdk_review.py \
-  --license license-realm-records-20261127-r02 \
-  --regression realm-records-formal-20261127-r02 \
-  --batch sdk-realm-records-repeat-01
+  --license "${SCHEME_LICENSE_BATCH:?请填写许可批次}" \
+  --regression "${SCHEME_REGRESSION_BATCH:?请填写双配置回归批次}" \
+  --batch "${SCHEME_SDK_BATCH:?请填写新 SDK 批次名}"
 ```
 
-`compat/shared-examples.json` 固定上游 6 个文件的摘要以及各程序的预期输出。驱动检查两次归档逐字节相同，在空 Cargo 缓存中离线构建，随后让真实 Rust 和 JVM CLI 从解包目录执行相同的文件。报告 `shared_examples.cases` 保留命令参数、REPL 输入、两端 stdout、stderr 和退出状态。两种配置还须逐个对上正式回归的测试名和执行次数。若缺少嵌套示例库，库程序不能通过这项验收。
+验收工具从当前快照选取共享示例，核对参考源码、JUnit 报告、JAR 及依赖摘要。它对两次生成的归档逐字节比较，在空 Cargo 缓存中重建，并从解包目录运行示例。报告 `shared_examples.cases` 保存命令参数、REPL 输入、两端输出和退出状态。工作区测试按两种配置核对测试名称和执行次数。
 
 ## 九、历史提交 b6aed90 的语言测试清点
 

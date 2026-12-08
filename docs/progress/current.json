@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T11:28:39.542655+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.482。移除 0，父任务新增及移除均为 0。",
-  "headline": "核对分块 Reader 的语义并测量最慢分片内的释放",
-  "current_task_id": "T04-03",
-  "current_detail": "列表、点尾、向量的 8 种宽度在 3 种分片预算下通过 72/72 项，核对各项和源位置。32768 元素、预算 32 时，最长分片中位数为 328.96 微秒，对照为 43.42 微秒。另一次带分配器计时的 16 次测量中，最慢分片内耗时最长的分配器调用均释放 20480 字节。原型留在隔离目录，继续减小释放时延。",
+  "updated": "2026-12-08T11:39:57.492228+00:00",
+  "scope_change": "新增小步 T00-01.08。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "核对唯一 JVM 对标目录并更新 SDK 验收命令",
+  "current_task_id": "T00-01",
+  "current_detail": "从指定的 languages/parrot-scheme-jvm 只读取样，归档逐一核对 573 个文件及模式，工作区提交已前进到 903855f。SDK 手册的参考构建和共享示例均从当前来源配置选取 JVM。新提交的两项记录身份测试、五项规范义务在独立批次复验。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,123 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-record-05952c0-r01-current-source-sdk-guide",
+      "title": "核对唯一 JVM 对标目录并更新 SDK 验收命令",
+      "detail": "从指定的 languages/parrot-scheme-jvm 只读取样，归档逐一核对 573 个文件及模式，工作区提交已前进到 903855f。SDK 手册的参考构建和共享示例均从当前来源配置选取 JVM。新提交的两项记录身份测试、五项规范义务在独立批次复验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-current-source-sdk-guide/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cc6dcacb940b2d5629908f8ced55521c473788ea87ab3e2a71c936e326a6591c"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-syntax-clone-measurements",
+      "title": "归并剩余分配入口",
+      "detail": "新增 16 种实测，覆盖语法上下文、模板、定义引用、库绑定及环境。双配置合计运行 340 个类型样本，逐项匹配编译器调用、文件摘要和源码区间。默认配置重新分类 38 处，无默认特性 31 处。待分类由 129/123 降至 91/92。类型观测覆盖分配行为，调用位置拒绝与同 VM 恢复继续单列验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-syntax-clone-measurements/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7e923ae522cd822aec5cf886711784506a5fddef4725f642485ac87dd5358562"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-clone-remeasured",
+      "title": "归并剩余分配入口",
+      "detail": "在同一归档 SDK 的隔离观测副本运行 308 个类型样本，逐项匹配编译器调用、文件摘要和源码区间。默认配置重新分类 106 处，无默认特性 69 处。待分类由 235/192 降至 129/123。类型观测覆盖分配行为，调用位置拒绝与同 VM 恢复继续单列验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-clone-remeasured/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9b1651d9b5dee6c0d25726b87cbce8eb9c077d13a73a453817d1d92a04579a71"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-record-errors-source",
+      "title": "交付记录容量、深度和参数错误的内存恢复修订",
+      "detail": "在同一 05952c0 JVM 基线上，已将三种错误的内存拒绝修正合入远端正式源码。双配置 3445/2884 项、4567 个迁移断言及 1344 个共享程序均通过。上一源码的四件发行归档和两小时压力测试继续按各自的摘要登记。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-record-errors-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "debc59bb0fe7b9479eb03c2c3047aee74c77cd639a0508fe9b82eb17a55adedb"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录 UID 容量修订版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "475707a1ccce31a53308a6a06bf8e6179ad297eccee3e23dc616436cd685ad74"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a72b21133774894aee29ee1206ac75916a136a7b883553aed1b93f08cf0693b0"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-rk3576",
+      "title": "生成可独立执行的记录 UID 容量修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8695045aedc660472b07ade473de98d89b27cfd591d953755344e9c8c4238ba0"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-arm",
+      "title": "记录 UID 容量修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "daf073d16b5f1b86515c8bc1ed229d9284d0379f8d2fe64fa1bc31e753b8a4e2"
+    },
+    {
+      "id": "jvm-record-05952c0-r01-recordkit-clone-ledger",
+      "title": "归并剩余分配入口",
+      "detail": "逐项核对当前归档 SDK 的 1303/1182 个复制与格式化调用位置，重跑双配置共 32 个分配计数样本。当前待分类 235/192 处。源码或调用位置变化后重新列入审查，另附消失的旧位置。单次和持续分配拒绝继续逐位置验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-05952c0-r01-recordkit-clone-ledger/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0464e32eb31999c152b3087d1f2d88f9acc2c752db19a07962aa48df4bb182e5"
+    },
     {
       "id": "jvm-exit-10a338d-r01-nativekit-gates-19",
       "title": "核对该源码版本的 19 道软件发行检查",
