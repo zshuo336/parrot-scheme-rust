@@ -1,8 +1,8 @@
 {
   "standard": "R6RS",
   "complete_conformance": false,
-  "jvm_commit": "083cc3d8d5c77beaaa884150a2d8791b566b7cef",
-  "jvm_archive_sha256": "2939e877238b8381922bd7e757928a3729206a1169116ec9813bb93b22c67b64",
+  "jvm_commit": "3a6923da05633f5fdd6d7b3acbda337ada10545f",
+  "jvm_archive_sha256": "4886c364961e18e339d2f154428646f0e3cac2d89b1e199e4f27a9237cdfebbb",
   "declarations": {
     "declaration-ca9907d525037e00baaf": {
       "signature": "<number> syntax",
@@ -17241,7 +17241,8 @@
       "negative": "参数数目、类型、边界、不可变对象及已遍历错误结构；标准未要求的检查与未规定身份不作必需反例。",
       "bundle": "r6rs-list-utility-obligations.json",
       "methods": [
-        "ListUtilityContractTest#membershipAndAssociationsUseTheirSpecifiedEqualityAndReturnOriginalCells"
+        "ListUtilityContractTest#membershipAndAssociationsUseTheirSpecifiedEqualityAndReturnOriginalCells",
+        "ListUtilityContractTest#searchesFindTheLastEntryOfACycleAndRejectAnAbsentKey"
       ]
     },
     "LU-09": {
@@ -17253,7 +17254,8 @@
       "negative": "参数数目、类型、边界、不可变对象及已遍历错误结构；标准未要求的检查与未规定身份不作必需反例。",
       "bundle": "r6rs-list-utility-obligations.json",
       "methods": [
-        "ListUtilityContractTest#membershipAndAssociationsUseTheirSpecifiedEqualityAndReturnOriginalCells"
+        "ListUtilityContractTest#membershipAndAssociationsUseTheirSpecifiedEqualityAndReturnOriginalCells",
+        "ListUtilityContractTest#searchesFindTheLastEntryOfACycleAndRejectAnAbsentKey"
       ]
     },
     "LU-10": {
@@ -22573,6 +22575,20 @@
       ],
       "4": [
         "java_0955_listutilitycontracttest_membershipandassociationsusetheirspecifiedequalityandreturnoriginalcells_4"
+      ]
+    },
+    "ListUtilityContractTest#searchesFindTheLastEntryOfACycleAndRejectAnAbsentKey": {
+      "1": [
+        "java_1538_listutilitycontracttest_searchesfindthelastentryofacycleandrejectanabsentkey_1"
+      ],
+      "2": [
+        "java_1539_listutilitycontracttest_searchesfindthelastentryofacycleandrejectanabsentkey_2"
+      ],
+      "3": [
+        "java_1540_listutilitycontracttest_searchesfindthelastentryofacycleandrejectanabsentkey_3"
+      ],
+      "4": [
+        "java_1541_listutilitycontracttest_searchesfindthelastentryofacycleandrejectanabsentkey_4"
       ]
     },
     "ListUtilityContractTest#selectionPartitionAndRemovalRetainOrderAndElementIdentity": {
@@ -33857,6 +33873,22 @@
     "java_1537_baseobjectcontracttest_cycliclistindexesusetheexactintegerandreturntheoriginalpair_1": [
       "BO-09"
     ],
+    "java_1538_listutilitycontracttest_searchesfindthelastentryofacycleandrejectanabsentkey_1": [
+      "LU-08",
+      "LU-09"
+    ],
+    "java_1539_listutilitycontracttest_searchesfindthelastentryofacycleandrejectanabsentkey_2": [
+      "LU-08",
+      "LU-09"
+    ],
+    "java_1540_listutilitycontracttest_searchesfindthelastentryofacycleandrejectanabsentkey_3": [
+      "LU-08",
+      "LU-09"
+    ],
+    "java_1541_listutilitycontracttest_searchesfindthelastentryofacycleandrejectanabsentkey_4": [
+      "LU-08",
+      "LU-09"
+    ],
     "java_alignment_contracts::identifier_setters_accept_vector_dotted_and_nested_patterns_in_both_paths": [
       "ITP-001",
       "ITP-004"
@@ -36098,6 +36130,6 @@
       "declaration-ee3db47ba37fbc24ed78"
     ]
   },
-  "standard_report_sha256": "ea44680e079e17e3194a9b06a615f512d785d0b20ef15255c4b2fa2979bf9359",
-  "migration_report_sha256": "be29a5fed10e8edcbdb1730bbdbbaed3cfe140e1cb22cf9aa581d2849a13556e"
+  "standard_report_sha256": "abe87bfcf2d653d0b0a8fe7f36a903d26cd3e430a0f4fe65d83fc49a9eb237d3",
+  "migration_report_sha256": "b9b2206e6d6a9b195cef6f47a98de47c24a935ed45ce2f1435ac387344e94ad9"
 }
