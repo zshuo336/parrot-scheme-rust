@@ -86,6 +86,7 @@
     "core/src/test/java/parrot/lang/scheme/PortRangeContractTest.java": "b835decbe3652d3570f73c9e1a583784428261fa5576ae77d7690b10eded169a",
     "core/src/test/java/parrot/lang/scheme/PortTest.java": "a2712d0b23040a2f964da386c640bbd5d60befb6f35811e572dd2d43465430c7",
     "core/src/test/java/parrot/lang/scheme/PrimitiveCancellationTest.java": "d4f3085e9ea35994828e5c99827564dcdc1936c9659c9e18a132383b41a6f880",
+    "core/src/test/java/parrot/lang/scheme/PrimitiveSyntaxTest.java": "5b170e3d1325f191c2989f7953c302d0ee09831e44166a7077da7389ca77b6dc",
     "core/src/test/java/parrot/lang/scheme/ProceduralTransformerTest.java": "9bbfccd425f711e5acf7e0855053f16a3ebac9cd9dac02c063e5b1cf9acaccb0",
     "core/src/test/java/parrot/lang/scheme/ProgramContextTest.java": "59134fcf9c2b47e8cecc247a09ecceaf49d69514746578463e535ba03455c058",
     "core/src/test/java/parrot/lang/scheme/QuasiquoteLiteralTest.java": "f45780fddc7c603731986584cee8d6424aab8d50ff18fec26a2a678ead38f1d5",

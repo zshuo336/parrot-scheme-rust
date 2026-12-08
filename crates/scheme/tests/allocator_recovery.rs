@@ -4605,3 +4605,95 @@ mod file_reads {
         assert_eq!(vm.eval(inspect).unwrap().values, ["(90 65 65 90)"]);
     }
 }
+
+#[test]
+fn file_lookup_recovers_after_filename_or_condition_allocation_denial() {
+    use parrot_scheme_rust::{
+        FileError, FileErrorKind, FileHandle, FileOptions, FileResult, FileSystem,
+    };
+    use std::sync::{Arc, Mutex};
+
+    struct Lookup {
+        calls: AtomicUsize,
+        message: Mutex<Option<String>>,
+        expected: String,
+    }
+    impl FileSystem for Lookup {
+        fn open(&self, _: &str, _: FileOptions) -> FileResult<Box<dyn FileHandle>> {
+            unreachable!()
+        }
+        fn delete(&self, _: &str) -> FileResult<()> {
+            unreachable!()
+        }
+        fn exists(&self, name: &str) -> FileResult<bool> {
+            assert_eq!(name, self.expected);
+            self.calls.fetch_add(1, Ordering::Relaxed);
+            match self.message.lock().unwrap().take() {
+                Some(message) => Err(FileError {
+                    kind: FileErrorKind::Protection,
+                    message,
+                }),
+                None => Ok(true),
+            }
+        }
+    }
+
+    const NAME: &str = "file_lookup_recovers_after_filename_or_condition_allocation_denial";
+    const CHILD: &str = "PARROT_SCHEME_FILE_LOOKUP_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["filename", "condition"]);
+        return;
+    };
+    let condition = allocation_mode(&mode) == "condition";
+    let driver = Arc::new(Lookup {
+        expected: "猫".repeat(601),
+        message: Mutex::new(condition.then(|| "雪".repeat(613))),
+        calls: AtomicUsize::new(0),
+    });
+    let mut vm = Vm::default();
+    vm.set_filesystem(Some(driver.clone())).unwrap();
+    vm.enable_interaction().unwrap();
+    vm.eval("(define name (make-string 601 #\\猫)) (define saved 'before)")
+        .unwrap();
+    let lookup = "(set! saved (guard (c ((i/o-file-protection-error? c)
+        (list (string=? name (i/o-error-filename c))
+              (string=? (make-string 613 #\\雪) (condition-message c)))))
+        (file-exists? name)))";
+    vm.start(lookup).unwrap();
+    let size = if condition {
+        613 * size_of::<char>()
+    } else {
+        driver.expected.len()
+    };
+    EXACT_BYTES.store(size, Ordering::Relaxed);
+    limit_injection_to_current_thread();
+    ACTIVE.store(true, Ordering::Relaxed);
+    let err = loop {
+        match vm.run_slice(1) {
+            Err(err) => break err,
+            Ok(parrot_scheme_rust::RunState::Yielded) => (),
+            Ok(_) => panic!("expected allocation denial"),
+        }
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(err.kind, ErrorKind::Resource);
+    check_diagnostic(
+        &err,
+        Some(if condition {
+            "File condition message allocation failed"
+        } else {
+            "Filename allocation failed"
+        }),
+    );
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), size);
+    assert_eq!(driver.calls.load(Ordering::Relaxed), usize::from(condition));
+    assert_eq!(vm.eval("saved").unwrap().values, ["before"]);
+    if condition {
+        *driver.message.lock().unwrap() = Some("雪".repeat(613));
+    }
+    vm.eval(lookup).unwrap();
+    assert_eq!(
+        vm.eval("saved").unwrap().values,
+        [if condition { "(#t #t)" } else { "#t" }]
+    );
+}

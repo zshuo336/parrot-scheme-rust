@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-eval-condition-2cc8f37-r01-source",
+  "revision": "jvm-primitive-review-222a657-r01-primitivekit-gates-9",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "829f92a22ffe9b2227b397a59d69f523d004fd4877419e36f956d89dd2e461f7"
+  "current_jvm_archive_sha256": "ae16bada1448a8daa463adb2679fc0f250e3f370308930d975dfc3459a76d003"
 }

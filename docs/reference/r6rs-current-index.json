@@ -1,8 +1,8 @@
 {
   "standard": "R6RS",
   "complete_conformance": false,
-  "jvm_commit": "2cc8f37f76720de4864625bc2d2d6204db3fdc1b",
-  "jvm_archive_sha256": "829f92a22ffe9b2227b397a59d69f523d004fd4877419e36f956d89dd2e461f7",
+  "jvm_commit": "222a6579eae6fb56e56ef05d71f2d691e725dbe4",
+  "jvm_archive_sha256": "ae16bada1448a8daa463adb2679fc0f250e3f370308930d975dfc3459a76d003",
   "declarations": {
     "declaration-ca9907d525037e00baaf": {
       "signature": "<number> syntax",
@@ -20,6 +20,15 @@
             "R6rsLexicalBoundaryTest#abbreviationPrefixesDoNotTerminateIdentifiersNumbersBooleansCharactersOrDots",
             "R6rsLexicalBoundaryTest#abbreviationCharactersRemainLegalCharacterDataAndEscapedIdentifierCharacters",
             "R6rsLexicalBoundaryTest#actualDelimitersAndCompoundBoundariesStillSeparateData"
+          ]
+        },
+        {
+          "bundle": "r6rs-primitive-syntax-obligations.json",
+          "positive": [
+            "PrimitiveSyntaxTest#allFiveLiteralKindsEvaluateWithoutAnImportedBinding"
+          ],
+          "negative": [
+            "PrimitiveSyntaxTest#primitiveReferencesCallsAndKeywordsHaveDistinctContexts"
           ]
         }
       ]
@@ -41,6 +50,15 @@
             "R6rsLexicalBoundaryTest#abbreviationCharactersRemainLegalCharacterDataAndEscapedIdentifierCharacters",
             "R6rsLexicalBoundaryTest#actualDelimitersAndCompoundBoundariesStillSeparateData"
           ]
+        },
+        {
+          "bundle": "r6rs-primitive-syntax-obligations.json",
+          "positive": [
+            "PrimitiveSyntaxTest#allFiveLiteralKindsEvaluateWithoutAnImportedBinding"
+          ],
+          "negative": [
+            "PrimitiveSyntaxTest#primitiveReferencesCallsAndKeywordsHaveDistinctContexts"
+          ]
         }
       ]
     },
@@ -60,6 +78,15 @@
             "R6rsLexicalBoundaryTest#abbreviationPrefixesDoNotTerminateIdentifiersNumbersBooleansCharactersOrDots",
             "R6rsLexicalBoundaryTest#abbreviationCharactersRemainLegalCharacterDataAndEscapedIdentifierCharacters",
             "R6rsLexicalBoundaryTest#actualDelimitersAndCompoundBoundariesStillSeparateData"
+          ]
+        },
+        {
+          "bundle": "r6rs-primitive-syntax-obligations.json",
+          "positive": [
+            "PrimitiveSyntaxTest#allFiveLiteralKindsEvaluateWithoutAnImportedBinding"
+          ],
+          "negative": [
+            "PrimitiveSyntaxTest#primitiveReferencesCallsAndKeywordsHaveDistinctContexts"
           ]
         }
       ]
@@ -81,6 +108,16 @@
             "R6rsLexicalBoundaryTest#abbreviationCharactersRemainLegalCharacterDataAndEscapedIdentifierCharacters",
             "R6rsLexicalBoundaryTest#actualDelimitersAndCompoundBoundariesStillSeparateData"
           ]
+        },
+        {
+          "bundle": "r6rs-primitive-syntax-obligations.json",
+          "positive": [
+            "PrimitiveSyntaxTest#allFiveLiteralKindsEvaluateWithoutAnImportedBinding"
+          ],
+          "negative": [
+            "PrimitiveSyntaxTest#transformerResultsBecomeImmutableConstants",
+            "PrimitiveSyntaxTest#evalLiteralsDetachFromMutableInputAndProtectMacroOutput"
+          ]
         }
       ]
     },
@@ -101,6 +138,16 @@
             "R6rsLexicalBoundaryTest#abbreviationCharactersRemainLegalCharacterDataAndEscapedIdentifierCharacters",
             "R6rsLexicalBoundaryTest#actualDelimitersAndCompoundBoundariesStillSeparateData"
           ]
+        },
+        {
+          "bundle": "r6rs-primitive-syntax-obligations.json",
+          "positive": [
+            "PrimitiveSyntaxTest#allFiveLiteralKindsEvaluateWithoutAnImportedBinding"
+          ],
+          "negative": [
+            "PrimitiveSyntaxTest#transformerResultsBecomeImmutableConstants",
+            "PrimitiveSyntaxTest#evalLiteralsDetachFromMutableInputAndProtectMacroOutput"
+          ]
         }
       ]
     },
@@ -117,6 +164,15 @@
           "negative": [
             "DerivedSyntaxTest#recursiveInitializationDistinguishesParallelAndSequential"
           ]
+        },
+        {
+          "bundle": "r6rs-primitive-syntax-obligations.json",
+          "positive": [
+            "PrimitiveSyntaxTest#primitiveReferencesCallsAndKeywordsHaveDistinctContexts"
+          ],
+          "negative": [
+            "PrimitiveSyntaxTest#primitiveReferencesCallsAndKeywordsHaveDistinctContexts"
+          ]
         }
       ]
     },
@@ -132,6 +188,16 @@
           ],
           "negative": [
             "CoreSyntaxControlContractTest#controlProceduresCheckPublicArityAndActualCallbackRestrictions"
+          ]
+        },
+        {
+          "bundle": "r6rs-primitive-syntax-obligations.json",
+          "positive": [
+            "PrimitiveSyntaxTest#primitiveReferencesCallsAndKeywordsHaveDistinctContexts",
+            "PrimitiveSyntaxTest#operatorAndOperandsRunOnceInASequentialOrder"
+          ],
+          "negative": [
+            "PrimitiveSyntaxTest#primitiveReferencesCallsAndKeywordsHaveDistinctContexts"
           ]
         }
       ]
@@ -18010,6 +18076,173 @@
         "PortContractTest#everyPortProcedureChecksItsPublicArityBeforeIo"
       ]
     },
+    "PRIM-IMPORTS": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-12.html",
+      "requirement": "原始表达式不依赖额外语法关键字。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "空环境中的五类自求值常量。",
+      "negative": "空环境中引用无绑定名称。",
+      "bundle": "r6rs-primitive-syntax-obligations.json",
+      "methods": [
+        "PrimitiveSyntaxTest#allFiveLiteralKindsEvaluateWithoutAnImportedBinding",
+        "PrimitiveSyntaxTest#primitiveReferencesCallsAndKeywordsHaveDistinctContexts"
+      ]
+    },
+    "PRIM-EXPRESSION": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-12.html#node_sec_9.1",
+      "requirement": "原始表达式可嵌入运算符、实参和闭包。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "条件表达式选出被调过程。",
+      "negative": "空表不能放在表达式位置。",
+      "bundle": "r6rs-primitive-syntax-obligations.json",
+      "methods": [
+        "PrimitiveSyntaxTest#primitiveReferencesCallsAndKeywordsHaveDistinctContexts",
+        "PrimitiveSyntaxTest#operatorAndOperandsRunOnceInASequentialOrder"
+      ]
+    },
+    "PRIM-SELF": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-12.html#node_sec_Temp_14",
+      "requirement": "数字、布尔、字符、字符串和字节向量自求值。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "正负布尔、非空字符串与字节向量。",
+      "negative": "裸向量与空表不能作为这五种常量。",
+      "bundle": "r6rs-primitive-syntax-obligations.json",
+      "methods": [
+        "PrimitiveSyntaxTest#allFiveLiteralKindsEvaluateWithoutAnImportedBinding",
+        "PrimitiveSyntaxTest#evalLiteralsDetachFromMutableInputAndProtectMacroOutput"
+      ]
+    },
+    "PRIM-IMMUTABLE": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-12.html#node_sec_Temp_14",
+      "requirement": "宏输出和动态求值得到的字面量保持不可变。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "宏仍可修改自己的字符串和字节向量。",
+      "negative": "调用方写入已展开常量触发本 VM 的断言条件。",
+      "bundle": "r6rs-primitive-syntax-obligations.json",
+      "methods": [
+        "PrimitiveSyntaxTest#transformerResultsBecomeImmutableConstants",
+        "PrimitiveSyntaxTest#retainedTransformerStorageCannotRewriteEarlierOutput",
+        "PrimitiveSyntaxTest#evalLiteralsDetachFromMutableInputAndProtectMacroOutput"
+      ]
+    },
+    "PRIM-LOCATION": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-12.html#node_sec_Temp_15",
+      "requirement": "按词法绑定读取当前位置。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "闭包观察到 set! 后的新值。",
+      "negative": "同名局部变量不得覆盖宏定义处的自由引用。",
+      "bundle": "r6rs-primitive-syntax-obligations.json",
+      "methods": [
+        "PrimitiveSyntaxTest#primitiveReferencesCallsAndKeywordsHaveDistinctContexts"
+      ]
+    },
+    "PRIM-UNBOUND": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-12.html#node_sec_Temp_15",
+      "requirement": "未绑定引用在展开或编译时引发语法违规。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "显式环境中的有效绑定可求值。",
+      "negative": "未调用 lambda 中的未绑定标识符也要拒绝。",
+      "bundle": "r6rs-primitive-syntax-obligations.json",
+      "methods": [
+        "PrimitiveSyntaxTest#primitiveReferencesCallsAndKeywordsHaveDistinctContexts"
+      ]
+    },
+    "PRIM-CALL": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-12.html#node_sec_Temp_16",
+      "requirement": "求值所得过程按原实参位置接收结果。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "计算得到的乘法过程接收 3、4。",
+      "negative": "运算符为数字时须拒绝。",
+      "bundle": "r6rs-primitive-syntax-obligations.json",
+      "methods": [
+        "PrimitiveSyntaxTest#primitiveReferencesCallsAndKeywordsHaveDistinctContexts",
+        "PrimitiveSyntaxTest#operatorAndOperandsRunOnceInASequentialOrder"
+      ]
+    },
+    "PRIM-ORDER": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-12.html#node_sec_Temp_16",
+      "requirement": "运算符和各实参各求值一次，效果与某种顺序执行一致。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "三个有副作用的表达式接受六种合法顺序。",
+      "negative": "重复、遗漏、交错或交换实际参数位置均使断言失败。",
+      "bundle": "r6rs-primitive-syntax-obligations.json",
+      "methods": [
+        "PrimitiveSyntaxTest#operatorAndOperandsRunOnceInASequentialOrder"
+      ]
+    },
+    "PRIM-ASSERTION": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-12.html#node_sec_Temp_16",
+      "requirement": "非过程调用和参数数量不匹配引发断言违规。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "二元过程传入两个实参。",
+      "negative": "调用数字或缺少必需参数。",
+      "bundle": "r6rs-primitive-syntax-obligations.json",
+      "methods": [
+        "PrimitiveSyntaxTest#primitiveReferencesCallsAndKeywordsHaveDistinctContexts"
+      ]
+    },
+    "PRIM-EMPTY": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-12.html#node_sec_Temp_16",
+      "requirement": "空表不能当作应用表达式。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "零实参调用有运算符。",
+      "negative": "空应用经 eval 触发语法条件。",
+      "bundle": "r6rs-primitive-syntax-obligations.json",
+      "methods": [
+        "PrimitiveSyntaxTest#primitiveReferencesCallsAndKeywordsHaveDistinctContexts"
+      ]
+    },
+    "PRIM-FORMS": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-12.html#node_sec_9.2",
+      "requirement": "支持列表、点尾、单个关键字及赋值宏。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "带点尾宏、读取关键字与赋值关键字。",
+      "negative": "赋值模式不得错绑外层标识符。",
+      "bundle": "r6rs-primitive-syntax-obligations.json",
+      "methods": [
+        "IdentifierSyntaxProtocolTest#operatorGetterBindsItsNameAndKeepsEveryArgument",
+        "IdentifierSyntaxProtocolTest#setterTargetAndRepeatedListPatternShareTheInputContext",
+        "SyntaxRulesTest#vectorDottedPatternsAndQuotedTemplatesWork"
+      ]
+    },
+    "PRIM-SCOPE": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-12.html#node_sec_9.2",
+      "requirement": "关键字和变量共享词法名字空间，可在内层互相遮蔽。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "内层过程遮蔽外层宏。",
+      "negative": "关键字不能穿过同名局部变量绑定。",
+      "bundle": "r6rs-primitive-syntax-obligations.json",
+      "methods": [
+        "PrimitiveSyntaxTest#primitiveReferencesCallsAndKeywordsHaveDistinctContexts",
+        "IdentifierSyntaxProtocolTest#operatorGetterBindsItsNameAndKeepsEveryArgument"
+      ]
+    },
+    "PRIM-HYGIENE": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-12.html#node_sec_9.2",
+      "requirement": "宏引入的局部绑定避免捕获，自由标识符保留定义处绑定。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "临时变量与外层同名仍保持独立。",
+      "negative": "使用处重绑 + 不改变宏引用的 +。",
+      "bundle": "r6rs-primitive-syntax-obligations.json",
+      "methods": [
+        "SyntaxRulesTest#introducedBindingsCannotCaptureUseSiteVariables",
+        "SyntaxRulesTest#introducedFreeReferencesUseTheirDefiningBindings",
+        "PrimitiveSyntaxTest#primitiveReferencesCallsAndKeywordsHaveDistinctContexts"
+      ]
+    },
     "R5M-01": {
       "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-20.html",
       "requirement": "两个转换别名与R6RS过程具有同一数值转换语义，复数/幂等与非法参数覆盖；本VM复用绑定的eq?身份仅作实现合同。",
@@ -23841,6 +24074,36 @@
         "primitive_cancellation_tests::bit_field_reverse_polls_before_completing_the_field_and_cycles_keep_semantics"
       ]
     },
+    "PrimitiveSyntaxTest#allFiveLiteralKindsEvaluateWithoutAnImportedBinding": {
+      "1": [
+        "java_1554_primitivesyntaxtest_allfiveliteralkindsevaluatewithoutanimportedbinding_1"
+      ]
+    },
+    "PrimitiveSyntaxTest#evalLiteralsDetachFromMutableInputAndProtectMacroOutput": {
+      "1": [
+        "java_1557_primitivesyntaxtest_evalliteralsdetachfrommutableinputandprotectmacrooutput_1"
+      ]
+    },
+    "PrimitiveSyntaxTest#operatorAndOperandsRunOnceInASequentialOrder": {
+      "1": [
+        "java_1555_primitivesyntaxtest_operatorandoperandsrunonceinasequentialorder_1"
+      ]
+    },
+    "PrimitiveSyntaxTest#primitiveReferencesCallsAndKeywordsHaveDistinctContexts": {
+      "1": [
+        "java_1558_primitivesyntaxtest_primitivereferencescallsandkeywordshavedistinctcontexts_1"
+      ]
+    },
+    "PrimitiveSyntaxTest#retainedTransformerStorageCannotRewriteEarlierOutput": {
+      "1": [
+        "java_1556_primitivesyntaxtest_retainedtransformerstoragecannotrewriteearlieroutput_1"
+      ]
+    },
+    "PrimitiveSyntaxTest#transformerResultsBecomeImmutableConstants": {
+      "1": [
+        "java_1553_primitivesyntaxtest_transformerresultsbecomeimmutableconstants_1"
+      ]
+    },
     "ProceduralTransformerTest#boundAndFreeIdentityDistinguishInputFromIntroducedIdentifiers": {
       "1": [
         "java_1147_proceduraltransformertest_boundandfreeidentitydistinguishinputfromintroducedidentifiers_1"
@@ -29284,13 +29547,18 @@
       "ITP-004"
     ],
     "java_0678_identifiersyntaxprotocoltest_operatorgetterbindsitsnameandkeepseveryargument_1": [
-      "ITP-003"
+      "ITP-003",
+      "PRIM-FORMS",
+      "PRIM-SCOPE"
     ],
     "java_0679_identifiersyntaxprotocoltest_operatorgetterbindsitsnameandkeepseveryargument_2": [
-      "ITP-003"
+      "ITP-003",
+      "PRIM-FORMS",
+      "PRIM-SCOPE"
     ],
     "java_0680_identifiersyntaxprotocoltest_settertargetandrepeatedlistpatternsharetheinputcontext_1": [
-      "ITP-004"
+      "ITP-004",
+      "PRIM-FORMS"
     ],
     "java_0681_identifiersyntaxprotocoltest_targetandvaluecannotintroducethesamepatternvariabletwice_1": [
       "ITP-001",
@@ -33479,18 +33747,22 @@
       "declaration-9f2139f8ed7b0a13d453"
     ],
     "java_1389_syntaxrulestest_introducedbindingscannotcaptureusesitevariables_1": [
+      "PRIM-HYGIENE",
       "SYN-RULES",
       "declaration-9993dd00b9beb07175a3"
     ],
     "java_1390_syntaxrulestest_introducedfreereferencesusetheirdefiningbindings_1": [
+      "PRIM-HYGIENE",
       "SYN-RULES",
       "declaration-9993dd00b9beb07175a3"
     ],
     "java_1391_syntaxrulestest_introducedfreereferencesusetheirdefiningbindings_2": [
+      "PRIM-HYGIENE",
       "SYN-RULES",
       "declaration-9993dd00b9beb07175a3"
     ],
     "java_1392_syntaxrulestest_introducedfreereferencesusetheirdefiningbindings_3": [
+      "PRIM-HYGIENE",
       "SYN-RULES",
       "declaration-9993dd00b9beb07175a3"
     ],
@@ -33523,14 +33795,17 @@
       "declaration-9993dd00b9beb07175a3"
     ],
     "java_1400_syntaxrulestest_vectordottedpatternsandquotedtemplateswork_1": [
+      "PRIM-FORMS",
       "SYN-RULES",
       "declaration-9993dd00b9beb07175a3"
     ],
     "java_1401_syntaxrulestest_vectordottedpatternsandquotedtemplateswork_2": [
+      "PRIM-FORMS",
       "SYN-RULES",
       "declaration-9993dd00b9beb07175a3"
     ],
     "java_1402_syntaxrulestest_vectordottedpatternsandquotedtemplateswork_3": [
+      "PRIM-FORMS",
       "SYN-RULES",
       "declaration-9993dd00b9beb07175a3"
     ],
@@ -34258,6 +34533,51 @@
     ],
     "java_1552_evalconditiontest_evalpreservesexplicittransformerconditionsandtheoffendingidentifier_1": [
       "EVAL-EXPLICIT-SYNTAX-CONDITION"
+    ],
+    "java_1553_primitivesyntaxtest_transformerresultsbecomeimmutableconstants_1": [
+      "PRIM-IMMUTABLE",
+      "declaration-565496ccea9138535622",
+      "declaration-8d34af064c56df2ffade"
+    ],
+    "java_1554_primitivesyntaxtest_allfiveliteralkindsevaluatewithoutanimportedbinding_1": [
+      "PRIM-IMPORTS",
+      "PRIM-SELF",
+      "declaration-565496ccea9138535622",
+      "declaration-82e936acbf35b412c795",
+      "declaration-8d34af064c56df2ffade",
+      "declaration-ca9907d525037e00baaf",
+      "declaration-e0682d4b7059abfa8e4b"
+    ],
+    "java_1555_primitivesyntaxtest_operatorandoperandsrunonceinasequentialorder_1": [
+      "PRIM-CALL",
+      "PRIM-EXPRESSION",
+      "PRIM-ORDER",
+      "declaration-c97fee9a9a3e0f0e117d"
+    ],
+    "java_1556_primitivesyntaxtest_retainedtransformerstoragecannotrewriteearlieroutput_1": [
+      "PRIM-IMMUTABLE"
+    ],
+    "java_1557_primitivesyntaxtest_evalliteralsdetachfrommutableinputandprotectmacrooutput_1": [
+      "PRIM-IMMUTABLE",
+      "PRIM-SELF",
+      "declaration-565496ccea9138535622",
+      "declaration-8d34af064c56df2ffade"
+    ],
+    "java_1558_primitivesyntaxtest_primitivereferencescallsandkeywordshavedistinctcontexts_1": [
+      "PRIM-ASSERTION",
+      "PRIM-CALL",
+      "PRIM-EMPTY",
+      "PRIM-EXPRESSION",
+      "PRIM-HYGIENE",
+      "PRIM-IMPORTS",
+      "PRIM-LOCATION",
+      "PRIM-SCOPE",
+      "PRIM-UNBOUND",
+      "declaration-3b6e05ecb1a5a7cbd74a",
+      "declaration-82e936acbf35b412c795",
+      "declaration-c97fee9a9a3e0f0e117d",
+      "declaration-ca9907d525037e00baaf",
+      "declaration-e0682d4b7059abfa8e4b"
     ],
     "java_alignment_contracts::identifier_setters_accept_vector_dotted_and_nested_patterns_in_both_paths": [
       "ITP-001",
@@ -36537,6 +36857,6 @@
       "declaration-ee3db47ba37fbc24ed78"
     ]
   },
-  "standard_report_sha256": "96738e8b0cad63a3d1202c4abdbe929f6297e80fcc29a2d482db963645442dc8",
-  "migration_report_sha256": "1ad2553b8ef5ef8b7efe0137e585956102a715477273189becf8e2cab1a302f0"
+  "standard_report_sha256": "0a5a009b3d11eef968f96085d4ee87d0ad86ac556e597a334d5baa0b558e5df2",
+  "migration_report_sha256": "48d4a54990709f62402195bc991078c4280b23f66d8971b40fbf7bb0f2a7d109"
 }

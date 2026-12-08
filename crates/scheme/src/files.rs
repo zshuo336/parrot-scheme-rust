@@ -278,18 +278,22 @@ impl Drop for Session {
     }
 }
 
+fn file_message(vm: &mut Vm, text: &str) -> Result<Value> {
+    let mut chars = Vec::new();
+    chars
+        .try_reserve_exact(text.chars().count())
+        .map_err(|_| Error::allocation_failed("File condition message allocation failed"))?;
+    chars.extend(text.chars());
+    vm.heap.alloc(Object::String(chars, false))
+}
+
 fn close_failure(vm: &mut Vm, port: Value, output: bool, cause: FileError) -> Error {
     let mut error = Error::try_message(ErrorKind::Io, &cause.message);
     error.set_owned_cause(cause);
     let condition = (|| {
         let category = vm.condition(if output { "&i/o-write" } else { "&i/o-read" }, Vec::new())?;
         let port = vm.condition("&i/o-port", crate::vm::return_bundle([port])?)?;
-        let mut chars = Vec::new();
-        chars
-            .try_reserve_exact(error.message.chars().count())
-            .map_err(|_| Error::allocation_failed("File condition message allocation failed"))?;
-        chars.extend(error.message.chars());
-        let message = vm.heap.alloc(Object::String(chars, false))?;
+        let message = file_message(vm, &error.message)?;
         let message = vm.condition("&message", crate::vm::return_bundle([message])?)?;
         vm.heap.alloc(Object::Condition(crate::vm::return_bundle([
             category, port, message,
@@ -331,7 +335,14 @@ fn assertion(message: &str) -> Error {
 }
 fn path(vm: &Vm, value: &Value) -> Result<String> {
     match vm.heap.get(value) {
-        Ok(Object::String(chars, _)) => Ok(chars.iter().collect()),
+        Ok(Object::String(chars, _)) => {
+            let mut filename = String::new();
+            filename
+                .try_reserve_exact(chars.iter().map(|c| c.len_utf8()).sum())
+                .map_err(|_| Error::allocation_failed("Filename allocation failed"))?;
+            filename.extend(chars);
+            Ok(filename)
+        }
         _ => Err(assertion("Expected filename string")),
     }
 }
@@ -344,13 +355,13 @@ fn failure(vm: &mut Vm, operation: &str, filename: Value, error: FileError) -> R
         FileErrorKind::Protection => "&i/o-file-protection",
         _ => "&i/o-filename",
     };
-    let condition = vm.condition(kind, vec![filename])?;
-    let message = vm
-        .heap
-        .alloc(Object::String(error.message.chars().collect(), false))?;
-    let message = vm.condition("&message", vec![message])?;
+    let condition = vm.condition(kind, crate::vm::return_bundle([filename])?)?;
+    let message = file_message(vm, &error.message)?;
+    let message = vm.condition("&message", crate::vm::return_bundle([message])?)?;
     Ok(Action::Raise(
-        vm.heap.alloc(Object::Condition(vec![condition, message]))?,
+        vm.heap.alloc(Object::Condition(crate::vm::return_bundle([
+            condition, message,
+        ])?))?,
         false,
     ))
 }

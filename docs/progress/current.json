@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T13:29:00.372264+00:00",
-  "scope_change": "新增小步 T00-02.26。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "采用指定上游的eval 宏语法条件修订",
-  "current_task_id": "T00-02",
-  "current_detail": "已对齐指定上游 2cc8f37。原版和确定性 JVM 各通过 1424 项，Rust 默认配置 3461 项、无默认特性 2899 项、迁移断言 4585 项、双 VM 共享程序 1346 项、R6RS 规范义务 420 项均通过。",
+  "updated": "2026-12-08T13:33:26.099227+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.559。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐项核对当前发行包的 19 道软件检查",
+  "current_task_id": "T06-04",
+  "current_detail": "基本语法版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,188 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "基本语法版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "848ba68b4b687a3f698357cfba6fba16965e33c8c269aff41375492e86540d17"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1dca12ad76ac4ddf99c16596a1f15b0659cc209c59359becd2f1a82b05d1ce13"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-install",
+      "title": "基本语法版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7b738de605750bca0d1f3ae6f6801eb864e3f575951af36c0a1db88b6cb7c409"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "基本语法版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a191a1428f541789c586772ad1e6c6b70d31cbf40c50b7a26bf0999b4031ada1"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-linux-repeat",
+      "title": "核验基本语法版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "643c0ed3367c27a9dcd4773d1636d3532dd83d37f4f2f9fade657c7d5d77d49e"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "基本语法版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9ff27dd294e1db9a17ce26b0bcf2d217aef92f49096931b27dc523598deff91a"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-clone-allocation-review",
+      "title": "按两种配置重新测量并分类复制分配",
+      "detail": "当前 SDK 完成 350 项复制分配实测和 32 项独立补充测量。逐位置核对默认配置 1303 项、无默认特性 1182 项。尚待分类 95/98 项。分配行为有证据的位置仍需按调用路径核对拒绝和恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-clone-allocation-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3da3486ccb43e7180acdc82156af2496f9110202290a6b862d012deb634e1321"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-workspace",
+      "title": "基本语法版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,468 项、排除 CLI 的无默认特性配置 2,906 项，复用了基本语法候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "68cef04a09cf5848f403d479a462509cfe60f01ea74475fc1409b7cfc03d41ea"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6b2a1e967d2687e7732742fe10a3ba5afaa07ee83aa7451ff4e6c587fda7b9a4"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "基本语法版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "62a3351e0721e911e1266a653023af08df0950c8eb4a0e178a3043849e8ee21d"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-migration",
+      "title": "绑定 4591 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d5dc933f3651087173e6a88e472ec6cc9efaf80d267ce568c9d97a738a0bbaf3"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-differential",
+      "title": "绑定 1357 个共享程序",
+      "detail": "差分 1357/1357 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "56022f5c4ed3671e4a656bd6c793ea7c6e3cce52305ada68e16ea9db59babe20"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-source",
+      "title": "采用 222a657 作为正式兼容基线",
+      "detail": "已对齐指定上游 222a657。原版和确定性 JVM 各通过 1430 项，Rust 默认配置 3468 项、无默认特性 2906 项、迁移断言 4591 项、双 VM 共享程序 1357 项、R6RS 规范义务 433 项均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "11bc26515b989fae6f680e0323b3804d9dedd2fae1ca6a4c5adac1f06e700eef"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-final-differential",
+      "title": "完成 1357 个双 VM 共享程序的差分",
+      "detail": "差分 1357/1357 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "99445b47b00914956e2ad6c99212d0bab91a0f8164679e3d600d97e72e7261f8"
+    },
     {
       "id": "jvm-eval-condition-2cc8f37-r01-source",
       "title": "采用 2cc8f37 作为正式兼容基线",

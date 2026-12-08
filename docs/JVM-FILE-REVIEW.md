@@ -1,5 +1,14 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 基本语法和宏结果的不可变性
+
+指定上游的提交 `222a6579eae6fb56e56ef05d71f2d691e725dbe4` 包含 576 个文件。相对上一快照新增 3 个文件、修改 10 个文件。39034ce 的规范审计保留了一个已被逐条证据取代的旧条目，修订版移除该条目。Rust 工作区测试复用了同源码的原始执行报告，原版和确定性 JVM、迁移、标准审计与双 VM 差分按当前快照重新核对。宏输出的字符串和字节向量在常量化时与宏持有的可变对象脱离。新迁移的 6 个 Java 断言还覆盖变量位置、调用顺序、基本形式、字面量和错误类型，11 个共享程序在两端逐项回放。[上游审查](progress/evidence/jvm-primitive-review-222a657-r01-review/report.json) · [迁移报告](progress/evidence/jvm-primitive-review-222a657-r01-migration/report.json)
+
+文件系统调用在准备 UTF-8 文件名和条件消息时可以报告资源不足。两种配置各通过四种分配故障情形，核对驱动调用次数、条件字段、赋值的原子性及同一 VM 的后续求值。[故障注入](progress/evidence/jvm-primitive-review-222a657-r01-lookup-recovery/report.json)
+
+远端默认配置通过 3,468 项，无默认特性通过 2,906 项，4,591 个迁移断言、1,357 个共享程序和 433 项规范义务均有对应报告。[双 VM 差分](progress/evidence/jvm-primitive-review-222a657-r01-final-differential/report.json) · [源码验收](progress/evidence/jvm-primitive-review-222a657-r01-source/report.json)
+
+
 ## 2026-12-08 eval 展开保留原语法条件
 
 从指定上游 `../languages/parrot-scheme-jvm` 采集提交 `2cc8f37f76720de4864625bc2d2d6204db3fdc1b`。对比前一快照，573 个文件中有 14 个更新。两种 JVM 各通过 1,424 个方法。上游现在让宏主动抛出的语法条件穿过 eval 边界，Rust 原实现已经保留 who、message、宏调用与出错的标识符。新迁移的断言还验证处理器返回后能够复用同一个环境。[来源审查](progress/evidence/jvm-eval-condition-2cc8f37-r01-review/report.json) · [迁移报告](progress/evidence/jvm-eval-condition-2cc8f37-r01-migration/report.json)
