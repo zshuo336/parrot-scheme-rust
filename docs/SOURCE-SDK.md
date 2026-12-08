@@ -249,3 +249,7 @@ fn inspect_at_pause(task: &Execution, observe: impl FnOnce()) -> Result<bool> {
 重复请求返回同一个 `Arc<ExecutionPause>`。一次成功的 `resume()` 使该回执失效。后续暂停有自己的回执。
 取消、关闭和执行完成也会使回执失效并唤醒等待者。等待失效的回执返回 `Ok(false)`。
 在执行器所有者线程上等待会返回状态错误。通过普通 `wait()` 可取得执行结果或终止原因。
+
+## 宿主分片执行超大精确角度
+
+运行中的 VM 对宽精确角度按大整数运算进度让出。使用 run_slice 的宿主可在两片之间取消或执行其他工作，角度约简由同一线程在下次派发时恢复。该路径覆盖实数 sin、cos、tan、make-polar 及涉及精确复数角度的三角运算和 exp。独立 datum 读取器仍以同步方式返回结果。具体时延取决于输入、处理器、分配器和宿主调度。[测量记录](progress/evidence/jvm-wide-angle-625bafa-r01-slice-prototype/report.json)

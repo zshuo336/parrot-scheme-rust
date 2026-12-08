@@ -1,5 +1,9 @@
 # JVM 实现文件逐项审查
 
+## 基础表达式与精确角度恢复点
+
+快照 5fc2a22 含 584 个文件。条件语法在未调用的过程体中也要求 cond 和 case 各有至少一个子句。带合法子句的 case 继续要求键返回单个值。原版和确定性 JVM 各通过 1,440 个方法。Rust 工作区分别通过 3,491 和 2,924 项，4,611 个迁移断言逐项核对。5 个基础表达式程序同样纳入 CLI 测试。[完整程序](progress/evidence/jvm-base-forms-5fc2a22-r01-forms/report.json) · [迁移断言](progress/evidence/jvm-base-forms-5fc2a22-r01-migration/report.json)
+
 ## 2026-12-08 超大精确角度
 
 快照 625bafa 含 583 个文件。Rust 对超出内置表的精确角用 Chudnovsky 级数的相邻部分和确定 π/2 的上下界，约去分母中的二进制公因子。极点两侧、工作预算拒绝后的 VM 重用以及取消均有执行记录。双 JVM 各通过 1,437 个方法，Rust 双配置工作区分别通过 3,483 和 2,917 项。4,605 个迁移断言逐项核对。[专项验收](progress/evidence/jvm-wide-angle-625bafa-r01-angle-focus/report.json) · [共享程序](progress/evidence/jvm-wide-angle-625bafa-r01-final-differential/report.json)

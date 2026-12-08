@@ -8,7 +8,12 @@ fn result(source: &str) -> Vec<String> {
 fn case_clause_diagnostics_use_the_offending_datum_and_validate_structure_first() {
     let improper = "Expected proper syntax list";
     let cases = [
-        ("(case)", 1, "case requires a key"),
+        ("(case)", 1, "case requires a key and at least one clause"),
+        (
+            "(case (values 1 2))",
+            1,
+            "case requires a key and at least one clause",
+        ),
         ("(case 0 ())", 9, "Empty case clause"),
         ("(case 0 ((1)))", 9, "case clause needs a body"),
         ("(case 0 (foo))", 10, improper),
@@ -45,9 +50,9 @@ fn case_clause_diagnostics_use_the_offending_datum_and_validate_structure_first(
 }
 
 #[test]
-fn case_demands_one_key_value_even_without_datum_clauses() {
+fn case_demands_one_key_value_for_valid_clauses() {
     for (expression, count) in [
-        ("(case (values 1 2))", 2),
+        ("(case (values 1 2) (() 7))", 2),
         ("(case (values) (else 1))", 0),
         ("(case (values 1 2) ((1) 2))", 2),
     ] {

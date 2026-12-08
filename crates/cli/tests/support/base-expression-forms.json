@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "standard": "R6RS",
+  "cases": [
+    {
+      "id": "base-report-types",
+      "sections": [
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.1"
+      ],
+      "program": "(import (rnrs))\n(define ps (list boolean? pair? symbol? number? char? string? vector? procedure? null?))\n(define xs (list #f '(a . b) 'a 2/3 #\\x \"x\" '#() list '()))\n(define (count-types x) (length (filter (lambda (p) (p x)) ps)))\n(write (list (for-all (lambda (p x) (and (p x) (= 1 (count-types x)))) ps xs)\n             (map count-types (list #vu8(1) (current-output-port) (make-eq-hashtable)))\n             (map (lambda (x) (if x 1 0)) xs)))\n(newline)",
+      "stdout": "(#t (0 0 0) (0 1 1 1 1 1 1 1 1))\n"
+    },
+    {
+      "id": "base-report-definition-groups",
+      "sections": [
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.2"
+      ],
+      "program": "(library (sample scope-group) (export result twice)\n  (import (rnrs))\n  (define-syntax group\n    (syntax-rules () ((_ name key)\n      (begin (define name 7) (define-syntax key (syntax-rules () ((_ v) (+ v v))))))))\n  (letrec-syntax ((emit (syntax-rules () ((_ x f) (group x f))))) (emit result twice)))\n(import (rnrs) (sample scope-group))\n(let-syntax ((bind (syntax-rules () ((_ x v) (define x v))))) (bind n (twice result)))\n(write (let () (let-syntax ((bind (syntax-rules () ((_ x v) (define x v))))) (bind k 3))\n             (+ n k)))\n(newline)",
+      "stdout": "17\n"
+    },
+    {
+      "id": "base-report-quotation",
+      "sections": [
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.4",
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.4.1"
+      ],
+      "program": "(import (rnrs base (6)) (rnrs io simple (6)))\n(define x 42)\n(write (list (eq? 'x (quote x))\n             (equal? ''x (list 'quote 'x))\n             (equal? '(+ 1 2) (list '+ 1 2))\n             (equal? '(#(a \"x\" #vu8(7)) . z) (quote (#(a \"x\" #vu8(7)) . z)))\n             (let ((quote (lambda (v) (+ v 1)))) 'x)))\n(newline)",
+      "stdout": "(#t #t #t #t 43)\n"
+    },
+    {
+      "id": "base-report-conditional-grammar",
+      "sections": [
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.4",
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.4.5"
+      ],
+      "program": "(import (rnrs) (rnrs eval))\n(define env (environment '(rnrs)))\n(define (classified expression)\n  (guard (c ((syntax-violation? c) 'syntax) (else 'other))\n    (eval expression env)\n    'accepted))\n(for-each (lambda (form) (write (classified form)) (newline))\n  '((cond) (case) (case 1) (lambda () (cond)) (lambda () (case 1))\n    (cond (else)) (case 1 (else))\n    (cond (#f)) (case 1 (() 42)) (cond (else 42)) (case 1 (else 42))))",
+      "stdout": "syntax\nsyntax\nsyntax\nsyntax\nsyntax\nsyntax\nsyntax\naccepted\naccepted\naccepted\naccepted\n"
+    },
+    {
+      "id": "base-report-cond-tail-receiver",
+      "sections": [
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.4.5",
+        "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.20"
+      ],
+      "program": "(import (rnrs))\n(define (walk n)\n  (if (zero? n) (values 'done n)\n      (cond (n => (begin (if (< n 0) (error 'walk \"negative\") #t)\n                         (lambda (k) (apply walk (list (- k 1)))))))))\n(write (call-with-values (lambda () (walk 5000)) list))\n(newline)\n(write\n (let ((again #f) (first #f))\n   (let ((answer (cond (7 => (call/cc (lambda (k) (set! again k) (lambda (x) (+ x 1))))))))\n     (if first (list first answer)\n         (begin (set! first answer) (again (lambda (x) (* x x))))))))\n(newline)",
+      "stdout": "(done 0)\n(8 49)\n"
+    }
+  ]
+}

@@ -314,11 +314,19 @@ mod main_diagnostics;
 
 #[test]
 fn numerical_tower_programs_match_the_upstream_outputs() {
-    let corpus: serde_json::Value =
-        serde_json::from_str(include_str!("support/numerical-tower.json")).unwrap();
+    check_report_programs(include_str!("support/numerical-tower.json"), 7);
+}
+
+#[test]
+fn base_expression_programs_match_the_upstream_outputs() {
+    check_report_programs(include_str!("support/base-expression-forms.json"), 5);
+}
+
+fn check_report_programs(fixture: &str, expected: usize) {
+    let corpus: serde_json::Value = serde_json::from_str(fixture).unwrap();
     let directory = Directory::new();
     let cases = corpus["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 7);
+    assert_eq!(cases.len(), expected);
     for case in cases {
         let id = case["id"].as_str().unwrap();
         let path = directory.file(&format!("{id}.sps"), case["program"].as_str().unwrap());

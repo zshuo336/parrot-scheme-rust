@@ -22266,3 +22266,118 @@ fn java_1560_wideangletest_exactintegerbeyondtableisreducedbeforerounding_1() {
         "-0.9973436570583636",
     );
 }
+
+#[test]
+fn java_1561_baseobjectcontracttest_basepredicatesidentifydisjointtypesandpermitotherkindsofobject_1()
+ {
+    check(
+        "BaseObjectContractTest#basePredicatesIdentifyDisjointTypesAndPermitOtherKindsOfObject/1",
+        "(import (rnrs) (rnrs mutable-pairs) (rnrs mutable-strings)) (define predicates (list boolean? pair? symbol? number? char? string? vector? procedure? null?)) (define (classify x) (map (lambda (p) (p x)) predicates)) (define examples (list #f '(a . b) 'a 1+2i #\\x \"x\" '#(x) list '())) (and (for-all (lambda (p x) (and (p x) (= 1 (length (filter values (classify x))))))               predicates examples)      (for-all (lambda (x) (not (exists values (classify x))))               (list #vu8() (current-output-port) (make-eq-hashtable))))",
+        "write",
+        "#t",
+    );
+}
+
+#[test]
+fn java_1562_baseobjectcontracttest_quotepreservesnesteddataandprotectseachmutablestoragekind_1() {
+    check(
+        "BaseObjectContractTest#quotePreservesNestedDataAndProtectsEachMutableStorageKind/1 [输入 1]",
+        "(import (rnrs) (rnrs mutable-pairs) (rnrs mutable-strings)) (define root '(#(a \"xy\" #vu8(7)) . z)) (define v (car root)) (and (guard (c ((assertion-violation? c) #t) (else #f)) (set-cdr! root 0) #f) (equal? root (quote (#(a \"xy\" #vu8(7)) . z))))",
+        "write",
+        "#t",
+    );
+    check(
+        "BaseObjectContractTest#quotePreservesNestedDataAndProtectsEachMutableStorageKind/1 [输入 2]",
+        "(import (rnrs) (rnrs mutable-pairs) (rnrs mutable-strings)) (define root '(#(a \"xy\" #vu8(7)) . z)) (define v (car root)) (and (guard (c ((assertion-violation? c) #t) (else #f)) (vector-set! v 0 0) #f) (equal? root (quote (#(a \"xy\" #vu8(7)) . z))))",
+        "write",
+        "#t",
+    );
+    check(
+        "BaseObjectContractTest#quotePreservesNestedDataAndProtectsEachMutableStorageKind/1 [输入 3]",
+        "(import (rnrs) (rnrs mutable-pairs) (rnrs mutable-strings)) (define root '(#(a \"xy\" #vu8(7)) . z)) (define v (car root)) (and (guard (c ((assertion-violation? c) #t) (else #f)) (string-set! (vector-ref v 1) 0 #\\z) #f) (equal? root (quote (#(a \"xy\" #vu8(7)) . z))))",
+        "write",
+        "#t",
+    );
+    check(
+        "BaseObjectContractTest#quotePreservesNestedDataAndProtectsEachMutableStorageKind/1 [输入 4]",
+        "(import (rnrs) (rnrs mutable-pairs) (rnrs mutable-strings)) (define root '(#(a \"xy\" #vu8(7)) . z)) (define v (car root)) (and (guard (c ((assertion-violation? c) #t) (else #f)) (bytevector-u8-set! (vector-ref v 2) 0 8) #f) (equal? root (quote (#(a \"xy\" #vu8(7)) . z))))",
+        "write",
+        "#t",
+    );
+}
+
+#[test]
+fn java_1563_baseobjectcontracttest_quotepreservesnesteddataandprotectseachmutablestoragekind_2() {
+    check(
+        "BaseObjectContractTest#quotePreservesNestedDataAndProtectsEachMutableStorageKind/2",
+        "(import (rnrs) (rnrs mutable-pairs) (rnrs mutable-strings)) (let ((x 42)) (and (eq? 'x (quote x)) (equal? ''x (list 'quote 'x)) (equal? '(+ 1 2) (list '+ 1 2)) (null? '())))",
+        "write",
+        "#t",
+    );
+}
+
+#[test]
+fn java_1564_coresyntaxcontrolcontracttest_derivedconditionalsrequireaclauseeveninuncalledcode_1() {
+    check(
+        "CoreSyntaxControlContractTest#derivedConditionalsRequireAClauseEvenInUncalledCode/1 [输入 1]",
+        "(import (for (rnrs) run expand) (rnrs eval)) (guard (c ((syntax-violation? c) #t) (else #f)) (eval '(cond) (environment '(rnrs))) #f)",
+        "write",
+        "#t",
+    );
+    check(
+        "CoreSyntaxControlContractTest#derivedConditionalsRequireAClauseEvenInUncalledCode/1 [输入 2]",
+        "(import (for (rnrs) run expand) (rnrs eval)) (guard (c ((syntax-violation? c) #t) (else #f)) (eval '(case) (environment '(rnrs))) #f)",
+        "write",
+        "#t",
+    );
+    check(
+        "CoreSyntaxControlContractTest#derivedConditionalsRequireAClauseEvenInUncalledCode/1 [输入 3]",
+        "(import (for (rnrs) run expand) (rnrs eval)) (guard (c ((syntax-violation? c) #t) (else #f)) (eval '(case 1) (environment '(rnrs))) #f)",
+        "write",
+        "#t",
+    );
+    check(
+        "CoreSyntaxControlContractTest#derivedConditionalsRequireAClauseEvenInUncalledCode/1 [输入 4]",
+        "(import (for (rnrs) run expand) (rnrs eval)) (guard (c ((syntax-violation? c) #t) (else #f)) (eval '(lambda () (cond)) (environment '(rnrs))) #f)",
+        "write",
+        "#t",
+    );
+    check(
+        "CoreSyntaxControlContractTest#derivedConditionalsRequireAClauseEvenInUncalledCode/1 [输入 5]",
+        "(import (for (rnrs) run expand) (rnrs eval)) (guard (c ((syntax-violation? c) #t) (else #f)) (eval '(lambda () (case 1)) (environment '(rnrs))) #f)",
+        "write",
+        "#t",
+    );
+    check(
+        "CoreSyntaxControlContractTest#derivedConditionalsRequireAClauseEvenInUncalledCode/1 [输入 6]",
+        "(import (for (rnrs) run expand) (rnrs eval)) (guard (c ((syntax-violation? c) #t) (else #f)) (eval '(if #t 42 (cond)) (environment '(rnrs))) #f)",
+        "write",
+        "#t",
+    );
+    check(
+        "CoreSyntaxControlContractTest#derivedConditionalsRequireAClauseEvenInUncalledCode/1 [输入 7]",
+        "(import (for (rnrs) run expand) (rnrs eval)) (guard (c ((syntax-violation? c) #t) (else #f)) (eval '(if #t 42 (case 1)) (environment '(rnrs))) #f)",
+        "write",
+        "#t",
+    );
+}
+
+#[test]
+fn java_1565_coresyntaxcontrolcontracttest_derivedconditionalsrequireaclauseeveninuncalledcode_2() {
+    check(
+        "CoreSyntaxControlContractTest#derivedConditionalsRequireAClauseEvenInUncalledCode/2",
+        "(import (for (rnrs) run expand) (rnrs eval)) (and (cond (#t)) (= 42 (case 1 (else 42))) (begin (case 1 (() 7)) (cond (#f)) #t))",
+        "write",
+        "#t",
+    );
+}
+
+#[test]
+fn java_1566_coresyntaxcontrolcontracttest_derivedconditionalsrequireaclauseeveninuncalledcode_3() {
+    check(
+        "CoreSyntaxControlContractTest#derivedConditionalsRequireAClauseEvenInUncalledCode/3",
+        "(import (for (rnrs) run expand) (rnrs eval)) (guard (outer (else outer)) (guard (inner) (raise 42)))",
+        "write",
+        "42",
+    );
+}

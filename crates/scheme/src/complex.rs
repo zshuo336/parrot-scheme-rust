@@ -666,13 +666,21 @@ pub(crate) fn polar(
     if angle.is_exact() && angle.is_zero() {
         return Ok(radius);
     }
-    let r = radius.as_f64();
     let reduced = crate::reduced_angle::ReducedAngle::new(&angle, budget, cancel)?;
+    project_polar(&radius, &reduced, cancel)
+}
+
+pub(crate) fn project_polar(
+    radius: &Number,
+    reduced: &crate::reduced_angle::ReducedAngle,
+    cancel: Option<&crate::Cancellation>,
+) -> Result<Number> {
+    let r = radius.as_f64();
     let component = |cosine| -> Result<f64> {
         let direction = reduced.component(cosine);
         if let Some((tiny, negative)) = reduced.tiny_component(cosine) {
             if !radius.is_zero() && (radius.is_exact() || r.is_finite()) {
-                let product = match &radius {
+                let product = match radius {
                     Number::Exact(exact_radius)
                         if exact_radius.is_integer()
                             && exact_radius.numer().magnitude().is_one() =>
@@ -721,7 +729,7 @@ pub(crate) fn polar(
                 return Ok(if negative { -product } else { product });
             }
         }
-        Ok(match &radius {
+        Ok(match radius {
             Number::Exact(exact_radius) if r.is_infinite() && direction.is_finite() => {
                 if direction == 0.0 {
                     return Ok(if r.is_sign_negative() {
@@ -1370,12 +1378,16 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
     let first = vm.number(&args[0])?;
     let n = match name {
         "make-rectangular" => Number::rectangular(first, vm.number(&args[1])?)?,
-        "make-polar" => polar(
-            first,
-            vm.number(&args[1])?,
-            vm.heap.budget.as_ref(),
-            Some(&vm.cancellation),
-        )?,
+        "make-polar" => {
+            let angle = vm.number(&args[1])?;
+            first.real()?;
+            angle.real()?;
+            if angle.is_exact() && angle.is_zero() {
+                first
+            } else {
+                return crate::angle_work::Projection::Polar(first).start(vm, angle);
+            }
+        }
         "real-part" => first.into_parts().0,
         "imag-part" => first.into_parts().1,
         "magnitude" => {

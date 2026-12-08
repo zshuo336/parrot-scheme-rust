@@ -1,8 +1,8 @@
 {
   "standard": "R6RS",
   "complete_conformance": false,
-  "jvm_commit": "625bafa0514805c62e5ccb97f69bf09667ce4959",
-  "jvm_archive_sha256": "79b2ae38f0c9d787e94993c081beed36285b6adf1177862595a122b44fe958a1",
+  "jvm_commit": "5fc2a2255cb11606ffe831fb454f42e9283bb38f",
+  "jvm_archive_sha256": "360266545232389b53ed40518c80c61519d72a5bd4daca8fbf2bc38c80ac351e",
   "declarations": {
     "declaration-ca9907d525037e00baaf": {
       "signature": "<number> syntax",
@@ -14871,6 +14871,115 @@
         "CoreSyntaxControlContractTest#assertionsReturnTheOnceEvaluatedValueAndDoNotCaptureBindings"
       ]
     },
+    "CORE-BASE-DISJOINT": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.1",
+      "requirement": "九个基础谓词互斥，空表具有独立类型。其余对象可以都不满足。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "九类代表值逐个检查全部九个谓词并核对命中的谓词。",
+      "negative": "字节向量、端口和散列表对九个谓词均为假。",
+      "bundle": "r6rs-core-syntax-obligations.json",
+      "methods": [
+        "BaseObjectContractTest#basePredicatesIdentifyDisjointTypesAndPermitOtherKindsOfObject",
+        "BaseObjectContractTest#predicatesAreTotalAndOnlyFalseIsFalse"
+      ]
+    },
+    "CORE-GROUPED-DEFINITIONS": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.2",
+      "requirement": "定义位置接受展开成定义的宏，begin、let-syntax 和 letrec-syntax 中的定义归属所在主体。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "在库、顶层程序和内部主体创建并引用变量及关键字。",
+      "negative": "在普通表达式中使用定义及在同一主体重复绑定应触发语法错误。",
+      "bundle": "r6rs-core-syntax-obligations.json",
+      "methods": [
+        "SyntaxBodyTest#topLevelAndLibrarySplicesSupportExportedValuesAndTransformers",
+        "SyntaxBodyTest#officialLocalSyntaxDefinitionSplicesIntoItsContainingBody",
+        "SyntaxBodyTest#localSyntaxWorksInExpressionContextWithoutAcceptingDefinitions",
+        "BodyBindingRegionTest#duplicatesWithinEachRegionStillFail"
+      ]
+    },
+    "CORE-BASE-EXPRESSIONS": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.4",
+      "requirement": "导入基础库后，其表达式形式可以嵌入操作数、正文及条件分支的表达式位置。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "在条件分支、序列和过程实参中组合基础语法。",
+      "negative": "独立辅助关键字与定义不可代替普通表达式。",
+      "bundle": "r6rs-core-syntax-obligations.json",
+      "methods": [
+        "PrimitiveSyntaxTest#primitiveReferencesCallsAndKeywordsHaveDistinctContexts",
+        "SyntaxBodyTest#localSyntaxWorksInExpressionContextWithoutAcceptingDefinitions",
+        "CoreSyntaxControlContractTest#missingBodiesAndMalformedCoreFormsAreSyntaxConditions"
+      ]
+    },
+    "CORE-QUOTE-DATUM": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.4.1",
+      "requirement": "quote 与引号缩写产生相应 datum，包括嵌套符号、空表、点对、向量及其他常量。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "在同名变量可见时仍能引用符号，双引号缩写保留内层 quote 符号。",
+      "negative": "quote 的参数数目只能为一；对嵌套常量的写操作在本实现中抛出断言条件。",
+      "bundle": "r6rs-core-syntax-obligations.json",
+      "methods": [
+        "BaseObjectContractTest#quotePreservesNestedDataAndProtectsEachMutableStorageKind",
+        "CoreSyntaxControlContractTest#missingBodiesAndMalformedCoreFormsAreSyntaxConditions"
+      ]
+    },
+    "CORE-COND-CLAUSES": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.4.5",
+      "requirement": "cond 至少包含一个子句。仅有测试的子句合法。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "核对单测试、单 else、无匹配以及接收器。",
+      "negative": "直接、未执行分支、未调用的 lambda 中均拒绝空 cond。",
+      "bundle": "r6rs-core-syntax-obligations.json",
+      "methods": [
+        "CoreSyntaxControlContractTest#derivedConditionalsRequireAClauseEvenInUncalledCode",
+        "DerivedSyntaxTest#condEvaluatesTestOnceAndSupportsReceiverAndMultipleValues"
+      ]
+    },
+    "CORE-CASE-CLAUSES": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.4.5",
+      "requirement": "case 需要键表达式和至少一个子句。子句的 datum 列表可以为空。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "空 datum 列表不匹配，单 else 子句可以直接命中。",
+      "negative": "缺键、仅有键以及未执行位置中的无子句 case 都应拒绝。",
+      "bundle": "r6rs-core-syntax-obligations.json",
+      "methods": [
+        "CoreSyntaxControlContractTest#derivedConditionalsRequireAClauseEvenInUncalledCode",
+        "DerivedSyntaxTest#caseUsesEqvAndEvaluatesKeyOnce"
+      ]
+    },
+    "CORE-TAIL-CONTEXTS": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.20",
+      "requirement": "lambda 正文末项建立尾上下文，正文、分支、绑定与逻辑形式的相应末项继承该上下文。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "在相应语法位置反复递归并检查活动帧上限，另核对零值、单值及多值。",
+      "negative": "非尾调用返回原调用者，继续执行待完成的计算。",
+      "bundle": "r6rs-core-syntax-obligations.json",
+      "methods": [
+        "CoreSyntaxControlContractTest#everyRequiredTailCallContextUsesABoundedNumberOfFrames",
+        "CoreSyntaxControlContractTest#allStandardTailContextsPropagateZeroOneAndManyValues",
+        "EngineTest#nonTailCallsReturnToCaller"
+      ]
+    },
+    "CORE-TAIL-TRANSFER": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.20",
+      "requirement": "三个内建过程规定的回调及尾位置 cond 接收器必须进行尾调用。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "用闭包经 apply、两种 call/cc 名称、call-with-values 的消费者及 cond 箭头连续递归。",
+      "negative": "cond 接收器表达式仍需求值，其结果再接收原测试值。",
+      "bundle": "r6rs-core-syntax-obligations.json",
+      "methods": [
+        "CoreSyntaxControlContractTest#everyRequiredTailCallContextUsesABoundedNumberOfFrames",
+        "CoreSyntaxControlContractTest#allStandardTailContextsPropagateZeroOneAndManyValues",
+        "DerivedSyntaxTest#condEvaluatesTestOnceAndSupportsReceiverAndMultipleValues"
+      ]
+    },
     "ENS-001": {
       "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-15.html",
       "requirement": "make-enumeration每次创建新类型，去重并按首次出现顺序建立全集。",
@@ -20194,6 +20303,11 @@
         "java_base_objects::all_composed_accessors_match_an_independent_tree"
       ]
     },
+    "BaseObjectContractTest#basePredicatesIdentifyDisjointTypesAndPermitOtherKindsOfObject": {
+      "1": [
+        "java_1561_baseobjectcontracttest_basepredicatesidentifydisjointtypesandpermitotherkindsofobject_1"
+      ]
+    },
     "BaseObjectContractTest#characterConversionChecksTheEntireScalarDomainAndAllComparands": {
       "1": [
         "java_base_objects::character_conversion_matches_independent_scalar_values"
@@ -20293,6 +20407,14 @@
       ],
       "3": [
         "java_0016_baseobjectcontracttest_predicatesaretotalandonlyfalseisfalse_3"
+      ]
+    },
+    "BaseObjectContractTest#quotePreservesNestedDataAndProtectsEachMutableStorageKind": {
+      "1": [
+        "java_1562_baseobjectcontracttest_quotepreservesnesteddataandprotectseachmutablestoragekind_1"
+      ],
+      "2": [
+        "java_1563_baseobjectcontracttest_quotepreservesnesteddataandprotectseachmutablestoragekind_2"
       ]
     },
     "BaseObjectContractTest#stringConstructionConversionFillAndComparisonPreserveScalars": {
@@ -21049,6 +21171,17 @@
         "java_0202_coresyntaxcontrolcontracttest_controlprocedurescheckpublicarityandactualcallbackrestrictions_5"
       ]
     },
+    "CoreSyntaxControlContractTest#derivedConditionalsRequireAClauseEvenInUncalledCode": {
+      "1": [
+        "java_1564_coresyntaxcontrolcontracttest_derivedconditionalsrequireaclauseeveninuncalledcode_1"
+      ],
+      "2": [
+        "java_1565_coresyntaxcontrolcontracttest_derivedconditionalsrequireaclauseeveninuncalledcode_2"
+      ],
+      "3": [
+        "java_1566_coresyntaxcontrolcontracttest_derivedconditionalsrequireaclauseeveninuncalledcode_3"
+      ]
+    },
     "CoreSyntaxControlContractTest#dynamicWindChecksDelayedCallsAndDoesNotEnterANonexistentThunk": {
       "1": [
         "java_0194_coresyntaxcontrolcontracttest_dynamicwindchecksdelayedcallsanddoesnotenteranonexistentthunk_1"
@@ -21469,6 +21602,11 @@
     "EngineTest#closureUsesDefinitionEnvironmentRatherThanCallingEnvironment": {
       "1": [
         "java_0344_enginetest_closureusesdefinitionenvironmentratherthancallingenvironment_1"
+      ]
+    },
+    "EngineTest#nonTailCallsReturnToCaller": {
+      "1": [
+        "java_0346_enginetest_nontailcallsreturntocaller_1"
       ]
     },
     "EngineTest#onlyFalseIsFalseAndBranchesAreLazy": {
@@ -26966,6 +27104,7 @@
     "java_0014_baseobjectcontracttest_predicatesaretotalandonlyfalseisfalse_1": [
       "BO-03",
       "BO-04",
+      "CORE-BASE-DISJOINT",
       "declaration-060296e4f5ed378e9ab8",
       "declaration-08db9da22a313609e9eb",
       "declaration-20ad38aad6aea0f88a68",
@@ -26977,6 +27116,7 @@
     "java_0015_baseobjectcontracttest_predicatesaretotalandonlyfalseisfalse_2": [
       "BO-03",
       "BO-04",
+      "CORE-BASE-DISJOINT",
       "declaration-060296e4f5ed378e9ab8",
       "declaration-08db9da22a313609e9eb",
       "declaration-20ad38aad6aea0f88a68",
@@ -26988,6 +27128,7 @@
     "java_0016_baseobjectcontracttest_predicatesaretotalandonlyfalseisfalse_3": [
       "BO-03",
       "BO-04",
+      "CORE-BASE-DISJOINT",
       "declaration-060296e4f5ed378e9ab8",
       "declaration-08db9da22a313609e9eb",
       "declaration-20ad38aad6aea0f88a68",
@@ -27482,10 +27623,12 @@
       "BOD-005"
     ],
     "java_0088_bodybindingregiontest_duplicateswithineachregionstillfail_1": [
-      "BOD-001"
+      "BOD-001",
+      "CORE-GROUPED-DEFINITIONS"
     ],
     "java_0089_bodybindingregiontest_duplicateswithineachregionstillfail_2": [
-      "BOD-001"
+      "BOD-001",
+      "CORE-GROUPED-DEFINITIONS"
     ],
     "java_0090_bytevectorcontracttest_generaloperationspreservedisjointnessfreshstorageandsignedfills_1": [
       "BV-01",
@@ -28276,10 +28419,12 @@
     "java_0203_coresyntaxcontrolcontracttest_missingbodiesandmalformedcoreformsaresyntaxconditions_1": [
       "CORE-ASSERT",
       "CORE-ASSIGN",
+      "CORE-BASE-EXPRESSIONS",
       "CORE-BIND",
       "CORE-COND",
       "CORE-CONTROL-BODY",
       "CORE-IF",
+      "CORE-QUOTE-DATUM",
       "declaration-037f5a2ef8ca1ed0320c",
       "declaration-0dd23d1411c36d8999ee",
       "declaration-142e79dc937aa099f3c6",
@@ -28665,36 +28810,48 @@
     ],
     "java_0245_derivedsyntaxtest_condevaluatestestonceandsupportsreceiverandmultiplevalues_1": [
       "CORE-COND",
+      "CORE-COND-CLAUSES",
+      "CORE-TAIL-TRANSFER",
       "declaration-142e79dc937aa099f3c6",
       "declaration-75e5d9a92c876ac9577a",
       "declaration-a5b20840f7e5545cc243"
     ],
     "java_0246_derivedsyntaxtest_condevaluatestestonceandsupportsreceiverandmultiplevalues_2": [
       "CORE-COND",
+      "CORE-COND-CLAUSES",
+      "CORE-TAIL-TRANSFER",
       "declaration-142e79dc937aa099f3c6",
       "declaration-75e5d9a92c876ac9577a",
       "declaration-a5b20840f7e5545cc243"
     ],
     "java_0247_derivedsyntaxtest_condevaluatestestonceandsupportsreceiverandmultiplevalues_3": [
       "CORE-COND",
+      "CORE-COND-CLAUSES",
+      "CORE-TAIL-TRANSFER",
       "declaration-142e79dc937aa099f3c6",
       "declaration-75e5d9a92c876ac9577a",
       "declaration-a5b20840f7e5545cc243"
     ],
     "java_0248_derivedsyntaxtest_condevaluatestestonceandsupportsreceiverandmultiplevalues_4": [
       "CORE-COND",
+      "CORE-COND-CLAUSES",
+      "CORE-TAIL-TRANSFER",
       "declaration-142e79dc937aa099f3c6",
       "declaration-75e5d9a92c876ac9577a",
       "declaration-a5b20840f7e5545cc243"
     ],
     "java_0249_derivedsyntaxtest_condevaluatestestonceandsupportsreceiverandmultiplevalues_5": [
       "CORE-COND",
+      "CORE-COND-CLAUSES",
+      "CORE-TAIL-TRANSFER",
       "declaration-142e79dc937aa099f3c6",
       "declaration-75e5d9a92c876ac9577a",
       "declaration-a5b20840f7e5545cc243"
     ],
     "java_0250_derivedsyntaxtest_condevaluatestestonceandsupportsreceiverandmultiplevalues_6": [
       "CORE-COND",
+      "CORE-COND-CLAUSES",
+      "CORE-TAIL-TRANSFER",
       "declaration-142e79dc937aa099f3c6",
       "declaration-75e5d9a92c876ac9577a",
       "declaration-a5b20840f7e5545cc243"
@@ -28854,14 +29011,17 @@
       "declaration-da54252dd6ec9201847a"
     ],
     "java_0266_derivedsyntaxtest_caseuseseqvandevaluateskeyonce_1": [
+      "CORE-CASE-CLAUSES",
       "CORE-COND",
       "declaration-6dc1da40237c4f2c681d"
     ],
     "java_0267_derivedsyntaxtest_caseuseseqvandevaluateskeyonce_2": [
+      "CORE-CASE-CLAUSES",
       "CORE-COND",
       "declaration-6dc1da40237c4f2c681d"
     ],
     "java_0268_derivedsyntaxtest_caseuseseqvandevaluateskeyonce_3": [
+      "CORE-CASE-CLAUSES",
       "CORE-COND",
       "declaration-6dc1da40237c4f2c681d"
     ],
@@ -29164,6 +29324,9 @@
     ],
     "java_0344_enginetest_closureusesdefinitionenvironmentratherthancallingenvironment_1": [
       "GEN-02"
+    ],
+    "java_0346_enginetest_nontailcallsreturntocaller_1": [
+      "CORE-TAIL-CONTEXTS"
     ],
     "java_0364_enumerationcontracttest_crosstypeprojectionusesthetargetuniverseandpreservesitstype_1": [
       "ENS-002",
@@ -33361,10 +33524,12 @@
       "declaration-dfd3418f1afefb4b46e9"
     ],
     "java_1320_syntaxbodytest_officiallocalsyntaxdefinitionsplicesintoitscontainingbody_1": [
-      "BOD-004"
+      "BOD-004",
+      "CORE-GROUPED-DEFINITIONS"
     ],
     "java_1321_syntaxbodytest_officiallocalsyntaxdefinitionsplicesintoitscontainingbody_2": [
-      "BOD-004"
+      "BOD-004",
+      "CORE-GROUPED-DEFINITIONS"
     ],
     "java_1323_syntaxbodytest_alocalmacrobindingdoesnotescapethesplicedbody_1": [
       "BOD-004"
@@ -33372,10 +33537,12 @@
     "java_1331_syntaxbodytest_localsyntaxworksinexpressioncontextwithoutacceptingdefinitions_1": [
       "CORE-ASSERT",
       "CORE-ASSIGN",
+      "CORE-BASE-EXPRESSIONS",
       "CORE-BEGIN",
       "CORE-BIND",
       "CORE-COND",
       "CORE-CONTROL-BODY",
+      "CORE-GROUPED-DEFINITIONS",
       "CORE-IF",
       "SYN-LOCAL-CONTEXT",
       "declaration-037f5a2ef8ca1ed0320c",
@@ -33400,10 +33567,12 @@
     "java_1332_syntaxbodytest_localsyntaxworksinexpressioncontextwithoutacceptingdefinitions_2": [
       "CORE-ASSERT",
       "CORE-ASSIGN",
+      "CORE-BASE-EXPRESSIONS",
       "CORE-BEGIN",
       "CORE-BIND",
       "CORE-COND",
       "CORE-CONTROL-BODY",
+      "CORE-GROUPED-DEFINITIONS",
       "CORE-IF",
       "SYN-LOCAL-CONTEXT",
       "declaration-037f5a2ef8ca1ed0320c",
@@ -33428,10 +33597,12 @@
     "java_1333_syntaxbodytest_localsyntaxworksinexpressioncontextwithoutacceptingdefinitions_3": [
       "CORE-ASSERT",
       "CORE-ASSIGN",
+      "CORE-BASE-EXPRESSIONS",
       "CORE-BEGIN",
       "CORE-BIND",
       "CORE-COND",
       "CORE-CONTROL-BODY",
+      "CORE-GROUPED-DEFINITIONS",
       "CORE-IF",
       "SYN-LOCAL-CONTEXT",
       "declaration-037f5a2ef8ca1ed0320c",
@@ -33622,12 +33793,14 @@
       "declaration-f926f51bfc8420b9e48c"
     ],
     "java_1340_syntaxbodytest_toplevelandlibrarysplicessupportexportedvaluesandtransformers_1": [
+      "CORE-GROUPED-DEFINITIONS",
       "SYN-LOCAL-CONTEXT",
       "declaration-9b2e261775bbdcb5f495",
       "declaration-b47659efd56789bb656b",
       "declaration-c950dbfa628d8d42871d"
     ],
     "java_1341_syntaxbodytest_toplevelandlibrarysplicessupportexportedvaluesandtransformers_2": [
+      "CORE-GROUPED-DEFINITIONS",
       "SYN-LOCAL-CONTEXT",
       "declaration-9b2e261775bbdcb5f495",
       "declaration-b47659efd56789bb656b",
@@ -34737,6 +34910,7 @@
       "declaration-8d34af064c56df2ffade"
     ],
     "java_1558_primitivesyntaxtest_primitivereferencescallsandkeywordshavedistinctcontexts_1": [
+      "CORE-BASE-EXPRESSIONS",
       "PRIM-ASSERTION",
       "PRIM-CALL",
       "PRIM-EMPTY",
@@ -34755,6 +34929,27 @@
     "java_1559_exactrangetest_widepoweranditsreciprocalkeepthemathematicalvalue_1": [
       "TOWER-MODEL-2",
       "TOWER-MODEL-4"
+    ],
+    "java_1561_baseobjectcontracttest_basepredicatesidentifydisjointtypesandpermitotherkindsofobject_1": [
+      "CORE-BASE-DISJOINT"
+    ],
+    "java_1562_baseobjectcontracttest_quotepreservesnesteddataandprotectseachmutablestoragekind_1": [
+      "CORE-QUOTE-DATUM"
+    ],
+    "java_1563_baseobjectcontracttest_quotepreservesnesteddataandprotectseachmutablestoragekind_2": [
+      "CORE-QUOTE-DATUM"
+    ],
+    "java_1564_coresyntaxcontrolcontracttest_derivedconditionalsrequireaclauseeveninuncalledcode_1": [
+      "CORE-CASE-CLAUSES",
+      "CORE-COND-CLAUSES"
+    ],
+    "java_1565_coresyntaxcontrolcontracttest_derivedconditionalsrequireaclauseeveninuncalledcode_2": [
+      "CORE-CASE-CLAUSES",
+      "CORE-COND-CLAUSES"
+    ],
+    "java_1566_coresyntaxcontrolcontracttest_derivedconditionalsrequireaclauseeveninuncalledcode_3": [
+      "CORE-CASE-CLAUSES",
+      "CORE-COND-CLAUSES"
     ],
     "java_alignment_contracts::identifier_setters_accept_vector_dotted_and_nested_patterns_in_both_paths": [
       "ITP-001",
@@ -35597,6 +35792,8 @@
       "CORE-CONTROL-BODY",
       "CORE-IF",
       "CORE-NAMED-LET",
+      "CORE-TAIL-CONTEXTS",
+      "CORE-TAIL-TRANSFER",
       "CORE-VALUES",
       "GEN-08",
       "declaration-003966be137640e033e4",
@@ -35714,6 +35911,8 @@
       "CORE-CONTROL-BODY",
       "CORE-IF",
       "CORE-NAMED-LET",
+      "CORE-TAIL-CONTEXTS",
+      "CORE-TAIL-TRANSFER",
       "CORE-VALUES",
       "GEN-11",
       "declaration-003966be137640e033e4",
@@ -37044,6 +37243,6 @@
       "declaration-ee3db47ba37fbc24ed78"
     ]
   },
-  "standard_report_sha256": "583484f463f78b0b9e52ffb11f2cc683955c63f0dad4890b64101defe1feea06",
-  "migration_report_sha256": "500a89ba5c9900be3bb63ebbbdb4cdcd731afc3e896f98bff4fbf707636c2e5a"
+  "standard_report_sha256": "989cb7817a799584ab1b6fa7f3ba3088d2c310c4600127455fc599a4f348fa5b",
+  "migration_report_sha256": "cf329e5273d4ef2610d05c63e72377cf83272a6aeb9edd47357ceaa0634618a1"
 }

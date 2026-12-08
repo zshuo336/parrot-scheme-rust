@@ -129,21 +129,19 @@ fn tangent(
     ))
 }
 
-pub(crate) fn evaluate(vm: &Vm, op: &str, real: &Number, imaginary: &Number) -> Result<Number> {
-    let (Number::Exact(x), Number::Exact(y)) = (real, imaginary) else {
-        unreachable!()
+pub(crate) fn project(vm: &Vm, op: &str, other: &Number, phase: &ReducedAngle) -> Result<Number> {
+    let Number::Exact(other) = other else {
+        unreachable!("exact complex component")
     };
-    let exp = op == "exp";
-    let phase = ReducedAngle::new(
-        if exp { imaginary } else { real },
-        vm.heap.budget.as_ref(),
-        Some(&vm.cancellation),
-    )?;
-    let sin = coefficient(&phase, false);
-    let cos = coefficient(&phase, true);
-    let (re, im) = if exp {
-        (exp_times(vm, x, &cos, 0)?, exp_times(vm, x, &sin, 0)?)
+    let sin = coefficient(phase, false);
+    let cos = coefficient(phase, true);
+    let (re, im) = if op == "exp" {
+        (
+            exp_times(vm, other, &cos, 0)?,
+            exp_times(vm, other, &sin, 0)?,
+        )
     } else {
+        let y = other;
         let positive;
         let abs_y = if y.is_negative() {
             positive = negate(vm, y)?;

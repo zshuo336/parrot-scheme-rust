@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T15:39:16.486497+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.559。移除 0，父任务新增及移除均为 0。",
-  "headline": "复核离线 CLI 的精确除法期望",
-  "current_task_id": "T06-04",
-  "current_detail": "首轮 CLI 解包测试仍使用历史除法期望，在 large-div 中止。按当前快照锁定的语料校正 6 个期望后，同一二进制通过 97 项解包场景和 19 个 JVM/Rust 共享示例。首轮日志与历史语料均保留。",
+  "updated": "2026-12-08T16:04:31.492887+00:00",
+  "scope_change": "新增小步 T00-02.36。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "采用基础表达式和可恢复角度的已验收源码",
+  "current_task_id": "T00-02",
+  "current_detail": "采用指定 JVM 的 5fc2a22 基础表达式修订和 Rust 可恢复精确角度计算。双 JVM 各通过 1,440 项。Rust 默认配置 3,491 项、无默认特性 2,924 项、迁移断言 4,611 项、共享程序 1,369 项和 447 项规范义务均已通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,357 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-source",
+      "title": "晋级基础表达式与可恢复角度实现",
+      "detail": "采用指定 JVM 的 5fc2a22 基础表达式修订和 Rust 可恢复精确角度计算。双 JVM 各通过 1,440 项。Rust 默认配置 3,491 项、无默认特性 2,924 项、迁移断言 4,611 项、共享程序 1,369 项和 447 项规范义务均已通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aae4bbd2515b350c1f8da0d35d4e5a9f659f1864719cd00dbd3b3e37e816ed73"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-final-differential",
+      "title": "差分重放最新 JVM 和 Rust",
+      "detail": "差分 1369/1369 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "088871e02853e5fb072b438c8aa5bf6d2270ffa1afc5b48bebc8635b0ea4ab16"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-arithmetic",
+      "title": "运行新上游的三个算术程序",
+      "detail": "三组 R6RS 算术程序按输出、错误及退出状态重放。Rust 与双 JVM 的 9 组对照通过；Chez 对上游预期匹配 2/3 项。具体差异保留在逐项输出中。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-arithmetic/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b558f77cac467af701e7c63e116481d9a2305e1b183da1f0cf70b478e7d5f0e6"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-previous-origins",
+      "title": "保留旧 Rust 对虚轴原点的输出",
+      "detail": "用 5fc2a22 版 Rust 运行新上游的三个算术程序。商余区间和非有限数两项通过；虚轴原点得到 (#f #f #t)，应为 (#t #t #t)。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-previous-origins/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5fa91f232dfc07e4451299ba4a38462614098bbf98876a3bf2b5afd01ac091c2"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-dual-jvm",
+      "title": "核验新上游的虚轴原点和通用算术",
+      "detail": "指定 JVM 快照 1c99966 含 585 个文件，新增 1 个、修改 16 个、移除 0 个。原版和确定性修正版各通过 1,442 项，新增 2 个方法和 3 个断言。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-dual-jvm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2cf1929080e2d016b6fc783dd14e00151b4a72fa2fc396c1bd466714a354d4e0"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-slice-allocation",
+      "title": "抽测动态精确角度分配失败与同 VM 恢复",
+      "detail": "默认与无默认特性配置各取动态角度 CALL 的 13 个真实分配序号，分别注入单次和持续拒绝。52/52 项返回资源错误、旧绑定完整且同 VM 重试成功。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-slice-allocation/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "256f1679879b5f2dc11a571e0a380c970d5888c78e368f1dae62b1a13a99a43a"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-slice-timing",
+      "title": "核收正式候选的超大角度分片耗时",
+      "detail": "在远端 x86_64 的两种 release 配置各执行三次 sin(2^140000)。单片预算 1，分片数为 [4238]，六次测得的最长单片介于 202 和 412 微秒。目标板验收另见 T04-03.07。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-slice-timing/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d40677ccc6991b3dbbfdbf4a974654818d06cf9d7e9bb6811a418d5d2f161431"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-index",
+      "title": "导出基础表达式版规范双向索引",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4e82cde3e64689c1161055165658e8d5122299d50256008b0b423a8ab9236531"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-standard",
+      "title": "关联最新 JVM 和 Rust 的规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1c446a70744dbe3e5c1a5684353738b0ab6184762b3708d58e9ee6940ba64778"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-migration",
+      "title": "验证最新 JVM 全部语言断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eccba9c6bf05f6b0cbcc286e57e75eea4e8ec5c571a92ce2cd722fec5e1117d6"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-core",
+      "title": "验证基础表达式与可恢复角度版完整工作区",
+      "detail": "自动测试 2924/2924 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "93ecfe99f0c1f8ddd2bf7f2606dcf8eaa126de67f36f7dd58fe624c1a46f5b41"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-std",
+      "title": "验证基础表达式与可恢复角度版完整工作区",
+      "detail": "自动测试 3491/3491 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3bb93a4f8a036dcfb45002e267752d0badd454e2a1477a82f639eb078944fe58"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-m7-probe",
+      "title": "在 Cortex-M7 仿真执行候选的宽角度与新语法",
+      "detail": "单独编译内部堆 Cortex-M7 固件，默认回归加 7 个与当前双 JVM 比对的宽角度和条件语法程序。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-m7-probe/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "045416d603baa9e8795dbc69adf7439da5a1f5a9719eb10d4354019fdc13d356"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "动态角度约简版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "20f6b95108dff8adbf71dd1b7c62e4b197724ca47d30fdb55bf8a6386256da2d"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-forms",
+      "title": "重放基础表达式五个完整程序",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-forms/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c8a748c4f13c13342e796df29c63b56daf955c0eda4955f57933a7c4fddffd75"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eb623051b18d290220fbeecb06ba920f5a64f06a3a50805c40e6649d3f4707af"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-gates-17",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "动态角度约简版已有 17/19 道发行检查取得同源码通过证据。待验收项目为四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-gates-17/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ac2efc6dfe7bf0ed08ad1acde59c50b50868624314a174ef9ca2d1e4ab077b56"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-rk3576",
+      "title": "生成可独立执行的动态角度约简版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d79ac212f1d8608bf64cef52e1f2797264759f2631bec1b747c82df209bed49e"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-arm",
+      "title": "动态角度约简版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1267d068e4ea265acfeb156b9f88b160e08c439134082afc096194f75967887b"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-case-first",
+      "title": "保留首轮条件语法回归失败原件",
+      "detail": "首轮双配置各出现 2 项旧断言失败。在无子句的 case 上，原回归预期先求值键；5fc2a22 要求直接报告语法错误。另一项是该语法错误的旧消息。补充空子句的诊断与位置，并把多值键测试改为含合法子句的形式。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-case-first/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "523cdac48313d7f6026513ffe250e1ed3f7da0a654040121a6d82a63351f6f6b"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "动态角度约简版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "920987f53a8bbafa0711d27e59f1c78e69dfde868ba58b0c9868b8ea54ef52dd"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-mcu-full-internal",
+      "title": "动态角度约简版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fae260a9522c584da1926e59769a6f83009d984f22d16232d9258f8089de96a7"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-mcu-full",
+      "title": "动态角度约简版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e8f7cafcc51242267a51e1e35430d0ed957f148b563e9c16dfd7905c35f20212"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-cortex-m7-qemu",
+      "title": "动态角度约简版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "16edf458be372dc900faa648070898d7d194e3a9a3c0cfa503f7a82a12b6e48d"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-dual-jvm",
+      "title": "核验基础表达式上游快照与原件",
+      "detail": "冻结指定 JVM 5fc2a22 的 584 个文件。新增 1 个、修改 14 个、移除 0 个。cond 和 case 要求至少一个子句；3 个新 JUnit 方法共新增 6 个迁移断言；原版与确定性修正版各通过 1,440/1,440 个方法。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-dual-jvm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2da7a006903a9b07e7fe709c312022a673c60a1b386880b1394edb8ffa83076c"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-slice-oom",
+      "title": "验证角度暂停状态的双配置分配拒绝",
+      "detail": "隔离候选的 std / no_std 在各自 13 个实际分配序号上分别注入单次及持续拒绝，52/52 项保全绑定并复用同一 VM。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-slice-oom/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "681cc12f4a0ce5f83ab241bdd131bf80433ee6feab4b35eaddfeaf31f201579d"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-slice-prototype",
+      "title": "远端比较动态角度恢复点与原单步",
+      "detail": "相同输入 2^140000 与每片预算 1 下，原实现的 6 次最长单片为 63,213 至 81,224 微秒。隔离候选各用 4,238 片，6 次最长单片为 84 至 325 微秒。目标板时延与其余长操作继续单列。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-slice-prototype/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7ec9adcd29178e5af6722cb9f9bae84cb4e97624eb427a3753febdeb4aebfd04"
+    },
     {
       "id": "jvm-primitive-review-222a657-r01-primitivekit-gates-19",
       "title": "核对该源码版本的 19 道软件发行检查",

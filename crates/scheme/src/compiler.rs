@@ -3320,9 +3320,10 @@ impl Compiler<'_> {
         depth: usize,
         _keyword: Option<String>,
     ) -> Result<()> {
-        let Some((key, clauses)) = args.split_first() else {
-            return Err(error("case requires a key"));
+        let [key, _, ..] = args else {
+            return Err(error("case requires a key and at least one clause"));
         };
+        let clauses = &args[1..];
         // JVM 先检查所有子句的结构，之后才编译表达式。
         let mut bodies = Vec::new();
         syntax_rules::copy_work::reserve_slots(self, &mut bodies, clauses.len())?;
@@ -3560,7 +3561,12 @@ impl Compiler<'_> {
                     Some("begin") => self.compile_begin(f, args, tail, depth),
                     Some("lambda") => self.compile_lambda(f, args, tail, depth),
                     Some("do") => self.compile_do(f, args, tail, depth),
-                    Some("cond") => self.compile_cond(f, args, tail, depth, None),
+                    Some("cond") => {
+                        if args.is_empty() {
+                            return Err(error("cond requires at least one clause"));
+                        }
+                        self.compile_cond(f, args, tail, depth, None)
+                    }
                     Some("case") => self.compile_case(f, args, tail, depth, keyword),
                     Some("guard") => self.compile_guard(f, args, tail, depth, keyword),
                     Some("when" | "unless") => {

@@ -256,6 +256,16 @@ pub(crate) fn atan2(y: &Number, x: &Number) -> f64 {
     }
     libm::atan2(y, x)
 }
+fn trig_name(name: &str) -> &'static str {
+    match name {
+        "exp" => "exp",
+        "sin" => "sin",
+        "cos" => "cos",
+        "tan" => "tan",
+        _ => unreachable!("checked trigonometric primitive"),
+    }
+}
+
 pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> {
     let (min, max) = match name {
         "gcd" | "lcm" => (0, usize::MAX),
@@ -326,11 +336,17 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         return Action::return_values([vm.num(crate::complex::power(&ns[0], &ns[1])?)?]);
     }
     if complex && !exact_power {
-        if let Number::Complex(parts) = &ns[0] {
-            if ns[0].is_exact() && matches!(name, "exp" | "sin" | "cos" | "tan") {
-                let result = crate::exact_complex_trig::evaluate(vm, name, &parts.0, &parts.1)?;
-                return Action::return_values([vm.num(result)?]);
-            }
+        if matches!(ns[0], Number::Complex(_))
+            && ns[0].is_exact()
+            && matches!(name, "exp" | "sin" | "cos" | "tan")
+        {
+            let (real, imaginary) = ns.into_iter().next().unwrap().into_parts();
+            let (angle, other) = if name == "exp" {
+                (imaginary, real)
+            } else {
+                (real, imaginary)
+            };
+            return crate::angle_work::Projection::Complex(trig_name(name), other).start(vm, angle);
         }
         return Action::return_values([vm.num(crate::complex::transcendental(name, &ns)?)?]);
     }
@@ -462,16 +478,8 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         }),
         "asin" | "acos" => real_inverse_circular(vm, &ns[0], name == "acos")?,
         "sin" | "cos" | "tan" if ns[0].is_exact() => {
-            let angle = crate::reduced_angle::ReducedAngle::new(
-                &ns[0],
-                vm.heap.budget.as_ref(),
-                Some(&vm.cancellation),
-            )?;
-            Number::Inexact(if name == "tan" {
-                angle.tangent()
-            } else {
-                angle.component(name == "cos")
-            })
+            let angle = ns.into_iter().next().expect("checked unary arity");
+            return crate::angle_work::Projection::Real(trig_name(name)).start(vm, angle);
         }
         _ => {
             let n = ns[0].as_f64();

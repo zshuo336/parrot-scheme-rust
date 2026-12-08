@@ -56,6 +56,20 @@ pub(super) fn product(
     right: &BigUint,
     cancel: Option<&Cancellation>,
 ) -> Result<BigUint> {
+    crate::arithmetic_slice::finish(sliced_product(
+        left,
+        right,
+        cancel,
+        &mut crate::arithmetic_slice::ArithmeticSlice::new(),
+    ))
+}
+
+pub(super) async fn sliced_product(
+    left: &BigUint,
+    right: &BigUint,
+    cancel: Option<&Cancellation>,
+    slice: &mut crate::arithmetic_slice::ArithmeticSlice,
+) -> Result<BigUint> {
     if left.is_zero() || right.is_zero() {
         return Ok(BigUint::ZERO);
     }
@@ -79,11 +93,16 @@ pub(super) fn product(
             token.check()?;
         }
         let mut carry = 0;
-        for (target, y) in output[i..].iter_mut().zip(words(b)) {
-            let total =
-                DoubleWord::from(x) * DoubleWord::from(y) + DoubleWord::from(*target) + carry;
-            *target = total as Word;
-            carry = total >> Word::BITS;
+        let mut digits = words(b);
+        for group in output[i..i + words(b).len()].chunks_mut(256) {
+            slice.account(group.len()).await;
+            for target in group {
+                let y = digits.next().expect("known magnitude length");
+                let total =
+                    DoubleWord::from(x) * DoubleWord::from(y) + DoubleWord::from(*target) + carry;
+                *target = total as Word;
+                carry = total >> Word::BITS;
+            }
         }
         output[i + words(b).len()] = carry as Word;
     }

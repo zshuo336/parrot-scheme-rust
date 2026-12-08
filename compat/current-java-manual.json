@@ -5,7 +5,7 @@
   "java_files": {
     "core/src/test/java/parrot/lang/scheme/AsyncHostIOTest.java": "28bca1efeb19e8b96425d55a23c341addc775b22fb38bd4a89312277c60c4a80",
     "core/src/test/java/parrot/lang/scheme/BaseNumericContractTest.java": "2d901dad1516c3b96b44ff2580556557bde8bbf0943bb6f851fa1975cf782a79",
-    "core/src/test/java/parrot/lang/scheme/BaseObjectContractTest.java": "d11e34d2199e71700669e96d5ba53fcc039cd119538965cd2e90f968ce772eda",
+    "core/src/test/java/parrot/lang/scheme/BaseObjectContractTest.java": "348f20774f0f899fa54fa02634fbcb47b2555ce6ebe75a4bc7debd5ba88eed2d",
     "core/src/test/java/parrot/lang/scheme/BindingContextIdentityTest.java": "b65629bb8b3d6bea59f15213363e9eb590144e0a2225d58860348d4c99a6cd1e",
     "core/src/test/java/parrot/lang/scheme/BitwiseContractTest.java": "aa755094755621ada7488cc85e47d0c7518349f744a3008b53be1f5b4b4ca9fa",
     "core/src/test/java/parrot/lang/scheme/BodyBindingRegionTest.java": "884affa82b7ecdd04acd623dd3f8c18b5995d995c6273b7c69845a5bacc74ccf",
@@ -20,7 +20,7 @@
     "core/src/test/java/parrot/lang/scheme/ConditionContractTest.java": "7b2eb58c4108e247f3d2fe2e5e8a1b09592893b5770b3ce3279438aab0449cb5",
     "core/src/test/java/parrot/lang/scheme/ContinuationStackIsolationTest.java": "e3720f8f86809102266b2bef739208fc5869f0ccc24ea28e0d7625d1484eafe4",
     "core/src/test/java/parrot/lang/scheme/ControlDepthTest.java": "9b75a585026610453a3248264012480c847f1736f4a6dcfe31e39ef5f77fb998",
-    "core/src/test/java/parrot/lang/scheme/CoreSyntaxControlContractTest.java": "f67abfa3cdc9efecbfcebe03e449a7b23441e9c9e12e5281e0902003a61cdc6b",
+    "core/src/test/java/parrot/lang/scheme/CoreSyntaxControlContractTest.java": "df41eedf95e8010713a9a9ef1e2b4ffe9b2f53d3be949fd76063cee0efd5b319",
     "core/src/test/java/parrot/lang/scheme/CustomPortTest.java": "0cf5a251aec8020d63e20c5a96f6315dbf8bef66839e5465b5d7473119e8363f",
     "core/src/test/java/parrot/lang/scheme/DatumRoundTripTest.java": "1b6c1535b252c66d4437de840e0677dcf284a31e10fb8caf83bf539529d2273e",
     "core/src/test/java/parrot/lang/scheme/DerivedSyntaxTest.java": "51e1680c4b06f753029768493db43f3ce6e6bf732a6e579cd76ce016f0529e83",
