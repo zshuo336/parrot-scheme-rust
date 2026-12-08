@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T18:09:14.220825+00:00",
-  "scope_change": "新增小步 T04-04.547。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-08T18:14:45.207317+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.609。移除 0，父任务新增及移除均为 0。",
   "headline": "将已验收的临时标识符修订同步到构建根目录",
   "current_task_id": "T04-04",
   "current_detail": "上一版四份发行归档均已完成读取后，指定构建根目录已切换到临时标识符修订。381 个源码摘要及规范索引和通过七组验收的隔离工作区一致。",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "基础表达式与角度分片版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c6375eb8b3c5a8bd3fce68c966cc5f0fcc20270be595a12f945e45e8e1be34d5"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-soak",
+      "title": "从基础表达式与角度分片版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0362c71b16ae11d297de17f310767eac4613219e1c4bedd74018452771aa51a9"
+    },
     {
       "id": "jvm-reader-lexical-8968ea3-r01-temporary-storage-promoted",
       "title": "核对构建根目录与已验收的隔离源码一致",
