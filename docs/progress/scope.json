@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-wide-577bb6f-r01-wide-mcu-failure",
+  "revision": "jvm-update-083cc3d-r01-cycle-software-exit-initial",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "cd803b195942ae74f5a2a3418864c98bd72e576b754fe47c0544c58388e85988"
+  "current_jvm_archive_sha256": "2939e877238b8381922bd7e757928a3729206a1169116ec9813bb93b22c67b64"
 }

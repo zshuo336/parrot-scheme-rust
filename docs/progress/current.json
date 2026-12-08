@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T00:28:44.308446+00:00",
-  "scope_change": "新增小步 T01-04.78。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "跨架构核对循环链表的元素与对象身份",
-  "current_task_id": "T01-04",
-  "current_detail": "25 种循环链表、383 组精确下标在 JVM、x86_64 Rust 与 AArch64 Rust 上完成 1,149 次对照。每次均核对元素值和原始 pair 身份，最大下标为 2^4096+7，三端结果逐字节一致。",
+  "updated": "2026-12-08T00:31:16.025190+00:00",
+  "scope_change": "新增小步 T06-04.269。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "核对RC2 候选各项软件退出条件与遗留问题",
+  "current_task_id": "T06-04",
+  "current_detail": "逐项核对 61 个父任务及关闭记录。RC2 循环链表与宽向量候选的 19 道软件发行检查当前已有 0 道同源码通过报告。该 JVM 批次登记的 0 份失败报告中，0 份已关联专项复验，0 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。 上版 M7 的真实失败已关联 RC2 的双堆专项，完整双堆结果分别列出。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-software-exit-initial",
+      "title": "软件退出与遗留问题逐条裁定",
+      "detail": "逐项核对 61 个父任务及关闭记录。RC2 循环链表与宽向量候选的 19 道软件发行检查当前已有 0 道同源码通过报告。该 JVM 批次登记的 0 份失败报告中，0 份已关联专项复验，0 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。 上版 M7 的真实失败已关联 RC2 的双堆专项，完整双堆结果分别列出。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-software-exit-initial/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "67e5b57c4544dbc1890983aea5ad56bfdfdb45106c4f3aaab9db08e06caece58"
+    },
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-source",
+      "title": "切换 RC2 并启动本候选完整验收",
+      "detail": "正式工作区切换到 083cc3d。将精确链表下标与宽向量 GC 修复合批全量回归。上个快照的 MCU 完整重放失败记录保留，其四件归档未齐。新候选必须重新生成独立的全套归档和校验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a38afb25d5a8a75f11f97ee7c14fb9b9d585a1b8bea8c0956b617ecd6e7ff4c4"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-rk3576",
+      "title": "生成可独立执行的宽哈希键与宿主结果修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aa136d03dcd30febdc9aa6e32f61ffbe60c5b559180827c66e52651db8a4076e"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-arm",
+      "title": "宽哈希键与宿主结果修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c2aaa946ef72af5ad35d7d6e30d3e5121cbaf60c9820bf5d3db75a7cb75987e6"
+    },
     {
       "id": "jvm-update-083cc3d-r01-cycle-matrix",
       "title": "383 组精确下标在三个运行时逐项对照",
