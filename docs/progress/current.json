@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T16:41:56.811692+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.629。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-08T16:51:35.495616+00:00",
+  "scope_change": "新增小步 T00-04.419。更新小步 0。移除 0，父任务新增及移除均为 0。",
   "headline": "逐项核对当前发行包的 19 道软件检查",
   "current_task_id": "T06-04",
   "current_detail": "虚轴原点与算术版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
@@ -67,6 +67,123 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-library-obligations-30f0904-r01-final-differential",
+      "title": "重放最新 JVM 与 Rust 的共享语料",
+      "detail": "差分 1372/1372 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-obligations-30f0904-r01-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "58494c42fa3fd2adc9ffebd0bfbec7ec460653bc37df010d2d7a4d593d1260ae"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-callkit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "标准过程调用版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-callkit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "900d9e09097f8d7705e4f100337f9f8063427595f072c47d97a87d84002cb70d"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-callkit-soak",
+      "title": "从标准过程调用版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-callkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b094abadd34a99996b3f10aebc2f98a10f61fd6b7a872ced1c952c4f3081e760"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-rust-ucd",
+      "title": "在官方 Unicode 数据上比对 JVM 与 Rust Reader",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-rust-ucd/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e1a809307ac99b668dd92e32815c894b3b88995c191a253ff337123da65026ef"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-index",
+      "title": "导出最新规范的完整双向索引",
+      "detail": "同一份双向索引覆盖 748 个声明、473 条规范义务和 1,204 个 Rust 反向测试入口。本次新增 9 项，移除 0 项。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0657112ca0adbfed63a7fc922c5d7732940d721e1c8af7e803e41ad010bd8ae8"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-standard",
+      "title": "绑定同一快照的规范及语言测试",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d7311ef86588ab7e18ca236dbc3f0f43670d9228bc1f588f2805ce706556705f"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-review",
+      "title": "审查 586 个上游文件和测试范围",
+      "detail": "从指定上游固定 8968ea3 的 586 个文件及模式。相对 30f0904，新加 1 份逐标量 Java Reader 探针，改动 6 份规范清单、2 份核验工具和 1 份说明，移除 0 个文件。已将逐标量与源码边界测试列入迁移。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6db50fbfc753a51b8bdcbd3395f5cc06776451843cbd22bdfa3bf0cf4bd8324b"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-junit-pair",
+      "title": "独立构建并实测最新双 JVM",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-junit-pair/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "737226878e81d04da40162d02a0469c18fc76df7a5971be6009aa176c5f21012"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-migration",
+      "title": "按最新上游逐点复验 Rust 断言映射",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7b7185fe446e30bfb931e5bedaa014ffd230361196232a7133d8215ff6dfada5"
+    },
     {
       "id": "jvm-signed-origins-1c99966-r01-originkit-gates-12",
       "title": "核对该源码版本的 19 道软件发行检查",
