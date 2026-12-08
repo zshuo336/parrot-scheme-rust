@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T04:25:42.365074+00:00",
-  "scope_change": "新增小步 T00-04.244。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-08T04:29:54.787116+00:00",
+  "scope_change": "新增小步 T06-04.330。更新小步 0。移除 0，父任务新增及移除均为 0。",
   "headline": "正式启用 70823a5 的 JVM 语言基线",
   "current_task_id": "T00-04",
   "current_detail": "正式语言对标切换至 70823a5。两版 JVM 各通过 1413 个方法，Rust 核对 4560 个断言、1341 个共享程序以及 404 项规范义务。上游勘误的 20 个边界完成四入口对照。",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-widthkit-soak",
+      "title": "从长后缀分片修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-widthkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "62686902b08d16e55b189e3116af9bd217036c302ccee5fb99a24345b6ecda34"
+    },
     {
       "id": "jvm-fixnum-70823a5-r01-source",
       "title": "切换唯一上游快照及当前规范索引",
