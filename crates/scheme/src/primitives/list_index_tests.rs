@@ -54,7 +54,7 @@ fn list_index_slices_keep_budget_and_handle_cancellation() {
     for name in ["list-tail", "list-ref"] {
         for cancel in [false, true] {
             let mut vm = Vm::default();
-            vm.eval("(define source (list 1 2)) (define result 'original) (set-cdr! (cdr source) source)").unwrap();
+            vm.eval("(define source (let loop ((n 128) (xs '())) (if (zero? n) xs (loop (- n 1) (cons 1 (cons 2 xs)))))) (define result 'original)").unwrap();
             enter(
                 &mut vm,
                 name,
@@ -113,4 +113,40 @@ fn list_index_preserves_inline_and_dotted_tail_semantics() {
         vm.eval("(list-tail xs 65)").unwrap_err().kind,
         ErrorKind::Type
     );
+}
+
+#[test]
+fn large_cycle_index_keeps_pair_identity_across_collection_and_cancellation() {
+    for cancel in [true, false] {
+        let mut vm = Vm::default();
+        vm.eval("(define ring (list 'a 'b 'c)) (define observed 'unchanged) (set-cdr! (cddr ring) ring)").unwrap();
+        let index = alloc::format!("{}", num_bigint::BigInt::from(1u8) << 4096usize);
+        let source = alloc::format!("(set! observed (list-tail (cons 0 (cons 1 ring)) {index}))");
+        enter(&mut vm, "list-tail", &source);
+        let mut slices = 0;
+        while vm.native_work.is_some() {
+            assert!(slices < 100);
+            vm.try_collect_garbage().unwrap();
+            if cancel && slices == 3 {
+                vm.cancel();
+                assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+                break;
+            }
+            vm.run_slice(1).unwrap();
+            slices += 1;
+        }
+        if cancel {
+            assert_eq!(vm.eval("observed").unwrap().values, ["unchanged"]);
+        } else {
+            assert!(slices >= 64);
+            while vm.is_running() {
+                vm.run_slice(8).unwrap();
+            }
+            // 2^4096 mod 3 = 1. The two-pair prefix leaves remainder 2.
+            assert_eq!(
+                vm.eval("(eq? observed (cddr ring))").unwrap().values,
+                ["#t"]
+            );
+        }
+    }
 }

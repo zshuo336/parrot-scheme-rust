@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T00:15:48.989340+00:00",
-  "scope_change": "新增小步 T06-04.204。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "从0.2.3 上游 NaN 与库阶段修订版 SDK 执行两小时压力验收",
-  "current_task_id": "T06-04",
-  "current_detail": "本版本 SDK 完成实足两小时压力测试，共 57388 轮。",
+  "updated": "2026-12-08T00:21:03.822732+00:00",
+  "scope_change": "新增小步 T01-04.77。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "验证任意精确下标与宽向量的端侧行为",
+  "current_task_id": "T01-04",
+  "current_detail": "循环链表的任意精确下标改用周期和分片余数计算。4,096 位下标可在分片间收集垃圾、取消和复用 VM。宽向量逐元素比较保留逆序和资源计费，GC 只需保存每层一个位置。原堆配置的两份 M7 固件均通过两个专项，共 4/4。std 库及分配测试 820/69，no_std 754/67，双配置各有 13 项新旧上游合同通过。4,553 个断言已逐项映射，完整执行单列。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-review",
+      "title": "验证任意精确下标与宽向量的端侧行为",
+      "detail": "循环链表的任意精确下标改用周期和分片余数计算。4,096 位下标可在分片间收集垃圾、取消和复用 VM。宽向量逐元素比较保留逆序和资源计费，GC 只需保存每层一个位置。原堆配置的两份 M7 固件均通过两个专项，共 4/4。std 库及分配测试 820/69，no_std 754/67，双配置各有 13 项新旧上游合同通过。4,553 个断言已逐项映射，完整执行单列。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T01-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "25c9c46d45c9394beca2b5feb4638c42b4cf06919b1ec84ca157bf25a9e2ea6b"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-mcu-full",
+      "title": "保存旧固件的宽结构键 GC 内存拒绝",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "94185a08e44b89bee63d71018dc1ce021ab17933ed7f5919dc3f8d8b9f993a61"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-clone-review",
+      "title": "在实际 SDK 中校准复制、转码器和拥有字符串的分配",
+      "detail": "当前发行 SDK 的真实分配观测共 192 项，覆盖两种构建配置。逐位置归并后 std/no_std 尚待分类 229/218 处。观测到拥有存储的调用保留故障注入义务。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-clone-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a5a9542a68ae9e0fe1dbf773c8145ebba0c4fbfd257f8121d5a7d437021112e4"
+    },
     {
       "id": "jvm-nan-ccae001-r01-nan-soak",
       "title": "从0.2.3 上游 NaN 与库阶段修订版 SDK 执行两小时压力验收",

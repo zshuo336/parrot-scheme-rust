@@ -15,8 +15,13 @@ enum Cursor {
     Sequence(ObjectPair, usize),
 }
 
+enum Item {
+    Compare(Value, Value),
+    Vector(ObjectPair, usize),
+}
+
 pub(crate) struct StructuralEquality {
-    todo: Vec<(Value, Value)>,
+    todo: Vec<Item>,
     classes: HashTable<ClassNode>,
     cursor: Option<Cursor>,
     visited: usize,
@@ -44,7 +49,7 @@ impl StructuralEquality {
     fn new(left: Value, right: Value) -> Result<Self> {
         let mut todo = Vec::new();
         todo.try_reserve(1).map_err(|_| workspace_failure())?;
-        todo.push((left, right));
+        todo.push(Item::Compare(left, right));
         Ok(Self {
             todo,
             classes: HashTable::new(),
@@ -161,12 +166,16 @@ impl StructuralEquality {
                             (Object::Bytevector(a, _), Object::Bytevector(b, _)) => {
                                 (a[*index] == b[*index], a.len())
                             }
-                            (Object::Vector(a, _), Object::Vector(b, _)) => {
+                            (Object::Vector(a, _), Object::Vector(_, _)) => {
+                                // Charge the same logical pushes before comparing in reverse.
+                                // One cursor represents all siblings without cloning them.
                                 if let Some(budget) = &vm.heap.budget {
                                     budget.allocate(32)?;
                                 }
-                                self.todo.try_reserve(1).map_err(|_| workspace_failure())?;
-                                self.todo.push((a[*index].clone(), b[*index].clone()));
+                                if *index + 1 == a.len() {
+                                    self.todo.try_reserve(1).map_err(|_| workspace_failure())?;
+                                    self.todo.push(Item::Vector((*left, *right), *index));
+                                }
                                 (true, a.len())
                             }
                             _ => unreachable!("rooted sequence type changed"),
@@ -182,8 +191,23 @@ impl StructuralEquality {
                 }
                 continue;
             }
-            let Some((a, b)) = self.todo.pop() else {
-                return Ok(Some(Value::Boolean(true)));
+            let (a, b) = match self.todo.pop() {
+                None => return Ok(Some(Value::Boolean(true))),
+                Some(Item::Compare(a, b)) => (a, b),
+                Some(Item::Vector((left, right), index)) => {
+                    let (Object::Vector(a, _), Object::Vector(b, _)) = (
+                        vm.heap.get(&Value::Object(left))?,
+                        vm.heap.get(&Value::Object(right))?,
+                    ) else {
+                        unreachable!("rooted vector changed type")
+                    };
+                    // Reuse the popped slot. Only one pending sibling per nested
+                    // vector is needed, including during an intervening GC.
+                    if index > 0 {
+                        self.todo.push(Item::Vector((left, right), index - 1));
+                    }
+                    (a[index].clone(), b[index].clone())
+                }
             };
             vm.charge_work(1)?;
             if let Some(budget) = &vm.heap.budget {
@@ -220,8 +244,9 @@ impl StructuralEquality {
                     let (car, cdr, _) = vm.heap.pair_fields(&a).expect("left pair");
                     let (other_car, other_cdr, _) = vm.heap.pair_fields(&b).expect("right pair");
                     self.todo.try_reserve(2).map_err(|_| workspace_failure())?;
-                    self.todo.push((cdr, other_cdr));
-                    self.todo.push((car.clone(), other_car.clone()));
+                    self.todo.push(Item::Compare(cdr, other_cdr));
+                    self.todo
+                        .push(Item::Compare(car.clone(), other_car.clone()));
                     continue;
                 }
                 (Object::String(a, _), Object::String(b, _)) => (a.len(), b.len()),
@@ -249,10 +274,13 @@ impl StructuralEquality {
             scan.visit()?;
             out.push(Value::Object(node.object));
         }
-        for (a, b) in &self.todo {
+        for item in &self.todo {
             scan.visit()?;
-            out.push(a.clone());
-            out.push(b.clone());
+            if let Item::Compare(a, b) = item {
+                out.push(a.clone());
+                out.push(b.clone());
+            }
+            // The vector cursor refers to the two objects retained in classes.
         }
         Ok(())
     }

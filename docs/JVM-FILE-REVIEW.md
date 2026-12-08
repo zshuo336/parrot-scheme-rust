@@ -1,5 +1,11 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 循环链表的精确下标
+
+来自同一 JVM 上游的 `083cc3d` 修改了 13 个文件。新增的 `list-ref`、`list-tail` 合同覆盖循环中的超大精确整数下标、修改后的周期和不正规尾部。原 JVM 与确定性参考各通过 1,410 项 JUnit。[范围与执行原件](progress/evidence/jvm-update-083cc3d-r01-scope/report.json)
+
+Rust 用固定数量的链表指针识别周期，在独立时间片中计算大整数余数。4,096 位下标已验证跨片 GC、取消和原链表结点身份。宽向量的逆序比较保留相同的资源计费，每层用一个位置记录待比较的同层元素。修复前，M7 重放 1,337 个共享程序时有一项因 GC 追踪空间不足而失败。相同的固件测试源码和原两种堆配置现已分别通过宽键和循环链表两项回归。完整语料和发行制品按本版本单独验收。[Rust 和 M7 专项](progress/evidence/jvm-update-083cc3d-r01-cycle-review/report.json)
+
 ## 2026-12-08 宽结构哈希键
 
 唯一 JVM 来源为 Rust 仓库旁的 `../languages/parrot-scheme-jvm`。提交 `577bb6f4e08578182307752bc2dfaa95cbfe3ef9` 包含 569 个文件，比 `e49b54a` 修改了 15 个。新增两个哈希表测试方法，并从原有的限制测试中删除宽字节向量应报错的预期。原 JVM 与确定性参考各通过 1,409 个 JUnit 方法，当前迁移清单覆盖 4,552 个断言。[来源和变更清单](progress/evidence/jvm-wide-577bb6f-r01-scope/report.json)

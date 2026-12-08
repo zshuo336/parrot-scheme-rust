@@ -743,8 +743,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         }
         "list-tail" | "list-ref" => {
             arity(&a, 2, 2)?;
-            let n = collection_index(vm, &a[1])?;
-            return list_index::ListIndex::start(vm, a[0].clone(), n, name == "list-ref");
+            return list_index::ListIndex::start(
+                vm,
+                a[0].clone(),
+                a[1].clone(),
+                name == "list-ref",
+            );
         }
         "vector" => vm.heap.alloc(Object::Vector(a, true))?,
         "make-vector" => {
