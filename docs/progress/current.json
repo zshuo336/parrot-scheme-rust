@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T16:21:55.502536+00:00",
-  "scope_change": "新增小步 T04-01.209。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-08T16:41:56.811692+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.629。移除 0，父任务新增及移除均为 0。",
   "headline": "逐项核对当前发行包的 19 道软件检查",
   "current_task_id": "T06-04",
-  "current_detail": "基础表达式与角度分片版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "current_detail": "虚轴原点与算术版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,422 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-signed-origins-1c99966-r01-originkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "虚轴原点与算术版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-originkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7b06caa82513b1bb62073e01377f2d3879aa3039ebc51227d14a2725777c63cc"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-originkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-originkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9f6bf92ce5add647cf7fe20b0c526a33b1b814778db2c9a447db89520081760b"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-originkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 35,084 / 32,043 条 MIR 调用。56 项源码位置检查通过，另对 12 个十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-originkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "954306e46c85cdff217be2877143d107034fd47f45d3723106b1dfa485012c39"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-originkit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "虚轴原点与算术版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-originkit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5fc877cc0c4c88c44ea06bfe1e3ae1a1fcc309318dc637b2c2ef7f94d360cba6"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-originkit-sdk",
+      "title": "交付虚轴原点与算术版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-originkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bf8db41f96baff0a1a7da4e3e928a466e976b3ac876a28491839410b7c984352"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-reader-capacity-boundaries",
+      "title": "核收预留失败、取消与流式读取",
+      "detail": "正式版与候选逐项对照 39 种宽列表、向量和方括号输入，以及 3 种资源上限。覆盖嵌套、注释、Unicode、长标记、点尾、流式输入和错误位置。分别拒绝值数组、位置数组预分配后仍读完两份 datum，另实测预扫描期间取消。32768 元素、预算 32 的最长分片中位数由 49.44 降至 42.07 微秒，总时间中位数由 12.05 升至 12.67 毫秒；软件时延项继续评估。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-reader-capacity-boundaries/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "959de9dd06f7485b089f8dc81c356c3b0a8b3739b9c09ebad09d6aebd1fd3398"
+    },
+    {
+      "id": "jvm-library-obligations-30f0904-r01-index",
+      "title": "导出最新规范的完整双向索引",
+      "detail": "同一份双向索引覆盖 748 个声明、464 条规范义务和 1,204 个 Rust 反向测试入口。逐项核对前次增量审查的 11 个新增义务。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-obligations-30f0904-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2784fd509dec77efc8bf1ea35bcfd013baf36ee7b8673e6533773af1effb7448"
+    },
+    {
+      "id": "jvm-library-obligations-30f0904-r01-standard",
+      "title": "绑定同一快照的规范及语言测试",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-obligations-30f0904-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8ee6f63cbf7a59a7b6d77935c127626c5d8ab1471502964e83d1255d8f0a09bf"
+    },
+    {
+      "id": "jvm-library-obligations-30f0904-r01-junit-pair",
+      "title": "独立构建并实测最新双 JVM",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-obligations-30f0904-r01-junit-pair/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "57b10e4739a1a2b6b0a4bbcab19f966a4f241bc92b16cfe0d5909615fda1cf76"
+    },
+    {
+      "id": "jvm-library-obligations-30f0904-r01-migration",
+      "title": "按最新上游逐点复验 Rust 断言映射",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-obligations-30f0904-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aaac39b10a5be9ce7786a080566e74311e4a773de77c20ae896842e9a2a35cab"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-originkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "虚轴原点与算术版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-originkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1351d6cf695c8b84ff023104ea520ce6ba3816be2b7385adbb81e41b93bb66ae"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-originkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-originkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "430e04c318d5073fdc57f19dd407cda82f1d7d50daabc44a2cefcc4b1b13c9f9"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-originkit-install",
+      "title": "虚轴原点与算术版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-originkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "532669aad059184521f960682c71c0cd1e9c5e31e5695e4a79bcc420f3c2353b"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-originkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "虚轴原点与算术版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-originkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dad3abeeaaa03993c5570243cc5417410b6d75631b0a4361871cafee23ea904a"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-originkit-linux-repeat",
+      "title": "核验虚轴原点与算术版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-originkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "24f58fd6d3c644c57da13a8c26458bf216fc9bb4cc18cafd673b11e65c7dd4f4"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-originkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "虚轴原点与算术版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-originkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "212097e251054a20fe3f4dc2bd4eaec88390292bb6be53e82b79acc2ae6df159"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-reader-flat-capacity",
+      "title": "测量宽序列按片预读和原位预留",
+      "detail": "对已有文本中的宽列表或向量按片预读平坦词元，提前预留最终数组，在复杂语法和流式输入继续使用常规解析。两种版本各通过 72 个结构断言；固定 CPU 交错测量 156 次。32768 个元素、预算 32 的最长分片中位数为原实现 49.44 微秒、候选 42.07 微秒。此次为远端主机实验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-reader-flat-capacity/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "854fbf6d22c540eacde5d802852661d04e8ce97a2a4438abbeaa29bbaaa59525"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-originkit-workspace",
+      "title": "虚轴原点与算术版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,495 项、排除 CLI 的无默认特性配置 2,927 项，复用了虚轴原点与算术候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-originkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e87f7b761c01fd4aa4ae1ce9b2389879e3b295409f01ee214b8c79a2c5f0ff9b"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-originkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-originkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "170689082f90a287884a829cec8ef097f519700806999daf6515641aebc15ac6"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-originkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "虚轴原点与算术版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-originkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e89c9f8ca3ac16b5c12664e6ad4bd7c98b1970e69fc12c880a02966222f71ca5"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-originkit-migration",
+      "title": "绑定 4614 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-originkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "292980b009dbb92ee7271f4156c26f1881f8fae3b417fbcc845eb366674431f5"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-originkit-differential",
+      "title": "绑定 1372 个共享程序",
+      "detail": "差分 1372/1372 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-originkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6d25283e12f8e962c07e337cb7807948f0f8ab00efaedfd07bf24e30f43a3068"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-source",
+      "title": "晋级虚轴原点与算术实现",
+      "detail": "采用指定 JVM 的 1c99966 虚轴原点、反正切和不同进制读写修订。双 JVM 各通过 1,442 项。Rust 默认配置 3,495 项、无默认特性 2,927 项、迁移断言 4,614 项、共享程序 1,372 项和 453 项规范义务均已通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8c038cf05c2b49be9ac4b6e7cd11d75e007141a6165d739c37939eebdf682bba"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "基础表达式与角度分片版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "18de57e8cafb4a2604731653aaa83800ed0ff9c37d4290808732640cf1ddf33b"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1e5a28a7bda350686e8aceabf70b3b5b689f7016a9fca6371cb26ff34599adf7"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-rk3576",
+      "title": "生成可独立执行的基础表达式与角度分片版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "71f95b98a96820ad14a1a76d720a4872e8d9999072f54183851148d52f17c135"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-arm",
+      "title": "基础表达式与角度分片版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f6763d3836188b0d8bc582a1ab859b9025be4fec1d647e18f069a7b257965da4"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "基础表达式与角度分片版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "85d0284700ba5c2ad8e419d94a43167936da5b9d614eb14624d18e743416897d"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-mcu-full-internal",
+      "title": "基础表达式与角度分片版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2ad168cade49b56e5ff7efc767feb70cf5b349201a1626d6576f39609b5c41ba"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-mcu-full",
+      "title": "基础表达式与角度分片版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f4eb1fe7e5cb081cef8868224cafd0507a46e366836ff76a649d23bd63a230bb"
+    },
+    {
+      "id": "jvm-base-forms-5fc2a22-r01-formkit-cortex-m7-qemu",
+      "title": "基础表达式与角度分片版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-base-forms-5fc2a22-r01-formkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "36d57fb4a34baa47f9068db056ae9d7543da8617bdc027eb7e2a77e1c984def9"
+    },
+    {
+      "id": "jvm-signed-origins-1c99966-r01-reader-block-budget",
+      "title": "测量限制单片分块释放次数的候选",
+      "detail": "每次释放完整分块后扣除预算，按块保持位置与值的源顺序。两种版本各通过 72 个结构断言；固定 CPU 交错测量 156 次。32768 个元素、预算 32 的最长分片中位数为原实现 47.75 微秒、候选 402.32 微秒。此次为远端主机实验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-signed-origins-1c99966-r01-reader-block-budget/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1ea8865dacf33b04d84f3ddad49c9a849e8c7179a9e2847f64884d4dffda844c"
+    },
     {
       "id": "jvm-library-obligations-30f0904-r01-library-delta-index",
       "title": "导出标准库新增条款与双向测试入口",

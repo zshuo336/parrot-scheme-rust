@@ -2,11 +2,11 @@
 
 ## 当前 JVM
 
-当前索引来自指定 JVM 上游 1c99966，覆盖 748 个声明、453 条规范义务和 1,202 个可反向查询的 Rust 测试入口。[双向索引](r6rs-current-index.json) · [索引验收](../progress/evidence/jvm-signed-origins-1c99966-r01-index/report.json)
+当前索引来自指定 JVM 上游 30f0904，覆盖 748 个声明、464 条规范义务和 1,204 个可反向查询的 Rust 测试入口。原版 JVM 与应用确定性数学补丁的 JVM 各通过 1,442 个方法。Rust 重新提取并校对了 4,614 个断言，复用了同一源码的 3,495 项工作区测试日志，并重跑了宿主合同及嵌入探针。[双向索引](r6rs-current-index.json) · [索引验收](../progress/evidence/jvm-library-obligations-30f0904-r01-index/report.json) · [迁移断言](../progress/evidence/jvm-library-obligations-30f0904-r01-migration/report.json)
 
 ## 标准库总则与跨阶段示例
 
-后续快照 30f0904 只改动八份规范清单和一个核验脚本。远端比较了全部 585 个文件的摘要和模式，复用 1c99966 的 JUnit 原始 XML 与 Rust 断言，执行了新核验脚本。新增的 11 项义务分别列出条文、正反例、JVM 方法和 Rust 测试入口。与下方完整索引合计 464 项义务。[新增条款及测试](r6rs-library-delta-30f0904.json) · [复验记录](../progress/evidence/jvm-library-obligations-30f0904-r01-standard-delta/report.json)
+30f0904 相对 1c99966 变更八份规范清单和一个核验脚本，新增 11 个规范义务，移除 0 个。可以按条文查看正反例、JVM 方法和 Rust 测试入口。[新增条款及测试](r6rs-library-delta-30f0904.json) · [变更核对](../progress/evidence/jvm-library-obligations-30f0904-r01-standard-delta/report.json)
 
 **SN-07** 的 `fxbit-set?` 按符号扩展读取任意非负 fixnum 位号，包括 `(greatest-fixnum)`。`fxcopy-bit` 的位号满足 `0 ≤ 位号 < (fixnum-width) − 1`，写入值为 0 或 1。写符号位会引发断言条件。
 

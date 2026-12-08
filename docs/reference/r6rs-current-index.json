@@ -1,8 +1,8 @@
 {
   "standard": "R6RS",
   "complete_conformance": false,
-  "jvm_commit": "1c999662651706469dba9093245b050489157c34",
-  "jvm_archive_sha256": "e31e3e42a6f4e5466090330dd382f3f7f0ce251b57e45fb9a302c9633e2cdbb5",
+  "jvm_commit": "30f0904c2900112a612fbb56c705b3b564e45d44",
+  "jvm_archive_sha256": "0c74ff75db9a9306d8b74235f37c44ed9b29e93cb93b2da4e29ac148604b3fc3",
   "declarations": {
     "declaration-ca9907d525037e00baaf": {
       "signature": "<number> syntax",
@@ -13907,6 +13907,22 @@
         "BitwiseContractTest#actualGrowingResultsRaiseCatchableImplementationRestrictions"
       ]
     },
+    "BW-FINITE-FIELDS": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-12.html#node_sec_11.1",
+      "requirement": "按无限二进制补码从最低位编号，截取的位段有限，结果为非负整数。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "独立位数组对照抽取、旋转和反转。负数高位符号扩展按区间宽度截取。",
+      "negative": "空区间产生零，负下标及逆序端点按过程定义拒绝。",
+      "bundle": "r6rs-bitwise-obligations.json",
+      "methods": [
+        "BitwiseContractTest#fieldsCopiesRotationsAndReversalsMatchIndependentBitArrays",
+        "BitwiseContractTest#populationAndLengthMatchTextualTwosComplementModel",
+        "BitwiseContractTest#hugeNonnegativeIndexesQueryTheInfiniteSignExtension",
+        "BitwiseContractTest#fieldSlicesBeyondStoredBitsRetainFiniteAndSignExtendedResults",
+        "BitwiseContractTest#zeroWidthCallsStillValidateEveryOperand"
+      ]
+    },
     "BOD-001": {
       "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html#node_sec_11.3",
       "requirement": "函数及六类绑定正文含零或多个定义，随后必须有至少一个表达式；表达式后不能再定义。",
@@ -14525,6 +14541,36 @@
       "bundle": "r6rs-condition-control-obligations.json",
       "methods": [
         "DescriptorContractTest#standardConditionFieldsSelectTheFirstSubtypeAndRetainEveryPayload"
+      ]
+    },
+    "CC-EXCEPTION-OBJECT": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-8.html",
+      "requirement": "动态建立的异常处理器收到抛出的对象。可继续抛出恢复时须保留上下文。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "捕获用户对象并复入处理器的续体。",
+      "negative": "非继续性抛出中处理器返回时按规范重新引发异常。",
+      "bundle": "r6rs-condition-control-obligations.json",
+      "methods": [
+        "ConditionContractTest#continuableHandlersUseThePreviousHandlerThenReinstallThemselves",
+        "ConditionContractTest#noncontinuableHandlerReturnRaisesForEveryReturnValueCount",
+        "ConditionContractTest#guardReraisesContinuableObjectsInTheOriginalWindEnvironment",
+        "ConditionContractTest#reenteringAHandlerContinuationReinstallsItsOriginalHandlerOnReturn"
+      ]
+    },
+    "CC-COMPOUND-SUBTYPING": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-8.html#node_sec_7.2",
+      "requirement": "类型谓词和访问器可从复合条件识别子类型信息。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "嵌套复合条件展平并保持顺序，父谓词识别子条件。",
+      "negative": "缺少匹配组件时拒绝访问，不调用错误类型的访问器。",
+      "bundle": "r6rs-condition-control-obligations.json",
+      "methods": [
+        "ConditionContractTest#componentsFlattenWithoutCopyingOrReorderingSimpleConditions",
+        "ConditionContractTest#inheritedDuplicateFieldsRemainImmutableAndSelectTheFirstMatchingComponent",
+        "ConditionContractTest#standardConditionHierarchyMatchesIndependentParentChains",
+        "ConditionContractTest#conditionOperationDomainsRaiseAssertionsWithoutCallingAnAccessorOnMissingComponents"
       ]
     },
     "RCD-001": {
@@ -17482,6 +17528,21 @@
         "LibraryInvocationTest#aFailedLibraryVisitCanBeRetriedForDiagnosticsWithoutPoisoningOtherVisits"
       ]
     },
+    "LIV-LIBRARY-EXAMPLES": {
+      "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-10.html#node_sec_7.3",
+      "requirement": "参考例程在展开阶段使用辅助库，并经导入的宏引用其私有运行期过程。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "let-div 经 mvlet 使用展开期辅助过程并产生商和余数。",
+      "negative": "mvlet 头部含重复标识符时，在展开阶段拒绝。",
+      "bundle": "r6rs-library-invocation-obligations.json",
+      "methods": [
+        "LibraryPhaseTest#officialMvletAndLetDivExamplesUseTheExpansionHelperLibrary",
+        "LibraryInvocationTest#environmentAliasesAndReexportsRetainTheSameRuntimeLocations",
+        "LibraryInvocationTest#macrosIntroducePrivateTransitiveRuntimeDependenciesFromExpandOnlyImports",
+        "LibraryInvocationTest#negativeReexportLevelsShiftBackToAnExpansionHelperReference"
+      ]
+    },
     "LSP-001": {
       "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-4.html",
       "requirement": "采纳标准前缀检查建议，find/memp/assp和for-all/exists不提前length整个输入；未访问的非正规或循环尾部不阻止短路。",
@@ -18348,6 +18409,37 @@
         "PortContractTest#everyPortProcedureChecksItsPublicArityBeforeIo"
       ]
     },
+    "PT-IO-LAYERS": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-9.html",
+      "requirement": "简单 I/O 与端口库共享文本端口操作及 I/O 条件层次。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "经简单库写入和读取文本并验证回调返回多个值。",
+      "negative": "文件已存在或方向不合要求时保留可由标准库识别的条件。",
+      "bundle": "r6rs-port-obligations.json",
+      "methods": [
+        "FilePortTest#simpleWrappersPreserveValuesAndCloseOnlyWhenTheCallbackReturns",
+        "FilePortTest#dynamicDefaultPortsRestoreAfterNormalReturnExceptionAndEscape",
+        "FilePortTest#defaultOutputCreatesExclusivelyAndNeverTruncatesAnExistingFile",
+        "PackagedCliIT#packagedPortRangeAssertionsRemainCatchableAcrossLibrariesAndEval"
+      ]
+    },
+    "PT-DIRECTION-DATA": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-9.html#node_sec_8.2",
+      "requirement": "输入、输出及双向端口均可按其文本或二进制能力使用。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "在一个已打开端口交替读写，检查自定义回调、二进制字节、文本标量和位置。",
+      "negative": "二进制操作拒绝不相容的文本端口，反向操作也检查端口类别。",
+      "bundle": "r6rs-port-obligations.json",
+      "methods": [
+        "FilePortTest#bidirectionalBinaryPortsSharePositionsAndOverwriteWithoutAppending",
+        "CustomPortTest#dualDirectionPortsComposeWithDatumWriterAndLineReader",
+        "PortTest#bytevectorPortsReadWriteSlicesAndPartialBuffers",
+        "PortTest#stringBuffersAndLinesHandleEmptyAndPartialReads",
+        "PortContractTest#nonPortsAndWrongKindsAreRejectedByAllReadWriteFamilies"
+      ]
+    },
     "PRIM-IMPORTS": {
       "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-12.html",
       "requirement": "原始表达式不依赖额外语法关键字。",
@@ -19008,6 +19100,34 @@
         "RecordContractTest#immutableRecordIdentityPermitsBothChoicesOnlyForEquivalentFields"
       ]
     },
+    "REC-ANCESTRY": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-7.html",
+      "requirement": "单继承具有传递性。祖先谓词、访问器和修改器可处理后代实例。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "独立字段布局模型检查继承顺序、祖先字段访问及对象的独立存储。",
+      "negative": "拒绝不相容记录类型和无效字段下标。",
+      "bundle": "r6rs-record-obligations.json",
+      "methods": [
+        "RecordContractTest#inheritedFieldOffsetsAndMutationMatchAnIndependentLayoutOracle",
+        "RecordTest#defaultConstructorsInitializeInheritedFieldsInOrder",
+        "RecordContractTest#inheritedMutableFieldsGiveEachConstructorCallFreshStorage",
+        "RecordContractTest#descriptorDomainsAndIndexesAlwaysRaiseSchemeAssertions"
+      ]
+    },
+    "REC-INSPECTION-BARRIER": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-7.html",
+      "requirement": "不透明性在子类型中继承并阻止通过通用检查入口访问记录。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "类型自带谓词和访问器仍能处理其不透明实例。",
+      "negative": "通用检查操作无法取得不透明实例的描述符。",
+      "bundle": "r6rs-record-obligations.json",
+      "methods": [
+        "RecordTest#opacityIsInheritedButPredicatesAndAccessorsRemainUsable",
+        "DescriptorContractTest#descriptorInspectionDistinguishesLocalInheritedOpaqueAndSealedMetadata"
+      ]
+    },
     "RHI-001": {
       "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-13.html#node_sec_12.1",
       "requirement": "跨调用保存的原输入也带反标记，输出新标记同样抵消，不能仅对当前来源对象抵消。",
@@ -19324,6 +19444,22 @@
         "FlonumTest#exactBinaryConversionsRoundTripRandomFiniteDoubleValues"
       ]
     },
+    "SN-LIBRARY": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-12.html",
+      "requirement": "专用算术按 fixnum、flonum 的表示、入参域和溢出语义分别实现。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "覆盖 fixnum 边界位、浮点运算及特例。",
+      "negative": "精确整数超过 fixnum 范围与非 flonum 输入均有独立条件检查。",
+      "bundle": "r6rs-specialized-numeric-obligations.json",
+      "methods": [
+        "SpecializedNumericContractTest#fixnumLogicFieldsAndShiftsKeepSignBitAndOutsideBits",
+        "SpecializedNumericContractTest#fixnumDomainErrorsAndUnrepresentableResultsRemainDifferentConditions",
+        "SpecializedNumericContractTest#everyFixnumCallShapeChecksArityAndEveryOperand",
+        "SpecializedNumericContractTest#everyFlonumCallShapeChecksArityAndEveryOperand",
+        "SpecializedNumericContractTest#flonumElementaryFunctionsCoverExactIdentitiesDomainsAndBothOptionalShapes"
+      ]
+    },
     "SYN-TRANSFORMER": {
       "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-13.html#node_sec_12.3",
       "requirement": "transformer可由任意表达式产生；普通与变量宏分别处理read/operator/set!，非法包装拒绝。",
@@ -19526,6 +19662,21 @@
       "methods": [
         "SyntaxCaseTest#literalListSuffixUsesTheSameWrapAsAStandaloneConstantTemplate",
         "SyntaxCaseTest#partialListSyntaxPreservesCapturedTailIdentityAndLiteralScope"
+      ]
+    },
+    "SYN-HYGIENE-CAPTURE": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-13.html",
+      "requirement": "syntax-case 转换器可拆解和重组带上下文的语法对象。卫生展开及显式上下文捕获均须保留绑定。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "沿用模板标识符的词法上下文生成名称，验证嵌套模板替换。",
+      "negative": "非法模式在执行前拒绝，新引入的临时名称不会捕获使用者变量。",
+      "bundle": "r6rs-syntax-object-obligations.json",
+      "methods": [
+        "SyntaxCaseTest#patternsCaptureWrappedValuesAndTemplatesSubstituteThem",
+        "SyntaxRulesTest#introducedBindingsCannotCaptureUseSiteVariables",
+        "SyntaxObjectTest#datumToSyntaxUsesTheTemplateContextAndPreservesEmbeddedContexts",
+        "SyntaxCaseTest#malformedPatternsAndTemplatesFailBeforeRuntime"
       ]
     },
     "TPL-001": {
@@ -20011,6 +20162,21 @@
       "bundle": "r6rs-unicode-obligations.json",
       "methods": [
         "UnicodeContractTest#everyStringTransformationReturnsDetachedMutableStorage"
+      ]
+    },
+    "UC-LIBRARY": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-2.html",
+      "requirement": "Unicode 库须提供分类、忽略大小写的比较、大小写映射及标准正规化。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "验证包含补充平面的分类、整串折叠以及正规化幂等。",
+      "negative": "字符简单映射与多字符展开区分，比较不会暗中做正规化。",
+      "bundle": "r6rs-unicode-obligations.json",
+      "methods": [
+        "UnicodeLibraryTest#categoriesUseBinaryPropertiesAndIncludeNonDecimalNumericCharacters",
+        "UnicodeLibraryTest#comparisonsFoldFullyAndUseUnicodeScalarOrder",
+        "UnicodeContractTest#normalizationSatisfiesCanonicalCompatibilityAndIdempotenceIdentities",
+        "UnicodeContractTest#characterAndStringFoldingHaveDistinctExpansionAndNoImplicitNormalization"
       ]
     },
     "UNI-005": {
@@ -23121,6 +23287,17 @@
       ],
       "6": [
         "java_1547_libraryphasetest_compositeexportsexactlythecomponentbindingsatrunandexpand_6"
+      ]
+    },
+    "LibraryPhaseTest#officialMvletAndLetDivExamplesUseTheExpansionHelperLibrary": {
+      "1": [
+        "java_0852_libraryphasetest_officialmvletandletdivexamplesusetheexpansionhelperlibrary_1"
+      ],
+      "2": [
+        "java_control::official_mvlet_rejects_duplicate_identifiers_through_expansion_helpers"
+      ],
+      "3": [
+        "java_control::official_mvlet_rejects_duplicate_identifiers_through_expansion_helpers"
       ]
     },
     "LibraryPhaseTest#reexportsAddAllExactIntegerLevelsThroughNestedImportTransforms": {
@@ -26981,6 +27158,7 @@
       "BW-08",
       "BW-10",
       "BW-11",
+      "BW-FINITE-FIELDS",
       "declaration-6f88e07977b0b9461605",
       "declaration-79cc067e777aa7037ffe",
       "declaration-91f85086287fdead59a4",
@@ -26990,6 +27168,7 @@
     "bitwise_contract_tests::huge_indexes_and_all_signed_shift_counts": [
       "BW-06",
       "BW-09",
+      "BW-FINITE-FIELDS",
       "declaration-16999462d4395cabb25a",
       "declaration-68aa9b973ea55305f848",
       "declaration-b3be0f6e5588e70a416d",
@@ -26999,6 +27178,7 @@
       "BW-01",
       "BW-06",
       "BW-07",
+      "BW-FINITE-FIELDS",
       "declaration-16999462d4395cabb25a",
       "declaration-68aa9b973ea55305f848",
       "declaration-6f88e07977b0b9461605",
@@ -27011,6 +27191,7 @@
     ],
     "bitwise_contract_tests::population_length_and_first_bit_match_text_model": [
       "BW-05",
+      "BW-FINITE-FIELDS",
       "declaration-518111cd0f42fb134987",
       "declaration-951a9fa348817d889dea",
       "declaration-c32ee07462fe2a277aa0"
@@ -27681,7 +27862,8 @@
       "BW-10"
     ],
     "java_0074_bitwisecontracttest_fieldslicesbeyondstoredbitsretainfiniteandsignextendedresults_1": [
-      "BW-08"
+      "BW-08",
+      "BW-FINITE-FIELDS"
     ],
     "java_0075_bitwisecontracttest_allshiftdirectionssupporthugecountsforconstantresults_1": [
       "BW-09",
@@ -28086,11 +28268,13 @@
       "LEX-003"
     ],
     "java_0163_conditioncontracttest_componentsflattenwithoutcopyingorreorderingsimpleconditions_1": [
+      "CC-COMPOUND-SUBTYPING",
       "CND-001",
       "declaration-51b469760f0999caa466",
       "declaration-8edf858725573831965b"
     ],
     "java_0164_conditioncontracttest_componentsflattenwithoutcopyingorreorderingsimpleconditions_2": [
+      "CC-COMPOUND-SUBTYPING",
       "CND-001",
       "declaration-51b469760f0999caa466",
       "declaration-8edf858725573831965b"
@@ -28102,6 +28286,7 @@
       "declaration-dd13e842c795266a14e5"
     ],
     "java_0166_conditioncontracttest_inheritedduplicatefieldsremainimmutableandselectthefirstmatchingcomponent_1": [
+      "CC-COMPOUND-SUBTYPING",
       "CND-004",
       "CND-005",
       "declaration-06ee111f91cc8e6be7f6",
@@ -28145,6 +28330,7 @@
       "declaration-ffb40b8b67f8f60fdde3"
     ],
     "java_0167_conditioncontracttest_conditionoperationdomainsraiseassertionswithoutcallinganaccessoronmissingcomponents_1": [
+      "CC-COMPOUND-SUBTYPING",
       "CND-003",
       "CND-004",
       "declaration-0d405d8ea783f592969e",
@@ -28178,6 +28364,7 @@
       "declaration-ffb40b8b67f8f60fdde3"
     ],
     "java_0168_conditioncontracttest_conditionoperationdomainsraiseassertionswithoutcallinganaccessoronmissingcomponents_2": [
+      "CC-COMPOUND-SUBTYPING",
       "CND-003",
       "CND-004",
       "declaration-0d405d8ea783f592969e",
@@ -28354,6 +28541,7 @@
       "declaration-e6d974aa8bbbb72e8130"
     ],
     "java_0175_conditioncontracttest_continuablehandlersusetheprevioushandlerthenreinstallthemselves_1": [
+      "CC-EXCEPTION-OBJECT",
       "CND-007",
       "CND-009",
       "GEN-03",
@@ -28361,11 +28549,13 @@
       "declaration-e6d974aa8bbbb72e8130"
     ],
     "java_0176_conditioncontracttest_noncontinuablehandlerreturnraisesforeveryreturnvaluecount_1": [
+      "CC-EXCEPTION-OBJECT",
       "CND-008",
       "GEN-03",
       "declaration-752916376036de1a3b5a"
     ],
     "java_0177_conditioncontracttest_reenteringahandlercontinuationreinstallsitsoriginalhandleronreturn_1": [
+      "CC-EXCEPTION-OBJECT",
       "CND-007",
       "CND-009",
       "GEN-12",
@@ -28379,6 +28569,7 @@
       "declaration-f6831767e996eb46715c"
     ],
     "java_0179_conditioncontracttest_guardreraisescontinuableobjectsintheoriginalwindenvironment_1": [
+      "CC-EXCEPTION-OBJECT",
       "CND-011",
       "declaration-353ad742f7d95519d19c",
       "declaration-c6984fa88ec7a59c28cd",
@@ -28862,6 +29053,7 @@
     "java_0236_customporttest_dualdirectionportscomposewithdatumwriterandlinereader_1": [
       "PT-18",
       "PT-19",
+      "PT-DIRECTION-DATA",
       "declaration-0990a14d940118426ec4",
       "declaration-0eea38cd4a309acb0364",
       "declaration-155610ef2167f6da2347",
@@ -29348,6 +29540,7 @@
     ],
     "java_0300_descriptorcontracttest_descriptorinspectiondistinguisheslocalinheritedopaqueandsealedmetadata_1": [
       "REC-INSPECT",
+      "REC-INSPECTION-BARRIER",
       "REC-METADATA-POLICY",
       "declaration-00c2b4cc93de5e5d06e8",
       "declaration-083ab1a7162a1a5883d9",
@@ -30580,17 +30773,20 @@
       "LIV-015"
     ],
     "java_0833_libraryinvocationtest_environmentaliasesandreexportsretainthesameruntimelocations_1": [
-      "LIV-007"
+      "LIV-007",
+      "LIV-LIBRARY-EXAMPLES"
     ],
     "java_0834_libraryinvocationtest_macrosintroduceprivatetransitiveruntimedependenciesfromexpandonlyimports_1": [
       "LIV-002",
-      "LIV-003"
+      "LIV-003",
+      "LIV-LIBRARY-EXAMPLES"
     ],
     "java_0835_libraryinvocationtest_thirdphasetransformersuseexplicitpurehelpers_1": [
       "LIV-004"
     ],
     "java_0836_libraryinvocationtest_negativereexportlevelsshiftbacktoanexpansionhelperreference_1": [
-      "LIV-005"
+      "LIV-005",
+      "LIV-LIBRARY-EXAMPLES"
     ],
     "java_0837_libraryinvocationtest_versionintegersareunboundedandemptyversionsshareoneidentity_1": [
       "LIV-008",
@@ -30621,6 +30817,9 @@
     ],
     "java_0845_libraryphasetest_runtimeandexpansionhaveseparatecellsandbothreusealiases_1": [
       "LIM-013"
+    ],
+    "java_0852_libraryphasetest_officialmvletandletdivexamplesusetheexpansionhelperlibrary_1": [
+      "LIV-LIBRARY-EXAMPLES"
     ],
     "java_0857_librarytest_standardlibrarieshaverealexportboundaries_1": [
       "GEN-01"
@@ -31792,6 +31991,7 @@
       "PT-04",
       "PT-05",
       "PT-10",
+      "PT-DIRECTION-DATA",
       "declaration-05bb939cee9d7021bffb",
       "declaration-0990a14d940118426ec4",
       "declaration-0df7f81b1254758f6f9b",
@@ -31893,6 +32093,7 @@
       "PT-04",
       "PT-05",
       "PT-10",
+      "PT-DIRECTION-DATA",
       "declaration-05bb939cee9d7021bffb",
       "declaration-0990a14d940118426ec4",
       "declaration-0df7f81b1254758f6f9b",
@@ -31994,6 +32195,7 @@
       "PT-04",
       "PT-05",
       "PT-10",
+      "PT-DIRECTION-DATA",
       "declaration-05bb939cee9d7021bffb",
       "declaration-0990a14d940118426ec4",
       "declaration-0df7f81b1254758f6f9b",
@@ -32249,6 +32451,7 @@
       "PT-03",
       "PT-11",
       "PT-17",
+      "PT-DIRECTION-DATA",
       "declaration-1b78c5ce65493eabc8e3",
       "declaration-1c8d6b447da44e2bc341",
       "declaration-25b8912035d139a5fdd6",
@@ -32268,6 +32471,7 @@
       "PT-03",
       "PT-11",
       "PT-17",
+      "PT-DIRECTION-DATA",
       "declaration-1b78c5ce65493eabc8e3",
       "declaration-1c8d6b447da44e2bc341",
       "declaration-25b8912035d139a5fdd6",
@@ -32286,6 +32490,7 @@
     "java_1101_porttest_stringbuffersandlineshandleemptyandpartialreads_1": [
       "PT-03",
       "PT-12",
+      "PT-DIRECTION-DATA",
       "declaration-0f9926b44b4ed9d32353",
       "declaration-123cb4d684d57d0443e5",
       "declaration-255765e5ec9d38ca6b49",
@@ -32301,6 +32506,7 @@
     "java_1102_porttest_stringbuffersandlineshandleemptyandpartialreads_2": [
       "PT-03",
       "PT-12",
+      "PT-DIRECTION-DATA",
       "declaration-0f9926b44b4ed9d32353",
       "declaration-123cb4d684d57d0443e5",
       "declaration-255765e5ec9d38ca6b49",
@@ -33032,6 +33238,7 @@
     ],
     "java_1217_recordcontracttest_descriptordomainsandindexesalwaysraiseschemeassertions_1": [
       "REC-013",
+      "REC-ANCESTRY",
       "declaration-00c2b4cc93de5e5d06e8",
       "declaration-0654c1b899748c138217",
       "declaration-0720b85853f5cfdaa727",
@@ -33064,6 +33271,7 @@
     ],
     "java_1218_recordcontracttest_descriptordomainsandindexesalwaysraiseschemeassertions_2": [
       "REC-013",
+      "REC-ANCESTRY",
       "declaration-00c2b4cc93de5e5d06e8",
       "declaration-0654c1b899748c138217",
       "declaration-0720b85853f5cfdaa727",
@@ -33096,27 +33304,32 @@
     ],
     "java_1219_recordtest_defaultconstructorsinitializeinheritedfieldsinorder_1": [
       "REC-011",
+      "REC-ANCESTRY",
       "declaration-95bf6ee961f8591b0441",
       "declaration-b8771b1e4c2f5cecd4e8"
     ],
     "java_1220_recordtest_defaultconstructorsinitializeinheritedfieldsinorder_2": [
       "REC-011",
+      "REC-ANCESTRY",
       "declaration-95bf6ee961f8591b0441",
       "declaration-b8771b1e4c2f5cecd4e8"
     ],
     "java_1228_recordtest_opacityisinheritedbutpredicatesandaccessorsremainusable_1": [
       "REC-009",
       "REC-010",
+      "REC-INSPECTION-BARRIER",
       "declaration-e6c521c8e50639a67533"
     ],
     "java_1229_recordtest_opacityisinheritedbutpredicatesandaccessorsremainusable_2": [
       "REC-009",
       "REC-010",
+      "REC-INSPECTION-BARRIER",
       "declaration-e6c521c8e50639a67533"
     ],
     "java_1230_recordtest_opacityisinheritedbutpredicatesandaccessorsremainusable_3": [
       "REC-009",
       "REC-010",
+      "REC-INSPECTION-BARRIER",
       "declaration-e6c521c8e50639a67533"
     ],
     "java_1231_recordtest_customprotocolchainstransformargumentsateverylevel_1": [
@@ -33479,6 +33692,7 @@
       "SN-07",
       "SN-08",
       "SN-09",
+      "SN-LIBRARY",
       "declaration-1db0c404e0c037510fe8",
       "declaration-29858708297aa88ea229",
       "declaration-3466011dbe2d845e18e8",
@@ -33501,6 +33715,7 @@
       "SN-07",
       "SN-08",
       "SN-09",
+      "SN-LIBRARY",
       "declaration-1db0c404e0c037510fe8",
       "declaration-29858708297aa88ea229",
       "declaration-3466011dbe2d845e18e8",
@@ -33525,6 +33740,7 @@
       "SN-07",
       "SN-08",
       "SN-09",
+      "SN-LIBRARY",
       "declaration-0d7e7a1d83a673d4870b",
       "declaration-116c58e29b138bc8c9d6",
       "declaration-15439f805f48e536a484",
@@ -33928,6 +34144,7 @@
     ],
     "java_1347_syntaxcasetest_patternscapturewrappedvaluesandtemplatessubstitutethem_1": [
       "SYN-CASE",
+      "SYN-HYGIENE-CAPTURE",
       "declaration-26c1ead36f1efad97fee",
       "declaration-33dbe58a6061fc204873",
       "declaration-552387c270b4ea509038",
@@ -33939,6 +34156,7 @@
     ],
     "java_1348_syntaxcasetest_patternscapturewrappedvaluesandtemplatessubstitutethem_2": [
       "SYN-CASE",
+      "SYN-HYGIENE-CAPTURE",
       "declaration-26c1ead36f1efad97fee",
       "declaration-33dbe58a6061fc204873",
       "declaration-552387c270b4ea509038",
@@ -33950,6 +34168,7 @@
     ],
     "java_1349_syntaxcasetest_patternscapturewrappedvaluesandtemplatessubstitutethem_3": [
       "SYN-CASE",
+      "SYN-HYGIENE-CAPTURE",
       "declaration-26c1ead36f1efad97fee",
       "declaration-33dbe58a6061fc204873",
       "declaration-552387c270b4ea509038",
@@ -33961,6 +34180,7 @@
     ],
     "java_1350_syntaxcasetest_patternscapturewrappedvaluesandtemplatessubstitutethem_4": [
       "SYN-CASE",
+      "SYN-HYGIENE-CAPTURE",
       "declaration-26c1ead36f1efad97fee",
       "declaration-33dbe58a6061fc204873",
       "declaration-552387c270b4ea509038",
@@ -34131,6 +34351,7 @@
     "java_1367_syntaxcasetest_malformedpatternsandtemplatesfailbeforeruntime_1": [
       "PBI-005",
       "SYN-CASE",
+      "SYN-HYGIENE-CAPTURE",
       "declaration-26c1ead36f1efad97fee",
       "declaration-33dbe58a6061fc204873",
       "declaration-552387c270b4ea509038",
@@ -34144,6 +34365,7 @@
     "java_1368_syntaxcasetest_malformedpatternsandtemplatesfailbeforeruntime_2": [
       "PBI-005",
       "SYN-CASE",
+      "SYN-HYGIENE-CAPTURE",
       "declaration-26c1ead36f1efad97fee",
       "declaration-33dbe58a6061fc204873",
       "declaration-552387c270b4ea509038",
@@ -34193,6 +34415,7 @@
     ],
     "java_1376_syntaxobjecttest_datumtosyntaxusesthetemplatecontextandpreservesembeddedcontexts_1": [
       "SYN-CONVERT",
+      "SYN-HYGIENE-CAPTURE",
       "declaration-ee3db47ba37fbc24ed78"
     ],
     "java_1377_syntaxobjecttest_temporariesareidentifierswithdistinctbindingsandacceptbothlistrepresentations_1": [
@@ -34214,6 +34437,7 @@
     ],
     "java_1389_syntaxrulestest_introducedbindingscannotcaptureusesitevariables_1": [
       "PRIM-HYGIENE",
+      "SYN-HYGIENE-CAPTURE",
       "SYN-RULES",
       "declaration-9993dd00b9beb07175a3"
     ],
@@ -34575,6 +34799,7 @@
     ],
     "java_1454_unicodecontracttest_normalizationsatisfiescanonicalcompatibilityandidempotenceidentities_1": [
       "UC-08",
+      "UC-LIBRARY",
       "declaration-1674e12a9dc0096b8b77",
       "declaration-6912b616e358b06e4e97",
       "declaration-8b0cbe7ee666b71cc9ef",
@@ -34582,6 +34807,7 @@
     ],
     "java_1455_unicodecontracttest_normalizationsatisfiescanonicalcompatibilityandidempotenceidentities_2": [
       "UC-08",
+      "UC-LIBRARY",
       "declaration-1674e12a9dc0096b8b77",
       "declaration-6912b616e358b06e4e97",
       "declaration-8b0cbe7ee666b71cc9ef",
@@ -34590,6 +34816,7 @@
     "java_1456_unicodecontracttest_characterandstringfoldinghavedistinctexpansionandnoimplicitnormalization_1": [
       "UC-05",
       "UC-07",
+      "UC-LIBRARY",
       "declaration-0fec5109afca6c9107e1",
       "declaration-1122309b2a86a5d09ac4",
       "declaration-3343fd8b7e756c332f94",
@@ -34636,6 +34863,7 @@
     "java_1463_unicodelibrarytest_categoriesusebinarypropertiesandincludenondecimalnumericcharacters_1": [
       "UC-03",
       "UC-04",
+      "UC-LIBRARY",
       "declaration-05c69f72a95ce5bd31e8",
       "declaration-2008b91dd13fcb83dd53",
       "declaration-2f88166b1858fd089c48",
@@ -34647,6 +34875,7 @@
     "java_1464_unicodelibrarytest_categoriesusebinarypropertiesandincludenondecimalnumericcharacters_2": [
       "UC-03",
       "UC-04",
+      "UC-LIBRARY",
       "declaration-05c69f72a95ce5bd31e8",
       "declaration-2008b91dd13fcb83dd53",
       "declaration-2f88166b1858fd089c48",
@@ -34671,6 +34900,7 @@
     "java_1467_unicodelibrarytest_comparisonsfoldfullyanduseunicodescalarorder_1": [
       "UC-02",
       "UC-07",
+      "UC-LIBRARY",
       "UNI-003",
       "declaration-0fec5109afca6c9107e1",
       "declaration-1122309b2a86a5d09ac4",
@@ -34766,6 +34996,7 @@
       "SN-07",
       "SN-08",
       "SN-09",
+      "SN-LIBRARY",
       "declaration-0d7e7a1d83a673d4870b",
       "declaration-116c58e29b138bc8c9d6",
       "declaration-15439f805f48e536a484",
@@ -34875,6 +35106,7 @@
       "SN-07",
       "SN-08",
       "SN-09",
+      "SN-LIBRARY",
       "declaration-0d7e7a1d83a673d4870b",
       "declaration-116c58e29b138bc8c9d6",
       "declaration-15439f805f48e536a484",
@@ -34984,6 +35216,7 @@
       "LU-09"
     ],
     "java_1545_recordcontracttest_inheritedmutablefieldsgiveeachconstructorcallfreshstorage_1": [
+      "REC-ANCESTRY",
       "REC-FRESH-LOCATION",
       "REC-INSTANCE-EQUIVALENCE"
     ],
@@ -35104,6 +35337,7 @@
       "REC-008",
       "REC-011",
       "REC-013",
+      "REC-ANCESTRY",
       "declaration-0720b85853f5cfdaa727",
       "declaration-0d7684d87b318f1ae66c",
       "declaration-68fcc99ab43d07f8e102",
@@ -35208,6 +35442,7 @@
       "declaration-bf57410fa3268b7c2875"
     ],
     "java_boundary_models::condition_hierarchy_matches_every_independent_parent_chain": [
+      "CC-COMPOUND-SUBTYPING",
       "CND-014",
       "SN-16",
       "declaration-0027229396755d216f14",
@@ -35922,6 +36157,9 @@
       "declaration-e879909b0dc063cb50ca",
       "declaration-ec3d43855c62ba76ed14"
     ],
+    "java_control::official_mvlet_rejects_duplicate_identifiers_through_expansion_helpers": [
+      "LIV-LIBRARY-EXAMPLES"
+    ],
     "java_core_control::all_tail_contexts_preserve_zero_one_and_many_values": [
       "CORE-APPLY",
       "CORE-ASSERT",
@@ -36332,6 +36570,7 @@
     "java_files::callback_values_and_escape": [
       "PT-06",
       "PT-20",
+      "PT-IO-LAYERS",
       "declaration-801de552c002ab6eaac8",
       "declaration-8dd0a646d4b838622bce",
       "declaration-a69ce011b5bb1c0faf57",
@@ -36339,6 +36578,7 @@
     ],
     "java_files::default_ports_restore": [
       "PT-20",
+      "PT-IO-LAYERS",
       "declaration-588ed3b09eb8983d8808",
       "declaration-f7bc2cd8035e04ce10cb"
     ],
@@ -36346,6 +36586,7 @@
       "PT-02",
       "PT-14",
       "PT-19",
+      "PT-DIRECTION-DATA",
       "declaration-693081f15cb2463fd07e",
       "declaration-8992f65811d076c0e029",
       "declaration-909efc8dab74396b8815",
@@ -36355,6 +36596,7 @@
       "IO-FILE-CONDITIONS",
       "PT-01",
       "PT-14",
+      "PT-IO-LAYERS",
       "declaration-21ba60c279e3cc9e1860",
       "declaration-2f3630d26d4028523d63",
       "declaration-75cafe7788a218004567",
@@ -37025,7 +37267,8 @@
     "packaged::java_packaged_03": [
       "PT-06",
       "PT-10",
-      "PT-16"
+      "PT-16",
+      "PT-IO-LAYERS"
     ],
     "packaged::java_packaged_04": [
       "BN-14"
@@ -37154,6 +37397,7 @@
     ],
     "specialized_numeric_tests::every_fixnum_call_shape_and_operand": [
       "SN-02",
+      "SN-LIBRARY",
       "declaration-0768520bdf633ed43ad4",
       "declaration-0d7e7a1d83a673d4870b",
       "declaration-11306757b69bc7a25283",
@@ -37203,6 +37447,7 @@
     ],
     "specialized_numeric_tests::every_flonum_call_shape_and_operand": [
       "SN-10",
+      "SN-LIBRARY",
       "declaration-057eb496771932049c07",
       "declaration-09056eb5c04ce0d3aaba",
       "declaration-0d3a65d5cb5e368f8550",
@@ -37278,6 +37523,7 @@
       "SN-07",
       "SN-08",
       "SN-09",
+      "SN-LIBRARY",
       "declaration-1db0c404e0c037510fe8",
       "declaration-29858708297aa88ea229",
       "declaration-3466011dbe2d845e18e8",
@@ -37337,6 +37583,7 @@
     ],
     "specialized_numeric_tests::flonum_elementary_identities_domains_and_optional_arguments": [
       "SN-15",
+      "SN-LIBRARY",
       "declaration-09056eb5c04ce0d3aaba",
       "declaration-1add5ba95555dc01c628",
       "declaration-3962e7cbc1f2d827ff3e",
@@ -37382,9 +37629,10 @@
     ],
     "syntax::tests::datum_to_syntax_preserves_embedded_syntax_object_identity": [
       "SYN-CONVERT",
+      "SYN-HYGIENE-CAPTURE",
       "declaration-ee3db47ba37fbc24ed78"
     ]
   },
-  "standard_report_sha256": "c77d8fab3408710f3ec87d7ac75d81e361213a858f4f7cc5165d7c1c47536c0c",
-  "migration_report_sha256": "1de3c8035aca1b57e2fab180c70b6de422a6fed47fccb4fd42350d1b3abba6b1"
+  "standard_report_sha256": "a7356cecb3baa56228c76e9c6cddd5637b24845e2e9da6051cecf1bbcbca53fd",
+  "migration_report_sha256": "5cc8fcae96382ffd3784bd56e3a9d147a3477615af8ba5864ffe24e5e90cff14"
 }
