@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T00:21:03.822732+00:00",
-  "scope_change": "新增小步 T01-04.77。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "验证任意精确下标与宽向量的端侧行为",
+  "updated": "2026-12-08T00:28:44.308446+00:00",
+  "scope_change": "新增小步 T01-04.78。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "跨架构核对循环链表的元素与对象身份",
   "current_task_id": "T01-04",
-  "current_detail": "循环链表的任意精确下标改用周期和分片余数计算。4,096 位下标可在分片间收集垃圾、取消和复用 VM。宽向量逐元素比较保留逆序和资源计费，GC 只需保存每层一个位置。原堆配置的两份 M7 固件均通过两个专项，共 4/4。std 库及分配测试 820/69，no_std 754/67，双配置各有 13 项新旧上游合同通过。4,553 个断言已逐项映射，完整执行单列。",
+  "current_detail": "25 种循环链表、383 组精确下标在 JVM、x86_64 Rust 与 AArch64 Rust 上完成 1,149 次对照。每次均核对元素值和原始 pair 身份，最大下标为 2^4096+7，三端结果逐字节一致。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-matrix",
+      "title": "383 组精确下标在三个运行时逐项对照",
+      "detail": "25 种循环链表、383 组精确下标在 JVM、x86_64 Rust 与 AArch64 Rust 上完成 1,149 次对照。每次均核对元素值和原始 pair 身份，最大下标为 2^4096+7，三端结果逐字节一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-matrix/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T01-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fda279e3fd9ed900ebdbcf25acee2e856f21fcf7adbf447e3ba32ee9a9c74d25"
+    },
     {
       "id": "jvm-update-083cc3d-r01-cycle-review",
       "title": "验证任意精确下标与宽向量的端侧行为",
