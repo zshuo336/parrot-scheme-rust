@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T17:31:46.518203+00:00",
-  "scope_change": "新增小步 T06-04.587。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "正式采用经过双配置回归的语法判环表修复",
-  "current_task_id": "T04-04",
-  "current_detail": "三个公开语法过程的判环表已改用可返回资源错误的扩容。正式源码与 60 次拒绝、两套完整工作区、4,614 项迁移断言、1,372 个差分程序及 33 项 Cortex-M7 仿真检查的源码摘要一致。",
+  "updated": "2026-12-08T17:36:27.127826+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.649。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐项核对当前发行包的 19 道软件检查",
+  "current_task_id": "T06-04",
+  "current_detail": "语法对象判环修复版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,110 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-cyclekit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "语法对象判环修复版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-cyclekit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "849a120f76ccd6deee215b1f8c27b8473e3288b539c9a53d008127b8df21a488"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-cyclekit-workspace",
+      "title": "语法对象判环修复版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,497 项、排除 CLI 的无默认特性配置 2,929 项，复用了语法对象判环修复候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-cyclekit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b5a4152a87b5397eb702ae72cf226a78790cbe627953a6ff96c3fbccb79a147a"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-cyclekit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-cyclekit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7303a6d422bec55ff182319cb9615ecda96021bfa888a3647355ff38e1a9bb88"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-cyclekit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "语法对象判环修复版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-cyclekit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dc13aab4743ce1f7eb92d3442e9daac713bee8dd0cb5b4aad9b831b6d3d88139"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-cyclekit-migration",
+      "title": "绑定 4614 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-cyclekit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4955c6cccf0704a5393f3815924db5e4244caad562070611c3cb5b409cbaeb16"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-cyclekit-differential",
+      "title": "绑定 1372 个共享程序",
+      "detail": "差分 1372/1372 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-cyclekit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "75989ff09aff2d5721b7f3b6c06bec7aa9b032db14dc620163b78c41d82ba9ba"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-syntax-cycle-index",
+      "title": "核对正式修复版的规范索引",
+      "detail": "采用后的规范索引保留 748 个声明、473 条义务及 1,204 个 Rust 测试关联，逐项绑定本版的迁移、标准报告和源码。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-syntax-cycle-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9a3ca54dd76093aa202e436eaeb8b3643f83167119f9914537dc748dd9f4f16f"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "动态角度约简版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ab3b16fdee8adb718162e734c5761f5a3ec9c1d33c77f19daf502ba6a659e318"
+    },
     {
       "id": "jvm-wide-angle-625bafa-r01-anglekit-soak",
       "title": "从动态角度约简版 SDK 执行两小时压力验收",
