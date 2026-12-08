@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T01:51:42.101636+00:00",
-  "scope_change": "新增小步 T06-04.310。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "核对本次数值修订候选各项软件退出条件与遗留问题",
-  "current_task_id": "T06-04",
-  "current_detail": "逐项核对 61 个父任务及关闭记录。本次数值修订候选的 19 道软件发行检查当前已有 0 道同源码通过报告。该 JVM 批次登记的 1 份失败报告中，1 份已关联专项复验，0 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。 上版精度和资源恢复报告另含原异常、旧契约与后续实测，均可从任务记录追溯。 循环下标批次的首次差分已关联更正后的完整报告。",
+  "updated": "2026-12-08T01:53:37.724608+00:00",
+  "scope_change": "新增小步 T06-02.173、T06-02.174。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "数值精度和复数整数幂合批修订版 Linux CLI 安装升级与回滚",
+  "current_task_id": "T06-02",
+  "current_detail": "Linux CLI 通过 32 项安装、升级和回滚验证。独立解包运行 97 个场景和 19 个当前 JVM 共享示例。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,123 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7541261040de9d8a514932eb66bd9783092bf9f8edaa54b0a7b615130e157d17"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-install",
+      "title": "数值精度和复数整数幂合批修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4b8ed8649a46f725d9d2eec7c3bd2ddc203b6cb2b86d5e9eb53f0b2ccaab4152"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-index",
+      "title": "更新数值精度和复数整数幂合批修订版 R6RS 双向索引",
+      "detail": "当前公开索引关联 748 个声明、404 项规范义务、1,162 个 Rust 测试入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "920ac5858122a92f78cf3f6a3fc2cc8d9ab4b7ffd4c7dd04ed71ae7b3bfe1a8c"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-linux-repeat",
+      "title": "数值精度和复数整数幂合批修订版 Linux 双构建逐字节核对",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fa59617df9a8eae9b770dbf4eda7fedcc731a51c8d18a7203006a7f04be6cd5a"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-standard",
+      "title": "数值精度和复数整数幂合批修订版 R6RS 规范义务复核",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8a4573e2d61f2d840487b2d46d137713135e20fa876c28f7814f29a0490967df"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-workspace",
+      "title": "数值精度和复数整数幂合批修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,402 项、排除 CLI 的无默认特性配置 2,846 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "91a62f7e1f47e551ceb88a9325abdda062c7e8e98b2fffd50237018c3c62ee22"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-license",
+      "title": "数值精度和复数整数幂合批修订版重放数值依赖补丁及许可清单",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4c0bfe1d09ca2717fd4af0f319ef712455e1c408fc1415bfd3373c3d82292311"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-differential",
+      "title": "数值精度和复数整数幂合批修订版重放全部共享程序",
+      "detail": "差分 1341/1341 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "54b04cc8f5e70993b0cc3faa7195142db4986f785e921b843e02a9e11a35cf9f"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-migration",
+      "title": "按当前 JVM 核验数值精度和复数整数幂合批修订版全部迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2fe69a912d66490e11b82811d270ed2cfae64ba3d5d129f21351ef462b38fa20"
+    },
     {
       "id": "jvm-complex-power-b71efb8-r01-numeric-software-exit-initial",
       "title": "软件退出与遗留问题逐条裁定",
