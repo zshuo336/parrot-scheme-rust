@@ -234,8 +234,9 @@ fn field_count(name: &str) -> usize {
             field_count(d.parent)
         }
 }
-fn components(vm: &Vm, value: &Value) -> Result<Vec<Value>> {
-    crate::records::condition_parts(vm, value)
+fn components<'a>(vm: &'a Vm, value: &'a Value) -> Result<&'a [Value]> {
+    crate::records::condition_components(vm, value)
+        .ok_or_else(|| Error::try_message(ErrorKind::Assertion, "Expected condition"))
 }
 
 fn field<'a>(vm: &'a Vm, parts: &[Value], rtd: &Value, index: usize) -> Option<&'a Value> {
@@ -267,14 +268,14 @@ pub(crate) fn initialize(vm: &mut Vm) -> Result<()> {
         let fields = d
             .accessors
             .iter()
-            .map(|name| (name.rsplit('-').next().unwrap().to_string(), false))
+            .map(|name| (name.rsplit('-').next().unwrap().into(), false))
             .collect();
         let rtd = crate::records::make_type(
             vm,
             crate::records::RecordType {
-                name: d.name.to_string(),
+                name: d.name.into(),
                 parent,
-                uid: Some(alloc::format!("parrot:r6rs:{}", d.name)),
+                uid: Some(alloc::format!("parrot:r6rs:{}", d.name).into()),
                 sealed: false,
                 opaque: false,
                 declared_opaque: false,
@@ -301,7 +302,10 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Value> {
                     "Compound condition limit exceeded",
                 ));
             }
-            parts.extend(next);
+            parts
+                .try_reserve(next.len())
+                .map_err(|_| Error::allocation_failed("Condition components allocation failed"))?;
+            parts.extend_from_slice(next);
         }
         if parts.len() > vm.limits.stack_values {
             return Err(Error::new(
@@ -313,13 +317,24 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Value> {
     }
     if name == "simple-conditions" {
         check_count(args, 1)?;
-        let parts = components(vm, &args[0])?;
-        return vm.list(&parts, Value::Nil, false);
+        let count = components(vm, &args[0])?.len();
+        let mut tail = Value::Nil;
+        for index in (0..count).rev() {
+            let part = components(vm, &args[0])?[index].clone();
+            vm.charge_work(1)?;
+            tail = vm.heap.alloc(Object::Pair(part, tail, false))?;
+        }
+        return Ok(tail);
     }
     for d in DEFINITIONS {
         if name == d.constructor {
             check_count(args, field_count(d.name))?;
-            return vm.condition(d.name, args.clone());
+            let mut fields = Vec::new();
+            fields
+                .try_reserve_exact(args.len())
+                .map_err(|_| Error::allocation_failed("Condition fields allocation failed"))?;
+            fields.extend_from_slice(args);
+            return vm.condition(d.name, fields);
         }
         if name == d.predicate {
             check_count(args, 1)?;

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T03:52:49.373586+00:00",
-  "scope_change": "新增小步 0。更新小步 T04-04.08、T04-04.09。移除 0，父任务新增及移除均为 0。",
-  "headline": "同步单次和持续拒绝两项任务的实际进展",
+  "updated": "2026-12-08T03:59:17.746611+00:00",
+  "scope_change": "新增小步 T04-04.339。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "合批核验记录与条件修订的双 VM 回归",
   "current_task_id": "T04-04",
-  "current_detail": "T04-04.08 与 .09 已分别核对 46 次单次和 46 次持续拒绝，全部由记录与条件的 16 个调用在双配置产生。其他 VM 分配入口仍在核查。",
+  "current_detail": "合并记录类型、构造描述符、记录字段和复合条件故障恢复后，同源码通过 std 3415 项、无默认特性 2859 项、迁移断言 4560 个、共享程序 1341 个及 Clippy。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-records-language",
+      "title": "合批核验记录与条件修订的双 VM 回归",
+      "detail": "合并记录类型、构造描述符、记录字段和复合条件故障恢复后，同源码通过 std 3415 项、无默认特性 2859 项、迁移断言 4560 个、共享程序 1341 个及 Clippy。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-records-language/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bc65254a70ac80596e1da1656d2d3f907269a72930171deaac7893c92d4cf608"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-gate-progress-12",
+      "title": "软件退出与遗留问题逐条裁定",
+      "detail": "宽数输出修订已有 12/19 道发行检查取得同源码通过证据。待回读：AArch64 仿真、RK3576 板测包、MCU 外部堆、MCU 内部堆、MCU 离线固件、四份归档摘要、两小时长稳。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-gate-progress-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bf73973b49a5540b9b657580fad957a7b755c2c563be0048f6bebcc9960bd113"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-ownerkit-gate-progress-18",
+      "title": "软件退出与遗留问题逐条裁定",
+      "detail": "检查器修订已有 18/19 道发行检查取得同源码通过证据。待回读：两小时长稳。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-ownerkit-gate-progress-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b4de76c9601918e2cec9ed938b74af549a5db261c0e37f7f71597d6024ee1b9a"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-record-registry",
+      "title": "核验 UID 分配拒绝及 4096 项满容量行为",
+      "detail": "新 UID、既有 UID、匿名类型在两配置和两种拒绝模式下重放，共 12 组、64 次实际分配拒绝。失败的新声明没有占用 UID。分别乱序注册 4096 个描述符，GC 后逐一核对身份，并检查满表复用、超限与不相容重声明。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-record-registry/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "53c8625b8fac961f6220bd70ef085c6aad9fbdb5386380b7af12fefb1edbbf30"
+    },
     {
       "id": "jvm-rc5-1dedf37-r01-records-open-denials",
       "title": "每个未覆盖入口单次拒绝",

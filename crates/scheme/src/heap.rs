@@ -452,6 +452,21 @@ impl Heap {
             _ => Err(Error::new(ErrorKind::Type, "Expected bytevector")),
         }
     }
+    pub(crate) fn set_record_field(
+        &mut self,
+        target: &Value,
+        index: usize,
+        replacement: Value,
+    ) -> Result<()> {
+        let Some(Object::Record(_, fields)) = self.object_for_update(target) else {
+            return Err(Error::try_message(ErrorKind::Assertion, "Expected record"));
+        };
+        *fields
+            .get_mut(index)
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "Invalid record field index"))? =
+            replacement;
+        Ok(())
+    }
     pub(crate) fn set_vector_element(
         &mut self,
         target: &Value,

@@ -599,7 +599,7 @@ pub struct Vm {
     pub(crate) syntax_temporary: u64,
     dynamic: Vec<Dynamic>,
     dynamic_id: u64,
-    pub(crate) record_uids: BTreeMap<String, Value>,
+    pub(crate) record_uids: BTreeMap<alloc::sync::Arc<str>, Value>,
     pub(crate) condition_types: BTreeMap<String, Value>,
     activations: Vec<Activation>,
     activation: u64,

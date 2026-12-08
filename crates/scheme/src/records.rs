@@ -4,11 +4,7 @@ use crate::{
     primitives::Action,
     vm::{Bundle, Vm},
 };
-use alloc::{
-    string::{String, ToString},
-    vec,
-    vec::Vec,
-};
+use alloc::{sync::Arc, vec, vec::Vec};
 
 pub(crate) const NAMES: &[&str] = &[
     "make-record-type-descriptor",
@@ -47,14 +43,14 @@ pub(crate) const INTERNAL: &[&str] = &[
 ];
 #[derive(Clone, Debug)]
 pub(crate) struct RecordType {
-    pub name: String,
+    pub name: Arc<str>,
     pub parent: Option<Value>,
-    pub uid: Option<String>,
+    pub uid: Option<Arc<str>>,
     pub sealed: bool,
     pub opaque: bool,
     pub declared_opaque: bool,
     pub depth: usize,
-    pub fields: Vec<(String, bool)>,
+    pub fields: Vec<(Arc<str>, bool)>,
     pub offset: usize,
 }
 impl RecordType {
@@ -63,11 +59,11 @@ impl RecordType {
     }
     pub fn bytes(&self) -> usize {
         self.name.len()
-            + self.uid.as_ref().map_or(0, String::len)
+            + self.uid.as_ref().map_or(0, |s| s.len())
             + self
                 .fields
                 .iter()
-                .map(|(n, _)| n.len() + core::mem::size_of::<(String, bool)>())
+                .map(|(n, _)| n.len() + core::mem::size_of::<(Arc<str>, bool)>())
                 .sum::<usize>()
     }
 }
@@ -102,27 +98,30 @@ impl Native {
             },
         )?;
         let result = match self {
-            Self::Predicate(rtd) => Value::Boolean(matches!(vm.heap.get(&args[0]), Ok(Object::Record(actual,_)) if accepts(vm,rtd,actual))),
+            Self::Predicate(rtd) => Value::Boolean(matches!(vm.heap.get_optional(&args[0]), Some(Object::Record(actual,_)) if accepts(vm,rtd,actual))),
             Self::Accessor(rtd,index) | Self::Mutator(rtd,index) => {
-                let Ok(Object::Record(actual, fields)) = vm.heap.get(&args[0]).cloned() else { return Err(assertion("Expected record")); };
-                if !accepts(vm,rtd,&actual) { return Err(assertion("Record has incompatible type")); }
+                let Some(Object::Record(actual, fields)) = vm.heap.get_optional(&args[0]) else {
+                    return Err(assertion("Expected record"));
+                };
+                if !accepts(vm, rtd, actual) { return Err(assertion("Record has incompatible type")); }
                 if matches!(self, Self::Mutator(..)) {
-                    let mut fields = fields; fields[*index] = args[1].clone();
-                    vm.heap.replace(&args[0], Object::Record(actual, fields))?;
-                    Value::Unspecified
-                } else { fields[*index].clone() }
+                    let result = Action::return_values([Value::Unspecified])?;
+                    vm.heap.set_record_field(&args[0], *index, args[1].clone())?;
+                    return Ok(result);
+                }
+                fields[*index].clone()
             }
-            Self::ConditionPredicate(rtd) => Value::Boolean(condition_parts(vm,&args[0]).unwrap_or_default().iter().any(|value| matches!(vm.heap.get(value), Ok(Object::Record(actual,_)) if accepts(vm,rtd,actual)))),
+            Self::ConditionPredicate(rtd) => Value::Boolean(condition_components(vm,&args[0]).unwrap_or_default().iter().any(|value| matches!(vm.heap.get_optional(value), Some(Object::Record(actual,_)) if accepts(vm,rtd,actual)))),
             Self::ConditionAccessor(rtd,proc) => {
                 let component = component(vm,rtd,&args[0])?;
-                return Ok(Action::Apply(proc.clone(), vec![component]));
+                return Ok(Action::Apply(proc.clone(), crate::vm::return_bundle([component])?));
             }
         };
         Action::return_values([result])
     }
 }
 fn assertion(message: &str) -> Error {
-    Error::new(ErrorKind::Assertion, message)
+    Error::try_message(ErrorKind::Assertion, message)
 }
 fn count(args: &[Value], expected: usize) -> Result<()> {
     if args.len() == expected {
@@ -169,21 +168,18 @@ pub(crate) fn condition_components<'a>(vm: &'a Vm, value: &'a Value) -> Option<&
         _ => None,
     }
 }
-pub(crate) fn condition_parts(vm: &Vm, value: &Value) -> Result<Vec<Value>> {
-    condition_components(vm, value)
-        .map(<[Value]>::to_vec)
-        .ok_or_else(|| assertion("Expected condition"))
-}
 pub(crate) fn component(vm: &Vm, rtd: &Value, value: &Value) -> Result<Value> {
-    for part in condition_parts(vm, value)? {
-        if let Object::Record(actual, _) = vm.heap.get(&part)? {
+    let parts = condition_components(vm, value).ok_or_else(|| assertion("Expected condition"))?;
+    for part in parts {
+        if let Object::Record(actual, _) = vm.heap.get(part)? {
             if accepts(vm, rtd, actual) {
-                return Ok(part);
+                return Ok(part.clone());
             }
         }
     }
     Err(assertion("Condition has no matching component"))
 }
+
 fn boolean(value: &Value) -> Result<bool> {
     if let Value::Boolean(b) = value {
         Ok(*b)
@@ -191,9 +187,9 @@ fn boolean(value: &Value) -> Result<bool> {
         Err(assertion("Expected boolean"))
     }
 }
-fn symbol(value: &Value) -> Result<String> {
+fn symbol(value: &Value) -> Result<Arc<str>> {
     if let Value::Symbol(name) = value {
-        Ok(name.to_string())
+        Ok(name.clone())
     } else {
         Err(assertion("Expected symbol"))
     }
@@ -251,7 +247,7 @@ fn make_rcd(
     parent: Option<Value>,
     protocol: Option<Value>,
 ) -> Result<Value> {
-    let t = descriptor(vm, &rtd)?.clone();
+    let expected_parent = descriptor(vm, &rtd)?.parent.clone();
     if let Some(proc) = &protocol {
         crate::primitives::check_procedure(vm, proc)?;
     }
@@ -264,13 +260,13 @@ fn make_rcd(
         else {
             return Err(assertion("Expected parent constructor descriptor"));
         };
-        if t.parent.as_ref() != Some(parent_rtd)
+        if expected_parent.as_ref() != Some(parent_rtd)
             || (parent_protocol.is_some() && protocol.is_none())
         {
             return Err(assertion("Incompatible parent constructor protocol"));
         }
         Some(parent)
-    } else if let Some(parent) = t.parent {
+    } else if let Some(parent) = expected_parent {
         Some(make_rcd(vm, parent, None, None)?)
     } else {
         None
@@ -308,12 +304,14 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
                 return Err(assertion("Expected record field vector"));
             };
             let mut own = Vec::new();
+            own.try_reserve_exact(fields.len())
+                .map_err(|_| Error::allocation_failed("Record fields allocation failed"))?;
             for field in fields {
                 let parts = vm.elements(field)?;
                 if parts.len() != 2 {
                     return Err(assertion("Invalid record field"));
                 }
-                let mutable = match symbol(&parts[0])?.as_str() {
+                let mutable = match symbol(&parts[0])?.as_ref() {
                     "mutable" => true,
                     "immutable" => false,
                     _ => return Err(assertion("Invalid field mutability")),
@@ -472,13 +470,14 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
                     1
                 },
             )?;
-            let t = descriptor(vm, &args[0])?.clone();
+            let t = descriptor(vm, &args[0])?;
             match name {
-                "record-type-name" => Value::Symbol(t.name.into()),
-                "record-type-parent" => t.parent.unwrap_or(Value::Boolean(false)),
+                "record-type-name" => Value::Symbol(t.name.clone()),
+                "record-type-parent" => t.parent.clone().unwrap_or(Value::Boolean(false)),
                 "record-type-uid" => t
                     .uid
-                    .map(|name| Value::Symbol(name.into()))
+                    .as_ref()
+                    .map(|name| Value::Symbol(name.clone()))
                     .unwrap_or(Value::Boolean(false)),
                 "record-type-generative?" => Value::Boolean(t.uid.is_none()),
                 "record-type-sealed?" => Value::Boolean(t.sealed),
@@ -492,13 +491,14 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
                             .1,
                     )
                 }
-                "record-type-field-names" => vm.heap.alloc(Object::Vector(
-                    t.fields
-                        .into_iter()
-                        .map(|(name, _)| Value::Symbol(name.into()))
-                        .collect(),
-                    true,
-                ))?,
+                "record-type-field-names" => {
+                    let mut fields = Vec::new();
+                    fields.try_reserve_exact(t.fields.len()).map_err(|_| {
+                        Error::allocation_failed("Record field names allocation failed")
+                    })?;
+                    fields.extend(t.fields.iter().map(|(name, _)| Value::Symbol(name.clone())));
+                    vm.heap.alloc(Object::Vector(fields, true))?
+                }
                 "%rtd-total" => vm.num(crate::Number::integer(t.total() as i64))?,
                 "%rtd-own" => vm.num(crate::Number::integer(t.fields.len() as i64))?,
                 _ => {

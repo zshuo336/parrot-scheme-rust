@@ -3999,3 +3999,108 @@ fn wide_power_of_two_radix_output_recovers_from_allocation_failure() {
         &format!("(= input (string->number result {radix}))"),
     );
 }
+
+#[test]
+fn record_descriptors_recover_when_reading_metadata_or_building_a_constructor() {
+    const TEST: &str = "record_descriptors_recover_when_reading_metadata_or_building_a_constructor";
+    const CHILD: &str = "PARROT_SCHEME_RECORD_METADATA_DENIAL";
+    let operations = [
+        "record-type-name",
+        "record-type-uid",
+        "record-type-field-names",
+        "record-type-parent",
+        "record-type-generative?",
+        "record-type-sealed?",
+        "record-type-opaque?",
+        "record-field-mutable?",
+        "make-record-constructor-descriptor",
+    ];
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &operations);
+        return;
+    };
+    let op = allocation_mode(&mode);
+    let init = "(define parent (make-record-type-descriptor 'parent #f #f #f #f '#((mutable a))))
+        (define rtd (make-record-type-descriptor 'child-name parent 'child-uid #f #t '#((immutable b) (mutable c))))
+        (define out 'old)";
+    let (arguments, check) = match op {
+        "record-type-name" => ("rtd", "(eq? out 'child-name)"),
+        "record-type-uid" => ("rtd", "(eq? out 'child-uid)"),
+        "record-type-field-names" => ("rtd", "(equal? out '#(b c))"),
+        "record-type-parent" => ("rtd", "(eq? out parent)"),
+        "record-type-generative?" | "record-type-sealed?" => ("rtd", "(eq? out #f)"),
+        "record-type-opaque?" => ("rtd", "(eq? out #t)"),
+        "record-field-mutable?" => ("rtd 1", "(eq? out #t)"),
+        "make-record-constructor-descriptor" => {
+            ("rtd #f #f", "(procedure? (record-constructor out))")
+        }
+        _ => unreachable!(),
+    };
+    check_call_recovery(
+        op,
+        init,
+        &format!("(set! out ({op} {arguments}))"),
+        "(eq? out 'old)",
+        check,
+    );
+}
+
+#[test]
+fn record_fields_and_compound_conditions_recover_at_call_allocations() {
+    const TEST: &str = "record_fields_and_compound_conditions_recover_at_call_allocations";
+    const CHILD: &str = "PARROT_SCHEME_RECORD_FIELDS_DENIAL";
+    let modes = [
+        "accessor",
+        "mutator",
+        "predicate",
+        "condition",
+        "simple-conditions",
+        "message-condition?",
+        "make-message-condition",
+    ];
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &modes);
+        return;
+    };
+    let init = "(define-record-type (entry create entry?) (fields (mutable slot read-slot write-slot!) (immutable pad)))
+        (define e (create 'original 2)) (define msg (make-message-condition \"error\"))
+        (define comp (condition (make-warning) msg)) (define pred (condition-predicate &message))
+        (define result 'old)";
+    let (op, expr, check) = match allocation_mode(&mode) {
+        "accessor" => ("#<procedure>", "(read-slot e)", "(eq? result 'original)"),
+        "mutator" => (
+            "#<procedure>",
+            "(write-slot! e 'new)",
+            "(eq? (read-slot e) 'new)",
+        ),
+        "predicate" => ("#<procedure>", "(pred comp)", "(eq? result #t)"),
+        "condition" => (
+            "condition",
+            "(condition comp msg)",
+            "(= (length (simple-conditions result)) 3)",
+        ),
+        "simple-conditions" => (
+            "simple-conditions",
+            "(simple-conditions comp)",
+            "(eq? (cadr result) msg)",
+        ),
+        "message-condition?" => (
+            "message-condition?",
+            "(message-condition? comp)",
+            "(eq? result #t)",
+        ),
+        "make-message-condition" => (
+            "make-message-condition",
+            "(make-message-condition \"again\")",
+            "(equal? (condition-message result) \"again\")",
+        ),
+        _ => unreachable!(),
+    };
+    check_call_recovery(
+        op,
+        init,
+        &format!("(set! result {expr})"),
+        "(and (eq? result 'old) (eq? (read-slot e) 'original))",
+        check,
+    );
+}
