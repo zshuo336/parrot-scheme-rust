@@ -22136,3 +22136,43 @@ fn java_1547_libraryphasetest_compositeexportsexactlythecomponentbindingsatrunan
         "(#t #t)",
     );
 }
+
+#[test]
+fn java_1548_syntaxcasetest_literallistsuffixusesthesamewrapasastandaloneconstanttemplate_1() {
+    check(
+        "SyntaxCaseTest#literalListSuffixUsesTheSameWrapAsAStandaloneConstantTemplate/1",
+        "(import (rnrs)) (with-syntax ((x #'name)) (let ((tail (cdr #'(x a b))) (dotted (cdr #'(x a . b)))) (list (pair? tail) (pair? dotted) (syntax->datum tail) (syntax->datum dotted) (eq? (car #'(x a)) #'x) (null? (cdr #'(x))))))",
+        "write",
+        "(#f #f (a b) (a . b) #t #t)",
+    );
+}
+
+#[test]
+fn java_1549_syntaxcasetest_literallistsuffixusesthesamewrapasastandaloneconstanttemplate_2() {
+    check(
+        "SyntaxCaseTest#literalListSuffixUsesTheSameWrapAsAStandaloneConstantTemplate/2",
+        "(import (rnrs)) (define (build stx n) (syntax-case stx () ((x ...) (let ((result #'(x ... a b))) (list (pair? (list-tail result n)) (syntax->datum result)))))) (list (build #'() 0) (build #'(u v) 2))",
+        "write",
+        "((#f (a b)) (#f (u v a b)))",
+    );
+}
+
+#[test]
+fn java_1550_syntaxcasetest_partiallistsyntaxpreservescapturedtailidentityandliteralscope_1() {
+    check(
+        "SyntaxCaseTest#partialListSyntaxPreservesCapturedTailIdentityAndLiteralScope/1",
+        "(import (rnrs)) (with-syntax ((x #'name) (tail (list 1 2))) (let ((result #'(x a . tail))) (list (pair? (cdr result)) (eq? (cddr result) #'tail) (syntax->datum result))))",
+        "write",
+        "(#t #t (name a 1 2))",
+    );
+}
+
+#[test]
+fn java_1551_syntaxcasetest_partiallistsyntaxpreservescapturedtailidentityandliteralscope_2() {
+    check(
+        "SyntaxCaseTest#partialListSyntaxPreservesCapturedTailIdentityAndLiteralScope/2",
+        "(import (for (rnrs) run expand)) (define-syntax call-tail (lambda (s) (syntax-case s () ((_ arg) (cdr #'(arg + 20 22)))))) (let ((+ list)) (call-tail ignored))",
+        "write",
+        "42",
+    );
+}

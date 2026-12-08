@@ -1,8 +1,8 @@
 {
   "standard": "R6RS",
   "complete_conformance": false,
-  "jvm_commit": "b75462f55c5cfbae6f48ed6eaa11a8be6c137175",
-  "jvm_archive_sha256": "16070817c1e543367d1b9bfe3c6e2c006544b2ddc710cf74a6ee64bebc8cc8ed",
+  "jvm_commit": "0b2b0af7388cf98111e877b96068fd4a237cc532",
+  "jvm_archive_sha256": "f2216143706a5a0649e1c1066c58d89353ae4126eb71227df8448b3aa6563e80",
   "declarations": {
     "declaration-ca9907d525037e00baaf": {
       "signature": "<number> syntax",
@@ -18934,6 +18934,32 @@
         "CoreSyntaxControlContractTest#syntaxObjectProceduresCheckAllAritiesAndIdentifierDomains"
       ]
     },
+    "SYN-MIXED-WRAPS": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-13.html#node_sec_12.2",
+      "requirement": "过程宏可返回部分包装的列表，捕获对象和嵌入的定义处标识符保持上下文。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "取回常量后缀，检查词法作用域、点对、零次和多次重复及原捕获对象。",
+      "negative": "变量点尾单独验证对象身份，防止把含变量的尾部包装为常量。",
+      "bundle": "r6rs-syntax-object-obligations.json",
+      "methods": [
+        "SyntaxCaseTest#literalListSuffixUsesTheSameWrapAsAStandaloneConstantTemplate",
+        "SyntaxCaseTest#partialListSyntaxPreservesCapturedTailIdentityAndLiteralScope"
+      ]
+    },
+    "SYN-WRAPPED-CONSTANT-CDR": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-13.html#node_sec_12.4",
+      "requirement": "列表模板的常量后缀作为一个语法对象包装，变量前缀和捕获的点尾保留各自形态。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": "取回常量后缀，检查词法作用域、点对、零次和多次重复及原捕获对象。",
+      "negative": "变量点尾单独验证对象身份，防止把含变量的尾部包装为常量。",
+      "bundle": "r6rs-syntax-object-obligations.json",
+      "methods": [
+        "SyntaxCaseTest#literalListSuffixUsesTheSameWrapAsAStandaloneConstantTemplate",
+        "SyntaxCaseTest#partialListSyntaxPreservesCapturedTailIdentityAndLiteralScope"
+      ]
+    },
     "TPL-001": {
       "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-8.html#node_sec_5.5",
       "requirement": "展开终止后，所有规则的模板语法必须被检查；未使用、未匹配和空重复都不能隐藏静态语法错误；拒绝发生在顶层或库副作用之前。",
@@ -25489,6 +25515,14 @@
         "java_1357_syntaxcasetest_fenderstrythenextclausewithoutrepeatingtheinputexpression_1"
       ]
     },
+    "SyntaxCaseTest#literalListSuffixUsesTheSameWrapAsAStandaloneConstantTemplate": {
+      "1": [
+        "java_1548_syntaxcasetest_literallistsuffixusesthesamewrapasastandaloneconstanttemplate_1"
+      ],
+      "2": [
+        "java_1549_syntaxcasetest_literallistsuffixusesthesamewrapasastandaloneconstanttemplate_2"
+      ]
+    },
     "SyntaxCaseTest#literalsCompareBindingsAndSupportRenaming": {
       "1": [
         "java_1351_syntaxcasetest_literalscomparebindingsandsupportrenaming_1"
@@ -25519,6 +25553,14 @@
     "SyntaxCaseTest#nestedRepeatedCapturesRetainEmptyDimensionsAndFlattening": {
       "1": [
         "java_1355_syntaxcasetest_nestedrepeatedcapturesretainemptydimensionsandflattening_1"
+      ]
+    },
+    "SyntaxCaseTest#partialListSyntaxPreservesCapturedTailIdentityAndLiteralScope": {
+      "1": [
+        "java_1550_syntaxcasetest_partiallistsyntaxpreservescapturedtailidentityandliteralscope_1"
+      ],
+      "2": [
+        "java_1551_syntaxcasetest_partiallistsyntaxpreservescapturedtailidentityandliteralscope_2"
       ]
     },
     "SyntaxCaseTest#patternBindingsAreLexicallyScopedAndOrdinaryBindingsCanShadowThem": {
@@ -34109,6 +34151,22 @@
     "java_1547_libraryphasetest_compositeexportsexactlythecomponentbindingsatrunandexpand_6": [
       "LIB-COMPOSITE"
     ],
+    "java_1548_syntaxcasetest_literallistsuffixusesthesamewrapasastandaloneconstanttemplate_1": [
+      "SYN-MIXED-WRAPS",
+      "SYN-WRAPPED-CONSTANT-CDR"
+    ],
+    "java_1549_syntaxcasetest_literallistsuffixusesthesamewrapasastandaloneconstanttemplate_2": [
+      "SYN-MIXED-WRAPS",
+      "SYN-WRAPPED-CONSTANT-CDR"
+    ],
+    "java_1550_syntaxcasetest_partiallistsyntaxpreservescapturedtailidentityandliteralscope_1": [
+      "SYN-MIXED-WRAPS",
+      "SYN-WRAPPED-CONSTANT-CDR"
+    ],
+    "java_1551_syntaxcasetest_partiallistsyntaxpreservescapturedtailidentityandliteralscope_2": [
+      "SYN-MIXED-WRAPS",
+      "SYN-WRAPPED-CONSTANT-CDR"
+    ],
     "java_alignment_contracts::identifier_setters_accept_vector_dotted_and_nested_patterns_in_both_paths": [
       "ITP-001",
       "ITP-004"
@@ -36378,6 +36436,6 @@
       "declaration-ee3db47ba37fbc24ed78"
     ]
   },
-  "standard_report_sha256": "ed95306ef8f1ced71ac8ae30ad3c8547af98aa80d70a5e133b6bdcbbfbe43792",
-  "migration_report_sha256": "503a4f6b833905609221cf954ae4d5b92a7438214d417111282a0be13bd3b215"
+  "standard_report_sha256": "a8d7d3d3480077f30c71221bf01eb7261cf7b864e97eb176ba4934e2a54fd962",
+  "migration_report_sha256": "798d860a723b114da0d49919ba18f246c4bc65863ed4bbc78f343b4856d49802"
 }

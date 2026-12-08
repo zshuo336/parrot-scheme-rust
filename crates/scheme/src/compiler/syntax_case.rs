@@ -565,7 +565,7 @@ impl Compiler<'_> {
         }
         let mut out = Vec::new();
         let mut i = 0;
-        let mut dynamic = false;
+        let mut variable_prefix = 0;
         while i < items.len() {
             let repeats = self.template_repetitions(&items[i + 1..], escaped, |d| {
                 self.keyword_ref(d) == Some("...")
@@ -579,35 +579,47 @@ impl Compiler<'_> {
                     ));
                 }
             }
-            dynamic |= template.dynamic();
+            if template.dynamic() {
+                variable_prefix = out.len() + 1;
+            }
             copy_work::reserve_slots(self, &mut out, 1)?;
             out.push((template, repeats));
             i += 1 + repeats;
         }
-        let tail = tail
+        let mut tail = tail
             .map(|d| self.template(d, state, level, escaped, nesting + 1))
             .transpose()?
             .map(boxed_node)
             .transpose()?;
-        dynamic |= tail.as_ref().is_some_and(|t| t.dynamic());
-        if !dynamic {
+        let variable_tail = tail.as_ref().is_some_and(|t| t.dynamic());
+        let constant = variable_prefix == 0 && !variable_tail;
+        // 列表的最长常量 cdr 与独立常量模板使用相同的定义处词法上下文。
+        if constant || (!vector && !variable_tail && variable_prefix < out.len()) {
             let mut items = Vec::new();
-            copy_work::reserve_slots(self, &mut items, out.len())?;
-            items.extend(out.into_iter().map(|(t, _)| t.into_constant_datum()));
+            copy_work::reserve_slots(self, &mut items, out.len() - variable_prefix)?;
+            items.extend(
+                out.drain(variable_prefix..)
+                    .map(|(t, _)| t.into_constant_datum()),
+            );
             let datum = if vector {
                 Datum::Vector(items, d.source().cloned())
             } else {
                 Datum::List(
                     items,
-                    tail.map(|t| boxed_node(t.into_constant_datum()))
+                    tail.take()
+                        .map(|t| boxed_node(t.into_constant_datum()))
                         .transpose()?,
                     d.source().cloned(),
                 )
             };
-            return Ok(Template::Constant(boxed_node(Wrapped {
+            let suffix = Template::Constant(boxed_node(Wrapped {
                 datum,
                 context: self.template_context(d, state)?,
-            })?));
+            })?);
+            if constant {
+                return Ok(suffix);
+            }
+            tail = Some(boxed_node(suffix)?);
         }
         Ok(if vector {
             Template::Vector(out, d.source().cloned())

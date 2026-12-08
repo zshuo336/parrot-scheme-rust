@@ -107,7 +107,7 @@
     "core/src/test/java/parrot/lang/scheme/StandardExportTest.java": "74c5e5890dfeb8f7fd45a62a9902ee4364c3ce7e9a8ff439b4013a56b899b9f9",
     "core/src/test/java/parrot/lang/scheme/StandardListTest.java": "4e4ffef641ac013157dc4e4164b8dd3cfd243efd8008bcdab180a4ecfbd1c701",
     "core/src/test/java/parrot/lang/scheme/SyntaxBodyTest.java": "e645c54992ed6c77376e666b5058150c58088e4d5f137d314a09ce0a45b9dabf",
-    "core/src/test/java/parrot/lang/scheme/SyntaxCaseTest.java": "6513152779d467df96833ec6262448a4d3a8fae4a325b602d017bbc7e0a347ca",
+    "core/src/test/java/parrot/lang/scheme/SyntaxCaseTest.java": "75b20a743db8dcf4e212f47cb529156814e63b6b36c935d5853fda520c53b2d4",
     "core/src/test/java/parrot/lang/scheme/SyntaxObjectTest.java": "95197765c8bc4042bf816182232a1aae38ecec9d980d9e86aa065404575f7793",
     "core/src/test/java/parrot/lang/scheme/SyntaxRulesTest.java": "565bd4551262a4df7fd83a19bedb8688d07277394ee43f3ddcc85f21823be3b3",
     "core/src/test/java/parrot/lang/scheme/TopLevelProgramTest.java": "a6f80ca92f1711b35b0f6d9ceaf7f7dec6c4bd7d1ad3917ee0e8ade0aa01c564",

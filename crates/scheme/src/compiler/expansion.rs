@@ -866,19 +866,12 @@ impl Compiler<'_> {
                 let end = if tail == Value::Nil {
                     None
                 } else {
-                    Some(Box::new(self.transformer_output(
-                        vm,
-                        &tail,
-                        marks,
-                        active,
-                        work,
-                        depth + 1,
-                    )?))
+                    Some(self.transformer_output(vm, &tail, marks, active, work, depth + 1)?)
                 };
                 for id in spine {
                     active.remove(&id);
                 }
-                Datum::List(items, end, vm.heap.source(v).cloned())
+                self.output_list(items, end, vm.heap.source(v).cloned())?
             }
             Ok(Object::Vector(items, _)) => {
                 let Value::Object(id) = v else { unreachable!() };
@@ -900,6 +893,28 @@ impl Compiler<'_> {
             }
             _ => self.output_leaf(vm, v)?,
         })
+    }
+    fn output_list(
+        &self,
+        mut items: Vec<Datum>,
+        end: Option<Datum>,
+        source: Option<crate::SourceSpan>,
+    ) -> Result<Datum> {
+        // 编译器以平坦的列表脊表示应用。先按每个语法对象自身的上下文转换，再接合列表尾部。
+        let tail = match end {
+            Some(Datum::List(suffix, tail, _)) => {
+                syntax_rules::copy_work::reserve_slots(self, &mut items, suffix.len())?;
+                items.extend(suffix);
+                tail
+            }
+            Some(datum) => Some(
+                <Box<_> as fallible_collections::FallibleBox<_>>::try_new(datum).map_err(|_| {
+                    Error::allocation_failed("Transformer output tail allocation failed")
+                })?,
+            ),
+            None => None,
+        };
+        Ok(Datum::List(items, tail, source))
     }
     fn output_mark(
         &mut self,
@@ -974,17 +989,17 @@ impl Compiler<'_> {
                 }
                 Datum::Identifier(id)
             }
-            Datum::List(items, tail, source) => Datum::List(
-                items
+            Datum::List(items, tail, source) => {
+                let items = items
                     .iter()
                     .map(|d| self.output_datum(vm, d, context, marks, active, work, depth + 1))
-                    .collect::<Result<_>>()?,
-                tail.as_deref()
+                    .collect::<Result<_>>()?;
+                let end = tail
+                    .as_deref()
                     .map(|d| self.output_datum(vm, d, context, marks, active, work, depth + 1))
-                    .transpose()?
-                    .map(Box::new),
-                source.clone(),
-            ),
+                    .transpose()?;
+                self.output_list(items, end, source.clone())?
+            }
             Datum::Vector(items, source) => Datum::Vector(
                 items
                     .iter()

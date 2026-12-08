@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-archive-b75462f-r01-archivekit-contracts",
+  "revision": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-contracts",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "16070817c1e543367d1b9bfe3c6e2c006544b2ddc710cf74a6ee64bebc8cc8ed"
+  "current_jvm_archive_sha256": "f2216143706a5a0649e1c1066c58d89353ae4126eb71227df8448b3aa6563e80"
 }

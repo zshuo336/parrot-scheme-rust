@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T12:23:49.752848+00:00",
-  "scope_change": "新增小步 T06-04.517、T06-04.518。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "开始验收ZIP 文件端口与组合库版的四份发行归档",
+  "updated": "2026-12-08T12:57:36.576787+00:00",
+  "scope_change": "新增小步 T06-04.527、T06-04.528。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "开始验收语法模板常量尾部版的四份发行归档",
   "current_task_id": "T06-04",
-  "current_detail": "本次发行候选绑定 b75462f5 的原件，1344 个共享程序和 4580 个迁移断言均通过。",
+  "current_detail": "本次发行候选绑定 0b2b0af7 的原件，1345 个共享程序和 4584 个迁移断言均通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,591 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-migration",
+      "title": "绑定 4584 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-suffixkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ef2ef886ad8dc1b91f977755c3c083aca9d4e32a5a18d32bd962ac9eb058d472"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-suffixkit-differential",
+      "title": "绑定 1345 个共享程序",
+      "detail": "差分 1345/1345 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-suffixkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4264857c0a9db8bd350808269603f72b77f7ce64e0a3b02e6051dccb5c39fd9c"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-source",
+      "title": "采用 0b2b0af 作为正式兼容基线",
+      "detail": "已对齐指定上游 0b2b0af。原版和确定性 JVM 各通过 1423 项，Rust 默认配置 3457 项、无默认特性 2895 项、迁移断言 4584 项、双 VM 共享程序 1345 项、R6RS 规范义务 414 项均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a234686e21c9dd3f6dbe8c4152a7a287586b69f10d595e3888201e8e86463e12"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "ZIP 文件端口与组合库版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a45ca77c8823a7942829164c017625a80bd504fd7a838c110e4483c3a75d3af6"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b400464c488cfeb5683fcc7598dbb03c3c8ec029cd1de54b14878b6518c582dc"
+    },
+    {
+      "id": "jvm-eval-condition-2cc8f37-r01-migration",
+      "title": "完成eval 宏语法条件的断言迁移",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-eval-condition-2cc8f37-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4781da2cd64aa7b82b64669f538867f868ca276d07c455ca7052ae0174ab429b"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-rk3576",
+      "title": "生成可独立执行的ZIP 文件端口与组合库版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4abab48027dac4941ca9b5e6663ccb94a24a8d931c2128cb5a1e062effd47583"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-arm",
+      "title": "ZIP 文件端口与组合库版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "136748d4bbccb74906a10210aa95fbe682ffae5b50685f8c11aa16b048e21aa1"
+    },
+    {
+      "id": "jvm-eval-condition-2cc8f37-r01-core",
+      "title": "逐名核对 core 配置的 2899 项测试",
+      "detail": "自动测试 2899/2899 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-eval-condition-2cc8f37-r01-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "353c1306e7b7bf62ed001f9fce7b7b6027e777ea6c0d315f18d0dcbc00fcfd7a"
+    },
+    {
+      "id": "jvm-eval-condition-2cc8f37-r01-std",
+      "title": "逐名核对 std 配置的 3461 项测试",
+      "detail": "自动测试 3461/3461 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-eval-condition-2cc8f37-r01-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "86821eb9fc6280687004a80417dbc4c3f0bcf72c01a9e995452ec18ecaee35be"
+    },
+    {
+      "id": "jvm-eval-condition-2cc8f37-r01-review",
+      "title": "审查上游 2cc8f37 的 eval 语法条件修订",
+      "detail": "工作树 573 个文件与快照摘要逐一一致。14 个文件变更，新增 1 个断言、1 个共享程序及 6 项规范义务。上一批 Rust 在新增共享程序中已准确保留宏抛出的语法条件。两种 JVM 各通过 1424 个方法，Rust 合并端口改动后单列验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-eval-condition-2cc8f37-r01-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ccb3197fa9c3e8e4a7448a2e92502d2050a37178bd4ced0faf9da1bcde8716d9"
+    },
+    {
+      "id": "jvm-eval-condition-2cc8f37-r01-reference",
+      "title": "确定性参考 JVM 完成 1424 项",
+      "detail": "JVM原始JUnit 1424项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-eval-condition-2cc8f37-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6acd46d96fdd33e28120594db8c615367adcfab95e0a3b654ffb454aeea6a1bb"
+    },
+    {
+      "id": "jvm-eval-condition-2cc8f37-r01-original",
+      "title": "原版 JVM 完成 1424 项",
+      "detail": "JVM原始JUnit 1424项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-eval-condition-2cc8f37-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7e2be88373afedf1f12a7c18a573018d7a426e04648cd8a58121241cac281707"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "ZIP 文件端口与组合库版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ac3042c6bf5c074abd382350078ea7c24c2bac1e3d15318b9111cfdf85fc1776"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-mcu-full-internal",
+      "title": "ZIP 文件端口与组合库版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c13071ff697e3b78c964e468f7dcaea71e93d3278bb537befb26eed9d8bf2dd8"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-mcu-full",
+      "title": "ZIP 文件端口与组合库版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0ddf1bb55436419d0b576235ed2f99441e401a7e195477ece02bbf4c531cf211"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-cortex-m7-qemu",
+      "title": "ZIP 文件端口与组合库版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "81b008698e148476f0097db2ea3a2afebe57d4efa24e99f12f1af04283b098e7"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-file-slice-recovery",
+      "title": "复验文件局部读取和同 VM 恢复",
+      "detail": "两种配置各通过 3 个测试入口。覆盖驱动失败、超界计数、EOF、短读、完整读取和别名缓冲区。991 字节暂存区的一次及持续分配拒绝均保留原数据，同一 VM 可以重新成功读取。隔离候选等待合批回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-file-slice-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8284a2f14c54131c5b71d1e1866e4cb10eeab6d200a9b87485e19c6135614357"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-final-differential",
+      "title": "完成 1345 个双 VM 共享程序的差分",
+      "detail": "差分 1345/1345 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "70016fd7983a2191a10f12e8092dfbeca5d4b9ccdf19a940ddd6bd54e7745362"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-index",
+      "title": "导出语法模板常量尾部的双向索引",
+      "detail": "748 个声明、414 项义务和 1174 个 Rust 测试入口已关联。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "298f6f8e3a96ea1300e595055650bf8432d586a5deb77855a19e3f0a52e62d5b"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-standard",
+      "title": "验证 414 项 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "722fd513090571c0f16cc3278b0e4adff6883a3726567f1f1363b2bacc32660b"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-migration",
+      "title": "完成语法模板常量尾部的断言迁移",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "02f6f8aca442795660b014175af89cf052edbfead64a6505bd162c2b492cee32"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-core",
+      "title": "逐名核对 core 配置的 2895 项测试",
+      "detail": "自动测试 2895/2895 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3306f730c33549e40f2906cec3940a1718d7d3cefe70adc6fc724d8af2544c65"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-std",
+      "title": "逐名核对 std 配置的 3457 项测试",
+      "detail": "自动测试 3457/3457 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ee2be095f71ead49df875a81431de295296885d02c4795315a0452ac9898321a"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "ZIP 文件端口与组合库版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6f45ea786852d2959533f4f44af690ff9d9f5d5637d674b988b565e3b8ad7a03"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8716a255f59478818f8f1bc889e54d1262a39df88596305e2aa82865e4092d20"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 34,560 / 31,519 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f7389445c19c8d845e45634e24c3b73689fe8ace7c80310cc051c561170f9c4f"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "ZIP 文件端口与组合库版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "29c24812f57c2698f56daef85ff2f6ab8f28930f84dc31694f4477bc33afc992"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-sdk",
+      "title": "交付ZIP 文件端口与组合库版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "65aa8b6b0cee179f70b3e85c40645158d79cea2b114ce779dbcbd7300a946ea0"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-file-slice-measure",
+      "title": "测量局部文件写入时的完整字节向量复制",
+      "detail": "通过宿主 FileSystem 将 65521 字节的 bytevector 从偏移 4000 写出 3 字节。两种配置中该长度的内存申请均从一次降至零。读操作测量值维持零；端口专项分别通过 40/40 和 30/30。改动在隔离候选内，仍需异常读回及全量验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-file-slice-measure/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "994fb914e056110aa18d64be02b7e07f688e3a965903710b967b42a64531b6b0"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-focus",
+      "title": "修复词法列表尾部并回放历史合同",
+      "detail": "首版满足新增断言，但无默认特性的 java_language 有 41 个既有用例失败。修订了宏结果转回编译器列表时对有词法包装尾部的处理。修订候选通过 38 个定向测试，全量双配置与差分单列验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-focus/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2cb6642984cc4f919e1749951e3779e8a205e85aab4bd6b367922906dca8a9ca"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-review",
+      "title": "审查指定上游 0b2b0af 的变更",
+      "detail": "逐项核对 573 个文件，较 b75462f 有 12 个文件变更。新增两个语法模板方法、四个断言、一个共享程序及两个规范义务。原版和确定性参考各通过 1423/1423 项。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "daa9978dcb858e66a0dd59d060a976f8d810905a21bdee322dee217fd0d25986"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-reference",
+      "title": "确定性参考 JVM 通过 1423/1423 项",
+      "detail": "JVM原始JUnit 1423项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ac2bb3a39bcce266a22bf1100bade504cba0d5b8821bdd7592e25b5276955194"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r02-original",
+      "title": "原版 JVM 通过 1423/1423 项",
+      "detail": "JVM原始JUnit 1423项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r02-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6aee19cde2d89aa5fb43956982c59d0248ef4955fdb1bdd6032985b3144ff18e"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r01-reference",
+      "title": "保留首次 REPL 中断验收失败",
+      "detail": "JVM原始JUnit 1423项，失败1，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b152efdac988ac9ffacce17dbe5f8eb50c15e1a005f2bce0520c75dd24ad7770"
+    },
+    {
+      "id": "jvm-syntax-suffix-0b2b0af-r01-original",
+      "title": "保留首次 REPL 中断验收失败",
+      "detail": "JVM原始JUnit 1423项，失败1，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-syntax-suffix-0b2b0af-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8200cc67973490f4d6f444e46ac0d826d04a9ea61f7bc795b980d3b5c448356d"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "ZIP 文件端口与组合库版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "17d9998708eb336bc2698d9b6de7c0ead5876037c126240f83949c60a4735871"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2628f9112562c0a82085d41046e2da08e2eab692ff32f122694e05437935cd28"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-install",
+      "title": "ZIP 文件端口与组合库版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "44c5a31219009e7c0b1b7edee45c44f68d420b311fda32b548c028bbd3e015d7"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "ZIP 文件端口与组合库版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "988d2ddb3ef52ad8a1fa5213a49298ca5d2aab0fa96c14f75b44dcff84c91d48"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-linux-repeat",
+      "title": "核验ZIP 文件端口与组合库版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "07a3c132c328c001a6f6de71d37d3bf038dd65c7f4ed0c84a4404f636fdea54b"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "ZIP 文件端口与组合库版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d7d674cbddd6980609e96982e924c075da9d39cd72fcef74a03bb624ab905403"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-workspace",
+      "title": "ZIP 文件端口与组合库版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,453 项、排除 CLI 的无默认特性配置 2,891 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5187644757f7045f0b7977ece7bcc416aae2535b778a0e365d48e3e98ef96e69"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "03906097cb3cb675b1ea726c7a3907d0942e53b1b84b93aee025a3fa193ab64c"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "ZIP 文件端口与组合库版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9b02f0aeb238ff8db953696b0f389d4057c37f9ab037c85d88ec252d0bba45c3"
+    },
     {
       "id": "jvm-archive-b75462f-r01-archivekit-migration",
       "title": "绑定 4580 个迁移断言",

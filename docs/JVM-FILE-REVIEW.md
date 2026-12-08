@@ -1,5 +1,13 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 语法模板的常量列表尾部
+
+从指定上游 `../languages/parrot-scheme-jvm` 采集提交 `0b2b0af7388cf98111e877b96068fd4a237cc532` 的 573 个文件。相对 `b75462f`，12 个文件改动集中在语法模板、上游测试、规范义务和发行版本。原版、确定性参考各通过 1,423 个方法。首次后台执行的 REPL 中断测试暴露了继承忽略 SIGINT 的影响，使用默认信号处理后复验通过。[来源审查](progress/evidence/jvm-syntax-suffix-0b2b0af-r02-review/report.json) · [原版](progress/evidence/jvm-syntax-suffix-0b2b0af-r02-original/report.json)
+
+混合语法列表把最长的常量尾部按定义处上下文包装。展开时，捕获的普通列表和点尾保留身份，空列表以及向量沿用各自的语义。首轮实现通过四个新断言，但旧的绑定身份和应用用例暴露了宏结果转换的问题。修订后，编译器先转换有词法上下文的尾部，再接合列表。38 项定向回归覆盖了新旧行为。[定向复验](progress/evidence/jvm-syntax-suffix-0b2b0af-r02-focus/report.json)
+
+远端默认配置逐名通过 3,457 项，无默认特性通过 2,895 项。4,584 个迁移断言、1,345 个共享程序和 414 项规范义务通过。[迁移断言](progress/evidence/jvm-syntax-suffix-0b2b0af-r02-migration/report.json) · [软件验收](progress/evidence/jvm-syntax-suffix-0b2b0af-r02-source/report.json)
+
 ## 2026-12-08 归档文件端口与组合库导出
 
 从唯一上游 `../languages/parrot-scheme-jvm` 采集提交 `b75462f55c5cfbae6f48ed6eaa11a8be6c137175` 的 573 个文件。相对正式基线 `28602cd`，15 个文件有变更，生产 Java 改动集中在 `FilePorts.java`。原版与确定性参考各通过 1,421 个 JUnit 方法。[逐文件审查](progress/evidence/jvm-archive-b75462f-r01-review/report.json)
