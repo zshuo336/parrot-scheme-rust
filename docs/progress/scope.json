@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-library-phases-worktree-r01-compilerinstallkit-gates-15",
+  "revision": "jvm-model-e1548c3-r01-modelreaderkit-gates-6",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "b8ab333c1b2c7b5e0fba099a69cb8aa02f3a523d609f1f13a40293dc1760b12b"
+  "current_jvm_archive_sha256": "a61bbddb8ea8f7626ec48f7a48750b3f2050e8c72b79f17a233b5267fa060e8e"
 }
