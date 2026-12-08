@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T00:52:25.361479+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.270。移除 0，父任务新增及移除均为 0。",
-  "headline": "核验两个过时期望的同源码全量复跑",
-  "current_task_id": "T06-04",
-  "current_detail": "两个过时期望已修订并用相同源码重跑完整差分，1,338/1,338 个程序的输出、返回值、错误与退出状态全部一致。首次失败原件已保留。",
+  "updated": "2026-12-08T00:58:00.620301+00:00",
+  "scope_change": "新增小步 T05-01.18。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "复验当前 SDK 的独立宿主消费者",
+  "current_task_id": "T05-01",
+  "current_detail": "精确链表下标与宽向量比较修订版 SDK 通过 3 个 JVM 与 Rust 包外程序逐字节对照、36 个 Rust 宿主合同及 1 个编译器生存期反例。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "55190dd21f0403746c633a62a35b52ab4af1f9adc18ad33a82df58a20f894485"
+    },
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 33,784 / 30,762 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "04e55690237048e8f4ad5e158a118c98e7c23c8d7a9fb8ff76d7c9bb1c24c806"
+    },
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-sdk",
+      "title": "交付精确链表下标与宽向量比较修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "18b96a0f69db6ad1d49f6b0c6c1636c1c8b6b7b8ac2d467e08d993e6de4d2001"
+    },
     {
       "id": "jvm-update-083cc3d-r01-cycle-cli-archive",
       "title": "发布 Linux CLI 离线包并从归档复验",

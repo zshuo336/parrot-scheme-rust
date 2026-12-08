@@ -21979,3 +21979,91 @@ fn java_1537_baseobjectcontracttest_cycliclistindexesusetheexactintegerandreturn
         "#t",
     );
 }
+
+#[test]
+fn java_1538_listutilitycontracttest_searchesfindthelastentryofacycleandrejectanabsentkey_1() {
+    check(
+        "ListUtilityContractTest#searchesFindTheLastEntryOfACycleAndRejectAnAbsentKey/1 [输入 1]",
+        "(import (rnrs) (rnrs mutable-pairs)) (define entry (cons 'needle 42)) (define ring (list '(a) '(b) entry)) (define last (cddr ring)) (define chain (cons '(before) ring)) (set-cdr! last ring) (eq? (memq entry chain) last)",
+        "write",
+        "#t",
+    );
+    check(
+        "ListUtilityContractTest#searchesFindTheLastEntryOfACycleAndRejectAnAbsentKey/1 [输入 2]",
+        "(import (rnrs) (rnrs mutable-pairs)) (define entry (cons 'needle 42)) (define ring (list '(a) '(b) entry)) (define last (cddr ring)) (define chain (cons '(before) ring)) (set-cdr! last ring) (eq? (memv entry chain) last)",
+        "write",
+        "#t",
+    );
+    check(
+        "ListUtilityContractTest#searchesFindTheLastEntryOfACycleAndRejectAnAbsentKey/1 [输入 3]",
+        "(import (rnrs) (rnrs mutable-pairs)) (define entry (cons 'needle 42)) (define ring (list '(a) '(b) entry)) (define last (cddr ring)) (define chain (cons '(before) ring)) (set-cdr! last ring) (eq? (member entry chain) last)",
+        "write",
+        "#t",
+    );
+}
+
+#[test]
+fn java_1539_listutilitycontracttest_searchesfindthelastentryofacycleandrejectanabsentkey_2() {
+    check(
+        "ListUtilityContractTest#searchesFindTheLastEntryOfACycleAndRejectAnAbsentKey/2 [输入 1]",
+        "(import (rnrs) (rnrs mutable-pairs)) (guard (c ((assertion-violation? c) #t) (else #f)) (let () (define entry (cons 'needle 42)) (define ring (list '(a) '(b) entry)) (define last (cddr ring)) (define chain (cons '(before) ring)) (set-cdr! last ring) (memq 'missing chain)) #f)",
+        "write",
+        "#t",
+    );
+    check(
+        "ListUtilityContractTest#searchesFindTheLastEntryOfACycleAndRejectAnAbsentKey/2 [输入 2]",
+        "(import (rnrs) (rnrs mutable-pairs)) (guard (c ((assertion-violation? c) #t) (else #f)) (let () (define entry (cons 'needle 42)) (define ring (list '(a) '(b) entry)) (define last (cddr ring)) (define chain (cons '(before) ring)) (set-cdr! last ring) (memv 'missing chain)) #f)",
+        "write",
+        "#t",
+    );
+    check(
+        "ListUtilityContractTest#searchesFindTheLastEntryOfACycleAndRejectAnAbsentKey/2 [输入 3]",
+        "(import (rnrs) (rnrs mutable-pairs)) (guard (c ((assertion-violation? c) #t) (else #f)) (let () (define entry (cons 'needle 42)) (define ring (list '(a) '(b) entry)) (define last (cddr ring)) (define chain (cons '(before) ring)) (set-cdr! last ring) (member 'missing chain)) #f)",
+        "write",
+        "#t",
+    );
+}
+
+#[test]
+fn java_1540_listutilitycontracttest_searchesfindthelastentryofacycleandrejectanabsentkey_3() {
+    check(
+        "ListUtilityContractTest#searchesFindTheLastEntryOfACycleAndRejectAnAbsentKey/3 [输入 1]",
+        "(import (rnrs) (rnrs mutable-pairs)) (define entry (cons 'needle 42)) (define ring (list '(a) '(b) entry)) (define last (cddr ring)) (define chain (cons '(before) ring)) (set-cdr! last ring) (eq? (assq 'needle chain) entry)",
+        "write",
+        "#t",
+    );
+    check(
+        "ListUtilityContractTest#searchesFindTheLastEntryOfACycleAndRejectAnAbsentKey/3 [输入 2]",
+        "(import (rnrs) (rnrs mutable-pairs)) (define entry (cons 'needle 42)) (define ring (list '(a) '(b) entry)) (define last (cddr ring)) (define chain (cons '(before) ring)) (set-cdr! last ring) (eq? (assv 'needle chain) entry)",
+        "write",
+        "#t",
+    );
+    check(
+        "ListUtilityContractTest#searchesFindTheLastEntryOfACycleAndRejectAnAbsentKey/3 [输入 3]",
+        "(import (rnrs) (rnrs mutable-pairs)) (define entry (cons 'needle 42)) (define ring (list '(a) '(b) entry)) (define last (cddr ring)) (define chain (cons '(before) ring)) (set-cdr! last ring) (eq? (assoc 'needle chain) entry)",
+        "write",
+        "#t",
+    );
+}
+
+#[test]
+fn java_1541_listutilitycontracttest_searchesfindthelastentryofacycleandrejectanabsentkey_4() {
+    check(
+        "ListUtilityContractTest#searchesFindTheLastEntryOfACycleAndRejectAnAbsentKey/4 [输入 1]",
+        "(import (rnrs) (rnrs mutable-pairs)) (guard (c ((assertion-violation? c) #t) (else #f)) (let () (define entry (cons 'needle 42)) (define ring (list '(a) '(b) entry)) (define last (cddr ring)) (define chain (cons '(before) ring)) (set-cdr! last ring) (assq 'missing chain)) #f)",
+        "write",
+        "#t",
+    );
+    check(
+        "ListUtilityContractTest#searchesFindTheLastEntryOfACycleAndRejectAnAbsentKey/4 [输入 2]",
+        "(import (rnrs) (rnrs mutable-pairs)) (guard (c ((assertion-violation? c) #t) (else #f)) (let () (define entry (cons 'needle 42)) (define ring (list '(a) '(b) entry)) (define last (cddr ring)) (define chain (cons '(before) ring)) (set-cdr! last ring) (assv 'missing chain)) #f)",
+        "write",
+        "#t",
+    );
+    check(
+        "ListUtilityContractTest#searchesFindTheLastEntryOfACycleAndRejectAnAbsentKey/4 [输入 3]",
+        "(import (rnrs) (rnrs mutable-pairs)) (guard (c ((assertion-violation? c) #t) (else #f)) (let () (define entry (cons 'needle 42)) (define ring (list '(a) '(b) entry)) (define last (cddr ring)) (define chain (cons '(before) ring)) (set-cdr! last ring) (assoc 'missing chain)) #f)",
+        "write",
+        "#t",
+    );
+}

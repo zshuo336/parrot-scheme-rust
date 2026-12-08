@@ -1,5 +1,13 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 长链表查找
+
+当前 JVM 上游提交为 `3a6923d`。本版改动 13 个文件。原始 JVM 和确定性参考分别通过全部 1,411 个具名方法。新方法中的四个断言位置展开为十二组调用，覆盖 `memq`、`memv`、`member`、`assq`、`assv` 和 `assoc`。Rust 已为四个位置分别登记并运行测试。[上游范围](progress/evidence/jvm-search-3a6923d-r01-scope/report.json)
+
+旧 Rust 在环中查找缺失键时会耗尽指令预算。新版沿已访问节点判环，命中时直接返回原始尾部或键值对。长链表在第 1,048,577 个节点命中。JVM、x86_64 与 AArch64 的六项返回身份检查全部通过。宽向量比较和长符号比较可分片，运行中 GC、取消及同 VM 恢复均已复验。[Rust 专项](progress/evidence/jvm-search-3a6923d-r01-search-review/report.json)
+
+Cortex-M7 在两种堆配置下分别执行百万节点查找和宽结构键程序，四项通过。两份固件的释放后活跃堆均为 0 字节。全量工作区、其他共享程序与发行归档按同版本另行验收。[M7 专项](progress/evidence/jvm-search-3a6923d-r01-search-m7/report.json)
+
 ## 2026-12-08 循环链表的精确下标
 
 来自同一 JVM 上游的 `083cc3d` 修改了 13 个文件。新增的 `list-ref`、`list-tail` 合同覆盖循环中的超大精确整数下标、修改后的周期和不正规尾部。原 JVM 与确定性参考各通过 1,410 项 JUnit。[范围与执行原件](progress/evidence/jvm-update-083cc3d-r01-scope/report.json)

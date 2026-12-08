@@ -46,7 +46,7 @@ fn workspace_failure() -> Error {
 }
 
 impl StructuralEquality {
-    fn new(left: Value, right: Value) -> Result<Self> {
+    pub(super) fn new(left: Value, right: Value) -> Result<Self> {
         let mut todo = Vec::new();
         todo.try_reserve(1).map_err(|_| workspace_failure())?;
         todo.push(Item::Compare(left, right));

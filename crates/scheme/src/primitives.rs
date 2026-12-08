@@ -37,6 +37,9 @@ mod list_copy_tests;
 pub(crate) mod list_index;
 #[cfg(test)]
 mod list_index_tests;
+pub(crate) mod list_search;
+#[cfg(test)]
+mod list_search_tests;
 pub(crate) mod list_shape;
 #[cfg(test)]
 mod list_shape_tests;
@@ -155,6 +158,12 @@ pub(crate) const NAMES: &[&str] = &[
     "reverse",
     "list-ref",
     "list-tail",
+    "memq",
+    "memv",
+    "member",
+    "assq",
+    "assv",
+    "assoc",
     "vector?",
     "vector",
     "make-vector",
@@ -740,6 +749,10 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         "reverse" => {
             arity(&a, 1, 1)?;
             return list_copy::ListCopy::reverse(vm, a[0].clone());
+        }
+        "memq" | "memv" | "member" | "assq" | "assv" | "assoc" => {
+            arity(&a, 2, 2)?;
+            return list_search::ListSearch::start(vm, name, a[0].clone(), a[1].clone());
         }
         "list-tail" | "list-ref" => {
             arity(&a, 2, 2)?;
