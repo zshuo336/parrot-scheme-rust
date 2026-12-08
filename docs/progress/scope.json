@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-wide-angle-625bafa-r01-anglekit-gates-9",
+  "revision": "jvm-wide-angle-625bafa-r01-cli-oracle-replay",
   "active_task_ids": [
     "T00-01",
     "T00-02",

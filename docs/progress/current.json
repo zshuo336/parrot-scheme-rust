@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T15:27:11.653681+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.589。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
+  "updated": "2026-12-08T15:39:16.486497+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.559。移除 0，父任务新增及移除均为 0。",
+  "headline": "复核离线 CLI 的精确除法期望",
   "current_task_id": "T06-04",
-  "current_detail": "动态角度约简版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "current_detail": "首轮 CLI 解包测试仍使用历史除法期望，在 large-div 中止。按当前快照锁定的语料校正 6 个期望后，同一二进制通过 97 项解包场景和 19 个 JVM/Rust 共享示例。首轮日志与历史语料均保留。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,136 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "基本语法版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c215a495762e53cf6bc55686685096089c25372c7bc3a8f105c405604a89952d"
+    },
+    {
+      "id": "jvm-primitive-review-222a657-r01-primitivekit-soak",
+      "title": "从基本语法版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-primitive-review-222a657-r01-primitivekit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "98f208240cedd5583f3978c9ee40ceb1f5688486ff5d2c5723965fd26684bce2"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-cli-oracle-replay",
+      "title": "校正并重放离线包的六个除法期望",
+      "detail": "首轮 CLI 解包测试仍使用历史除法期望，在 large-div 中止。按当前快照锁定的语料校正 6 个期望后，同一二进制通过 97 项解包场景和 19 个 JVM/Rust 共享示例。首轮日志与历史语料均保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-cli-oracle-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "abf6f0c4c527da1f9f567bd0c2ae8b5d8498bb7c42edb1c393f8c7ed8913de56"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "动态角度约简版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1b7419217f509679c6f28d04e8157cc59c843f5def86a038805de98fd6e84b83"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0cb0cb657ebe7da29c5f5f9a2ba95ba0c8acd12430a6dcf79f0e6c7d29d05f89"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "动态角度约简版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d8831aff768431680a13f1c446bf47beb48f7f43fb07b4beb286a3ab932ae9d8"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 34,907 / 31,866 条 MIR 调用。52 项源码位置检查通过，另对 10 个十进制、精确取整与超大角度入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6f3c0452c022e3530f24c42c11d40f25dc5a621af6666f3eefdeddf4a8207fa1"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-anglekit-sdk",
+      "title": "交付动态角度约简版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-anglekit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "af7dbdde0c12fed3c4ee414a99328fc2e64df71a87674faa87de2d10395fab2b"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-wide-alloc-sample",
+      "title": "抽测动态精确角度分配失败与同 VM 恢复",
+      "detail": "默认与无默认特性配置各取动态角度 CALL 的 13 个真实分配序号，分别注入单次和持续拒绝。52/52 项返回资源错误、旧绑定完整且同 VM 重试成功。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-wide-alloc-sample/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4378732358e68de90aa79479aa5564796d723027f1326d08360589ad4692cea3"
+    },
+    {
+      "id": "jvm-wide-angle-625bafa-r01-wide-slice-timing",
+      "title": "测量动态角度归约的单步占用",
+      "detail": "在远端 x86_64 release 双配置下各运行 3 次，预算为 1 的 CALL sin 最长单分片分别落在 63,213 至 81,224 微秒。输入为 2^140000。下一步将长计算拆为恢复点并复测，两类板上的时延待实测。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-angle-625bafa-r01-wide-slice-timing/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3db5ad8a892f49c79631662f4a651872ea35fd7a8555749f75a9c48813500446"
+    },
     {
       "id": "jvm-wide-angle-625bafa-r01-anglekit-gates-9",
       "title": "核对该源码版本的 19 道软件发行检查",
