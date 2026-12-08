@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T06:25:08.224746+00:00",
-  "scope_change": "新增小步 T06-04.439。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
-  "current_task_id": "T06-04",
-  "current_detail": "宿主异常与诊断修订版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "updated": "2026-12-08T06:43:39.634549+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.416。移除 0，父任务新增及移除均为 0。",
+  "headline": "实测长标记和嵌套数据的单片耗时",
+  "current_task_id": "T04-03",
+  "current_detail": "在指定 Linux 宿主固定单核，以单步 Reader 交错测量九种输入，每种预热一轮、采样十二轮，共 108 个有效样本。逐例核对值、位置树和 EOF。32000 个零的小数在最后一片达到峰值，中位数 36.95 微秒。8192 项向量的最长单片中位数 36.72 微秒，完整结果同步释放 96.98 微秒。96 层列表的最长单片中位数 3.35 微秒。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,253 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-fixnum-70823a5-r01-controlkit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录与续延修订版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-controlkit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7e80998570afe74620622f9cacf1422b35ca790dc59f4db1c48fa0cc5e13774e"
+    },
+    {
+      "id": "jvm-fixnum-70823a5-r01-controlkit-soak",
+      "title": "从记录与续延修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-fixnum-70823a5-r01-controlkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d2c722e5944bc56306d34e32309d1c2e13b8af0883ab3271f56d1a7122456fda"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-reader-survey",
+      "title": "按读取、构造和释放分别测量九类输入",
+      "detail": "在指定 Linux 宿主固定单核，以单步 Reader 交错测量九种输入，每种预热一轮、采样十二轮，共 108 个有效样本。逐例核对值、位置树和 EOF。32000 个零的小数在最后一片达到峰值，中位数 36.95 微秒。8192 项向量的最长单片中位数 36.72 微秒，完整结果同步释放 96.98 微秒。96 层列表的最长单片中位数 3.35 微秒。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-reader-survey/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "01df08d95dc9aa37db707744a0db8df65fd289c8adb6536cab7aa2837596e223"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宿主异常与诊断修订版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "996d110448ed8be291f3160339906cff555208a3c427c325491e6849cf58886d"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7211ad4eb136ae2fd040da3b32ed4a1d3fbabd8f478349586b2a8c7f03e65b15"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-open-clones",
+      "title": "归并剩余分配入口",
+      "detail": "对实际制包源码执行 242 个复制探针，按两套编译器调用索引逐项关联。本版本初次分类后还余 197/188 个位置。下步按具体函数核对剩余实分配与无分配路径。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-open-clones/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "47a334931cf6a1435e494830fa63fb626da50db2384cca2beaf390985558299c"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-clones",
+      "title": "重放当前 SDK 的复制分配探针与 MIR 分类",
+      "detail": "对实际制包源码执行 242 个复制探针，按两套编译器调用索引逐项关联。本版本初次分类后还余 197/188 个位置。下步按具体函数核对剩余实分配与无分配路径。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-clones/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "411f4334f86408ffe58daf67b1c8d9ca4af445dac97682d545d1cc228b1f01df"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宿主异常与诊断修订版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2efdf777e581cc84c45d83c40757ffd0fb461f56fc24b077da8f350a88ae430a"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 34,415 / 31,393 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1f8c2d28f2e1333d5a8b4485179a552588e6bf56fa96646df23ca6c8023c0c36"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-sdk",
+      "title": "交付宿主异常与诊断修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "17c5abd81978a0886e60285eed1824282edf90549d6aeb8f2bf46d8e0f313f05"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宿主异常与诊断修订版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "06425f6f3588366bee0d663159732e496f4957e7a1a47bd11a51438df0144abe"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d5f5d9c079f36d5e686729359521e8e6bb1c7db13dc4bf572fe41db5917c5680"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-install",
+      "title": "宿主异常与诊断修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5808697f387bb3ac2da6ff8e9e01b449f5729f66acbb5a211e4425b4c260288e"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宿主异常与诊断修订版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a1e5848c49afb5dd097d9ee4c03daae159af2c6bec045ae28b5c45debed181de"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-linux-repeat",
+      "title": "核验宿主异常与诊断修订版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f8e2313e02b8db3411a8aa9040e12214d1542d4b6ecbb7300b4c4c4f4c4ffdd4"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-host-exit",
+      "title": "缩短宽错误返回宿主的最后一片",
+      "detail": "正式代码已分片编码宽异常及其调试正文。262144 个四字节字符的最终片中位数由 1.756 毫秒降至 0.297 毫秒，累计由 2.306 毫秒增至 2.792 毫秒。已核对条件身份、错误码、位置、调试快照、GC、取消、分配拒绝与同 VM 恢复，通过两套工作区、1343 个共享程序及四端定向复验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-host-exit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "901f3c6ef56e9af7d8924bcc5ac1934260e29008aa3a9eb4851514069267ca24"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宿主异常与诊断修订版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c61612a629459eb102800eb4dd437fdcbca69f07425cd93c63118f56c9d97066"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-workspace",
+      "title": "宿主异常与诊断修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,429 项、排除 CLI 的无默认特性配置 2,872 项，两个工作区都逐名通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "849bb22407ba2d4d7ca0a2d9125313479a126d6cfe490591f970d2a0a87a9928"
+    },
+    {
+      "id": "jvm-macro-doc-187bd80-r01-debugkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-macro-doc-187bd80-r01-debugkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "51b29c0219d171d7e40cf1cfdb6a7fb72b912b90e47fec5c2996fc934527c860"
+    },
     {
       "id": "jvm-macro-doc-187bd80-r01-debugkit-gates-4",
       "title": "核对该源码版本的 19 道软件发行检查",
