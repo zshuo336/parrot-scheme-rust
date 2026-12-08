@@ -4943,3 +4943,121 @@ fn generated_identifiers_recover_at_every_call_allocation() {
               (equal? (map syntax->datum saved) '(temporary-1 temporary-2)))",
     );
 }
+
+#[test]
+fn debugger_entry_pause_needs_no_heap_allocation() {
+    const CHILD: &str = "PARROT_SCHEME_DEBUG_ENTRY";
+    const NAME: &str = "debugger_entry_pause_needs_no_heap_allocation";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["pause"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "pause");
+    limit_injection_to_current_thread();
+    let mut debugger = Debugger::default();
+    ACTIVE.store(true, Ordering::Relaxed);
+    debugger.pause();
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    assert!(debugger.paused());
+    assert_eq!(debugger.reason(), "entry");
+}
+
+#[cfg(feature = "std")]
+#[test]
+fn debugger_history_and_stop_failures_allow_a_new_submission() {
+    use parrot_scheme_rust::{DebugEvent, DebugTrace, Engine};
+    const CHILD: &str = "PARROT_SCHEME_DEBUG_STORAGE";
+    const NAME: &str = "debugger_history_and_stop_failures_allow_a_new_submission";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["history", "breakpoint"]);
+        return;
+    };
+    let kind = allocation_mode(&mode);
+    limit_injection_to_current_thread();
+    let mut engine = Engine::default();
+    let session = engine.interaction().unwrap();
+    session.evaluate("setup.ss", "(define saved 41)").unwrap();
+    let size = if kind == "history" {
+        session
+            .with_debugger(|d| d.trace(DebugTrace::Instructions))
+            .unwrap();
+        let mut sample = std::collections::VecDeque::<DebugEvent>::new();
+        sample.try_reserve(1).unwrap();
+        sample.capacity() * size_of::<DebugEvent>()
+    } else {
+        session
+            .with_debugger(|d| d.break_at("call.ss", 1))
+            .unwrap()
+            .unwrap();
+        "breakpoint ".len() + u64::MAX.ilog10() as usize + 1
+    };
+    session.start("call.ss", "(set! saved 99)").unwrap();
+    EXACT_BYTES.store(size, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = session.pump(64);
+    ACTIVE.store(false, Ordering::Relaxed);
+    let failure = result.expect_err("debug storage should report resource exhaustion");
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), size);
+    assert_eq!(failure.kind, ErrorKind::Resource);
+    let message = if kind == "history" {
+        "Debug history allocation failed"
+    } else {
+        "Breakpoint reason allocation failed"
+    };
+    check_diagnostic(&failure, Some(message));
+    session
+        .with_debugger(|d| {
+            assert!(d.history().is_empty());
+            assert!(!d.paused());
+            assert!(d.reason().is_empty());
+            d.clear_breakpoints();
+        })
+        .unwrap();
+    assert_eq!(
+        session.evaluate("retry.ss", "(+ saved 1)").unwrap().values,
+        ["42"]
+    );
+}
+
+#[cfg(feature = "std")]
+#[test]
+fn procedure_breakpoint_lookup_leaves_unrelated_global_names_borrowed() {
+    use parrot_scheme_rust::{DebugMode, Engine};
+    const CHILD: &str = "PARROT_SCHEME_DEBUG_ALIAS_BORROW";
+    const NAME: &str = "procedure_breakpoint_lookup_leaves_unrelated_global_names_borrowed";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["alias"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "alias");
+    limit_injection_to_current_thread();
+    let mut engine = Engine::default();
+    let session = engine.interaction().unwrap();
+    let unrelated = "a".repeat(2033);
+    session
+        .evaluate(
+            "setup.ss",
+            &format!("(define {unrelated} 0) (define (target x) x) (define z target)"),
+        )
+        .unwrap();
+    session
+        .with_debugger(|d| d.break_procedure("z"))
+        .unwrap()
+        .unwrap();
+    session.start("call.ss", "(target 42)").unwrap();
+    EXACT_BYTES.store(unrelated.len(), Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    while !session.paused().unwrap() && !session.is_terminal().unwrap() {
+        session.pump(1).unwrap();
+    }
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    assert!(session.paused().unwrap());
+    session.with_debugger(|d| d.clear_breakpoints()).unwrap();
+    session.resume(DebugMode::Continue).unwrap();
+    while !session.is_terminal().unwrap() {
+        session.pump(64).unwrap();
+    }
+    assert_eq!(session.result().unwrap().values, ["42"]);
+}

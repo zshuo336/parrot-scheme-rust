@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T18:14:45.207317+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.609。移除 0，父任务新增及移除均为 0。",
-  "headline": "将已验收的临时标识符修订同步到构建根目录",
+  "updated": "2026-12-08T18:35:59.604691+00:00",
+  "scope_change": "新增小步 T04-04.555。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "完成过程断点修订的同源码验收",
   "current_task_id": "T04-04",
-  "current_detail": "上一版四份发行归档均已完成读取后，指定构建根目录已切换到临时标识符修订。381 个源码摘要及规范索引和通过七组验收的隔离工作区一致。",
+  "current_detail": "过程断点修复涉及 5 个 Rust 文件。按 381 个源码摘要核对七份远端报告。std 3,504 项、no_std 2,932 项、共享程序 1,372 个、迁移断言 4,614 项、规范义务 473 条均通过。调试器专项通过 51 项，内部堆 Cortex-M7 仿真通过 29 项。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,123 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-debug-storage-verified-source",
+      "title": "绑定过程断点修订的七份远端报告",
+      "detail": "过程断点修复涉及 5 个 Rust 文件。按 381 个源码摘要核对七份远端报告。std 3,504 项、no_std 2,932 项、共享程序 1,372 个、迁移断言 4,614 项、规范义务 473 条均通过。调试器专项通过 51 项，内部堆 Cortex-M7 仿真通过 29 项。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-debug-storage-verified-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8d9a8b12c7e627a78b0387f8090dc8b824a368399b1e0cc55b7c6587590445f9"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-debug-storage-differential",
+      "title": "逐项核对过程断点修复后的 JVM 与 Rust 行为",
+      "detail": "差分 1372/1372 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-debug-storage-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f329e39f59a575974159799aa5569ee917eaa3efdd9c0566801f629ebc68e9e5"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-debug-storage-m7",
+      "title": "验证调试器在裸机拒绝分配后的行为",
+      "detail": "Cortex-M7 内部堆固件在完全拒绝分配时正常暂停。过程断点注册失败后保留已有断点，恢复分配后同一调试器取得下一个编号。固件 29 项通过，栈保护完整，退出时活跃堆为零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-debug-storage-m7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "46202d79db9244ff99952a217a984fdfa78241275ed990ba292a504c2a5faac1"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-debug-storage-standard",
+      "title": "重建过程断点修复后的规范追踪",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-debug-storage-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d9a4e0d888acf94fb7a6c1e780a5997ff611cfdde20de46606cce4fe05425049"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-debug-storage-migration",
+      "title": "重验过程断点修复后的全部迁移断言",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-debug-storage-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3296ae275e6046ad801349fcc5854dd563c14517858b1368d62c1a4f43665984"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-debug-storage-std",
+      "title": "核对过程断点修复后的 std 完整工作区",
+      "detail": "自动测试 3504/3504 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-debug-storage-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "670544dfaf6bfadc481169da3bc6ef4c631aacbc965262a651cd9d5fc446b473"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-debug-storage-core",
+      "title": "核对过程断点修复后的 no_std 完整工作区",
+      "detail": "自动测试 2932/2932 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-debug-storage-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "222301957abb583766f0807c748efb430e8881b2227452c2ced6220b5737f13b"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-debug-alias-recovery",
+      "title": "修复两处断点差异并检查分配拒绝",
+      "detail": "两组 JVM 对照各命中正确断点并返回 42。Rust 通过 41 项交互测试和 10 个故障注入子进程。覆盖无分配的入口暂停与别名查找、历史缓冲区和断点原因分配被拒后重新提交。Clippy 和裸机 M7 编译检查通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-debug-alias-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a34d2a0b61969f76c246118dd7d65808636c8f22415be6e7fdadc4c563a86ffb"
+    },
+    {
+      "id": "jvm-reader-lexical-8968ea3-r01-debug-alias-baseline",
+      "title": "复现别名截断和导入断点遗漏",
+      "detail": "同一份 300 别名和重命名导入程序在两个 JVM 均命中预期断点并返回 42。旧 Rust 选择了第三个断点，且遗漏导入名称断点。两项失败均保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-reader-lexical-8968ea3-r01-debug-alias-baseline/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "94fc440e2eeb2281cce984b1dad8b2ed5292c755b4f314127bb696c881176f78"
+    },
     {
       "id": "jvm-base-forms-5fc2a22-r01-formkit-gates-19",
       "title": "核对该源码版本的 19 道软件发行检查",

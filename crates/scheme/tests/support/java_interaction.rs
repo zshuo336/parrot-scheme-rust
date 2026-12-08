@@ -1201,3 +1201,56 @@ fn pending_host_operation_is_retired_once_when_interaction_closes() {
         ErrorKind::State
     );
 }
+
+#[test]
+fn debugger_resolves_named_breakpoints_after_hundreds_of_aliases() {
+    use std::fmt::Write as _;
+    let mut engine = Engine::default();
+    let session = engine.interaction().unwrap();
+    let mut definitions = String::from("(define (target x) (+ x 1))\n");
+    for i in 0..300 {
+        writeln!(definitions, "(define alias{i:03} target)").unwrap();
+    }
+    session.evaluate("setup.ss", &definitions).unwrap();
+    session
+        .with_debugger(|d| d.break_procedure("absent"))
+        .unwrap()
+        .unwrap();
+    let id = session
+        .with_debugger(|d| d.break_procedure("alias299"))
+        .unwrap()
+        .unwrap();
+    // An earlier registration for the same procedure wins.
+    session
+        .with_debugger(|d| d.break_procedure("alias000"))
+        .unwrap()
+        .unwrap();
+    assert_named_breakpoint(&session, id, "(target 41)");
+}
+
+#[test]
+fn debugger_resolves_renamed_import_when_another_alias_calls_it() {
+    let mut engine = Engine::default();
+    let session = engine.interaction().unwrap();
+    session.evaluate("setup.ss", "(import (rnrs) (rename (only (rnrs) car) (car imported-car))) (define invoke imported-car)").unwrap();
+    let id = session
+        .with_debugger(|d| d.break_procedure("imported-car"))
+        .unwrap()
+        .unwrap();
+    assert_named_breakpoint(&session, id, "(invoke '(42))");
+}
+
+fn assert_named_breakpoint(session: &Interaction, id: u64, program: &str) {
+    session.start("call.ss", program).unwrap();
+    advance(session);
+    assert!(session.paused().unwrap());
+    session
+        .with_debugger(|d| {
+            assert_eq!(d.reason(), format!("breakpoint {id}"));
+            d.clear_breakpoints();
+        })
+        .unwrap();
+    session.resume(DebugMode::Continue).unwrap();
+    advance(session);
+    assert_eq!(session.result().unwrap().values, ["42"]);
+}

@@ -1998,9 +1998,12 @@ impl Vm {
                 return self.finish();
             }
             if self.interactive && self.native_work.is_none() && self.debugger.active() {
+                if self.debugger.paused() {
+                    return Ok(RunState::Yielded);
+                }
                 let event = self.debug_event();
-                let aliases = self.debug_aliases();
-                if self.debugger.before(event, &aliases) {
+                let breakpoint = self.debug_alias_breakpoint();
+                if self.debugger.before(event, breakpoint)? {
                     return Ok(RunState::Yielded);
                 }
             }

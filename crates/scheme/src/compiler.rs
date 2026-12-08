@@ -204,6 +204,9 @@ impl InteractionBindings {
     }
 }
 impl Realm {
+    pub(crate) fn interaction_import(&self, name: &str) -> Option<&crate::libraries::Binding> {
+        self.interaction.as_ref()?.imports.get(name)
+    }
     pub(crate) fn interaction_imports(
         &self,
     ) -> impl Iterator<Item = (&String, &crate::libraries::Binding)> {

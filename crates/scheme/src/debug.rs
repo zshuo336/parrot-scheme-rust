@@ -95,7 +95,7 @@ pub struct Debugger {
     pub(super) units: usize,
     pub(super) max_frames: usize,
     paused: bool,
-    reason: String,
+    reason: alloc::borrow::Cow<'static, str>,
     last_stop: Option<u64>,
     last_trace: Option<u64>,
     breakpoint_location: Option<(crate::SourceName, usize, usize)>,
@@ -193,7 +193,7 @@ impl Debugger {
         self.mode = mode;
         self.origin = Some(event);
         self.paused = false;
-        self.reason.clear();
+        self.reason = "".into();
     }
     pub(super) fn active(&self) -> bool {
         self.paused
@@ -211,71 +211,90 @@ impl Debugger {
         self.paused = false;
         self.mode = DebugMode::Continue;
     }
-    pub(super) fn before(&mut self, event: DebugEvent, aliases: &[String]) -> bool {
+    pub(super) fn before(
+        &mut self,
+        event: DebugEvent,
+        alias_breakpoint: Option<u64>,
+    ) -> Result<bool> {
         if self.paused {
-            return true;
+            return Ok(true);
         }
-        if self.trace != DebugTrace::Off
+        let record = self.trace != DebugTrace::Off
             && self.last_trace != Some(event.instructions)
-            && (self.trace == DebugTrace::Instructions || event.operation.starts_with("CALL "))
-        {
+            && (self.trace == DebugTrace::Instructions || event.operation.starts_with("CALL "));
+        if record && self.history.len() < 1024 {
+            self.history
+                .try_reserve(1)
+                .map_err(|_| Error::allocation_failed("Debug history allocation failed"))?;
+        }
+        let location = (event.source.name.clone(), event.source.line, event.depth);
+        let breakpoint = (self.last_stop != Some(event.instructions))
+            .then(|| {
+                self.breakpoints.iter().find(|breakpoint| {
+                    if let Some(procedure) = &breakpoint.procedure {
+                        event.operation.starts_with("CALL ")
+                            && (event.procedure == *procedure
+                                || alias_breakpoint == Some(breakpoint.id))
+                    } else {
+                        event.source.line == breakpoint.line
+                            && breakpoint
+                                .source
+                                .as_ref()
+                                .is_some_and(|s| s == "*" || *s == event.source.name)
+                            && self.breakpoint_location.as_ref() != Some(&location)
+                    }
+                })
+            })
+            .flatten();
+        let reason = if let Some(breakpoint) = breakpoint {
+            use core::fmt::Write;
+            let mut reason = String::new();
+            reason
+                .try_reserve_exact("breakpoint ".len() + u64::MAX.ilog10() as usize + 1)
+                .map_err(|_| Error::allocation_failed("Breakpoint reason allocation failed"))?;
+            write!(reason, "breakpoint {}", breakpoint.id).expect("reserved decimal breakpoint ID");
+            self.breakpoint_location = Some(location);
+            Some(alloc::borrow::Cow::Owned(reason))
+        } else {
+            if self.breakpoint_location.as_ref() != Some(&location) {
+                self.breakpoint_location = None;
+            }
+            self.step_reason(&event).map(alloc::borrow::Cow::Borrowed)
+        };
+        if let Some(reason) = reason {
+            self.reason = reason;
+            self.paused = true;
+            self.last_stop = Some(event.instructions);
+        }
+        if record {
             if self.history.len() == 1024 {
                 self.history.pop_front();
             }
             self.last_trace = Some(event.instructions);
-            self.history.push_back(event.clone());
+            self.history.push_back(event);
         }
-        let location = (event.source.name.clone(), event.source.line, event.depth);
-        if self.breakpoint_location.as_ref() != Some(&location) {
-            self.breakpoint_location = None;
+        Ok(self.paused)
+    }
+
+    fn step_reason(&self, event: &DebugEvent) -> Option<&'static str> {
+        let origin = self.origin.as_ref()?;
+        if event.instructions <= origin.instructions {
+            return None;
         }
-        if self.last_stop != Some(event.instructions) {
-            for breakpoint in &self.breakpoints {
-                let matches = if let Some(procedure) = &breakpoint.procedure {
-                    event.operation.starts_with("CALL ")
-                        && (event.procedure == *procedure || aliases.contains(procedure))
-                } else {
-                    event.source.line == breakpoint.line
-                        && breakpoint
-                            .source
-                            .as_ref()
-                            .is_some_and(|s| s == "*" || *s == event.source.name)
-                        && self.breakpoint_location.as_ref() != Some(&location)
-                };
-                if matches {
-                    self.reason = format!("breakpoint {}", breakpoint.id);
-                    self.paused = true;
-                    self.last_stop = Some(event.instructions);
-                    self.breakpoint_location = Some(location);
-                    return true;
-                }
-            }
-        }
-        if let Some(origin) = &self.origin {
-            let changed = event.depth != origin.depth || event.source != origin.source;
-            if event.instructions > origin.instructions
-                && match self.mode {
-                    DebugMode::Continue => false,
-                    DebugMode::Instruction => true,
-                    DebugMode::Step => changed,
-                    DebugMode::Next => {
-                        changed
-                            && if origin.tail_call {
-                                event.depth < origin.depth
-                            } else {
-                                event.depth <= origin.depth
-                            }
-                    }
-                    DebugMode::Finish => event.depth < origin.depth,
-                }
+        let changed = event.depth != origin.depth || event.source != origin.source;
+        match self.mode {
+            DebugMode::Instruction => Some("instruction"),
+            DebugMode::Step if changed => Some("step"),
+            DebugMode::Next
+                if changed
+                    && (event.depth < origin.depth
+                        || (!origin.tail_call && event.depth == origin.depth)) =>
             {
-                self.reason = format!("{:?}", self.mode).to_lowercase();
-                self.paused = true;
-                self.last_stop = Some(event.instructions);
-                return true;
+                Some("next")
             }
+            DebugMode::Finish if event.depth < origin.depth => Some("finish"),
+            _ => None,
         }
-        false
     }
 }
 impl Vm {
@@ -361,31 +380,33 @@ impl Vm {
             },
         }
     }
-    fn debug_scheduled(&self) -> Option<(&Value, Vec<&Value>, bool)> {
-        if let Some((procedure, arguments)) = &self.pending {
-            return Some((procedure, arguments.iter().collect(), false));
-        }
-        if let Some(Frame::Code {
-            function,
-            ip,
-            stack,
-            ..
-        }) = self.frames.last()
+    fn debug_scheduled(&self) -> Option<(&Value, impl Iterator<Item = &Value> + Clone, bool)> {
+        let (procedure, pending, stack, tail) = if let Some((procedure, arguments)) = &self.pending
         {
-            if let Some(Op::Call(count, tail)) = self.functions[*function].code.get(*ip) {
-                let first = stack.len().checked_sub(count + 1)?;
-                let procedure = stack[first].first()?;
-                return Some((
-                    procedure,
-                    stack[first + 1..]
-                        .iter()
-                        .filter_map(|b| b.first())
-                        .collect(),
-                    *tail,
-                ));
-            }
-        }
-        None
+            (procedure, arguments.as_slice(), &[][..], false)
+        } else {
+            let Frame::Code {
+                function,
+                ip,
+                stack,
+                ..
+            } = self.frames.last()?
+            else {
+                return None;
+            };
+            let Op::Call(count, tail) = self.functions[*function].code.get(*ip)? else {
+                return None;
+            };
+            let first = stack.len().checked_sub(count + 1)?;
+            (stack[first].first()?, &[][..], &stack[first + 1..], *tail)
+        };
+        Some((
+            procedure,
+            pending
+                .iter()
+                .chain(stack.iter().filter_map(|values| values.first())),
+            tail,
+        ))
     }
     pub fn debug_event(&self) -> DebugEvent {
         let (function, pc) = self
@@ -442,18 +463,34 @@ impl Vm {
             },
         }
     }
-    pub(super) fn debug_aliases(&self) -> Vec<String> {
-        let Some((procedure, _, _)) = self.debug_scheduled() else {
-            return Vec::new();
+    pub(super) fn debug_alias_breakpoint(&self) -> Option<u64> {
+        let (procedure, _, _) = self.debug_scheduled()?;
+        let Object::Env { bindings, .. } = self.heap.get_optional(&self.global)? else {
+            return None;
         };
-        match self.heap.get(&self.global) {
-            Ok(Object::Env { bindings, .. }) => bindings
-                .iter()
-                .filter_map(|(name, v)| (v.as_ref() == Some(procedure)).then_some(name.clone()))
-                .take(256)
-                .collect(),
-            _ => Vec::new(),
-        }
+        let Object::Env {
+            bindings: standard, ..
+        } = self.heap.get_optional(&self.standard)?
+        else {
+            return None;
+        };
+        self.debugger.breakpoints().iter().find_map(|bp| {
+            let name = bp.procedure.as_deref()?;
+            if bindings.get(name).and_then(Option::as_ref) == Some(procedure) {
+                return Some(bp.id);
+            }
+            let import = self.realm.interaction_import(name)?;
+            if import.syntax {
+                return None;
+            }
+            let environment = if import.canonical.starts_with('\0') {
+                bindings
+            } else {
+                standard
+            };
+            (environment.get(&import.canonical).and_then(Option::as_ref) == Some(procedure))
+                .then_some(bp.id)
+        })
     }
     fn debug_local_name<'a>(&'a self, slot: &'a str) -> &'a str {
         self.functions
@@ -639,14 +676,14 @@ impl Vm {
         let arguments = scheduled
             .as_ref()
             .map(|(_, arguments, _)| {
-                if arguments.len() > 128 {
-                    truncated = true;
-                }
-                arguments
-                    .iter()
+                let mut arguments = arguments.clone();
+                let previews = arguments
+                    .by_ref()
                     .take(128)
-                    .map(|value| self.debug_preview_value(value))
-                    .collect()
+                    .map(|v| self.debug_preview_value(v))
+                    .collect();
+                truncated |= arguments.next().is_some();
+                previews
             })
             .unwrap_or_default();
         #[cfg(feature = "std")]
