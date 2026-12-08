@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T05:25:10.457031+00:00",
-  "scope_change": "新增小步 T00-04.262。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "正式启用指定 JVM 的宽字段语义",
-  "current_task_id": "T00-04",
-  "current_detail": "正式启用指定 JVM 67462ce9 的宽字段语义。两版 JVM 各通过 1415 个方法，Rust 两种配置通过 3421 和 2865 项，迁移断言 4565 项、共享程序 1343 个、规范义务 404 项。",
+  "updated": "2026-12-08T05:32:29.494330+00:00",
+  "scope_change": "新增小步 T04-04.383。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "采用通过验收的异常分片实现",
+  "current_task_id": "T04-04",
+  "current_detail": "当前远端正式源码采用已验证的分片异常构造。两配置全量 3424 与 2868 项全部通过，另核对 4565 个迁移断言、1343 个共享程序、24 次跨目标执行和 56 次真实分配拒绝。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slices-source",
+      "title": "将同源码恢复与语言回归修订纳入正式工作区",
+      "detail": "当前远端正式源码采用已验证的分片异常构造。两配置全量 3424 与 2868 项全部通过，另核对 4565 个迁移断言、1343 个共享程序、24 次跨目标执行和 56 次真实分配拒绝。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slices-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b2e22ae1754882bba1c35497ed3167449f1c4222a0da72185ed855b70b87df5c"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slices-language",
+      "title": "完成宽异常消息和长参数列表的可暂停构造",
+      "detail": "宽消息和长参数列表的两个暂停边界已在完整工作区 3424/2868、迁移断言 4565、共享程序 1343 和 24 次端侧及 JVM 复验中通过。GC、取消及分配拒绝后同 VM 可复用。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slices-language/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a5f887a04f33c3f6b54a42cbe4b9998aaefb38989d8d084d603d2d919feca606"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-slices-targets",
+      "title": "完成宽异常和参数身份的四入口对照",
+      "detail": "相同的六个 Scheme 异常程序在当前 JVM、AArch64 仿真、M7 内外堆均符合预期，含宽消息、65 个共享 irritant 及可继续异常。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-slices-targets/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8bd03670a49fa1c8d633d4224fe5617704e3b4a22e8669fbcb9b8fbe1e3bbf52"
+    },
+    {
+      "id": "jvm-bytewidth-67462ce-r01-dependency-cache",
+      "title": "清理停用构建中的可重建库和元数据缓存",
+      "detail": "在 127 个停用超过一天的构建目录中，回收 19726 个由 Cargo 生成的 .rlib 与 .rmeta 调试缓存，唯一磁盘占用 48.25 GiB。逐目录核对进程、文件引用及 Cargo 锁，限定单硬链接的归档与元数据缓存。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-bytewidth-67462ce-r01-dependency-cache/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9d1efbc21cf7bd9f2a685a0dc1ff32d0138182aa5d37d58ec77c81978bf3b2ed"
+    },
     {
       "id": "jvm-bytewidth-67462ce-r01-source",
       "title": "启用宽字段语义与对应迁移和规范索引",

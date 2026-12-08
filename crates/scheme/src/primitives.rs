@@ -22,6 +22,7 @@ mod character_comparison_tests;
 pub(crate) mod extrema;
 #[cfg(test)]
 mod extrema_tests;
+pub(crate) mod failure_condition;
 pub(crate) mod list_append;
 #[cfg(test)]
 mod list_append_tests;
@@ -1113,28 +1114,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             {
                 return Err(err(ErrorKind::Type, "Invalid who"));
             }
-            let source = string(vm, &a[1])?;
-            let mut message = Vec::new();
-            message
-                .try_reserve_exact(source.len())
-                .map_err(|_| Error::allocation_failed("Condition message allocation failed"))?;
-            message.extend_from_slice(source);
-            let who = if a[0] == Value::Boolean(false) {
-                None
-            } else {
-                Some(a[0].clone())
-            };
-            let condition = vm.failure_condition_chars(
-                if name == "error" {
-                    "&error"
-                } else {
-                    "&assertion"
-                },
-                message,
-                who,
-                &a[2..],
-            )?;
-            return Ok(Action::Raise(condition, false));
+            return failure_condition::FailureCondition::start(vm, name, a);
         }
         _ if crate::syntax::NAMES.contains(&name) || crate::syntax::INTERNAL.contains(&name) => {
             return crate::syntax::call(vm, name, a);

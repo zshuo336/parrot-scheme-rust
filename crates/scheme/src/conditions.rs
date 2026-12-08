@@ -409,6 +409,17 @@ impl Vm {
         who: Option<Value>,
         irritants: &[Value],
     ) -> Result<Value> {
+        let tail = self.list(irritants, Value::Nil, false)?;
+        self.finish_failure_condition(kind, message, who, tail)
+    }
+
+    pub(crate) fn finish_failure_condition(
+        &mut self,
+        kind: &str,
+        message: Vec<char>,
+        who: Option<Value>,
+        irritants: Value,
+    ) -> Result<Value> {
         let category = self.condition(
             kind,
             if kind == "&syntax" {
@@ -419,7 +430,6 @@ impl Vm {
         )?;
         let text = self.heap.alloc(Object::String(message, false))?;
         let text = self.condition("&message", return_bundle([text])?)?;
-        let irritants = self.list(irritants, Value::Nil, false)?;
         let irritants = self.condition("&irritants", return_bundle([irritants])?)?;
         let parts = if let Some(who) = who {
             let who = self.condition("&who", return_bundle([who])?)?;

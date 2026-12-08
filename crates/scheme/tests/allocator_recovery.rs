@@ -4264,3 +4264,20 @@ fn raised_failures_recover_at_each_call_allocation() {
     );
     check_call_recovery(op, init, &program, unchanged, &expected);
 }
+
+#[test]
+fn resumed_failure_conditions_recover_at_each_call_allocation() {
+    const NAME: &str = "resumed_failure_conditions_recover_at_each_call_allocation";
+    const CHILD: &str = "PARROT_SCHEME_SLICED_FAILURE_ALLOCATION";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["error", "assertion-violation"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let op = allocation_mode(&mode);
+    let init = "(define msg (make-string 513 #\\x3bb)) (define arg (vector 1)) (define saved 'old)";
+    let program = format!("(set! saved (guard (c (else c)) ({op} #f msg arg 7)))");
+    let check = format!("(and ({op}? saved) (= (string-length (condition-message saved)) 513)
+        (eq? arg (car (condition-irritants saved))) (equal? (cdr (condition-irritants saved)) '(7)))");
+    check_call_recovery(op, init, &program, "(eq? saved 'old)", &check);
+}

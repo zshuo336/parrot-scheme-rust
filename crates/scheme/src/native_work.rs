@@ -7,6 +7,7 @@ use num_traits::{One, Signed, Zero};
 
 pub(crate) enum WorkResult {
     Value(crate::heap::Value),
+    Raise(crate::heap::Value),
     Invoke(crate::heap::Value, crate::vm::Bundle),
 }
 
@@ -31,6 +32,7 @@ pub(crate) enum PendingWork {
     ScalarEquality(crate::primitives::scalar_equality::ScalarEquality),
     StructuralEquality(crate::primitives::structural_equality::StructuralEquality),
     StringCopy(crate::primitives::string_copy::StringCopy),
+    Failure(crate::primitives::failure_condition::FailureCondition),
     SymbolText(crate::primitives::symbol_text::SymbolText),
     StringConstructor(crate::primitives::string_constructor::StringConstructor),
     StringAppend(crate::primitives::string_append::StringAppend),
@@ -65,6 +67,7 @@ impl PendingWork {
             Self::ScalarEquality(work) => work.name,
             Self::StructuralEquality(_) => "equal?",
             Self::StringCopy(work) => work.name,
+            Self::Failure(work) => work.name,
             Self::SymbolText(_) => "symbol->string",
             Self::StringConstructor(_) => "string",
             Self::StringAppend(_) => "string-append",
@@ -80,6 +83,7 @@ impl PendingWork {
 
     pub(crate) fn advance(&mut self, vm: &mut Vm) -> Result<Option<WorkResult>> {
         let value = match self {
+            Self::Failure(work) => return Ok(work.advance(vm)?.map(WorkResult::Raise)),
             Self::ListApply(work) => {
                 return Ok(work
                     .advance(vm)?
@@ -143,6 +147,7 @@ impl PendingWork {
             Self::BytevectorEqual(work) => work.roots(roots),
             Self::BytevectorCopy(work) => roots.push(work.source.clone()),
             Self::StringCopy(work) => roots.push(work.source.clone()),
+            Self::Failure(work) => work.roots(roots, scan)?,
             Self::SymbolText(_) => {}
             Self::StringConstructor(work) => scan.copy(roots, work.remaining.as_slice())?,
             Self::StringAppend(work) => scan.copy(roots, &work.inputs)?,

@@ -2639,6 +2639,7 @@ impl Vm {
                 match result {
                     WorkResult::Value(value) => self.deliver(return_bundle([value])?)?,
                     WorkResult::Invoke(proc, args) => self.invoke(proc, args)?,
+                    WorkResult::Raise(condition) => self.raise(condition, false)?,
                 }
                 if self.native_work.is_none() {
                     self.diagnostic_frame = None;
