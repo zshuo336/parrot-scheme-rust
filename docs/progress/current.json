@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T09:11:15.313612+00:00",
-  "scope_change": "新增小步 T04-01.172。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "更新对外发布的 R6RS 规范索引",
-  "current_task_id": "T04-01",
-  "current_detail": "当前 R6RS 索引已切换到宿主 I/O 错误恢复修订版。对外文档与远端复建的索引逐字节一致，规范、迁移报告和源码摘要形成对应关系。",
+  "updated": "2026-12-08T09:14:08.112980+00:00",
+  "scope_change": "新增小步 0。更新小步 T04-04.08、T04-04.09。移除 0，父任务新增及移除均为 0。",
+  "headline": "更新单次及持续拒绝的累计验收记录",
+  "current_task_id": "T04-04",
+  "current_detail": "更新小步 .08 单次拒绝与 .09 持续拒绝，保留原有证据。新计数分别来自宿主 I/O 与原生注册各自的源码和原始报告。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-exit-10a338d-r01-native-registry-open-recovery",
+      "title": "每个未覆盖入口单次拒绝",
+      "detail": "更新小步 .08 单次拒绝与 .09 持续拒绝，保留原有证据。新计数分别来自宿主 I/O 与原生注册各自的源码和原始报告。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-native-registry-open-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a3e64374f5a772e06ad52175920400fc6be80820f2903dfa911e2e292b9b4a77"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-native-registry-index",
+      "title": "逐项核对当前候选的规范映射",
+      "detail": "以原生错误诊断修订的同源码报告重建 R6RS 索引。748 个声明、404 项义务、1162 个 Rust 测试入口及各条断言的映射均已逐项核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-native-registry-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "999758642cfb49fd830e49fc8834e74d23b0eb9d2a538e67c116e2e186801c44"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-native-registry-standard",
+      "title": "复核原生错误诊断修订版的 R6RS 义务及 JUnit 原件",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-native-registry-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a895c54f365d72e5b319afe1630ecf521e17d4e020447b833d546648b907a723"
+    },
+    {
+      "id": "jvm-exit-10a338d-r01-native-registry-migration",
+      "title": "核对原生错误诊断修订版的全部 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exit-10a338d-r01-native-registry-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ad987ec6ee8a0582e03313ece1d9f677be9a1f76aa7da680ddb61ea6840c5a40"
+    },
     {
       "id": "jvm-exit-10a338d-r01-io-cause-public-index",
       "title": "同步已验候选的可读 R6RS 索引",
