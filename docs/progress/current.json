@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T01:26:46.672456+00:00",
-  "scope_change": "新增小步 T06-04.281。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "交付百万链表查找修订版的可复建源码 SDK",
-  "current_task_id": "T06-04",
-  "current_detail": "源码 SDK 已双次制包逐字节核对，空缓存重建再次逐名通过 3,397/2,841 项。",
+  "updated": "2026-12-08T01:28:24.275208+00:00",
+  "scope_change": "新增小步 T00-04.158、T00-04.159。更新小步 T00-04.160。移除 0，父任务新增及移除均为 0。",
+  "headline": "两份 JVM 全部通过，复核 REPL 中断恢复",
+  "current_task_id": "T00-04",
+  "current_detail": "修正测试启动时的 SIGINT 处理后，同一份 JVM 源码的原版与确定性参考各通过 1412/1412 个方法。两次首轮失败保留在独立报告与构建目录中。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-precision-8de72ef-r01-junit-signal-retry",
+      "title": "复验原始及参考 JVM 的 SIGINT 恢复",
+      "detail": "修正测试启动时的 SIGINT 处理后，同一份 JVM 源码的原版与确定性参考各通过 1412/1412 个方法。两次首轮失败保留在独立报告与构建目录中。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-precision-8de72ef-r01-junit-signal-retry/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7bb47e6e2e745040a81a5a341fc7156576f97baa63870578f1be4787c5c63ea6"
+    },
+    {
+      "id": "jvm-precision-8de72ef-r01-reference",
+      "title": "核验新版全部确定性参考用例",
+      "detail": "JVM原始JUnit 1412项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-precision-8de72ef-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c41aa3e24ddd41a6c1dcfee9ad8e65ee4158b36bcdbff1117cd3d807cc41a4bd"
+    },
+    {
+      "id": "jvm-precision-8de72ef-r01-original",
+      "title": "核验新版全部原始 JVM 用例",
+      "detail": "JVM原始JUnit 1412项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-precision-8de72ef-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7e26024fa018d27c779b702e271d97c1ae02bb31313b73cd2489bdb91d3c3b88"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "10908c8aff2269843605e0e9a4622f1a277d1721f645198ff61d2da58a277740"
+    },
+    {
+      "id": "jvm-precision-8de72ef-r01-junit-signal-before",
+      "title": "复验原始及参考 JVM 的 SIGINT 恢复",
+      "detail": "原 JVM 与确定性参考的首次运行各通过 1411/1412。唯一失败是 REPL 收到 SIGINT 后恢复的 POSIX 用例。两次均由 shell 后台启动。完整保留原始输出和两份构建目录，改由显式恢复默认 SIGINT 处理的独立进程复验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-precision-8de72ef-r01-junit-signal-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f53d7486927436ccb4bf0367d7cafcdd66f5ad7b2c981a172fc8134b65a10398"
+    },
+    {
+      "id": "jvm-search-3a6923d-r01-search-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 33,880 / 30,858 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e52e3a76c20bf8c264fc07725901de9d69a76954474578dcb2a4c640655780da"
+    },
     {
       "id": "jvm-search-3a6923d-r01-search-sdk",
       "title": "交付百万链表查找修订版的可复建源码 SDK",
