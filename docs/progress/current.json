@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T14:08:50.083252+00:00",
-  "scope_change": "新增小步 T00-02.32。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "采用附录 D 快照与哈希表枚举修订",
-  "current_task_id": "T00-02",
-  "current_detail": "采用 JVM 3304fc5 和修订后 Rust 枚举实现。双 JVM 各 1430 项、默认配置 3469 项、无默认特性 2907 项、迁移断言 4591 项、共享程序 1357 项、规范义务 433 项通过。",
+  "updated": "2026-12-08T14:36:04.611033+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.526。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐项核对当前发行包的 19 道软件检查",
+  "current_task_id": "T06-04",
+  "current_detail": "哈希表枚举版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,487 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "ZIP 文件端口与组合库版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5c029e1a81ce18c63d1892d3952e0209ec65131030427c1f85178a4278096b6e"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-soak",
+      "title": "从ZIP 文件端口与组合库版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "086e3e579b343f651888e23be1f0d224bb303a62e00ccb8fd7654ceae15ea872"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "哈希表枚举版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b47e08b3974efcd4d8b8e674a40bae27c1b532ef70680a44e16e81194e327d65"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-mcu-full-internal",
+      "title": "哈希表枚举版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0685df656cc049c55fab8d867842362ec784584fd9f2ffffc9a477559776a14c"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-mcu-full",
+      "title": "哈希表枚举版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1881215ea68a2f430ea0a36bc05af8cc78fcc69f709a729daa147754fbc7a3ee"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-cortex-m7-qemu",
+      "title": "哈希表枚举版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f90e1786cf39bde22ccb0a2b0f5f0474a7c4491593677d22762208779a711dee"
+    },
+    {
+      "id": "jvm-exact-budget-preview-754b213-r01-numeric-prototype",
+      "title": "在新数值预算下复验 8 个边界程序",
+      "detail": "隔离 Rust 原型在精确位宽、左移、幂、写位、十进制解析与字节向量读取的 8 个边界程序上与归档 JVM 增量全部吻合，覆盖原先 5 个差异。保留逐程序返回码和输出；长数词、内存计费、显式宿主上限及新增上游用例仍待核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exact-budget-preview-754b213-r01-numeric-prototype/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cdcca1b9fbf23f625d38fe23e6fae60e49cc1c7e3a9f4c19e65ab048159b4d03"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-final-differential",
+      "title": "核对修订版双 VM 共享程序",
+      "detail": "差分 1357/1357 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "40a33ddcc6cb7bb73e94226bd0b7b9097f2cc9fb043bff8702514e4995571d48"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-index",
+      "title": "导出本轮 R6RS 可追溯索引",
+      "detail": "确认逐过程调用 的文字修订保留 748 个声明、433 项义务和 1181 个反向 Rust 测试入口的原有映射。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "05d167817e3f39cf28dd95c91e4fd7081562c1654cd5981e36b426cd0a4dc6b7"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-standard",
+      "title": "复验逐过程调用 说明修订后的规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "811f0f8e88db25693b3f738ddbb089a16e8e53be518202d24060499d170d73da"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-migration",
+      "title": "核对新断点注册实现的迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "600f5fc81edbdf490e574c4f9925f9efa4ec23cf4030383d4344ff4857dece59"
+    },
+    {
+      "id": "jvm-exact-budget-preview-754b213-r01-numeric-boundaries",
+      "title": "复核工作树中按预算决定的精确数边界",
+      "detail": "归档了指定 JVM 仓库中尚未提交的 5 个数值相关文件。8 个相同程序分别运行于工作树增量、已提交 JVM 和当前 Rust。Rust 与增量的返回码及标准输出一致 3/8，不同 5/8；70000 位左移在增量中得到位数 70001。该工作树仍在更新，留待完整快照复核。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-exact-budget-preview-754b213-r01-numeric-boundaries/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cc19b607dd9996ffb291fea74dbcf804e2c01be13f65d1c13881f1ec8de3033e"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-core",
+      "title": "完整工作区核对标准库调用和断点修订",
+      "detail": "自动测试 2908/2908 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "05c62189afc8e288a534acc4a831f3cbaa1573d74650e9d5cf7177d5bc78fe0c"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "哈希表枚举版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ee80970c463f605c11aec038f4d575b1e24f9c3de0a0865de64de73f90242cc3"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-std",
+      "title": "完整工作区核对标准库调用和断点修订",
+      "detail": "自动测试 3473/3473 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "13d1e3f7b363c32f6cedded3e4ed1eff4f7087b0bb7022f8a61523db209beba6"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d919d80c50322160e0e7d50aa309ee84bea3193662551ba80b4c101720d0b5a6"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "哈希表枚举版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "baf1af196afd63e2e1fe76788d02e076268540d06a63ca6751d1be1657415df1"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 34,624 / 31,583 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "95427471d88d5facbd8bf3667da2b4ee77ba01beae13714b2bf832aa08949dab"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "哈希表枚举版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b5e248975dd765e60f96d6bd2a3a7e2b262431365d4b2c3b3d0128c1cc729d3f"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-sdk",
+      "title": "交付哈希表枚举版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b213a1dcafca48b230f7a0626270d58163e911f416acb2da8751637e4c510c72"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-reference",
+      "title": "复验确定性 JVM",
+      "detail": "JVM原始JUnit 1430项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4fa60f6340382ba3ac7e54f32418084839460b133638d4228f74e07ead66a147"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-original",
+      "title": "复验逐过程调用快照的原版 JVM",
+      "detail": "JVM原始JUnit 1430项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "98ec2d5a88e44a422129b26af5a5942a884f29b47e56b5c2709cd7a8702a315b"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-breakpoint-registration",
+      "title": "验证断点注册在分配失败后可重试",
+      "detail": "隔离候选修复了按源行或过程名注册断点时分配失败导致的进程终止。原版 8 个子进程均中止；修正版两种配置共 16 个通过，检查已有条目、失败后编号和重试。完整候选已归档，正在合批回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-breakpoint-registration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b879a57722d9932e0ecfe0ff3acf0fc70cc6c5aa0cc37c43a2b5a9f15348ea5a"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-native-rust-calls",
+      "title": "迁移标准过程调用到原生 Cargo 测试",
+      "detail": "3 个 Cargo 集成测试分别通过普通导入、前缀导入及 eval，每项运行 88 个独立程序、1,269 次检查。每个程序执行前用 SHA-256 与上游生成的源码逐字节核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-native-rust-calls/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "784baca250efc9c8928270418dacb4f41e64c0def7da8824d319cd69dd42c294"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-calls-four-runtimes",
+      "title": "逐过程核对四个运行时的可观察结果",
+      "detail": "同一批 264 个标准程序分别经 Rust、原版 JVM、确定性 JVM 和冻结 Chez 重放。每端 3,807/3,807，通过逐程序源码、过程返回、标准输出、标准错误及进程正常或异常退出核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-calls-four-runtimes/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "785a8a696eac388e012e05b863d551309d9bfbc93d82a231b57e3050d7b898d0"
+    },
+    {
+      "id": "jvm-procedure-calls-754b213-r01-call-inventory",
+      "title": "核对新标准过程调用清单",
+      "detail": "从指定上游逐项核对 578 个文件。新增 2 个测试文件，修改 1 份验证文档。冻结 Chez 独立枚举后生成 264 个程序，覆盖 614 个过程、3,801 个调用和 6 次异常退出检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-procedure-calls-754b213-r01-call-inventory/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f5d3a16a8ff2ae9b938093c6ff11744d0bb77f67e1db563f090e0f10a183ea87"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "哈希表枚举版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f59bc060c72ae1ea0a630ce2980b3a4213be7dc863faaca782d4cdb875b5fccd"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4abd817cf50e0ceab98391260586f5247181b9c52a29f93ae097f3da027ddd00"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-install",
+      "title": "哈希表枚举版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "573693de238f8338f145287234a22a969f6a0ea05ff0a80d73d921c25e55109a"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "哈希表枚举版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9a9cf815e8eb8bad9888565548fbb4bc37556952a55719b6d6d4e561e8bc3ae3"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-linux-repeat",
+      "title": "核验哈希表枚举版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f6035bd9ae12478d96790ab9e0ee330b8ca615c2fe4cb3c27a4bb1a0b84f5a29"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "哈希表枚举版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6ffdaf870dbbc3c5faccc6a11d0a6a4741fb25046d98c4c24e81f1ffe62f43f7"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-workspace",
+      "title": "哈希表枚举版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,469 项、排除 CLI 的无默认特性配置 2,907 项，复用了哈希表枚举候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2eaab805d7fcf9970195a34c3c90f091a00a0780a53c34dcf37a99f777ba5259"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f81dd26c52d3542165dccf1dad3b7c3ebcd28eeb78a7be8af79c7a703a0144df"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "哈希表枚举版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d03453a4c6f7fafe937d93059b8206be3f9761e08271e9c5804a10579859d675"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-migration",
+      "title": "绑定 4591 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1b527bcea2099c21b781d78e5db0f76360de37d569d17669e5418d25bddc0391"
+    },
+    {
+      "id": "jvm-appendixd-3304fc5-r01-tablekit-differential",
+      "title": "绑定 1357 个共享程序",
+      "detail": "差分 1357/1357 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-appendixd-3304fc5-r01-tablekit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "82efeb61c8a81c7b9ac8bcaf42faef8da99a6ceaccecc95b083813d7808de7db"
+    },
     {
       "id": "jvm-appendixd-3304fc5-r01-source",
       "title": "将 3304fc5 与枚举修订升为已验源码",
