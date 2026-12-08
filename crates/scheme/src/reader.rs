@@ -1020,6 +1020,7 @@ struct ScalarToken {
 #[derive(Default)]
 struct DatumState {
     sequence_hint: Option<sequence_hint::SequenceHint>,
+    prefix_move: Option<Box<sequence_hint::PrefixMove>>,
     scalar: Option<ScalarToken>,
     trivia: Trivia,
     stack: Vec<ReadFrame>,
@@ -1286,6 +1287,17 @@ impl Reader<'_> {
         loop {
             if *remaining == 0 {
                 return Ok(Poll::Pending);
+            }
+            if state.prefix_move.is_some() {
+                if let Some(cancel) = self.cancellation {
+                    cancel.check()?;
+                }
+                sequence_hint::PrefixMove::advance(
+                    &mut state.prefix_move,
+                    state.stack.last_mut().expect("sequence frame"),
+                    remaining,
+                );
+                continue;
             }
             if state.discarded.is_some() {
                 if !state.retire_comment(remaining, self.cancellation)? {
@@ -1584,7 +1596,12 @@ impl Reader<'_> {
                     return Ok(None);
                 }
                 Compound::Sequence { .. } => {
-                    sequence_hint::SequenceHint::on_element(&mut state.sequence_hint, self, frame);
+                    sequence_hint::SequenceHint::on_element(
+                        &mut state.sequence_hint,
+                        &mut state.prefix_move,
+                        self,
+                        frame,
+                    );
                     return Ok(None);
                 }
                 Compound::Abbreviation(_) => {
@@ -2608,6 +2625,113 @@ mod stream_tests {
                 same_tree(&expected, &actual);
             }
             assert!(sliced.read_next().unwrap().is_none());
+        }
+    }
+
+    #[test]
+    fn wide_string_hint_preserves_quotes_and_escapes_across_scan_boundaries() {
+        for padding in [251, 252, 253, 254, 255, 256] {
+            let prefix = format!("#({}#t", "#t ".repeat(127));
+            let token = r#""a\" ) \\ 界""#;
+            let body = format!(
+                "{prefix} {}{token} {}",
+                " ".repeat(padding),
+                "\"\" ".repeat(2049)
+            );
+            for tail in [") 42", r#""unfinished"#, r#""\x110000;" )"#] {
+                let text = format!("{body}{tail}");
+                let mut sliced = DatumReader::new("stream.ss", &text, Limits::default()).unwrap();
+                let mut incremental = reader(&text, Limits::default());
+                loop {
+                    let actual = loop {
+                        match sliced.read_slice(NonZeroUsize::new(13).unwrap()) {
+                            Ok(Poll::Pending) => {}
+                            Ok(Poll::Ready(item)) => break Ok(item),
+                            Err(e) => break Err(e),
+                        }
+                    };
+                    match (incremental.read_next(), actual) {
+                        (Ok(Some(reference)), Ok(Some(item))) => same_tree(&reference, &item),
+                        (Ok(None), Ok(None)) if tail == ") 42" => break,
+                        (Err(reference), Err(error)) if tail != ") 42" => {
+                            assert_eq!(reference.kind, error.kind);
+                            assert_eq!(reference.message, error.message);
+                            break;
+                        }
+                        (reference, actual) => panic!("readers differ: {reference:?}, {actual:?}"),
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn cancelled_prefix_move_retires_located_and_discarded_elements_in_steps() {
+        for prefix in ["", "#;"] {
+            let text = format!(
+                "{prefix}#({}) 42",
+                "\"abcdefghijklmnopqrstuvwxyz\" ".repeat(32768)
+            );
+            let token = crate::Cancellation::default();
+            let mut reader =
+                DatumReader::with_cancellation("move.ss", &text, Limits::default(), token.clone())
+                    .unwrap();
+            while reader
+                .pending
+                .as_ref()
+                .is_none_or(|(_, state)| state.prefix_move.is_none())
+            {
+                assert!(reader.read_with_budget(&mut 1, true).unwrap().is_pending());
+            }
+            assert!(reader.read_with_budget(&mut 1, true).unwrap().is_pending());
+            let at = reader.at;
+            token.cancel();
+            assert_eq!(
+                reader.read_with_budget(&mut 1, true).unwrap_err().kind,
+                ErrorKind::Cancelled
+            );
+            let mut forms = Vec::new();
+            let mut previous = 0;
+            let mut transfers = 0;
+            while reader
+                .pending
+                .as_ref()
+                .is_some_and(|(_, state)| state.prefix_move.is_some())
+            {
+                let frame = reader.pending.as_ref().unwrap().1.stack.last().unwrap();
+                let Compound::Sequence {
+                    values: Elements::Vector(values),
+                    ..
+                } = &frame.form
+                else {
+                    unreachable!()
+                };
+                if previous > 0 {
+                    assert_eq!(values.len() - previous, 8);
+                }
+                assert_eq!(
+                    frame.children.len(),
+                    if prefix.is_empty() { values.len() } else { 0 }
+                );
+                previous = values.len();
+                assert!(
+                    reader
+                        .retire_forms(&mut forms, NonZeroUsize::MIN)
+                        .is_pending()
+                );
+                transfers += 1;
+            }
+            assert!(transfers > 1);
+            let mut cleanup = 0;
+            while reader
+                .retire_forms(&mut forms, NonZeroUsize::MIN)
+                .is_pending()
+            {
+                cleanup += 1;
+            }
+            assert!(cleanup >= previous);
+            assert!(reader.pending.is_none() && forms.is_empty());
+            assert_eq!(reader.at, at);
         }
     }
 

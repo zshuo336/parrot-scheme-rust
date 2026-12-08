@@ -1,7 +1,18 @@
 use super::{Compound, Datum, Elements, LocatedDatum, ReadFrame, Reader};
 
+use alloc::{boxed::Box, vec::Vec};
+use fallible_collections::FallibleBox;
+
 const START_WIDTH: usize = 128;
 const SCAN_BYTES: usize = 256;
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum Token {
+    Between,
+    Atom,
+    String,
+    Escape,
+}
 
 /// Counts simple, flat tokens ahead of the text reader. Each attached element
 /// permits one bounded scan without consuming input, budget or a parser step.
@@ -9,12 +20,13 @@ pub(super) struct SequenceHint {
     frame_start: usize,
     cursor: usize,
     total: usize,
-    in_token: bool,
+    token: Token,
 }
 
 impl SequenceHint {
     pub(super) fn on_element(
         active: &mut Option<Self>,
+        moving: &mut Option<Box<PrefixMove>>,
         reader: &Reader<'_>,
         frame: &mut ReadFrame,
     ) {
@@ -36,7 +48,7 @@ impl SequenceHint {
                 frame_start: frame.start,
                 cursor: reader.at,
                 total: START_WIDTH,
-                in_token: false,
+                token: Token::Between,
             });
         }
         let Some(hint) = active.as_mut() else { return };
@@ -47,28 +59,50 @@ impl SequenceHint {
         let bytes = reader.source.as_bytes();
         let end = hint.cursor.saturating_add(SCAN_BYTES).min(bytes.len());
         for &byte in &bytes[hint.cursor..end] {
+            match hint.token {
+                Token::Escape => {
+                    hint.token = Token::String;
+                    continue;
+                }
+                Token::String => {
+                    hint.token = match byte {
+                        b'\\' => Token::Escape,
+                        b'"' => Token::Between,
+                        _ => Token::String,
+                    };
+                    continue;
+                }
+                Token::Between if byte == b'"' => {
+                    hint.total += 1;
+                    hint.token = Token::String;
+                    continue;
+                }
+                _ => {}
+            }
             if byte == *close as u8 {
                 let additional = hint.total.saturating_sub(values.len());
                 let located = !frame.children.is_empty();
-                if additional > 0
-                    && Self::fits(reader, additional, located)
-                    && values.try_reserve_exact(additional).is_ok()
-                    && located
-                {
-                    let _ = frame.children.try_reserve_exact(additional);
+                if additional > 0 && Self::fits(reader, additional, located) {
+                    let prefix_bytes = core::mem::size_of_val(values.as_slice())
+                        .saturating_add(core::mem::size_of_val(frame.children.as_slice()));
+                    if prefix_bytes >= INLINE_COPY_BYTES && hint.total > values.capacity() {
+                        *moving = PrefixMove::start(values, &mut frame.children, hint.total);
+                    } else if values.try_reserve_exact(additional).is_ok() && located {
+                        let _ = frame.children.try_reserve_exact(additional);
+                    }
                 }
                 *active = None;
                 return;
             }
             if byte.is_ascii_whitespace() {
-                hint.in_token = false;
+                hint.token = Token::Between;
             } else if byte.is_ascii_alphanumeric() || b"#$%&*+-/:<=>?@^_~".contains(&byte) {
-                if !hint.in_token {
+                if hint.token == Token::Between {
                     hint.total += 1;
-                    hint.in_token = true;
+                    hint.token = Token::Atom;
                 }
             } else {
-                // Delimited literals, dotted tails, directives and nested forms use normal growth.
+                // Dotted tails, directives and nested forms use normal growth.
                 *active = None;
                 return;
             }
@@ -99,5 +133,61 @@ impl SequenceHint {
                     .resources
                     .allocation_bytes
                     .saturating_sub(charged)
+    }
+}
+
+const INLINE_COPY_BYTES: usize = 64 * 1024;
+const ITEMS_PER_STEP: usize = 8;
+
+pub(super) struct PrefixMove {
+    values: alloc::vec::IntoIter<Datum>,
+    children: alloc::vec::IntoIter<LocatedDatum>,
+}
+
+impl PrefixMove {
+    fn start(
+        values: &mut Vec<Datum>,
+        children: &mut Vec<LocatedDatum>,
+        total: usize,
+    ) -> Option<Box<Self>> {
+        let mut next_values = Vec::new();
+        let mut next_children = Vec::new();
+        next_values.try_reserve_exact(total).ok()?;
+        if !children.is_empty() {
+            next_children.try_reserve_exact(total).ok()?;
+        }
+        let mut pending = <Box<Self> as FallibleBox<Self>>::try_new(Self {
+            values: Vec::new().into_iter(),
+            children: Vec::new().into_iter(),
+        })
+        .ok()?;
+        pending.values = core::mem::replace(values, next_values).into_iter();
+        pending.children = core::mem::replace(children, next_children).into_iter();
+        Some(pending)
+    }
+
+    pub(super) fn advance(
+        active: &mut Option<Box<Self>>,
+        frame: &mut ReadFrame,
+        remaining: &mut usize,
+    ) {
+        let transfer = active.as_mut().expect("active sequence transfer");
+        let Compound::Sequence {
+            values: Elements::List(values) | Elements::Vector(values),
+            ..
+        } = &mut frame.form
+        else {
+            unreachable!("sequence transfer without its frame")
+        };
+        let count = ITEMS_PER_STEP.min(transfer.values.len());
+        values.extend(transfer.values.by_ref().take(count));
+        frame
+            .children
+            .extend(transfer.children.by_ref().take(count));
+        *remaining -= 1;
+        if transfer.values.len() == 0 {
+            debug_assert_eq!(transfer.children.len(), 0);
+            *active = None;
+        }
     }
 }

@@ -95,6 +95,16 @@ impl DatumReader {
             {
                 return Poll::Pending;
             }
+            while state.prefix_move.is_some() {
+                if steps == 0 {
+                    return Poll::Pending;
+                }
+                super::sequence_hint::PrefixMove::advance(
+                    &mut state.prefix_move,
+                    state.stack.last_mut().expect("sequence frame"),
+                    &mut steps,
+                );
+            }
             if !state.copy.retire(&mut steps) {
                 return Poll::Pending;
             }

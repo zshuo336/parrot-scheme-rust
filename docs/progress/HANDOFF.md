@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 已计数序列的分片搬移
+
+文本 Reader 支持跨 256 字节扫描边界的转义字符串。宽序列预留成功后每步搬移至多八个元素和关联位置。远端主机对 四类向量共 240 次交错试验中，32,768 项转义字符串向量的最长分片中位数由 103.56 降至 48.50 微秒，嵌套向量为 56.29 对 59.28 微秒。1 MiB 的 Cortex-M7 仿真堆新增 6 组可读输入。双配置中三处申请的单次与持续拒绝全部完成原 VM 重试。std 3,514 项、no_std 2,941 项、迁移断言 4,614 项及共享程序 1,372 项通过。[远端验收](evidence/jvm-library-phases-worktree-r01-reader-counted-verified-source/report.json)
+
 ## 6cfad4a 的语言验收
 
 唯一上游为 `../languages/parrot-scheme-jvm`。std 与 no_std 分别通过 3,511 和 2,938 项测试，迁移断言 4,614 项、差分程序 1,372 个均通过。两个语法转换在内存申请被拒后保留原绑定，可在原 VM 重试。Cortex-M7 仿真同样通过，两组执行均在销毁 VM 后释放全部堆分配。[验收记录](evidence/jvm-library-phases-worktree-r01-certified/report.json)

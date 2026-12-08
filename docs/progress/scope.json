@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-verification-ac0d489-r01-verificationkit-gates-12",
+  "revision": "jvm-library-phases-worktree-r01-reader-counted-verified-source",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "fdc0960ebee723bad2530515678b833266d1b9754c898ad5a5603b3173518190"
+  "current_jvm_archive_sha256": "b8ab333c1b2c7b5e0fba099a69cb8aa02f3a523d609f1f13a40293dc1760b12b"
 }

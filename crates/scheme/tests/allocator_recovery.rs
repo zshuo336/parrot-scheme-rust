@@ -5232,3 +5232,58 @@ fn syntax_to_datum_recovers_at_each_call_allocation() {
         check,
     );
 }
+
+#[test]
+fn counted_reader_prefix_recovers_at_each_optional_allocation() {
+    use parrot_scheme_rust::{DatumReader, Limits, LocatedDatum};
+    const NAME: &str = "counted_reader_prefix_recovers_at_each_optional_allocation";
+    const CHILD: &str = "PARROT_SCHEME_PREFIX_RESERVATION";
+    const WIDTH: usize = 16385;
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["values", "positions", "transfer"]);
+        return;
+    };
+    let site = allocation_mode(&mode);
+    let text = format!("#({}) 42", "\"abcdef\" ".repeat(WIDTH));
+    let mut reader = DatumReader::new("prefix.ss", &text, Limits::default()).unwrap();
+    let values_bytes = WIDTH * size_of::<Datum>();
+    let positions_bytes = WIDTH * size_of::<LocatedDatum>();
+    let bytes = match site {
+        "values" => values_bytes,
+        "positions" => positions_bytes,
+        "transfer" => {
+            // The transfer owns the two old iterators only after both new buffers exist.
+            PRELUDE_BYTES.store(positions_bytes, Ordering::Relaxed);
+            PRELUDE_REMAINING.store(1, Ordering::Relaxed);
+            size_of::<std::vec::IntoIter<Datum>>() + size_of::<std::vec::IntoIter<LocatedDatum>>()
+        }
+        _ => unreachable!(),
+    };
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(bytes, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let read = reader.read_next();
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), bytes);
+    let node = if mode.ends_with(":persistent") {
+        assert_eq!(read.unwrap_err().kind, ErrorKind::Resource);
+        reader = DatumReader::new("prefix.ss", &text, Limits::default()).unwrap();
+        reader.read_next().unwrap().unwrap()
+    } else {
+        read.unwrap().unwrap()
+    };
+    let Datum::Vector(items) = &node.value else {
+        panic!("expected vector")
+    };
+    assert_eq!(items.len(), WIDTH);
+    assert_eq!(node.children.len(), WIDTH);
+    for (value, child) in items.iter().zip(&node.children) {
+        assert!(matches!(value, Datum::String(s) if s == "abcdef"));
+        assert_eq!(value, &child.value);
+        assert_eq!(
+            &text[child.span.start_byte..child.span.end_byte],
+            "\"abcdef\""
+        );
+    }
+    assert_eq!(reader.read_next().unwrap().unwrap().value.write(), "42");
+}
