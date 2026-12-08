@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T01:06:03.287347+00:00",
-  "scope_change": "新增小步 T06-04.291。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "当前上游 1,339 个共享程序的输出、返回值、错误以及退出状态全部通过",
-  "current_task_id": "T06-04",
-  "current_detail": "当前上游 1,339 个共享程序的输出、返回值、错误以及退出状态全部通过。Rust 与确定性 JVM 分别执行每一个完整程序，核对冻结输入、回归数据、探针和语言源码摘要。",
+  "updated": "2026-12-08T01:10:24.399521+00:00",
+  "scope_change": "新增小步 T04-03.94。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "测出列表嵌套比较的单片工作峰值",
+  "current_task_id": "T04-03",
+  "current_detail": "两个嵌套循环各自允许 64 次推进。远端逐片测量 150 个 48 字节键的查找，member 与 assoc 的单片峰值分别为 1633、1633 个工作单位。当前候选能返回正确结果，时间片仍需在搜索和结构比较之间共享。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-search-3a6923d-r01-search-budget-before",
+      "title": "统一查找与结构比较的单片推进额度",
+      "detail": "两个嵌套循环各自允许 64 次推进。远端逐片测量 150 个 48 字节键的查找，member 与 assoc 的单片峰值分别为 1633、1633 个工作单位。当前候选能返回正确结果，时间片仍需在搜索和结构比较之间共享。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-search-3a6923d-r01-search-budget-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ad6442b0275898a5f9f88a583241bc58cc79cdcc440797c1f2da43f185b3bc06"
+    },
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-mcu-full-internal",
+      "title": "精确链表下标与宽向量比较修订版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4f4068e592e9ee749be063e3ff79ccc941f74d3837dedc89fe5d5a47c5305154"
+    },
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-mcu-full",
+      "title": "精确链表下标与宽向量比较修订版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "790ad73f263db4649bb9841fbe24b3d0769b637cff596df1a76ea453f8f18cb6"
+    },
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-cortex-m7-qemu",
+      "title": "精确链表下标与宽向量比较修订版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "baa5836a55ddb01fcaf65f9cd02039f0fe882e6ca830307e48486b6581fa491d"
+    },
     {
       "id": "jvm-search-3a6923d-r01-search-early-diff",
       "title": "当前上游 1,339 个共享程序的输出、返回值、错误以及退出状态全部通过",
