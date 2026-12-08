@@ -1,8 +1,8 @@
 {
   "standard": "R6RS",
   "complete_conformance": false,
-  "jvm_commit": "577bb6f4e08578182307752bc2dfaa95cbfe3ef9",
-  "jvm_archive_sha256": "cd803b195942ae74f5a2a3418864c98bd72e576b754fe47c0544c58388e85988",
+  "jvm_commit": "083cc3d8d5c77beaaa884150a2d8791b566b7cef",
+  "jvm_archive_sha256": "2939e877238b8381922bd7e757928a3729206a1169116ec9813bb93b22c67b64",
   "declarations": {
     "declaration-ca9907d525037e00baaf": {
       "signature": "<number> syntax",
@@ -13435,11 +13435,12 @@
       "requirement": "list-tail/list-ref仅检查所需前缀，允许未遍历非列表尾和有限环下标。",
       "strength": "建议",
       "status": "已映射",
-      "positive": "独立期望模型、身份/标量/顺序/值数与可移植实际程序，关联当前候选原始JUnit方法。",
+      "positive": "带前缀的环支持跨越 32 位及 64 位范围的精确下标。返回项的值和原链位置均核对，修改环后重新求值。",
       "negative": "参数数目、类型、边界、不可变对象及已遍历错误结构；标准未要求的检查与未规定身份不作必需反例。",
       "bundle": "r6rs-base-object-obligations.json",
       "methods": [
-        "BaseObjectContractTest#listIndexesInspectOnlyTheNecessaryPrefix"
+        "BaseObjectContractTest#listIndexesInspectOnlyTheNecessaryPrefix",
+        "BaseObjectContractTest#cyclicListIndexesUseTheExactIntegerAndReturnTheOriginalPair"
       ]
     },
     "BO-10": {
@@ -19644,6 +19645,11 @@
       ],
       "4": [
         "java_0035_baseobjectcontracttest_characterconversioncheckstheentirescalardomainandallcomparands_4"
+      ]
+    },
+    "BaseObjectContractTest#cyclicListIndexesUseTheExactIntegerAndReturnTheOriginalPair": {
+      "1": [
+        "java_1537_baseobjectcontracttest_cycliclistindexesusetheexactintegerandreturntheoriginalpair_1"
       ]
     },
     "BaseObjectContractTest#equivalenceDistinguishesStoreLocationsAndComparesInfiniteUnfoldings": {
@@ -33848,6 +33854,9 @@
       "HASH-13",
       "declaration-dd4cb102fcd7f7fec432"
     ],
+    "java_1537_baseobjectcontracttest_cycliclistindexesusetheexactintegerandreturntheoriginalpair_1": [
+      "BO-09"
+    ],
     "java_alignment_contracts::identifier_setters_accept_vector_dotted_and_nested_patterns_in_both_paths": [
       "ITP-001",
       "ITP-004"
@@ -36089,6 +36098,6 @@
       "declaration-ee3db47ba37fbc24ed78"
     ]
   },
-  "standard_report_sha256": "d6a66aee692205c53b722f0e86ead5139225ee54286314ea3cfced92d28e1041",
-  "migration_report_sha256": "f7280333f9b90648f8298f59f23f18f343396ef8926e41c83a57ff067db6e98e"
+  "standard_report_sha256": "ea44680e079e17e3194a9b06a615f512d785d0b20ef15255c4b2fa2979bf9359",
+  "migration_report_sha256": "be29a5fed10e8edcbdb1730bbdbbaed3cfe140e1cb22cf9aa581d2849a13556e"
 }
