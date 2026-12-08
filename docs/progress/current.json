@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T00:31:16.025190+00:00",
-  "scope_change": "新增小步 T06-04.269。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "核对RC2 候选各项软件退出条件与遗留问题",
-  "current_task_id": "T06-04",
-  "current_detail": "逐项核对 61 个父任务及关闭记录。RC2 循环链表与宽向量候选的 19 道软件发行检查当前已有 0 道同源码通过报告。该 JVM 批次登记的 0 份失败报告中，0 份已关联专项复验，0 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。 上版 M7 的真实失败已关联 RC2 的双堆专项，完整双堆结果分别列出。",
+  "updated": "2026-12-08T00:32:52.498024+00:00",
+  "scope_change": "新增小步 T06-02.162。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "精确链表下标与宽向量比较修订版 Linux 双构建逐字节核对",
+  "current_task_id": "T06-02",
+  "current_detail": "两份隔离的 Linux release 构建生成完全相同的 CLI 和两份 rlib。两个 CLI 均在工作区外返回 42。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-update-083cc3d-r01-cycle-linux-repeat",
+      "title": "精确链表下标与宽向量比较修订版 Linux 双构建逐字节核对",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-update-083cc3d-r01-cycle-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "abfee859d4f4addae1476fce2322dd814d3826722c031b33e56181630aac052f"
+    },
     {
       "id": "jvm-update-083cc3d-r01-cycle-software-exit-initial",
       "title": "软件退出与遗留问题逐条裁定",
