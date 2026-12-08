@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T00:06:08.040597+00:00",
-  "scope_change": "新增小步 T04-01.49。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "宽哈希键与宿主结果修订版 R6RS 规范义务复核",
+  "updated": "2026-12-08T00:06:24.016229+00:00",
+  "scope_change": "新增小步 T04-01.50。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "更新宽哈希键与宿主结果修订版 R6RS 双向索引",
   "current_task_id": "T04-01",
-  "current_detail": "按577bb6f 快照核验 404 项 R6RS 规范义务，并与本次实际通过的 Rust 迁移断言关联。",
+  "current_detail": "当前公开索引关联 748 个声明、404 项规范义务、1,158 个 Rust 测试入口。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-index",
+      "title": "更新宽哈希键与宿主结果修订版 R6RS 双向索引",
+      "detail": "当前公开索引关联 748 个声明、404 项规范义务、1,158 个 Rust 测试入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ea3e92116d853f4cb21d2376fa852d32663a83480d236c101005ab6d1643249f"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 97 个语言和端口场景，再对照当前 JVM 的 19 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1c786aeb5f68169431039ea0239b63741bcd8998b77aca2c210b33ecb5fb0235"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-install",
+      "title": "宽哈希键与宿主结果修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a48da238dd548606422a2f5b99c5a5182bcd3ff892080d70d4e07a9e4ea318ca"
+    },
     {
       "id": "jvm-wide-577bb6f-r01-wide-standard",
       "title": "宽哈希键与宿主结果修订版 R6RS 规范义务复核",

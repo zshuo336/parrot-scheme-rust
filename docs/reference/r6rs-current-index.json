@@ -1,8 +1,8 @@
 {
   "standard": "R6RS",
   "complete_conformance": false,
-  "jvm_commit": "ccae0018ec54bf78ac8439f7d328f23bb52682be",
-  "jvm_archive_sha256": "1b8f6b4b04a22ef065f4c836ed6435c03653ecb7bb299480d35a4760dc54de9e",
+  "jvm_commit": "577bb6f4e08578182307752bc2dfaa95cbfe3ef9",
+  "jvm_archive_sha256": "cd803b195942ae74f5a2a3418864c98bd72e576b754fe47c0544c58388e85988",
   "declarations": {
     "declaration-ca9907d525037e00baaf": {
       "signature": "<number> syntax",
@@ -12450,7 +12450,9 @@
         {
           "bundle": "r6rs-hashtable-obligations.json",
           "positive": [
-            "HashtableContractTest#standardHashesAgreeWithTheirEquivalencePredicatesAndTerminateOnCycles"
+            "HashtableContractTest#standardHashesAgreeWithTheirEquivalencePredicatesAndTerminateOnCycles",
+            "HashtableContractTest#wideEqualKeysCanBeInsertedUpdatedAndRetrievedUsingSeparateAllocations",
+            "HashtableContractTest#sharingAndCycleLengthDoNotAffectKeysWhoseUnfoldingExceedsTheHashBudget"
           ],
           "negative": [
             "HashtableContractTest#everyStandardProcedureRejectsInvalidArity",
@@ -15673,11 +15675,13 @@
       "requirement": "循环结构hash终止，双模拟等价且共享形状不同仍hash一致。",
       "strength": "要求",
       "status": "已映射",
-      "positive": "相应方法使用独立集合模型、身份/等价/Unicode/循环或元数据断言。",
+      "positive": "相同内容的宽向量和字节向量可以交叉更新或查找，按不同周期展开后相等的循环向量也可查回同一键。",
       "negative": "域/arity/不可变表检查及回调错误；纯函数与变异key由调用方保证，不附加必需输出。",
       "bundle": "r6rs-hashtable-obligations.json",
       "methods": [
-        "HashtableContractTest#standardHashesAgreeWithTheirEquivalencePredicatesAndTerminateOnCycles"
+        "HashtableContractTest#standardHashesAgreeWithTheirEquivalencePredicatesAndTerminateOnCycles",
+        "HashtableContractTest#wideEqualKeysCanBeInsertedUpdatedAndRetrievedUsingSeparateAllocations",
+        "HashtableContractTest#sharingAndCycleLengthDoNotAffectKeysWhoseUnfoldingExceedsTheHashBudget"
       ]
     },
     "HASH-14": {
@@ -15856,7 +15860,7 @@
         "IntrinsicLimitTest#exactMagnitudeExponentAndConversionLimitsAreCatchable",
         "IntrinsicLimitTest#stringAndUnicodeExpansionLimitsAreCatchable",
         "IntrinsicLimitTest#ordinaryAndCallbackReadersRaiseRestrictionsForLegalDeepData",
-        "IntrinsicLimitTest#structuralHashCompoundConditionAndRecordDepthLimitsAreCatchable",
+        "IntrinsicLimitTest#compoundConditionAndRecordDepthLimitsAreCatchable",
         "PackagedCliIT#intrinsicRestrictionsAndHostPoliciesSurvivePackaging",
         "IntrinsicLimitTest#decimalExponentOutsideBigDecimalRangeIsAReaderRestriction"
       ]
@@ -21450,6 +21454,11 @@
         "java_0658_hashtablecontracttest_hashequivalenceandupdatecallbacksresumethroughcontinuableexceptions_1"
       ]
     },
+    "HashtableContractTest#sharingAndCycleLengthDoNotAffectKeysWhoseUnfoldingExceedsTheHashBudget": {
+      "1": [
+        "java_1536_hashtablecontracttest_sharingandcyclelengthdonotaffectkeyswhoseunfoldingexceedsthehashbudget_1"
+      ]
+    },
     "HashtableContractTest#standardHashesAgreeWithTheirEquivalencePredicatesAndTerminateOnCycles": {
       "1": [
         "java_0656_hashtablecontracttest_standardhashesagreewiththeirequivalencepredicatesandterminateoncycles_1"
@@ -21469,6 +21478,11 @@
     "HashtableContractTest#unboundedHashValuesTruthResultsAndFalseDefaultsDoNotLoseEntries": {
       "1": [
         "java_0654_hashtablecontracttest_unboundedhashvaluestruthresultsandfalsedefaultsdonotloseentries_1"
+      ]
+    },
+    "HashtableContractTest#wideEqualKeysCanBeInsertedUpdatedAndRetrievedUsingSeparateAllocations": {
+      "1": [
+        "java_1535_hashtablecontracttest_wideequalkeyscanbeinsertedupdatedandretrievedusingseparateallocations_1"
       ]
     },
     "HashtableTest#continuationReentryCannotUseStaleEntryAfterAWrite": {
@@ -21724,6 +21738,11 @@
         "java_0721_intrinsiclimittest_cancellationremainsahostfailureevenwithalanguagehandler_3"
       ]
     },
+    "IntrinsicLimitTest#compoundConditionAndRecordDepthLimitsAreCatchable": {
+      "1": [
+        "java_intrinsic_limits::compound_condition_and_record_depth_limits_are_catchable"
+      ]
+    },
     "IntrinsicLimitTest#datumOutputLimitsAreCatchableBeforeWritingToThePort": {
       "1": [
         "java_1516_intrinsiclimittest_datumoutputlimitsarecatchablebeforewritingtotheport_1"
@@ -21815,11 +21834,6 @@
     "IntrinsicLimitTest#stringAndUnicodeExpansionLimitsAreCatchable": {
       "1": [
         "java_intrinsic_limits::string_and_unicode_expansion_limits_are_catchable"
-      ]
-    },
-    "IntrinsicLimitTest#structuralHashCompoundConditionAndRecordDepthLimitsAreCatchable": {
-      "1": [
-        "java_intrinsic_limits::structural_hash_condition_and_record_depth_limits_are_catchable"
       ]
     },
     "IntrinsicLimitTest#uncaughtRestrictionDiagnosticsDoNotPoisonTheInteraction": {
@@ -33826,6 +33840,14 @@
     "java_1533_basenumericcontracttest_absolutevalueclearsthebinary64signandpreservesexactnumbers_1": [
       "declaration-30f3c007815c56c2af8a"
     ],
+    "java_1535_hashtablecontracttest_wideequalkeyscanbeinsertedupdatedandretrievedusingseparateallocations_1": [
+      "HASH-13",
+      "declaration-dd4cb102fcd7f7fec432"
+    ],
+    "java_1536_hashtablecontracttest_sharingandcyclelengthdonotaffectkeyswhoseunfoldingexceedsthehashbudget_1": [
+      "HASH-13",
+      "declaration-dd4cb102fcd7f7fec432"
+    ],
     "java_alignment_contracts::identifier_setters_accept_vector_dotted_and_nested_patterns_in_both_paths": [
       "ITP-001",
       "ITP-004"
@@ -35260,6 +35282,9 @@
     "java_intrinsic_limits::cancellation_remains_host_failure_with_a_language_handler": [
       "IL-02"
     ],
+    "java_intrinsic_limits::compound_condition_and_record_depth_limits_are_catchable": [
+      "IL-01"
+    ],
     "java_intrinsic_limits::decimal_exponent_outside_range_is_a_reader_restriction": [
       "IL-01"
     ],
@@ -35283,9 +35308,6 @@
       "IL-02"
     ],
     "java_intrinsic_limits::string_and_unicode_expansion_limits_are_catchable": [
-      "IL-01"
-    ],
-    "java_intrinsic_limits::structural_hash_condition_and_record_depth_limits_are_catchable": [
       "IL-01"
     ],
     "java_intrinsic_limits::uncaught_restriction_does_not_poison_interaction": [
@@ -36067,6 +36089,6 @@
       "declaration-ee3db47ba37fbc24ed78"
     ]
   },
-  "standard_report_sha256": "0dcbd979fbe5c6a9e32306f8d608c959a489c3718195885c9c88c8d04fbaead0",
-  "migration_report_sha256": "ac1edf013a81ef6589c396c420829bdc59ea54b350a7a2325c0abe5cffa18faa"
+  "standard_report_sha256": "d6a66aee692205c53b722f0e86ead5139225ee54286314ea3cfced92d28e1041",
+  "migration_report_sha256": "f7280333f9b90648f8298f59f23f18f343396ef8926e41c83a57ff067db6e98e"
 }
