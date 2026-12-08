@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-record-identity-28602cd-r01-filesystem-next",
+  "revision": "jvm-archive-b75462f-r01-archivekit-contracts",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "5c3cfedb667fdfead03f6f8ae471ff74897803fdac824f82664fde99e22d455b"
+  "current_jvm_archive_sha256": "16070817c1e543367d1b9bfe3c6e2c006544b2ddc710cf74a6ee64bebc8cc8ed"
 }

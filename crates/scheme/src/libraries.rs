@@ -537,3 +537,63 @@ mod resolution_limit_tests {
         assert_eq!(work.0.get(), 0);
     }
 }
+
+#[cfg(test)]
+mod composite_tests {
+    use super::*;
+
+    fn bindings(name: &str) -> Imports {
+        let source = alloc::format!("(rnrs {name} (6))");
+        let forms = crate::read(&source, &crate::Limits::default()).unwrap();
+        reference(&forms[0]).unwrap()
+    }
+
+    #[test]
+    fn exports_exact_component_bindings_at_run_and_expand() {
+        let composite = bindings("");
+        let phases = BTreeSet::from([BigInt::from(0), BigInt::from(1)]);
+        let mut names = BTreeSet::new();
+        for library in [
+            "base",
+            "unicode",
+            "bytevectors",
+            "lists",
+            "sorting",
+            "control",
+            "records syntactic",
+            "records procedural",
+            "records inspection",
+            "exceptions",
+            "conditions",
+            "io ports",
+            "io simple",
+            "files",
+            "programs",
+            "arithmetic fixnums",
+            "arithmetic flonums",
+            "arithmetic bitwise",
+            "syntax-case",
+            "hashtables",
+            "enums",
+        ] {
+            let component = bindings(library);
+            assert!(!component.is_empty(), "{library}");
+            for (name, binding) in component {
+                let exported = &composite[&name];
+                assert_eq!(exported.canonical, binding.canonical, "{library} {name}");
+                assert_eq!(exported.syntax, binding.syntax, "{library} {name}");
+                assert_eq!(exported.phases, phases, "{library} {name}");
+                names.insert(name);
+            }
+        }
+        assert_eq!(names, composite.keys().cloned().collect());
+        for excluded in [
+            "eval",
+            "set-car!",
+            "string-set!",
+            "scheme-report-environment",
+        ] {
+            assert!(!composite.contains_key(excluded), "{excluded}");
+        }
+    }
+}

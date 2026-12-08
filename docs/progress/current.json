@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T12:00:18.550532+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.493。移除 0，父任务新增及移除均为 0。",
-  "headline": "迁移 74bb2f7 的新文件系统和组合库合同",
-  "current_task_id": "T00-04",
-  "current_detail": "同一 JVM 目录的 74bb2f7 快照含 573 个文件，其中 14 个改动。生产改动集中在 FilePorts.java，涉及宿主文件系统解析相对路径、只读打开及删除的条件分类。两个新增 JUnit 方法已在原版和确定性 JVM 分别通过。Rust 侧需迁移宿主后端的跨阶段文件行为和组合库导出集合，复验后再切换正式基线。",
+  "updated": "2026-12-08T12:23:49.752848+00:00",
+  "scope_change": "新增小步 T06-04.517、T06-04.518。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "开始验收ZIP 文件端口与组合库版的四份发行归档",
+  "current_task_id": "T06-04",
+  "current_detail": "本次发行候选绑定 b75462f5 的原件，1344 个共享程序和 4580 个迁移断言均通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,370 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-migration",
+      "title": "绑定 4580 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a974b3b52930af8c9c9a46aee3177ff9a25b607a77b90dfba70c0414137f3995"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-archivekit-differential",
+      "title": "绑定 1344 个共享程序",
+      "detail": "差分 1344/1344 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-archivekit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "83f84623ce64c7159d6167929d67982d0eb814f6c29d16ded3a7138e6455a51e"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-source",
+      "title": "采用 b75462f 作为正式兼容基线",
+      "detail": "已对齐指定上游 b75462f。原版和确定性 JVM 各通过 1421 项，Rust 默认配置 3453 项、无默认特性 2891 项、迁移断言 4580 项、双 VM 共享程序 1344 项、R6RS 规范义务 412 项均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cc0ec9d0d533beeccc1cda25fb76b074c1fa3b5eba5688c151275bb110bcf242"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录身份与字节序勘误版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a1c1fc7dfd09648b37473b0dd59e9c700c1d34579ea1ff0cddb22c9f0b0e4e3b"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4d8b58878f3a07707fed240e03946a63aa2d0e1b717fa46b646e7649c065f766"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-rk3576",
+      "title": "生成可独立执行的记录身份与字节序勘误版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9e2c48fac58e210493fa8dc51571059b9e0623bd7b9b80358ed1109dc0894e29"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-arm",
+      "title": "记录身份与字节序勘误版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "609b8d2284283dab30bc1e6d14ef57a439a196ec67b2b21564c5ab763df740f8"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-final-differential",
+      "title": "完成 1344 个双 VM 共享程序的差分",
+      "detail": "差分 1344/1344 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-final-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "67d4d67a8307666b487b07ec26edb0b0b1eb15e3dfb07c4503c1ddde7f0f9299"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录身份与字节序勘误版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "07dbad7a690506dae34dbd44580d6e34f43c3f1de6cf149d448838157c0de17a"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-mcu-full-internal",
+      "title": "记录身份与字节序勘误版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b8d5b07fb921a2ed3f9d94faf56137df40209f1eaffaba1f0a52e8b8b1a09e62"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-mcu-full",
+      "title": "记录身份与字节序勘误版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "37da732a55a7faee556369275aee05fefa607d4170b82a79dccdbb37a9322952"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-cortex-m7-qemu",
+      "title": "记录身份与字节序勘误版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e8eeaa8c777a396cc4af15cc3d1c302accab18bff9dab7127df2dfce5c9eb037"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-index",
+      "title": "导出归档文件端口与组合库的双向索引",
+      "detail": "748 个声明、412 项义务和 1170 个 Rust 测试入口已关联。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "701baa62495c933516e36f2083843cfed1747d457c0e0742d1040452c81184ef"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-standard",
+      "title": "验证 412 项 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "114ab65a01f439c080f681df0490326643421117fde9ac8db29aad15f1f20888"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-migration",
+      "title": "完成自定义文件系统、ZIP 和组合库的断言迁移",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6550784a6d7b032e9e19808bb91412748da1cf5e9b23a420dc3a27461eee6d56"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-core",
+      "title": "逐名核对 core 配置的 2891 项测试",
+      "detail": "自动测试 2891/2891 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "188e562bd3493079ccd71e32716035e208df837d3eeb3d43049639c11e20fe77"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-std",
+      "title": "逐名核对 std 配置的 3453 项测试",
+      "detail": "自动测试 3453/3453 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "af9a39c0cb4697559d380b843d317c418f9adadc471b50282e0c968b834f7daa"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-focus",
+      "title": "修复归档夹具并通过两种配置的专项测试",
+      "detail": "已改用两种配置共有的 Vm 接口。默认配置 6/6、无默认特性 5/5，通过组合库绑定与双阶段、ZIP 重开、只读打开及删除的条件测试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-focus/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "51d45d563b058bbf1b24e8801a25d1625166ef496348d050c0c24d8abec90be2"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-portability-failure",
+      "title": "定位归档测试的无默认特性构建失败",
+      "detail": "初版 ZIP 测试依赖仅在 std 下导出的 Engine 和 EngineConfig，导致无默认特性工作区编译失败。已保留原始编译诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-portability-failure/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7e60294ea88041d8d94cae2e8f68ce76a975e60d8c80d17bd0c5108ece2bb8a8"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-review",
+      "title": "审查指定上游 b75462f 的 ZIP 局部写入合同",
+      "detail": "逐项核对 573 个文件，较 74bb2f7 有 11 项变更。生产修改集中在 FilePorts.java。ZIP 的输出及双向端口指定 no-truncate 后保留局部写入前后的字节，归档重开后仍可读取。原版和确定性 JVM 各通过 1421 个方法。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cb2a3d4f2a2bbd006ff3746a9871be14c65d833446cd49cbdfddb550f119e4f2"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-reference",
+      "title": "确定性参考 JVM 通过 1421 个方法",
+      "detail": "JVM原始JUnit 1421项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f24bc79d02ca4ba4f504aacae4dcc13d1a6dc72dc4ba11c970dcc12324e222c7"
+    },
+    {
+      "id": "jvm-archive-b75462f-r01-original",
+      "title": "原版 JVM 通过 1421 个方法",
+      "detail": "JVM原始JUnit 1421项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-archive-b75462f-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dfe8bf6e2e88295c9f695cfa9f23965e94af1315f00ce8b6ff9917d81b1190ea"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录身份与字节序勘误版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c88647037ea6967b8beec207eda45c1deeb97dc74f84795b61ae6c8b0c37fb27"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "11f3b1b44f0a368a9071e43ed347a965380b638a4d699b535066c0f4a9acd0ca"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录身份与字节序勘误版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "da51d97ef9a530fdee59655b6e555d1535f6f985e65241d66270ceb144c4633b"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 34,558 / 31,517 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dfc5c65ffe18b99bc845d8c585f0d170e2edac4412042eedab64108cf532e586"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "记录身份与字节序勘误版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c48657190db440c078b301a7833aa529cd89f0b72d4a717272e9e41eed050340"
+    },
+    {
+      "id": "jvm-record-identity-28602cd-r01-identitykit-sdk",
+      "title": "交付记录身份与字节序勘误版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-record-identity-28602cd-r01-identitykit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "28a8049eee26f0840d6ac9a09a0b1ae3c8e9f95d25c148f4692c7688c2d93221"
+    },
     {
       "id": "jvm-exit-10a338d-r01-publicnativekit-gates-19",
       "title": "核对该源码版本的 19 道软件发行检查",

@@ -45,7 +45,7 @@
     "core/src/test/java/parrot/lang/scheme/ExternalR6rsRegressionTest.java": "42e9d549f51ede5e2d1fb72db76e89cc9d173d0386f851c806f5dfa85531313a",
     "core/src/test/java/parrot/lang/scheme/FiberTest.java": "540c63b213ebb378d5b15befdea164c98590d6840e5ba276e6d49a425f6e011f",
     "core/src/test/java/parrot/lang/scheme/FilePortTest.java": "4da05ca8b8ebe5483262d3d31e180f3cf8c7d01a9c6bc80fa37cdfebaa0e762f",
-    "core/src/test/java/parrot/lang/scheme/FileProgramContractTest.java": "638a23b82670d6a91b72a7b07151d9ee93ba4a87988abed389e41b22599f8a6f",
+    "core/src/test/java/parrot/lang/scheme/FileProgramContractTest.java": "871ecaac107841782c2c39e351221c1cb87fe8a73fb0fc696b1196e77561b12a",
     "core/src/test/java/parrot/lang/scheme/FixnumTest.java": "7dc99f6288c2c687f32be10c09dd2e7296af53114a6c6e52922a4789ef816737",
     "core/src/test/java/parrot/lang/scheme/FlonumTest.java": "c80d84c8c4f2a728c8e1e4804de1dffc9f93489b72d23c64158d9cf7ddef5c88",
     "core/src/test/java/parrot/lang/scheme/GeneralSemanticsTest.java": "b4e978b734e9ef2f87727ab24a0e47e9159f899ffab34a6e64ea993ee58c4d99",
@@ -65,7 +65,7 @@
     "core/src/test/java/parrot/lang/scheme/LazyPromiseTest.java": "a2b46eae7ba8e225a0fff5f3d7e01167fe2f2e60cda30d6e0a061549c41161c5",
     "core/src/test/java/parrot/lang/scheme/LibraryImportIdentityTest.java": "01ebf57dcd98a3e13f2825b529e32435a1f1dfc09b2db195f5e9471b9d44eae6",
     "core/src/test/java/parrot/lang/scheme/LibraryInvocationTest.java": "35d1359dfa48ed6075efb0b9432350c6b40255c6bac3a815d32519bd4889a54b",
-    "core/src/test/java/parrot/lang/scheme/LibraryPhaseTest.java": "e1ad8b90cfacb1453b15713d2a5495241f67fa59f5f892c8b3a5081e0c909604",
+    "core/src/test/java/parrot/lang/scheme/LibraryPhaseTest.java": "7bf0f8ad40c987bb62a97b561f4a39e8363d60e3df89d8f1be06eacfd6dcd3cd",
     "core/src/test/java/parrot/lang/scheme/LibraryTest.java": "098976b5bd664347e4ce91bee9158fa438a54a29603e03412695ab36d96d852b",
     "core/src/test/java/parrot/lang/scheme/ListPrefixTraversalTest.java": "21583ee6be04d73bfcb1f154915b8aced1b45530d5e9a4c8f44bd6503f756c92",
     "core/src/test/java/parrot/lang/scheme/ListUtilityContractTest.java": "72124cbdd9de547ca470d2c11f08c72f0b0bc589678a72fdd21fa4122ff0b2ef",
@@ -8642,6 +8642,37 @@
       "assertions": [
         "RecordContractTest#fullUidRegistryStillAllowsFreshTypesInTheSameSession/1",
         "RecordContractTest#fullUidRegistryStillAllowsFreshTypesInTheSameSession/2"
+      ]
+    },
+    {
+      "rust_tests": [
+        "libraries::composite_tests::exports_exact_component_bindings_at_run_and_expand"
+      ],
+      "assertions": [
+        "LibraryPhaseTest#compositeExportsExactlyTheComponentBindingsAtRunAndExpand/1",
+        "LibraryPhaseTest#compositeExportsExactlyTheComponentBindingsAtRunAndExpand/2",
+        "LibraryPhaseTest#compositeExportsExactlyTheComponentBindingsAtRunAndExpand/3",
+        "LibraryPhaseTest#compositeExportsExactlyTheComponentBindingsAtRunAndExpand/4",
+        "LibraryPhaseTest#compositeExportsExactlyTheComponentBindingsAtRunAndExpand/5"
+      ]
+    },
+    {
+      "rust_tests": [
+        "java_files::archive::archive_working_directory_resolves_reads_writes_and_missing_names_across_phases"
+      ],
+      "assertions": [
+        "FileProgramContractTest#archiveWorkingDirectoryResolvesReadsWritesAndMissingNamesAcrossPhases/1",
+        "FileProgramContractTest#archiveWorkingDirectoryResolvesReadsWritesAndMissingNamesAcrossPhases/2"
+      ]
+    },
+    {
+      "rust_tests": [
+        "java_files::archive::zip_output_and_duplex_preserve_existing_bytes_with_no_truncate"
+      ],
+      "assertions": [
+        "FileProgramContractTest#zipOutputAndDuplexPreserveExistingBytesWithNoTruncate/1",
+        "FileProgramContractTest#zipOutputAndDuplexPreserveExistingBytesWithNoTruncate/2",
+        "FileProgramContractTest#zipOutputAndDuplexPreserveExistingBytesWithNoTruncate/3"
       ]
     }
   ]

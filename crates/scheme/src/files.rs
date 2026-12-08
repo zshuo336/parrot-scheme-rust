@@ -22,6 +22,8 @@ pub enum FileErrorKind {
     NotFound,
     AlreadyExists,
     Protection,
+    /// 底层文件系统只读。打开和删除分别产生对应的 R6RS 文件条件。
+    ReadOnly,
     Filename,
     Read,
     Write,
@@ -80,6 +82,7 @@ fn os_error(error: std::io::Error) -> FileError {
     let kind = match error.kind() {
         std::io::ErrorKind::NotFound => FileErrorKind::NotFound,
         std::io::ErrorKind::AlreadyExists => FileErrorKind::AlreadyExists,
+        std::io::ErrorKind::ReadOnlyFilesystem => FileErrorKind::ReadOnly,
         std::io::ErrorKind::PermissionDenied => FileErrorKind::Protection,
         _ => FileErrorKind::Filename,
     };
@@ -332,10 +335,12 @@ fn path(vm: &Vm, value: &Value) -> Result<String> {
         _ => Err(assertion("Expected filename string")),
     }
 }
-fn failure(vm: &mut Vm, filename: Value, error: FileError) -> Result<Action> {
+fn failure(vm: &mut Vm, operation: &str, filename: Value, error: FileError) -> Result<Action> {
     let kind = match error.kind {
         FileErrorKind::NotFound => "&i/o-file-does-not-exist",
         FileErrorKind::AlreadyExists => "&i/o-file-already-exists",
+        FileErrorKind::ReadOnly if operation == "%file-open" => "&i/o-file-is-read-only",
+        FileErrorKind::ReadOnly if operation == "delete-file" => "&i/o-file-protection",
         FileErrorKind::Protection => "&i/o-file-protection",
         _ => "&i/o-filename",
     };
@@ -389,6 +394,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         if filename.contains('\0') {
             return failure(
                 vm,
+                name,
                 args[0].clone(),
                 FileError {
                     kind: FileErrorKind::Filename,
@@ -405,7 +411,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             };
             return match result {
                 Ok(v) => Action::return_values([v]),
-                Err(e) => failure(vm, args[0].clone(), e),
+                Err(e) => failure(vm, name, args[0].clone(), e),
             };
         }
         let direction = vm.number(&args[1])?.as_index(2)?;
@@ -448,7 +454,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         let fs = vm.files.filesystem.as_ref().ok_or_else(unavailable)?;
         let handle = match fs.open(&filename, options) {
             Ok(handle) => handle,
-            Err(e) => return failure(vm, args[0].clone(), e),
+            Err(e) => return failure(vm, name, args[0].clone(), e),
         };
         let id = vm.files.serial;
         vm.files.serial = id
@@ -610,4 +616,22 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         )))?
     };
     Action::return_values([result])
+}
+
+#[cfg(all(test, feature = "std"))]
+mod os_error_tests {
+    use super::*;
+
+    #[test]
+    fn read_only_filesystem_is_distinct_from_access_denied() {
+        use std::io::ErrorKind;
+        assert!(matches!(
+            os_error(ErrorKind::ReadOnlyFilesystem.into()).kind,
+            FileErrorKind::ReadOnly
+        ));
+        assert!(matches!(
+            os_error(ErrorKind::PermissionDenied.into()).kind,
+            FileErrorKind::Protection
+        ));
+    }
 }

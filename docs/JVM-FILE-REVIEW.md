@@ -1,5 +1,13 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 归档文件端口与组合库导出
+
+从唯一上游 `../languages/parrot-scheme-jvm` 采集提交 `b75462f55c5cfbae6f48ed6eaa11a8be6c137175` 的 573 个文件。相对正式基线 `28602cd`，15 个文件有变更，生产 Java 改动集中在 `FilePorts.java`。原版与确定性参考各通过 1,421 个 JUnit 方法。[逐文件审查](progress/evidence/jvm-archive-b75462f-r01-review/report.json)
+
+专项用例使用独立 ZIP 文件验证展开期读取、运行期写入、eval 与缺失文件名，并复核输出与双向端口的局部写入。两个端口都将 `file` 改为 `fAle`，关闭归档后由 Python 标准库重新打开并逐字节读取。Rust 还验证了组合库在运行与展开阶段导出的绑定身份、21 个组成库的并集及 4 个排除名。首轮无默认特性构建暴露了测试对 std 宿主入口的依赖，改用 Vm 后两个配置分别通过 6/6 和 5/5 项专项。[原始失败](progress/evidence/jvm-archive-b75462f-r01-portability-failure/report.json) · [复验](progress/evidence/jvm-archive-b75462f-r01-focus/report.json)
+
+远端默认配置逐名通过 3,453 项，无默认特性通过 2,891 项。4,580 个迁移断言、1,344 个共享程序和 412 项规范义务均通过。[迁移](progress/evidence/jvm-archive-b75462f-r01-migration/report.json) · [软件验收](progress/evidence/jvm-archive-b75462f-r01-source/report.json)
+
 ## 2026-12-08 记录实例身份与固定宽度字节序
 
 从指定目录 `../languages/parrot-scheme-jvm` 采集提交 `28602cd1829da8b610adddf04298bf1c6c122377` 的 573 个文件。相对 `05952c0`，变更涉及记录测试、中文语言手册、两份规范义务清单及验证脚本。全部生产 Java 文件的摘要相同。原版与确定性 JVM 各通过 1,418 个 JUnit 方法。[逐文件审查](progress/evidence/jvm-record-identity-28602cd-r01-review/report.json)

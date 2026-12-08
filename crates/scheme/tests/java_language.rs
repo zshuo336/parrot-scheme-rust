@@ -22126,3 +22126,13 @@ fn java_1546_recordcontracttest_immutablerecordidentitypermitsbothchoicesonlyfor
         "((#t #t) (#f #f) (#f #f) #t #t)",
     );
 }
+
+#[test]
+fn java_1547_libraryphasetest_compositeexportsexactlythecomponentbindingsatrunandexpand_6() {
+    check(
+        "LibraryPhaseTest#compositeExportsExactlyTheComponentBindingsAtRunAndExpand/6",
+        "(import (rnrs (6))) (define-syntax file-error (lambda (form) (syntax-case form () ((k) (datum->syntax #'k (i/o-error? (make-i/o-read-error))))))) (list (file-error) (i/o-error? (make-i/o-write-error)))",
+        "write",
+        "(#t #t)",
+    );
+}

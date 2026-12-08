@@ -1,8 +1,8 @@
 {
   "standard": "R6RS",
   "complete_conformance": false,
-  "jvm_commit": "28602cd1829da8b610adddf04298bf1c6c122377",
-  "jvm_archive_sha256": "5c3cfedb667fdfead03f6f8ae471ff74897803fdac824f82664fde99e22d455b",
+  "jvm_commit": "b75462f55c5cfbae6f48ed6eaa11a8be6c137175",
+  "jvm_archive_sha256": "16070817c1e543367d1b9bfe3c6e2c006544b2ddc710cf74a6ee64bebc8cc8ed",
   "declarations": {
     "declaration-ca9907d525037e00baaf": {
       "signature": "<number> syntax",
@@ -15416,6 +15416,41 @@
         "FileProgramContractTest#exitTerminatesOnlyItsOwnEvaluationAndUsesDocumentedStatusTranslation"
       ]
     },
+    "FILE-NATIVE-NAME": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-9.html#node_sec_8.2.1",
+      "requirement": "文件名可使用宿主文件系统的路径字符串。嵌入时工作目录、运行期、eval 和宏展开使用同一提供者。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": [
+        "默认文件系统和 JDK ZIP 通过相对或绝对名称读写对应文件。"
+      ],
+      "negative": [
+        "不存在的归档文件引发包含输入文件名的 I/O 条件。"
+      ],
+      "bundle": "r6rs-file-program-obligations.json",
+      "methods": [
+        "FileProgramContractTest#archiveWorkingDirectoryResolvesReadsWritesAndMissingNamesAcrossPhases",
+        "FileProgramContractTest#hostWorkingDirectoryAppliesToFilesEvalAndMacroExpansion"
+      ]
+    },
+    "IO-FILE-CONDITIONS": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-9.html#node_sec_8.1",
+      "requirement": "文件不存在、独占创建遇到现有文件时报告相应的 &i/o-filename 子类型，保留提供的文件名。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": [
+        "现有输入支持读取，独占创建仅在目标不存在时成功。"
+      ],
+      "negative": [
+        "分别检查不存在和已存在的文件名、条件类型，并核对已有数据保留。"
+      ],
+      "bundle": "r6rs-file-program-obligations.json",
+      "methods": [
+        "FilePortTest#inputOptionsDoNotCreateOrTruncateAndMissingConditionsCarryTheFilename",
+        "FilePortTest#defaultOutputCreatesExclusivelyAndNeverTruncatesAnExistingFile",
+        "FileProgramContractTest#archiveWorkingDirectoryResolvesReadsWritesAndMissingNamesAcrossPhases"
+      ]
+    },
     "GEN-01": {
       "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-8.html#node_sec_5.1",
       "requirement": "程序与显式导入库的导出边界、初始化和可见绑定遵守程序/库划分。",
@@ -16861,6 +16896,22 @@
         "LibraryImportIdentityTest#explicitEvalAndExportedMacrosUseStructuralLibraryIdentity"
       ]
     },
+    "LIB-COMPOSITE": {
+      "section": "https://www.r6rs.org/final/html/r6rs-lib/r6rs-lib-Z-H-16.html",
+      "requirement": "组合库导出 21 个组件库的绑定，并将每个绑定同时导出到 run 和 expand。",
+      "strength": "要求",
+      "status": "已映射",
+      "positive": [
+        "逐项核对绑定对象、实际导入层级和键集合，并在两个阶段调用 I/O 条件构造器。"
+      ],
+      "negative": [
+        "显式排除四个独立库各自的专有绑定。"
+      ],
+      "bundle": "r6rs-library-import-obligations.json",
+      "methods": [
+        "LibraryPhaseTest#compositeExportsExactlyTheComponentBindingsAtRunAndExpand"
+      ]
+    },
     "LIV-001": {
       "section": "https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-10.html#node_sec_7.1",
       "requirement": "定义RHS与后续正文分别从左至右运行，定义先于所有正文。",
@@ -17613,7 +17664,8 @@
         "FilePortTest#outputOptionsCoverEveryCombinationForExistingAndMissingFiles",
         "FilePortTest#inputOptionsDoNotCreateOrTruncateAndMissingConditionsCarryTheFilename",
         "FilePortTest#defaultOutputCreatesExclusivelyAndNeverTruncatesAnExistingFile",
-        "FilePortTest#validatesAllOptionalArgumentsBeforeCreatingOrTruncating"
+        "FilePortTest#validatesAllOptionalArgumentsBeforeCreatingOrTruncating",
+        "FileProgramContractTest#zipOutputAndDuplexPreserveExistingBytesWithNoTruncate"
       ]
     },
     "PT-02": {
@@ -17803,7 +17855,8 @@
         "FilePortTest#outputOptionsCoverEveryCombinationForExistingAndMissingFiles",
         "FilePortTest#validatesAllOptionalArgumentsBeforeCreatingOrTruncating",
         "FilePortTest#textFilesStreamUnicodeDatumsAndCrLfWithTheRequestedTranscoder",
-        "FilePortTest#bidirectionalBinaryPortsSharePositionsAndOverwriteWithoutAppending"
+        "FilePortTest#bidirectionalBinaryPortsSharePositionsAndOverwriteWithoutAppending",
+        "FileProgramContractTest#zipOutputAndDuplexPreserveExistingBytesWithNoTruncate"
       ]
     },
     "PT-15": {
@@ -21481,6 +21534,14 @@
         "java_files::validate_before_side_effects"
       ]
     },
+    "FileProgramContractTest#archiveWorkingDirectoryResolvesReadsWritesAndMissingNamesAcrossPhases": {
+      "1": [
+        "java_files::archive::archive_working_directory_resolves_reads_writes_and_missing_names_across_phases"
+      ],
+      "2": [
+        "java_files::archive::archive_working_directory_resolves_reads_writes_and_missing_names_across_phases"
+      ]
+    },
     "FileProgramContractTest#exitTerminatesOnlyItsOwnEvaluationAndUsesDocumentedStatusTranslation": {
       "1": [
         "java_boundary_models::exit_status_translation_is_local_to_each_evaluation"
@@ -21506,6 +21567,25 @@
       ],
       "2": [
         "java_boundary_models::actual_file_deletion_keeps_filename_condition_and_removes_the_file"
+      ]
+    },
+    "FileProgramContractTest#hostWorkingDirectoryAppliesToFilesEvalAndMacroExpansion": {
+      "1": [
+        "java_files::host_working_directory_applies_to_files_eval_and_macro_expansion"
+      ],
+      "2": [
+        "java_files::host_working_directory_applies_to_files_eval_and_macro_expansion"
+      ]
+    },
+    "FileProgramContractTest#zipOutputAndDuplexPreserveExistingBytesWithNoTruncate": {
+      "1": [
+        "java_files::archive::zip_output_and_duplex_preserve_existing_bytes_with_no_truncate"
+      ],
+      "2": [
+        "java_files::archive::zip_output_and_duplex_preserve_existing_bytes_with_no_truncate"
+      ],
+      "3": [
+        "java_files::archive::zip_output_and_duplex_preserve_existing_bytes_with_no_truncate"
       ]
     },
     "FlonumTest#exactBinaryConversionsRoundTripRandomFiniteDoubleValues": {
@@ -22305,6 +22385,26 @@
       ],
       "4": [
         "java_boundary_models::version_matching_preserves_every_boolean_grammar_shape"
+      ]
+    },
+    "LibraryPhaseTest#compositeExportsExactlyTheComponentBindingsAtRunAndExpand": {
+      "1": [
+        "libraries::composite_tests::exports_exact_component_bindings_at_run_and_expand"
+      ],
+      "2": [
+        "libraries::composite_tests::exports_exact_component_bindings_at_run_and_expand"
+      ],
+      "3": [
+        "libraries::composite_tests::exports_exact_component_bindings_at_run_and_expand"
+      ],
+      "4": [
+        "libraries::composite_tests::exports_exact_component_bindings_at_run_and_expand"
+      ],
+      "5": [
+        "libraries::composite_tests::exports_exact_component_bindings_at_run_and_expand"
+      ],
+      "6": [
+        "java_1547_libraryphasetest_compositeexportsexactlythecomponentbindingsatrunandexpand_6"
       ]
     },
     "LibraryPhaseTest#reexportsAddAllExactIntegerLevelsThroughNestedImportTransforms": {
@@ -34006,6 +34106,9 @@
     "java_1546_recordcontracttest_immutablerecordidentitypermitsbothchoicesonlyforequivalentfields_1": [
       "REC-INSTANCE-EQUIVALENCE"
     ],
+    "java_1547_libraryphasetest_compositeexportsexactlythecomponentbindingsatrunandexpand_6": [
+      "LIB-COMPOSITE"
+    ],
     "java_alignment_contracts::identifier_setters_accept_vector_dotted_and_nested_patterns_in_both_paths": [
       "ITP-001",
       "ITP-004"
@@ -35230,6 +35333,14 @@
       "declaration-c0521f1132fe894a5d39",
       "declaration-f6ad43f6ada6c22c89e9"
     ],
+    "java_files::archive::archive_working_directory_resolves_reads_writes_and_missing_names_across_phases": [
+      "FILE-NATIVE-NAME",
+      "IO-FILE-CONDITIONS"
+    ],
+    "java_files::archive::zip_output_and_duplex_preserve_existing_bytes_with_no_truncate": [
+      "PT-01",
+      "PT-14"
+    ],
     "java_files::callback_values_and_escape": [
       "PT-06",
       "PT-20",
@@ -35253,6 +35364,7 @@
       "declaration-c0521f1132fe894a5d39"
     ],
     "java_files::exclusive_output": [
+      "IO-FILE-CONDITIONS",
       "PT-01",
       "PT-14",
       "declaration-21ba60c279e3cc9e1860",
@@ -35264,7 +35376,11 @@
       "declaration-f6ad43f6ada6c22c89e9",
       "declaration-f88f98bde5093dea3f66"
     ],
+    "java_files::host_working_directory_applies_to_files_eval_and_macro_expansion": [
+      "FILE-NATIVE-NAME"
+    ],
     "java_files::input_options": [
+      "IO-FILE-CONDITIONS",
       "PT-01",
       "declaration-0df7f81b1254758f6f9b",
       "declaration-6424398e6e1a3f9f5e3f",
@@ -35861,6 +35977,9 @@
       "declaration-ef5fd45e3fb16f82c7af",
       "declaration-f926f51bfc8420b9e48c"
     ],
+    "libraries::composite_tests::exports_exact_component_bindings_at_run_and_expand": [
+      "LIB-COMPOSITE"
+    ],
     "mixed_arithmetic_contract_tests::all_180_seeded_samples_match_independent_1800_digit_decimal_oracle": [
       "BN-21",
       "declaration-363e3f17a4d72ffb86ea",
@@ -36259,6 +36378,6 @@
       "declaration-ee3db47ba37fbc24ed78"
     ]
   },
-  "standard_report_sha256": "4baf9c9c07586c4fac627a2da1d3cfc0e1e24ccd04e5376dafd3ed2037b38c46",
-  "migration_report_sha256": "297d1de78176491ac04fd2a3487bb8ea317d6d8ed263fa2a5ec1c1a056917594"
+  "standard_report_sha256": "ed95306ef8f1ced71ac8ae30ad3c8547af98aa80d70a5e133b6bdcbbfbe43792",
+  "migration_report_sha256": "503a4f6b833905609221cf954ae4d5b92a7438214d417111282a0be13bd3b215"
 }

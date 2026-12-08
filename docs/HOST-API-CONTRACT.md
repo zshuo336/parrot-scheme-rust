@@ -218,6 +218,10 @@ no_std默认没有OS文件系统。FileSystem/FileHandle可接入VFS或端侧驱
 std默认配置当成文件沙箱。消费式close可以报告关闭失败，不能仅依赖Drop取得
 清理成功证明。细节见[端口与清理](PORTS-AND-FILE-CLEANUP.md)。
 
+`FileSystem` 驱动可用 `FileErrorKind::ReadOnly` 报告底层文件系统只读。打开文件时 Scheme 收到 `&i/o-file-is-read-only`，删除文件时收到 `&i/o-file-protection`。两者都保留调用者传入的文件名。宿主代码若穷举匹配 `FileErrorKind`，升级时需增加 `ReadOnly` 分支。标准库文件系统适配器会区分操作系统返回的只读文件系统与权限不足。
+
+归档和其他虚拟文件系统由宿主通过 `EngineConfig::filesystem` 或 `Vm::set_filesystem` 安装。驱动负责相对文件名的工作目录和绝对名的解析，以及显式指定 `no-truncate` 时保留写入区间以外的字节。项目 ZIP 合同测试使用 Python 3 标准库生成和重开测试归档。
+
 ## 结果、错误和资源
 
 Evaluation.output是显式标准输出，values为缓存的write摘要，objects保留类型化Root。

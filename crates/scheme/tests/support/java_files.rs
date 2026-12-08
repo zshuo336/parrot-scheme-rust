@@ -1,6 +1,8 @@
 use parrot_scheme_rust::{
     FileError, FileErrorKind, FileHandle, FileOptions, FileResult, FileSystem, Limits, Vm,
 };
+#[path = "java_archive.rs"]
+mod archive;
 #[path = "java_duplex_ports.rs"]
 mod duplex;
 use std::{
