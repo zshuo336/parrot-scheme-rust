@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-rc5-1dedf37-r01-ownerkit-cli-kit",
+  "revision": "jvm-rc5-1dedf37-r01-ownerkit-allocation-map",
   "active_task_ids": [
     "T00-01",
     "T00-02",

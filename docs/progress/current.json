@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T03:10:33.789977+00:00",
-  "scope_change": "新增小步 T06-02.228、T06-02.229。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "检查器内存恢复修订版 Linux CLI 安装升级与回滚",
-  "current_task_id": "T06-02",
-  "current_detail": "Linux CLI 通过 32 项安装、升级和回滚验证。独立解包运行 97 个场景和 19 个当前 JVM 共享示例。",
+  "updated": "2026-12-08T03:17:37.575424+00:00",
+  "scope_change": "新增小步 T04-04.332。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐源码位置复核当前 SDK 分配入口",
+  "current_task_id": "T04-04",
+  "current_detail": "当前 SDK 的 std / no_std 索引分别含 33,991 / 30,969 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-ownerkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 33,991 / 30,969 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-ownerkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9b944cd3a2dab995f779ce98abf7e3ad103f00a67fb376e3051b6e8ab9c0a896"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-ownerkit-sdk",
+      "title": "交付检查器内存恢复修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-ownerkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "71945f919170757cd31af435b02d992f54fb56985e3bf6c9d55099abefa4240b"
+    },
     {
       "id": "jvm-rc5-1dedf37-r01-ownerkit-cli-archive",
       "title": "发布 Linux CLI 离线包并从归档复验",
