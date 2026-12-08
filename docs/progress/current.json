@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T04:06:04.139382+00:00",
-  "scope_change": "新增小步 T04-04.341。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "核验续延捕获、恢复与风环境切换的内存拒绝",
+  "updated": "2026-12-08T04:08:40.022096+00:00",
+  "scope_change": "新增小步 T04-04.342。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "在两种端侧架构上复验多次续延恢复与记录 UID",
   "current_task_id": "T04-04",
-  "current_detail": "普通调用和 dynamic-wind 的续延捕获、恢复曾在两种配置及拒绝模式下出现 16 次进程中止。修订后再加入进入风环境时捕获的传递帧，两配置共 20 组，逐一重放 184 次实际分配拒绝。每次返回资源错误，原结果保留，回收后可重试。",
+  "current_detail": "4 个 R6RS 脚本检查多次恢复、相邻续延、多值接收及非生成式 UID。确定性 JVM、AArch64、Cortex-M7 两种堆共执行 16 次，输出逐字节符合各自期望。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-control-targets",
+      "title": "在两种端侧架构上复验多次续延恢复与记录 UID",
+      "detail": "4 个 R6RS 脚本检查多次恢复、相邻续延、多值接收及非生成式 UID。确定性 JVM、AArch64、Cortex-M7 两种堆共执行 16 次，输出逐字节符合各自期望。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-control-targets/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "273265a42f56061e84fba7872362e588e4302c89cb329b44a077ebe4aff57206"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-gate-progress-15",
+      "title": "软件退出与遗留问题逐条裁定",
+      "detail": "宽数输出修订已有 15/19 道发行检查取得同源码通过证据。待回读：AArch64 仿真、RK3576 板测包、四份归档摘要、两小时长稳。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-gate-progress-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "13bfcf6da6531d9f4a47a20830eb54817127966e9b2fc9446c7c24130c07b8fb"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-mcu-full-internal",
+      "title": "宽精确数分片输出修订版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "41f9f7b082cabc864c3510b1e3f9fe70870ab97cda13d363597d47c7ab803176"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-mcu-full",
+      "title": "宽精确数分片输出修订版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e6e43f4e967fdab621b1a07f77da7a51e14b8b313bdcb082ef30d11abb9c6582"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-radixkit-cortex-m7-qemu",
+      "title": "宽精确数分片输出修订版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-radixkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ce444f2cfa67439aa21780c3ede36bf4f7886125505c9f0aca92e8d502f6e076"
+    },
     {
       "id": "jvm-rc5-1dedf37-r01-continuation-denials",
       "title": "逐序号重放续延快照及恢复中的分配拒绝",
