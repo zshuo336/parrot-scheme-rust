@@ -1,5 +1,11 @@
 # JVM 实现文件逐项审查
 
+## 2026-12-08 RC5 复建清单与 SDK 验证说明
+
+本次审查从唯一上游 `../languages/parrot-scheme-jvm` 采集提交 `1dedf37`。569 个文件中，567 个内容相同。变动的两个文件是 `.github/rebuild.json` 和 `docs/VERIFICATION.md`。归档 SHA-256 为 `b111f481f46a4239eeb3f797835440cd7dcde774b639ebf9ffc2dd74366eab8c`。[逐文件审查](progress/evidence/jvm-rc5-1dedf37-r01-scope/report.json)
+
+RC5 清单指定 `b71efb8` 为发行源码，增加候选版复建标记，并记录 1,413 个测试及两个 JAR 的 SHA-256。验证文档补充从仓外 SDK 执行两小时长稳的命令。JVM 语言实现、标准库、测试和共享语料均与该发行源码逐文件一致。独立构建机对 `1dedf37` 原版和确定性参考各执行 1,413 个测试，均无失败、错误或跳过。[原版 JVM](progress/evidence/jvm-rc5-1dedf37-r01-original/report.json) · [确定性 JVM](progress/evidence/jvm-rc5-1dedf37-r01-reference/report.json)
+
 ## 2026-12-08 数值精度和精确复数整数幂
 
 本批从配置的唯一 JVM 目录读取提交 `b71efb8` 的 569 个文件。`8de72ef` 修改了数值精度的读写，`b71efb8` 进一步修改精确整数幂。两次更新各涉及 16 个文件。原版和确定性参考 JVM 在后一快照各通过 1,413 个方法。[上游文件审查](progress/evidence/jvm-complex-power-b71efb8-r01-scope/report.json)

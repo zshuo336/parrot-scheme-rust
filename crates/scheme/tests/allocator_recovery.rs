@@ -3844,3 +3844,30 @@ fn evaluation_snapshot_retries_after_each_real_allocation() {
     assert_eq!(vm.eval("(+ 14 28)").unwrap().values, ["42"]);
     println!("snapshot allocations {}", calls);
 }
+
+#[test]
+fn wide_precision_denial_recovers_through_the_last_formatting_slice() {
+    const NAME: &str = "wide_precision_denial_recovers_through_the_last_formatting_slice";
+    const CHILD: &str = "PARROT_SCHEME_PRECISION_DENIAL";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["real", "complex"]);
+        return;
+    };
+    let value = match allocation_mode(&mode) {
+        "real" => "-0.0",
+        "complex" => "1.5-2.25i",
+        _ => unreachable!(),
+    };
+    let init = format!(
+        "(define n {value}) (define width (+ (expt 2 4096) 1))
+                        (define digits (number->string width)) (define saved 'original)"
+    );
+    let program = "(set! saved (number->string n 10 width))";
+    let unchanged = "(and (eq? saved 'original) (= width (string->number digits)))";
+    let expected = if value == "-0.0" {
+        "(and (string=? saved (string-append \"-0.0|\" digits)) (eqv? n (string->number saved)))"
+    } else {
+        "(and (string=? saved (string-append \"1.5|\" digits \"-2.25|\" digits \"i\")) (eqv? n (string->number saved)))"
+    };
+    assert!(check_call_recovery("number->string", &init, program, unchanged, expected) > 0);
+}

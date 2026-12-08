@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T01:53:37.724608+00:00",
-  "scope_change": "新增小步 T06-02.173、T06-02.174。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "数值精度和复数整数幂合批修订版 Linux CLI 安装升级与回滚",
-  "current_task_id": "T06-02",
-  "current_detail": "Linux CLI 通过 32 项安装、升级和回滚验证。独立解包运行 97 个场景和 19 个当前 JVM 共享示例。",
+  "updated": "2026-12-08T02:00:43.054805+00:00",
+  "scope_change": "新增小步 T00-04.165、T00-04.166。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "1dedf37 的原版与确定性 JVM 在指定构建机各通过 1413 个测试方法，失败、错误及跳过均为零",
+  "current_task_id": "T00-04",
+  "current_detail": "1dedf37 的原版与确定性 JVM 在指定构建机各通过 1413 个测试方法，失败、错误及跳过均为零。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-rc5-1dedf37-r01-reference",
+      "title": "复验 RC5 确定性 JVM",
+      "detail": "JVM原始JUnit 1413项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5e61c4388825587aaf3dce037aff4cc69d786e5c07c50421309d619d170ec803"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-original",
+      "title": "复验 RC5 原版 JVM",
+      "detail": "JVM原始JUnit 1413项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "87b358b8f3968c455e43fd3191fc2acae2297c29ca2154acb7d21a8a1a4608b0"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 3 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ac1f6ec47a76e6dfe8df618becec63a0d56ff21026ee2a43b3b4ba82f74b36a2"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 33,942 / 30,920 条 MIR 调用。48 项源码位置检查通过，另对 8 个十进制与精确取整入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cc43417b36c0624fadc35f3149825b09ef5842ea1bf546e0bda1a34c4c396362"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-precision-denial",
+      "title": "验证宽精度后缀打印和恢复到同一 VM",
+      "detail": "以 2^4096+1 为打印精度，双配置分别对负零和复数执行单次及持续内存拒绝，共 68 次，其中首片以后的分配 44 次。每次均返回资源条件，保留原绑定，同 VM 回收重试后可读回。首轮复数期望串漏写 i，已用独立 JVM 和 Rust 程序确认并修正测试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-precision-denial/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5eee1051354a1de6768b64b3074fc57a7407d808c55101183339e85b2f16d278"
+    },
+    {
+      "id": "jvm-complex-power-b71efb8-r01-numeric-sdk",
+      "title": "交付数值精度和复数整数幂合批修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-b71efb8-r01-numeric-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0c7fafe5b66ed372784f31b7275de614530a86092561a87157141e013f1b7502"
+    },
+    {
+      "id": "jvm-rc5-1dedf37-r01-scope",
+      "title": "逐文件审查唯一上游的 RC5 复建与长稳变更",
+      "detail": "逐文件核对指定 JVM 路径的 1dedf37 快照。569 个文件中 567 个内容相同，2 个改动为 RC5 复建清单与仓外 SDK 长稳说明。RC5 指定 b71efb8，语言、标准库、测试及语料一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-rc5-1dedf37-r01-scope/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c73b98b562e14b1905a35c563f522da1c17c11c50cacdd67abc8f654a2e3f09b"
+    },
     {
       "id": "jvm-complex-power-b71efb8-r01-numeric-cli-archive",
       "title": "发布 Linux CLI 离线包并从归档复验",
