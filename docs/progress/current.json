@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-07T23:57:16.718791+00:00",
-  "scope_change": "新增小步 T06-04.227、T06-04.228。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "精确取整修订版 AArch64 仿真全部共享语料",
-  "current_task_id": "T06-04",
-  "current_detail": "AArch64 双配置仿真合计 7,063 项通过，含 1,336 个共享程序，板测包已重新构建校验。",
+  "updated": "2026-12-07T23:59:34.972289+00:00",
+  "scope_change": "新增小步 T06-02.152。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "宽哈希键与宿主结果修订版 Linux 双构建逐字节核对",
+  "current_task_id": "T06-02",
+  "current_detail": "两份隔离的 Linux release 构建生成完全相同的 CLI 和两份 rlib。两个 CLI 均在工作区外返回 42。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-linux-repeat",
+      "title": "宽哈希键与宿主结果修订版 Linux 双构建逐字节核对",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e788a28442718299ef45e8d577f31cea7b368e78d66a718313944f8c931802b3"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-software-exit-initial",
+      "title": "软件退出与遗留问题逐条裁定",
+      "detail": "逐项核对 61 个父任务及关闭记录。宽结构键与宿主结果候选的 19 道软件发行检查当前已有 0 道同源码通过报告。该 JVM 批次登记的 1 份失败报告中，1 份已关联专项复验，0 份尚待裁定。分片时延、分配拒绝全覆盖、两种真机、设备性能及签名继续跟踪。 宿主结果分配拒绝、宽结构键和当前源码摘要分别对应已登记的修正报告。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-software-exit-initial/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f97df96e2aa973c86d27d1e1d70a1f9682cefff24abc76cf70e0e5fbff3564b3"
+    },
+    {
+      "id": "jvm-wide-577bb6f-r01-wide-source",
+      "title": "切换唯一上游快照并合并一轮完整验收",
+      "detail": "远端工作区与冻结快照均切至 577bb6f。宽结构键、宿主结果复制和缓存打印诊断合用一次完整回归。原取整修订版四份归档、索引、内存位置和宿主验收已封存，两小时压力使用独立 SDK。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-wide-577bb6f-r01-wide-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "63762c6900b3ca50d5faf4ac903a2ca5f306fcaf158c8cd59af8af8dec9badde"
+    },
+    {
+      "id": "jvm-nan-ccae001-r01-rounding-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-nan-ccae001-r01-rounding-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6406f265464739101a8f34d495605a1f9d04bfca8a2d05b29003bb88b1d22dbe"
+    },
     {
       "id": "jvm-nan-ccae001-r01-rounding-rk3576",
       "title": "生成可独立执行的精确取整修订版 RK3576 板测包",

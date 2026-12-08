@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-nan-ccae001-r01-rounding-arm-kit",
+  "revision": "jvm-wide-577bb6f-r01-wide-repeat",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "1b8f6b4b04a22ef065f4c836ed6435c03653ecb7bb299480d35a4760dc54de9e"
+  "current_jvm_archive_sha256": "cd803b195942ae74f5a2a3418864c98bd72e576b754fe47c0544c58388e85988"
 }
