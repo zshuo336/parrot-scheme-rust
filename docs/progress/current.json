@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T15:57:01.754296+00:00",
-  "scope_change": "更新小步 T06-04.1066，标记为已移除。其全部发行验收并入 T06-04.1078。父任务无增删。",
-  "headline": "模板版单独打包已并入子树匹配版",
+  "updated": "2026-12-09T16:19:06.589956+00:00",
+  "scope_change": "更新 T06-04.1078 为已移除，其 19 项验收归入 T06-04.1092。父任务无增删。",
+  "headline": "子树版制品回归并入列表匹配版",
   "current_task_id": "T06-04",
-  "current_detail": "已将中间模板版的单独打包并入子树匹配版，保留原 156 次编译期恢复和双配置 M7 证据。下一版一次核对 19 项发行条件。进行中的 Reader 长稳和两次源码切换照常执行。",
+  "current_detail": "撤回尚在排队的子树版单独打包，19 项发行门槛并入列表匹配版。前一版两小时长稳及两个在途源码接入继续运行。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,162 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-syntax-spine-release-merged",
+      "title": "移除子树版单独打包",
+      "detail": "撤回尚在排队的子树版单独打包，19 项发行门槛并入列表匹配版。前一版两小时长稳及两个在途源码接入继续运行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-spine-release-merged/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2ba21ae1c93655ce96558bfd89c8e0e89d72f8a089118e45aa9c4c5b4eb4ab51"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-spine-release-queue",
+      "title": "安排列表、模板修订合批发行",
+      "detail": "长形参、运行时列表匹配合并执行一次制品回归。前序 Reader 的发行持有源码共享锁，本批在取得构建根接入收据后启动 19 项验收。两种 M7 故障注入配置已单独验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-spine-release-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "85007024d33d6e9b3a4a7cbb1adfc47e9d4b8a4feabaad05fee29546e10e4c9f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-spine-core",
+      "title": "登记列表匹配修订的 core 工作区逐名结果",
+      "detail": "自动测试 2998/2998 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-spine-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "70a63cc8b3e2131acde1aa9efc737a0f3ae44aff92c812b384241df6ea22236d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-spine-std",
+      "title": "登记列表匹配修订的 std 工作区逐名结果",
+      "detail": "自动测试 3578/3578 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-spine-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3fd982b506caecc99eafe2ddcfff6b6f2f4bcc0b3e52f81455b5910b24422c3c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-spine-m7-full",
+      "title": "复验 M7 仿真上匹配语法子树时的内存拒绝恢复",
+      "detail": "Cortex-M7 仿真使用16 MiB 堆和完整库，对运行时匹配列表、向量和剩余列表执行 24 次分配拒绝。每个真实标识符分配点分别测试单次和持续拒绝，返回资源错误，原 VM 保留旧绑定并重试得到 42。每次销毁后活跃堆为零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-spine-m7-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "61a6e02ecd8d1f667835e3fffc4cd03ac4c1245258aad8a885258c078d6eb31a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-spine-m7-small",
+      "title": "复验 M7 仿真上匹配语法子树时的内存拒绝恢复",
+      "detail": "Cortex-M7 仿真使用1 MiB 堆和语法扩展库，对运行时匹配列表、向量和剩余列表执行 24 次分配拒绝。每个真实标识符分配点分别测试单次和持续拒绝，返回资源错误，原 VM 保留旧绑定并重试得到 42。每次销毁后活跃堆为零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-spine-m7-small/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b0b3a85f02ca63cea8a9b76592005ebbef4a466491bd5afdd9212df361cebbcb"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-spine-replay",
+      "title": "重放列表预遍历修订后的共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-spine-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5c8e5a3d5d4dbe79da90981116b5c21e58ab524384670aeda354816677798628"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-spine-candidate",
+      "title": "降低运行时语法匹配的重复复制与单片耗时",
+      "detail": "512 项剩余列表的最长单片中位数从 572.0 降至 209.5 微秒，嵌套列表从 566.8 降至 198.0 微秒。检查 cdr 链时只遍历，匹配时构造 car。双配置各有 12 个实际标识符分配点，各 24 次单次或持续拒绝均能在原 VM 恢复。112 个边界程序在 JVM 与两版 Rust 的结果全部一致。一般语法匹配的分片与板上预算继续跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-spine-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6d7e25a9480a6cf5fcaa882aa3bdad967c5ebb4a4373ebc1458b28e4ba341f9d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-spine-standard",
+      "title": "核对当前 JVM 快照及 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-spine-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9e3f01586261152841f40bc96a48b1ede4deb650bb3bbb94c534ea0d604e6f50"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-spine-migration",
+      "title": "逐项核对列表遍历修订后的 JVM 断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-spine-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3a8319e479eaa24eb6c5c18a0ddc454703b518825baac004d5e0d8b353768d2c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-leaf-focused",
+      "title": "验证原子语法直接复制的成本及故障恢复",
+      "detail": "独立候选复制原子时直接写入结果。512 项剩余列表执行时累计申请从 1,836,908 降至 1,179,628 字节，最长分片中位数从 571.3 降至 511.3 微秒。嵌套列表从 567.2 至 579.5 微秒，仍需减少预遍历的重复物化。双配置的 96 次拒绝均可恢复。此候选尚待合批验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-leaf-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "71921501a57ff5a04f3993ca5bf1664eafc78053b447167b6d32ef87d74e1fa5"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-subtree-slice",
+      "title": "降低运行时语法匹配的重复复制与单片耗时",
+      "detail": "远端同一 CPU 交错实测 96 次，每次 run_slice(1)。512 项输入时，剩余列表的最长单片中位数从 480.2 升至 586.0 微秒，嵌套列表从 442.0 升至 561.1 微秒。下一步检查列表预遍历时重复复制首项的开销；板上预算仍待实测。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-subtree-slice/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e6fc7bebd3c79b7b9cc6c755752a2cbe4e3d5bee520b3397115b1d6f752205dc"
+    },
     {
       "id": "power-strict-e97107c-r01-syntax-subtree-release-merged",
       "title": "将模板版单独发行合并到子树匹配版",

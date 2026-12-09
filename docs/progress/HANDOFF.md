@@ -1,5 +1,11 @@
 # JVM 对标与 Rust 验收交接
 
+## 运行时列表匹配与分配恢复
+
+当前唯一 JVM 上游为 `../languages/parrot-scheme-jvm`，本轮快照为 `e97107c7`。列表模式沿 cdr 检查环，捕获元素时才复制 car。在远端 Linux 上交错测量每组八次，512 项剩余列表的最长单片中位数从 572.0 降至 209.5 微秒，嵌套列表从 566.8 降至 198.0 微秒。112 个边界程序在 JVM 与修订前后的 Rust 上逐项一致。此前的时延回退保留在同一任务的证据历史中。[遍历与计时](evidence/power-strict-e97107c-r01-syntax-spine-candidate/report.json)
+
+std 与 no_std 工作区分别通过 3,578 和 2,998 项。4,637 项迁移断言、493 条 R6RS 义务、1,380 个共享程序均核对通过。两种宿主配置和两种 Cortex-M7 仿真配置各执行 24 次单次或持续内存拒绝，原 VM 均可重试。板上时延待设备实测。接续制品验收可读取指定构建根的 `.runtime/syntax-spine-e97107c-r01/release-queue.log`。[共享程序](evidence/power-strict-e97107c-r01-syntax-spine-replay/report.json) · [小堆仿真](evidence/power-strict-e97107c-r01-syntax-spine-m7-small/report.json) · [完整库仿真](evidence/power-strict-e97107c-r01-syntax-spine-m7-full/report.json) · [发行排程](evidence/power-strict-e97107c-r01-syntax-spine-release-queue/report.json)
+
 ## 运行时语法匹配的内存恢复
 
 以指定 JVM 仓库 `../languages/parrot-scheme-jvm` 的 `e97107c7` 为参考。运行 `syntax-case` 时，列表、向量及剩余列表中的长标识符原先在双配置各 48 次内存拒绝下导致进程终止。修订在复制子标识符和剩余列表时检查分配结果，编译器合成的不可变记录、模式体与语法计划可共享。相同 96 次拒绝全部返回资源错误，同一 VM 的旧绑定及原程序重试均得到 42。[修复复验](evidence/power-strict-e97107c-r01-syntax-subtree-candidate/report.json) · [原始故障](evidence/power-strict-e97107c-r01-syntax-subtree-before/report.json)

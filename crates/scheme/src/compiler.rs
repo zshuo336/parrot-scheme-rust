@@ -378,6 +378,10 @@ pub(crate) struct ReferenceBoundary {
 impl Datum {
     // 用显式栈复制子树，避免深列表占用宿主调用栈。
     pub(crate) fn try_copy(&self, cancellation: &crate::Cancellation) -> Result<Datum> {
+        if !matches!(self, Self::List(..) | Self::Vector(..)) {
+            cancellation.check()?;
+            return self.copy_atom(cancellation);
+        }
         let storage = |_| Error::allocation_failed("Cannot copy syntax data");
         let mut pending = Vec::new();
         let mut output = Vec::new();
@@ -414,34 +418,36 @@ impl Datum {
                     Datum::List(children, tail, node.source().cloned())
                 }
             } else {
-                match node {
-                    Datum::Symbol(name, span) => {
-                        Datum::Symbol(crate::syntax::identifier_text(name)?, span.clone())
-                    }
-                    Datum::Identifier(id) => {
-                        Datum::Identifier(crate::syntax::copy_output_identifier(id, &id.key)?)
-                    }
-                    Datum::Literal(value, span) => {
-                        Datum::Literal(value.copy_for_location(Some(cancellation))?, span.clone())
-                    }
-                    Datum::Constant(value) => {
-                        Datum::Constant(value.copy_for_location(Some(cancellation))?)
-                    }
-                    Datum::Boolean(value, span) => Datum::Boolean(*value, span.clone()),
-                    Datum::Unspecified => Datum::Unspecified,
-                    Datum::Core(name) => Datum::Core(name),
-                    Datum::Builtin(name) => Datum::Builtin(name),
-                    Datum::Embedded(value) => Datum::Embedded(value.clone()),
-                    Datum::PatternBody(body) => Datum::PatternBody(body.clone()),
-                    Datum::RecordSetup(setup) => Datum::RecordSetup(setup.clone()),
-                    Datum::SyntaxPlan(plan) => Datum::SyntaxPlan(plan.clone()),
-                    Datum::List(..) | Datum::Vector(..) => unreachable!(),
-                }
+                node.copy_atom(cancellation)?
             };
             output.try_reserve(1).map_err(storage)?;
             output.push(value);
         }
         Ok(output.pop().expect("syntax root"))
+    }
+
+    fn copy_atom(&self, cancellation: &crate::Cancellation) -> Result<Self> {
+        Ok(match self {
+            Datum::Symbol(name, span) => {
+                Datum::Symbol(crate::syntax::identifier_text(name)?, span.clone())
+            }
+            Datum::Identifier(id) => {
+                Datum::Identifier(crate::syntax::copy_output_identifier(id, &id.key)?)
+            }
+            Datum::Literal(value, span) => {
+                Datum::Literal(value.copy_for_location(Some(cancellation))?, span.clone())
+            }
+            Datum::Constant(value) => Datum::Constant(value.copy_for_location(Some(cancellation))?),
+            Datum::Boolean(value, span) => Datum::Boolean(*value, span.clone()),
+            Datum::Unspecified => Datum::Unspecified,
+            Datum::Core(name) => Datum::Core(name),
+            Datum::Builtin(name) => Datum::Builtin(name),
+            Datum::Embedded(value) => Datum::Embedded(value.clone()),
+            Datum::PatternBody(body) => Datum::PatternBody(body.clone()),
+            Datum::RecordSetup(setup) => Datum::RecordSetup(setup.clone()),
+            Datum::SyntaxPlan(plan) => Datum::SyntaxPlan(plan.clone()),
+            Datum::List(..) | Datum::Vector(..) => unreachable!(),
+        })
     }
 
     pub(crate) fn copy_list_tail(

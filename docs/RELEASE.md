@@ -4,6 +4,16 @@
 
 创建源码修订的共享句柄时，字节 Reader 和 VM 提交都可以返回资源错误。保留的源码切片在 Reader 释放后仍然有效。工作区三个包同步升为 0.3.0，直接依赖 `Arc<SourceIdentity>` 的宿主需要迁移。 [宿主迁移示例](SOURCE-SDK.md) · [内存拒绝与双配置验收](progress/evidence/power-strict-e97107c-r01-source-revision-workspace/report.json)
 
+## 12 月 9 日四份已验归档（JVM e97107c7）
+
+库注册和导出宏修订通过全部 19 项软件发行检查，含离线 SDK 重建、两小时长稳、安装升级回滚、AArch64 与 Cortex-M7 仿真。Linux CLI、源码 SDK、M7 仿真固件与 RK3576 板测包绑定保存点 `20261209T133918Z-6586386a`。在远端构建根进入 `dist` 后可执行以下命令复核四个归档。[19 项发行检查](progress/evidence/power-strict-e97107c-r01-librarywalkkit-gates-19/report.json) · [四包摘要](progress/evidence/power-strict-e97107c-r01-librarywalkkit-checksums/report.json)
+
+```sh
+sha256sum -c parrot-scheme-power-strict-e97107c-r01-librarywalkkit-SHA256SUMS
+```
+
+后续列表匹配修订的语言验收与发行队列单独登记。物理板时延与生产签名仍待验收。[列表匹配验收](progress/evidence/power-strict-e97107c-r01-syntax-spine-candidate/report.json) · [实时进度](http://127.0.0.1:8783/PROJECT_TODO.html)
+
 ## 12 月 8 日候选交付（JVM b25c9e2）
 
 这四份归档含宽指数的内存拒绝恢复和复平方根舍入修正。它们绑定 JVM 提交 `b25c9e2` 和保存点 `20261207T192438Z-a34a5c5c`。核对构建机上的交付目录可执行下列命令。[四件归档验收](progress/evidence/jvm-release-tag-b25c9e2-r01-combined-checksums/report.json)

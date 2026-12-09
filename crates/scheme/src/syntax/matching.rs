@@ -39,6 +39,31 @@ mod syntax_subtree_copy_tests {
     }
 
     #[test]
+    fn checking_a_wrapped_list_spine_does_not_allocate_its_elements() {
+        let mut vm = Vm::default();
+        let parent = triomphe::Arc::new(Wrapped {
+            datum: Datum::List(
+                vec![Datum::Literal(
+                    crate::Datum::Bytevector(vec![42; 8192]),
+                    None,
+                )],
+                None,
+                None,
+            )
+            .into(),
+            context: triomphe::Arc::new(Context::default()),
+        });
+        let cursor = Cursor::Wrapped(parent, 0);
+        let live = vm.heap.live;
+        limit(&mut vm, 8);
+        assert!(cursor.check_list_input(&mut vm, 0).unwrap());
+        assert_eq!(vm.heap.live, live);
+        // 真正捕获 car 时仍须为复制的数据计费。
+        assert!(matches!(cursor.uncons(&mut vm, 0), Err(e) if e.kind == ErrorKind::Resource));
+        assert_eq!(vm.heap.live, live);
+    }
+
+    #[test]
     fn materializing_a_suffix_charges_only_its_retained_elements_and_tail() {
         let mut vm = Vm::default();
         let parent = triomphe::Arc::new(Wrapped {
@@ -660,14 +685,21 @@ fn visit_pair(vm: &Vm, seen: &mut ActiveObjects, cursor: &Cursor) -> Result<()> 
 }
 
 impl Cursor {
-    fn validate_list(&self, vm: &mut Vm, depth: usize) -> Result<()> {
+    // 点对可以匹配带尾部的模式。先检查整个 cdr 链是否有环，匹配时再构造 car。
+    fn check_list_input(&self, vm: &mut Vm, depth: usize) -> Result<bool> {
         let mut cursor = self.clone();
         let mut seen = ActiveObjects::default();
+        let mut found_pair = false;
         loop {
             visit_pair(vm, &mut seen, &cursor)?;
-            let Some((_, rest)) = cursor.uncons(vm, depth)? else {
-                return Ok(());
+            let Some(rest) = cursor.advance(vm, depth, None)? else {
+                return if found_pair {
+                    Ok(true)
+                } else {
+                    cursor.empty(vm, depth)
+                };
             };
+            found_pair = true;
             cursor = rest;
         }
     }
@@ -704,16 +736,25 @@ impl Cursor {
         }
     }
     fn uncons(&self, vm: &mut Vm, depth: usize) -> Result<Option<(Value, Self)>> {
+        let mut head = Value::Unspecified;
+        Ok(self
+            .advance(vm, depth, Some(&mut head))?
+            .map(|rest| (head, rest)))
+    }
+    fn advance(&self, vm: &mut Vm, depth: usize, head: Option<&mut Value>) -> Result<Option<Self>> {
         tick(vm, depth)?;
         match self {
             Self::Value(v) => match vm.heap.get_optional(v) {
                 Some(object) if object.is_pair() => {
                     let (car, cdr, _) = vm.heap.pair_fields(v).expect("pair fields");
-                    Ok(Some((car.clone(), Self::Value(cdr))))
+                    if let Some(head) = head {
+                        *head = car.clone();
+                    }
+                    Ok(Some(Self::Value(cdr)))
                 }
                 Some(Object::Syntax(s)) => match s.datum.as_ref() {
-                    Datum::List(..) => Self::Wrapped(s.clone(), 0).uncons(vm, depth + 1),
-                    Datum::Embedded(v) => Self::Value(v.clone()).uncons(vm, depth + 1),
+                    Datum::List(..) => Self::Wrapped(s.clone(), 0).advance(vm, depth + 1, head),
+                    Datum::Embedded(v) => Self::Value(v.clone()).advance(vm, depth + 1, head),
                     _ => Ok(None),
                 },
                 _ => Ok(None),
@@ -726,19 +767,22 @@ impl Cursor {
                     ));
                 };
                 if let Some(d) = items.get(*index) {
-                    Ok(Some((
-                        child(vm, d, parent)?,
-                        Self::Wrapped(parent.clone(), index + 1),
-                    )))
+                    if let Some(head) = head {
+                        *head = child(vm, d, parent)?;
+                    }
+                    Ok(Some(Self::Wrapped(parent.clone(), index + 1)))
                 } else if let Some(tail) = tail {
-                    Self::Value(child(vm, tail, parent)?).uncons(vm, depth + 1)
+                    Self::Value(child(vm, tail, parent)?).advance(vm, depth + 1, head)
                 } else {
                     Ok(None)
                 }
             }
-            Self::Items(items, index) => Ok(items
-                .get(*index)
-                .map(|v| (v.clone(), Self::Items(items.clone(), index + 1)))),
+            Self::Items(items, index) => Ok(items.get(*index).map(|v| {
+                if let Some(head) = head {
+                    *head = v.clone();
+                }
+                Self::Items(items.clone(), index + 1)
+            })),
         }
     }
     fn empty(&self, vm: &mut Vm, depth: usize) -> Result<bool> {
@@ -798,8 +842,7 @@ fn matches<'a>(
         }
         Pattern::List(pattern, tail) => {
             let cursor = Cursor::Value(v.clone());
-            cursor.validate_list(vm, depth + 1)?;
-            if cursor.uncons(vm, depth + 1)?.is_none() && !cursor.empty(vm, depth + 1)? {
+            if !cursor.check_list_input(vm, depth + 1)? {
                 return Ok(false);
             }
             sequence(vm, pattern, tail.as_deref(), cursor, captures, depth + 1)
