@@ -687,9 +687,8 @@ fn error(message: &str) -> Error {
     Error::try_message(ErrorKind::Compile, message)
 }
 fn symbol(d: &Datum) -> Result<String> {
-    d.as_symbol()
-        .map(ToString::to_string)
-        .ok_or_else(|| error("Expected identifier"))
+    let name = d.as_symbol().ok_or_else(|| error("Expected identifier"))?;
+    crate::syntax::identifier_text(name)
 }
 fn list(xs: Vec<Datum>) -> Datum {
     Datum::list(xs)
@@ -1250,12 +1249,18 @@ impl Compiler<'_> {
             let mut bindings = BTreeMap::new();
             for (key, id) in &scope.bindings {
                 realm_bindings::reserve_region_entry(self.expansion, key, 0)?;
-                bindings.insert(key.clone(), IdentifierBinding::Macro(*id));
+                bindings.insert(
+                    crate::syntax::identifier_text(key)?,
+                    IdentifierBinding::Macro(*id),
+                );
             }
             if let Some(index) = scope.runtime {
                 for (key, slot) in &self.scopes[index] {
                     realm_bindings::reserve_region_entry(self.expansion, key, slot.len())?;
-                    bindings.insert(key.clone(), IdentifierBinding::Runtime(slot.clone()));
+                    bindings.insert(
+                        crate::syntax::identifier_text(key)?,
+                        IdentifierBinding::Runtime(crate::syntax::identifier_text(slot)?),
+                    );
                 }
             }
             scope.region = Some(self.realm.append_region(bindings, self.expansion)?);
@@ -1295,7 +1300,11 @@ impl Compiler<'_> {
                 if let Some(origin) = &id.definition {
                     syntax_rules::copy_work::definition(self, origin)?;
                 }
-                return Ok(id.definition.clone());
+                return id
+                    .definition
+                    .as_ref()
+                    .map(|origin| crate::syntax::copy_definition((&origin.key, &origin.regions)))
+                    .transpose();
             }
         }
         datum
@@ -1308,7 +1317,7 @@ impl Compiler<'_> {
         syntax_rules::copy_work::text(self, key)?;
         Ok(DefinitionReference {
             regions: self.active_definition_regions()?,
-            key: key.into(),
+            key: crate::syntax::identifier_text(key)?,
         })
     }
 
@@ -1601,20 +1610,22 @@ impl Compiler<'_> {
                 copy_work::text(self, key)?;
                 let binding = self.owned_syntax_binding(datum)?;
                 let definition = self.definition_reference(datum)?;
-                Datum::Identifier(Box::new(Identifier {
-                    name: name.clone(),
-                    key: key.clone(),
+                Datum::Identifier(crate::syntax::syntax_box(Identifier {
+                    name: crate::syntax::identifier_text(name)?,
+                    key: crate::syntax::identifier_text(key)?,
                     binding,
                     reference,
                     definition,
                     source: datum.source().cloned(),
-                }))
+                })?)
             }
             Datum::List(items, tail, source) => {
                 let items = self.syntax_items(items, depth + 1)?;
                 let tail = if let Some(tail) = tail {
                     copy_work::charge(self, core::mem::size_of::<Datum>() as u64, 1)?;
-                    Some(Box::new(self.syntax_datum(tail, depth + 1)?))
+                    Some(crate::syntax::syntax_box(
+                        self.syntax_datum(tail, depth + 1)?,
+                    )?)
                 } else {
                     None
                 };
@@ -1652,7 +1663,7 @@ impl Compiler<'_> {
             | ResolvedBinding::Unbound(s) => syntax_rules::copy_work::text(self, s)?,
             ResolvedBinding::Macro(_) => {}
         }
-        Ok(binding.map_name(|s| String::from(*s)))
+        crate::syntax::copy_binding(binding)
     }
     fn push_scope(&mut self, scope: impl IntoIterator<Item = String>) -> Result<()> {
         let mut cursor = self.fresh;
@@ -2233,7 +2244,10 @@ impl Compiler<'_> {
                     self.expansion.cancellation.check()?;
                 }
                 if locals.get(slot) != Some(name) {
-                    locals.insert(slot.clone(), name.clone());
+                    locals.insert(
+                        crate::syntax::identifier_text(slot)?,
+                        crate::syntax::identifier_text(name)?,
+                    );
                 }
             }
         }
@@ -2401,7 +2415,7 @@ impl Compiler<'_> {
         }
     }
     fn macro_id(&self, d: &Datum) -> Option<usize> {
-        if let IdentifierBinding::Macro(id) = self.identifier_binding(d) {
+        if let ResolvedBinding::Macro(id) = self.identifier_binding_ref(d) {
             Some(id)
         } else {
             None
@@ -3390,7 +3404,7 @@ impl Compiler<'_> {
         };
         let mut scope = BTreeSet::new();
         for name in params.iter().chain(rest.iter()) {
-            if !scope.insert(name.clone()) {
+            if !scope.insert(crate::syntax::identifier_text(name)?) {
                 return Err(error("Duplicate lambda formal"));
             }
         }
@@ -3893,7 +3907,7 @@ impl Compiler<'_> {
     }
     fn compile_atom(&mut self, f: usize, d: &Datum) -> Result<()> {
         if d.as_symbol()
-            .is_some_and(|name| self.pattern_binding(name).is_some())
+            .is_some_and(|name| self.pattern_dimension(name).is_some())
         {
             return Err(error("Pattern variable outside a syntax template"));
         }
@@ -4119,7 +4133,7 @@ impl Compiler<'_> {
                     return Err(error("set! requires identifier and value"));
                 }
                 let name = symbol(&args[0])?;
-                if self.pattern_binding(&name).is_some() {
+                if self.pattern_dimension(&name).is_some() {
                     return Err(error("Cannot assign a pattern variable"));
                 }
                 let binding = self.identifier_binding(&args[0]);

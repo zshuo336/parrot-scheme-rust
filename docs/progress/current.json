@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T14:30:04.156909+00:00",
-  "scope_change": "新增小步 0。更新小步 T04-04.08、T04-04.09、T04-03.19。移除 0，父任务新增及移除均为 0。",
-  "headline": "更新 Reader 时延与单次、持续内存拒绝三个进行中条目",
+  "updated": "2026-12-09T15:07:57.869279+00:00",
+  "scope_change": "新增小步 T04-04.908。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "重放长标识符修订后的共享程序",
   "current_task_id": "T04-04",
-  "current_detail": "已将 32 组主机和 8 组 Cortex-M7 仿真的故障结果登记到对应的单次、持续拒绝条目。宽列表的 Reader 条目已补入同源码时延和容量证据。通用扩容、其余分配位置及设备实测继续跟踪。",
+  "current_detail": "当前修订在 1,380 个共享程序上的输出及退出结果与固定 JVM 参考相符。长标识符宏展开及模板内存拒绝继续按专项失败记录跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-identifier-binding-replay",
+      "title": "重放长标识符修订后的共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-binding-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6607ded61d7aee0b513f8130b62796c2f1cff1b36f9530ad4323a1a46901d281"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifier-binding-candidate",
+      "title": "验收 lambda 形参内存恢复和语言回归",
+      "detail": "4,099 字节 lambda 形参的 9 个实际申请点在 std、no_std 各经单次及持续拒绝，36 次均向宿主返回资源错误，随后同一 VM 保留旧绑定并重试得到 42。双配置工作区逐名通过 3,576 和 2,996 项，1,380 个共享程序与当前 JVM 的已验输出相同。模板和宏的其余内存拒绝另有失败记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-binding-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6c74632fce2d64b17352d5a1231d3772fae9a8b6be5c735901b3594ae61c190d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifier-binding-standard",
+      "title": "核对当前 JVM 快照及 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-binding-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "725da98b49e64fea19d638ec98a627b088d04f04ae1e57f474dc6b98bf820b41"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifier-binding-migration",
+      "title": "逐项核对长标识符修订后的 JVM 断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-binding-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fde2d790465e1d973872e40c15ef97aadcb6ce810664ec900edcf2a171a971f8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifier-binding-pending",
+      "title": "定位语法模板与宏展开剩余的内存拒绝",
+      "detail": "两种配置分别进行了 102 次长标识符分配故障注入，各有 64 次恢复。每种配置仍有 38 次 SIGABRT，其中标识符语法常量 8 次、点对语法常量 8 次、局部宏 22 次。继续处理模板深复制及宏展开；基线各有 86 次终止。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-binding-pending/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "420b8f8f6a90238f1eeffc66b9a9adfd6b0b971a24768692ab90f2faf51bb58e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-long-identifier-allocation-before",
+      "title": "复现长标识符的编译期内存拒绝",
+      "detail": "在已通过语言回归的 Reader 候选编译长标识符。单次及持续拒绝下，两种配置各运行 116 个独立进程，各有 30 次返回资源错误并在原 VM 重试成功，86 次收到 SIGABRT。覆盖 lambda、标识符语法常量、点对语法常量、局部宏。修复后逐入口复验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-long-identifier-allocation-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7e45e3e1d73f3c9b55ce491c47085378182904c93d3e7843abe5ab4e54dbd8c3"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nativeexportkit-soak",
+      "title": "从0.3.0 原生导出分片和恢复版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nativeexportkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1da1d5580dcb9a9995c216859e1cfea4e1fdeeaf15ab88c14ded83c219923a0c"
+    },
     {
       "id": "power-strict-e97107c-r01-datum-comments-open-reader",
       "title": "宽列表及长标记的 Reader 边界",

@@ -6333,3 +6333,61 @@ fn compiler_input_copy_rejects_payload_allocation_and_retries() {
     vm.try_collect_garbage().unwrap();
     assert_eq!(vm.eval(&program).unwrap().values, ["42"]);
 }
+
+#[test]
+fn lambda_formal_allocation_failures_preserve_the_vm() {
+    const TEST: &str = "lambda_formal_allocation_failures_preserve_the_vm";
+    const CHILD: &str = "PARROT_SCHEME_LAMBDA_FORMAL_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["formal"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "formal");
+    limit_injection_to_current_thread();
+    const BYTES: usize = 4099;
+    let formal = "x".repeat(BYTES);
+    let program = format!("((lambda ({formal}) (+ {formal} 1)) saved)");
+    EXACT_BYTES.store(BYTES, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+
+    // 在相同初始状态下逐次拒绝一次匹配申请，直到整次编译不再触发故障。
+    for skip in 0.. {
+        let mut vm = Vm::default();
+        vm.eval("(define saved 41)").unwrap();
+        let mut input = vm.prepare_named("formal.ss", &program).unwrap();
+        assert!(
+            input
+                .read_slice(std::num::NonZeroUsize::MAX)
+                .unwrap()
+                .is_ready()
+        );
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        SKIP_EXACT_MATCHES.store(skip, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = input.start();
+        ACTIVE.store(false, Ordering::Relaxed);
+        let denied = FAILED_BYTES.load(Ordering::Relaxed);
+        if denied == 0 {
+            result.unwrap();
+            assert!(skip > 0);
+            loop {
+                match vm.run_slice(4096).unwrap() {
+                    parrot_scheme_rust::RunState::Complete(value) => {
+                        assert_eq!(value.values, ["42"]);
+                        return;
+                    }
+                    parrot_scheme_rust::RunState::Yielded => {}
+                    #[cfg(feature = "std")]
+                    parrot_scheme_rust::RunState::Waiting { .. } => {
+                        panic!("unexpected wait in a pure lambda")
+                    }
+                }
+            }
+        }
+        assert_eq!(denied, BYTES);
+        assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.eval("(+ saved 1)").unwrap().values, ["42"]);
+        assert_eq!(vm.eval(&program).unwrap().values, ["42"]);
+    }
+}

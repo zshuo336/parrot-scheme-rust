@@ -179,16 +179,22 @@ impl Compiler<'_> {
         });
         Ok(())
     }
-    pub(super) fn pattern_binding(&self, name: &str) -> Option<(String, usize)> {
-        if self.macro_id(&s(name)).is_some() {
-            return None;
-        }
-        self.pattern_scopes
+    pub(super) fn pattern_dimension(&self, name: &str) -> Option<usize> {
+        let (slot, dimension) = self
+            .pattern_scopes
             .iter()
             .rev()
-            .find_map(|scope| scope.get(name))
-            .filter(|(slot, _)| self.slot(name) == *slot)
-            .cloned()
+            .find_map(|scope| scope.get(name))?;
+        if self.slot_ref(name) == slot
+            && !matches!(
+                self.scoped_binding_ref(name, None),
+                ResolvedBinding::Macro(_)
+            )
+        {
+            Some(*dimension)
+        } else {
+            None
+        }
     }
     fn pattern(
         &mut self,
@@ -206,7 +212,7 @@ impl Compiler<'_> {
             ));
         }
         if let Some(name) = d.as_symbol() {
-            if self.keyword(d).as_deref() == Some("_") {
+            if self.keyword_ref(d) == Some("_") {
                 return Ok(Pattern::Any);
             }
             if let Some(literal) = literals.get(name) {
@@ -214,7 +220,7 @@ impl Compiler<'_> {
                 self.reserve_wrapper_nodes(1)?;
                 return Ok(Pattern::Literal(boxed_node(literal.clone())?));
             }
-            if self.keyword(d).as_deref() == Some("...") {
+            if self.keyword_ref(d) == Some("...") {
                 return Err(invalid("Misplaced pattern ellipsis"));
             }
             if dimensions.contains_key(name) {
@@ -261,7 +267,7 @@ impl Compiler<'_> {
         while i < items.len() {
             let repeat = items
                 .get(i + 1)
-                .is_some_and(|d| self.keyword(d).as_deref() == Some("..."));
+                .is_some_and(|d| self.keyword_ref(d) == Some("..."));
             if repeat && repeated {
                 return Err(invalid(
                     "Only one repeated subpattern is permitted in a sequence",
@@ -299,7 +305,7 @@ impl Compiler<'_> {
                 let name = d
                     .as_symbol()
                     .ok_or_else(|| invalid("Expected literal identifier"))?;
-                if matches!(self.keyword(d).as_deref(), Some("_" | "...")) {
+                if matches!(self.keyword_ref(d), Some("_" | "...")) {
                     return Err(invalid("Invalid literal identifier"));
                 }
                 copy_work::entry(self, name)?;
@@ -520,7 +526,7 @@ impl Compiler<'_> {
             ));
         }
         if let Some(name) = d.as_symbol() {
-            if let Some((_, dimension)) = self.pattern_binding(name) {
+            if let Some(dimension) = self.pattern_dimension(name) {
                 if dimension > level {
                     return Err(invalid("Pattern variable outside its repetition dimension"));
                 }
@@ -537,7 +543,7 @@ impl Compiler<'_> {
                     axes: level - dimension..level,
                 });
             }
-            if !escaped && self.keyword(d).as_deref() == Some("...") {
+            if !escaped && self.keyword_ref(d) == Some("...") {
                 return Err(invalid("Misplaced template ellipsis"));
             }
         }
@@ -556,7 +562,7 @@ impl Compiler<'_> {
             && !vector
             && items
                 .first()
-                .is_some_and(|d| self.keyword(d).as_deref() == Some("..."))
+                .is_some_and(|d| self.keyword_ref(d) == Some("..."))
         {
             if items.len() != 2 || tail.is_some() {
                 return Err(invalid("Ellipsis escape requires one template"));

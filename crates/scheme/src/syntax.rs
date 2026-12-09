@@ -1016,7 +1016,7 @@ fn strip_datum(vm: &mut Vm, d: &Datum, depth: usize, active: &mut ActiveObjects)
         _ => vm.import(&d.runtime()?, false, depth),
     }
 }
-fn syntax_box<T>(value: T) -> Result<Box<T>> {
+pub(crate) fn syntax_box<T>(value: T) -> Result<Box<T>> {
     <Box<T> as fallible_collections::FallibleBox<T>>::try_new(value)
         .map_err(|_| Error::allocation_failed("Syntax node allocation failed"))
 }
@@ -1027,7 +1027,9 @@ pub(crate) fn identifier_text(value: &str) -> Result<String> {
     Ok(copy)
 }
 
-fn copy_binding(binding: crate::compiler::ResolvedBinding<&str>) -> Result<IdentifierBinding> {
+pub(crate) fn copy_binding(
+    binding: crate::compiler::ResolvedBinding<&str>,
+) -> Result<IdentifierBinding> {
     use crate::compiler::ResolvedBinding::*;
     Ok(match binding {
         Runtime(s) => Runtime(identifier_text(s)?),
@@ -1038,7 +1040,7 @@ fn copy_binding(binding: crate::compiler::ResolvedBinding<&str>) -> Result<Ident
     })
 }
 
-fn copy_definition((key, regions): (&str, &[usize])) -> Result<DefinitionReference> {
+pub(crate) fn copy_definition((key, regions): (&str, &[usize])) -> Result<DefinitionReference> {
     let mut copy = Vec::new();
     copy.try_reserve_exact(regions.len())
         .map_err(|_| Error::allocation_failed("Syntax definition regions allocation failed"))?;

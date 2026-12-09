@@ -1,5 +1,11 @@
 # JVM 对标与 Rust 验收交接
 
+## 长标识符的编译期内存恢复
+
+从 Rust 根目录解析 `../languages/parrot-scheme-jvm`，当前固定提交为 `e97107c7`。4,099 字节的 lambda 形参在 std 和 no_std 中各通过 18 次故障注入。两种工作区配置分别通过 3,576 项和 2,996 项，逐项核对了 4,637 个 JVM 迁移断言、493 项 R6RS 义务和 1,380 个共享程序。[合批证据](evidence/power-strict-e97107c-r01-identifier-binding-candidate/report.json)
+
+两种配置各剩 38 次编译期内存故障导致进程终止。标识符模板和点对模板各占 8 次，局部宏占 22 次。远端 `.runtime/identifier-binding-sweep-e97107c/retained-std.json` 和 `retained-core.json` 保留用例、分配序号及进程退出码。后续复验先处理编译器发射语法模板时复制整份模板的路径，再处理宏展开。设备验收与发行仍按各自任务跟踪。[故障记录](evidence/power-strict-e97107c-r01-identifier-binding-pending/report.json)
+
 ## 当前 JVM 基线与远端续接
 
 以 Rust 仓库根目录为起点，唯一 JVM 上游为 `../languages/parrot-scheme-jvm`。VM 入口为其中的 `core/src/main/java/parrot/lang/scheme/Engine.java`。工作区与上游 main 均为 `e97107c78f59285b4a52203c0f0a0d76e7c369b3`。已将工作区逐文件清单与远端实际归档比对，602 个文件的名称、内容及执行权限全部一致。归档 SHA-256 为 `865816071bda33acc2c4ca99e86cd8ff198eed9950edba9485598537db4f646d`。[来源配置](../../compat/current-jvm-source.json) · [本次核对](evidence/power-strict-e97107c-r01-canonical-checkout-confirmed/report.json)
