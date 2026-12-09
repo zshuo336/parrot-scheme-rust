@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T03:47:56.227646+00:00",
-  "scope_change": "新增小步 T04-03.229。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "启用已验收的长端口读取修订",
-  "current_task_id": "T04-03",
-  "current_detail": "正式远端工作区已启用长端口读取修订，语言源码、四个新增回归入口和当前规范索引均与合批报告摘要一致。",
+  "updated": "2026-12-09T04:03:15.144280+00:00",
+  "scope_change": "新增小步 0。更新小步 T04-04.22。移除 0，父任务新增及移除均为 0。",
+  "headline": "核验当前 SDK 的宿主流、授权及异步令牌复制",
+  "current_task_id": "T04-04",
+  "current_detail": "从当前端口修订版 SDK 解包，逐件核对 382 份源码输入。实测宿主流、授权句柄和异步完成令牌的复制，std 7 次、no_std 3 次，均为零堆申请，两次对照均成功拒绝。对应 MIR 调用 21 / 7 处。已按当前源码重建全表，默认和无默认特性配置仍待逐位置核验 674 / 642 处。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,279 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-copy-branches",
+      "title": "核验当前 SDK 的宿主流、授权及异步令牌复制",
+      "detail": "从当前端口修订版 SDK 解包，逐件核对 382 份源码输入。实测宿主流、授权句柄和异步完成令牌的复制，std 7 次、no_std 3 次，均为零堆申请，两次对照均成功拒绝。对应 MIR 调用 21 / 7 处。已按当前源码重建全表，默认和无默认特性配置仍待逐位置核验 674 / 642 处。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-copy-branches/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6afae76e9a39d1cf35f5a51b6e4cc98cc686edb1fa785f0a70ee0472241d9491"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "端口读取修订版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2d83cc6f6c63f62aa7d61ec789a50f906838f8b788f988452e31cd3c2315606c"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "54c3e0c13e9121807b2d7d2cdefe00a174871e70779fa1d19b1ea65afe725f85"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-canonical-release-input",
+      "title": "复核唯一 JVM 目录与当前发行验收输入",
+      "detail": "从指定的 languages/parrot-scheme-jvm 重新采集 4944df6，602 个文件的路径、内容与可执行位逐项匹配构建机归档。核对原版和修正版 JVM 各 1,446 个方法、4,633 个迁移断言、1,374 个双 VM 程序的既有报告，四份报告均引用这一快照。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-canonical-release-input/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f2606a3f071f92905a17c6eabc850de3ff994d65f5ef00ae91b7ce858fb2dac6"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "端口读取修订版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2dff814bbff013e24698a7a61b638daf429f415fe008aca0437395b198cecea1"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 36,175 / 33,115 条 MIR 调用。106 项源码位置检查通过，另对 37 个来源元数据、Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "75dc40802062b478fd9024130cd4d584c20ec7d4058a77f5e1c9e41391c4e36d"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-sdk",
+      "title": "交付端口读取修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "21e58fa95967ee56f86da711ad94542eaaa813067b30a962c0f3d7b77868d73b"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-retired-nested-debug-libs",
+      "title": "释放历史候选的调试库中间文件",
+      "detail": "清理 44 个已停用至少 48 小时的候选中的 2,718 个 Rust debug 库中间文件，按文件系统实际分配块计 7.11 GiB。仅处理独占 Cargo 锁、无活动进程且无其它硬链接的 rmeta 与 rlib。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-retired-nested-debug-libs/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2559b360a659b7a7f2d42351d3a67500373955a796fd3c249259b47ab52af199"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-candidate-path",
+      "title": "校正发行脚本指向的 Rust 候选目录",
+      "detail": "首轮发行脚本的候选路径误指前一版，工作区、M7 和 AArch64 三条任务在构建前均被源码摘要校验截下。修正目录后重新核对当前候选、正式目录和已验收源码摘要，双配置测试清单通过，交叉目标分别按独立收据验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-candidate-path/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3bd0b9fee1551967d107ffbd629bc22344460fb65fa726dd8e9673f6dbcec8fe"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "端口读取修订版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7accac4db497f69df8178e06bbd5b7b679af34d7cc028afff6bc86a0c9f357c6"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 20 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ddaf44a865f665c2950af9d41efc5e9be3d25eb4c0c3d5fe7fec570e5ec83646"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-install",
+      "title": "端口读取修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f03e690cef7f36bf15219da76e18de13922d6bd742668d91491d8249d059d20e"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "端口读取修订版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0adb46444483295aa0fe4d95421252de9482a09fe20d86947676d0ce72cca5cc"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-linux-repeat",
+      "title": "核验端口读取修订版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cb3c81f2e19bf8dcc43f7890917cf4144f11441582823afd73e0f70959f1334b"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "端口读取修订版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "23005733afb40820fff4ee3d2ae92daf4a24055cb403e784ec7f4d0173259f28"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-workspace",
+      "title": "端口读取修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,541 项、排除 CLI 的无默认特性配置 2,964 项，核验了已合批端口读取候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f8f06635e078cb7a9aae912bde83635b0b4372eb1950ead6854772dd8185391d"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-gates-5",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "端口读取修订版已有 5/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-gates-5/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7328360cadb76eeb0988abf25245f276a37cb258b9a5661a5080aa870e1aeaf5"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3f60b74eb7fa5706ff58cc7c9e5da7f9101a84b814229df71838f9a3855bb2d4"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "端口读取修订版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0aee0ea71091c681e9210d5beafe561eae50a236827183f5527a12c05def2d31"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-migration",
+      "title": "绑定 4633 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d57a39f7e04d418f12b8ff6e5df1c637b04813d6858643686837a8a4699736bf"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-differential",
+      "title": "绑定 1374 个共享程序",
+      "detail": "差分 1374/1374 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2b464ce026e9272639c7608a76be255affe59fee0428677122c276f4eaf03125"
+    },
     {
       "id": "jvm-model-all-4944df6-r01-port-cancel-promoted",
       "title": "启用已验收的长端口读取修订",
