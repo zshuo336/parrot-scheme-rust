@@ -2,6 +2,10 @@
 
 当前 JVM 上游为 `../languages/parrot-scheme-jvm`。本机在 Rust 项目执行 `python3 tools/current_jvm.py 新批次名`，会只读采集整个 Git 工作区，并打印提交、文件数、归档 SHA-256 和快照位置。默认将 `input.json` 和 `input.tar` 写到仓库外的 `~/.cache/parrot-scheme-rust/jvm-snapshots/新批次名/`。也可以用 `--output-dir 目录` 指定其他仓外位置。将两件输入传到远端项目的 `.runtime/新批次名/`，再将 `compat/current-jvm-source.json` 的快照路径、清单及归档 SHA-256 同步更新。原版 JUnit 和双 VM 差分默认读取这份配置。历史批次的快照脚本仅供复现当时的记录。
 
+快照切换后，在远端执行 `bash tools/env-run.sh python3 tools/review_jvm_update.py --previous-snapshot .runtime/前一批次/input.json --report docs/evidence/新批次-inventory.json`。当前版本从来源配置读取，上一版从同一上游的快照读取。报告记录两边的提交、工作区状态和归档摘要，并逐项列出新增、删除、内容或权限变化。用新的报告文件名保留每次复核结果。
+
+要重新生成自动迁移的 Rust 测试和标准库声明，运行 `bash tools/env-run.sh python3 tools/migrate_java_tests.py --output-dir .runtime/新批次-generated`。工具使用同一份快照和项目内的 JDK，在新目录中生成测试、声明、AST 清单和摘要。人工映射见 `compat/current-java-manual.json`，执行验收使用 `tools/run_java_tests.py`。
+
 根据用户要求，从本次迁移开始，当前电脑只编辑、同步源码与读取报告，不运行编译器或测试。所有 Rust 构建、Java 参考编译、测试迁移生成和验证都在指定远端执行。
 
 - 主机：`${SCHEME_REMOTE_HOST}`，SSH 端口 `1922`。

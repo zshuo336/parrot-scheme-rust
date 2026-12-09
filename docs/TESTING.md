@@ -442,9 +442,9 @@ bash tools/env-run.sh python3 tools/run_source_sdk_review.py \
 
 ```sh
 bash tools/env-run.sh python3 tools/run_jvm_review.py \
-  --upstream-archive .env/b6aed90-language-junit.tar \
+  --historical-reference --upstream-archive .env/b6aed90-language-junit.tar \
   --report docs/evidence/jvm-original-b6aed90-repeat.json
-bash tools/env-run.sh python3 tools/audit_current_jvm_migration.py \
+bash tools/env-run.sh python3 tools/audit_current_jvm_migration.py --historical-reference \
   --junit docs/evidence/jvm-original-b6aed90-repeat.json \
   --migration docs/evidence/migration-realm-records-20261127-r02.json \
   --sdk docs/evidence/sdk-realm-records-20261127-r02.json \

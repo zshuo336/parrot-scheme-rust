@@ -130,10 +130,12 @@ def main():
     if ROOT != (Path.home() / 'parrot/lang/scheme'):
         raise SystemExit('只允许在指定远端执行')
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--historical-reference', action='store_true', required=True,
+                        help='复现历史提交 b6aed90 的证据。当前入口为 tools/run_java_tests.py')
     for name in ('junit', 'migration', 'sdk', 'report'):
         parser.add_argument('--'+name, required=True, type=Path)
     args = parser.parse_args()
-    for p in vars(args).values():
+    for p in (args.junit, args.migration, args.sdk, args.report):
         p.resolve().relative_to(ROOT/'docs/evidence')
     result = dict(success=False, execution=context())
     with args.report.open('x') as output:

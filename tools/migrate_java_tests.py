@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -18,35 +19,42 @@ def rust_string(value):
 
 
 def main():
+    from current_java_migration import MANUAL, current_catalog
+    from current_jvm import current_manifest
+
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--java-root', type=Path, required=True)
-    parser.add_argument('--java-home', type=Path, required=True)
+    parser.add_argument('--output-dir', type=Path, required=True,
+                        help='远端 .runtime 下的新目录，用于审查生成的 Rust 和清单')
     args = parser.parse_args()
-    runtime = ROOT / '.runtime/test-catalog'
-    runtime.mkdir(parents=True, exist_ok=True)
-    subprocess.run([str(args.java_home / 'bin/javac'), '-encoding', 'UTF-8', '-d', str(runtime),
-                    str(ROOT / 'tools/JavaTestCatalog.java')], check=True)
-    raw = subprocess.check_output([str(args.java_home / 'bin/java'), '-cp', str(runtime), 'JavaTestCatalog', str(args.java_root)], text=True)
-    catalog = json.loads(raw)
-    # 保留既有人工移植的完整场景；新增 AST 能力只接管尚未迁移的断言。
-    manual_ids = set()
-    for path in sorted((ROOT / 'compat').glob('manual*tests.json')):
-        manifest = json.loads(path.read_text())
-        manual_ids.update(entry['id'] for entry in manifest.get('cases', []))
-        for group in manifest.get('groups', []):
-            manual_ids.update(f"{group['method']}/{index}" for index in group['assertions'])
+    if ROOT != Path.home() / 'parrot/lang/scheme':
+        parser.error('只允许在指定远端执行')
+    out = (ROOT / args.output_dir).resolve()
+    out.relative_to(ROOT / '.runtime')
+    if out.exists():
+        parser.error('请使用新的生成目录')
+    manifest_path = current_manifest()
+    manifest_sha = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+    with tempfile.TemporaryDirectory(dir=ROOT / '.env') as work:
+        catalog, catalog_sha, snapshot = current_catalog(work)
+    manual = json.loads(MANUAL.read_bytes())
+    unchanged_test_files = {item['path'] for item in catalog['files']
+                            if manual['java_files'].get(item['path']) == item['sha256']}
+    manual_to_review = []
+    manual_ids = {point for group in manual['groups'] for point in group['assertions']}
     catalog['cases'] = [case for case in catalog['cases'] if case['id'] not in manual_ids]
     for method in catalog['methods']:
         for assertion in method['assertions']:
             if assertion['id'] in manual_ids:
                 assertion.pop('case', None)
-                assertion['status'] = '人工等价迁移，待执行验收'
+                if method['file'] in unchanged_test_files:
+                    assertion['status'] = '已登记人工映射，执行结果见迁移验收'
+                else:
+                    assertion['status'] = '源文件已变化，人工映射待复核'
+                    manual_to_review.append(assertion['id'])
     catalog['catalog_tool_sha256'] = hashlib.sha256((ROOT / 'tools/JavaTestCatalog.java').read_bytes()).hexdigest()
     catalog['scope'] = {'included': ['core/src/test/**', 'cli/src/test/**'],
-                        'separate_catalogs': [{'module': 'host-api', 'tool': 'tools/run_host_module_review.py',
+                        'separate_catalogs': [{'module': 'host-api', 'tool': 'tools/run_sdk_host_suite.py',
                                                'reason': '通用宿主按 T03-06 逐方法验收，平台 UI 及设备业务按源代码裁定。'}]}
-    destination = ROOT / 'compat/java-tests.json'
-    destination.write_text(json.dumps(catalog, ensure_ascii=True, indent=2) + '\n')
     lines = ['// 由 tools/migrate_java_tests.py 从冻结 Java AST 生成。不得手工删除失败用例。',
              'use parrot_scheme_rust::{Vm, Datum, Limits, read};',
              'fn observe(program:&str,part:&str)->String {',
@@ -82,21 +90,37 @@ def main():
             sample_id = case['id'] + (f' [输入 {sample_index+1}]' if 'samples' in case else '')
             lines.append('    check(' + ', '.join(map(rust_string, [sample_id, sample['program'], sample['mode'], sample['expected']])) + ');')
         lines.append('}')
-    (ROOT / 'crates/scheme/tests/java_language.rs').write_text('\n'.join(lines) + '\n')
     exports = ['// 从 Java 冻结标准库声明生成。声明不代表实现已通过验收。',
                '#[cfg(test)]', '#[path = "standard_library_tests.rs"]', 'mod tests;',
                'pub(crate) const STANDARD: &[(&str, &[&str], &[&str])] = &[']
     for name, entry in catalog['standard_libraries'].items():
         exports.append('    (' + rust_string(name.replace('.', ' ')) + ', &[' + ', '.join(map(rust_string, entry['values'])) + '], &[' + ', '.join(map(rust_string, entry['syntax'])) + ']),')
     exports.append('];')
-    (ROOT / 'crates/scheme/src/standard_libraries.rs').write_text('\n'.join(exports) + '\n')
-    subprocess.run(['cargo', 'fmt', '--all'], cwd=ROOT, check=True)
     assertions = [a for method in catalog['methods'] for a in method['assertions']]
+    current_ids = {point['id'] for point in assertions}
+    generated_ids = {case['id'] for case in catalog['cases']}
+    unmapped = sorted(current_ids - generated_ids - manual_ids)
     summary = {'files': len(catalog['files']), 'test_methods': len(catalog['methods']),
                'assertions': len(assertions), 'generated_rust_assertions': len(catalog['cases']),
                'generated_input_samples': sum(len(c.get('samples', [c])) for c in catalog['cases']),
-               'untranslated_assertions': sum('case' not in a for a in assertions)}
-    (ROOT / 'docs/evidence/java-test-migration.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2) + '\n')
+               'unmapped_assertions': unmapped, 'manual_review_required': sorted(manual_to_review),
+               'removed_manual_assertions': sorted(manual_ids - current_ids)}
+    summary.update(upstream=snapshot['upstream'], revision=snapshot['base_commit'],
+                   archive_sha256=snapshot['archive_sha256'], manifest_sha256=manifest_sha,
+                   catalog_sha256=catalog_sha, manual_assertions=len(manual_ids & current_ids))
+    if hashlib.sha256(current_manifest().read_bytes()).hexdigest() != manifest_sha:
+        parser.error('生成期间当前快照发生变化')
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=out.parent) as work:
+        stage = Path(work) / 'generated'
+        stage.mkdir()
+        for filename, source in [('java_language.rs', lines), ('standard_libraries.rs', exports)]:
+            formatted = subprocess.check_output(['rustfmt', '--edition', '2024', '--emit', 'stdout'],
+                                                input='\n'.join(source) + '\n', text=True, cwd=ROOT)
+            (stage / filename).write_text(formatted)
+        (stage / 'java-tests.json').write_text(json.dumps(catalog, ensure_ascii=True, indent=2) + '\n')
+        (stage / 'java-test-migration.json').write_text(json.dumps(summary, ensure_ascii=False, indent=2) + '\n')
+        stage.rename(out)
     print(json.dumps(summary, ensure_ascii=False))
 
 

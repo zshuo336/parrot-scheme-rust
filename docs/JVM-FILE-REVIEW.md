@@ -455,7 +455,7 @@ Rust 的显式导入程序保留原引用名。导入器沿包装器找到实际
 
 混合类 `UiLeaseCoordinator.Identity` 是通用注册表的身份参数。核对任务标识、重试标识、代数和引擎绑定。设备读写租约、窗口状态及节点句柄在设备扩展范围。Java 用 UTF-16 表示任务、重试和跟踪标识，接受最多 512 个 UTF-16 单位并拒绝空串及 ISO 控制字符。Rust 的输入类型保证有效标量，通过 `encode_utf16` 计算长度。引擎身份来自实际 Engine。两端的构造器在 49 个边界输入上对照预期，含 256 和 257 个补充平面字符，以及代数的有符号整数边界。[身份对照](evidence/current-host-identity-20261127-r01.json)
 
-在指定远端用 `tools/audit_current_jvm_sources.py` 执行复核。`--junit` 指向原版报告，`--frozen-review` 指向按本文档生成的冻结审查报告，`--sdk` 和 `--identity` 指向同一 Rust 源码的 SDK 和身份对照，`--report` 必须使用新的输出路径。报告逐名列出沿用、增量和设备专属文件。预算与物理内存失败仍以各专项的正式证据裁定。
+复现该历史批次时，在指定远端用 `tools/audit_current_jvm_sources.py --historical-reference` 执行复核。`--junit` 指向原版报告，`--frozen-review` 指向按本文档生成的冻结审查报告，`--sdk` 和 `--identity` 指向同一 Rust 源码的 SDK 和身份对照，`--report` 必须使用新的输出路径。报告逐名列出沿用、增量和设备专属文件。预算与物理内存失败仍以各专项的正式证据裁定。
 
 ## 展开模板的定义来源表
 

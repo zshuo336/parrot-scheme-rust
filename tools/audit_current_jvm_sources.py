@@ -91,12 +91,14 @@ def audit(args):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--historical-reference', action='store_true', required=True,
+                        help='复现历史提交 b6aed90 的证据。当前入口为 tools/review_jvm_update.py')
     for name in ('junit','frozen-review','sdk','identity','report'):
         parser.add_argument('--'+name,type=Path,required=True)
     args=parser.parse_args()
     if ROOT!=(Path.home() / 'parrot/lang/scheme') or Path.cwd()!=ROOT:
         parser.error('只允许在指定远端运行')
-    for path in vars(args).values():
+    for path in (args.junit, args.frozen_review, args.sdk, args.identity, args.report):
         path.resolve().relative_to(ROOT/'docs/evidence')
     with args.report.open('x') as stream:
         out=dict(success=False,execution=context())

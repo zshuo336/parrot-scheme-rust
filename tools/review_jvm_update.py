@@ -1,65 +1,83 @@
 #!/usr/bin/env python3
-"""只在远端审计新 JVM 快照；保留旧基线，不把清单登记当作兼容通过。"""
+"""在指定远端核对当前 JVM 归档，逐文件列出相对上一份工作区快照的变化。"""
 import argparse
-import datetime
 import hashlib
 import json
 from pathlib import Path
-import shutil
+import tarfile
 
-ROOT = Path(__file__).resolve().parents[1]
+from current_jvm import ROOT, current_manifest
 
 
-def sha(path):
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def inventory(manifest_path):
+    runtime = (ROOT / '.runtime').resolve(strict=True)
+    manifest_path = manifest_path.resolve(strict=True)
+    manifest_path.relative_to(runtime)
+    if manifest_path.name != 'input.json':
+        raise ValueError('工作区快照清单必须是 input.json')
+    raw = manifest_path.read_bytes()
+    manifest = json.loads(raw)
+    archive = manifest_path.with_name('input.tar').resolve(strict=True)
+    archive.relative_to(manifest_path.parent)
+    with archive.open('rb') as stream:
+        digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+        if manifest['kind'] != 'working-tree' or digest != manifest['archive_sha256']:
+            raise ValueError('工作区归档摘要或类型与清单不符')
+        stream.seek(0)
+        files, modes = {}, {}
+        with tarfile.open(fileobj=stream, mode='r:') as tree:
+            for member in tree:
+                if not member.isfile() or member.name in files:
+                    raise ValueError(f'归档成员类型错误或重复 {member.name}')
+                with tree.extractfile(member) as contents:
+                    files[member.name] = hashlib.file_digest(contents, 'sha256').hexdigest()
+                modes[member.name] = member.mode
+    if not files or files != manifest['files'] or modes != manifest['modes']:
+        raise ValueError('实际文件内容、执行权限或文件名与快照不符')
+    identity = {k: manifest[k] for k in ('upstream', 'base_commit', 'archive_sha256', 'status')}
+    identity.update(manifest_sha256=hashlib.sha256(raw).hexdigest(), file_count=len(files))
+    return identity, {name: (digest, modes[name]) for name, digest in files.items()}
+
+
+def changes(before, after):
+    rows = []
+    for name in sorted(before.keys() | after.keys()):
+        old, new = before.get(name), after.get(name)
+        if old == new:
+            continue
+        kind = '新增' if old is None else '删除' if new is None else '修改'
+        rows.append(dict(path=name, kind=kind,
+                         before_sha256=old[0] if old else None, before_mode=old[1] if old else None,
+                         after_sha256=new[0] if new else None, after_mode=new[1] if new else None))
+    return rows
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--java-root', type=Path, required=True)
-    parser.add_argument('--revision', required=True)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--previous-snapshot', required=True, type=Path, help='同一 JVM 上游的上一份 input.json')
+    parser.add_argument('--report', required=True, type=Path, help='写入 docs/evidence 内的新报告')
     args = parser.parse_args()
-    if ROOT != (Path.home() / 'parrot/lang/scheme'):
-        raise SystemExit('此审计只允许在指定远端执行')
-    archive = ROOT / 'compat/history/2026-11-18'
-    archive.mkdir(parents=True, exist_ok=True)
-    for path in [ROOT / 'compat/java-baseline.json', ROOT / 'compat/java-tests.json',
-                 ROOT / 'compat/cli-process-catalog.json']:
-        dest = archive / path.name
-        if not dest.exists():
-            shutil.copy2(path, dest)
-    evidence = ROOT / 'docs/evidence/history/2026-11-18'
-    evidence.mkdir(parents=True, exist_ok=True)
-    for path in (ROOT / 'docs/evidence').glob('*.json'):
-        if not (evidence / path.name).exists():
-            shutil.copy2(path, evidence / path.name)
-    old = json.loads((archive / 'java-baseline.json').read_text())['source_files']
-    current = {}
-    for folder in ['core/src', 'cli/src', 'testkit/r6rs', 'testkit/java', 'docs/reference']:
-        current.update({str(p.relative_to(args.java_root)): sha(p)
-                        for p in sorted((args.java_root / folder).rglob('*')) if p.is_file()})
-    for name in ['pom.xml', 'core/pom.xml', 'cli/pom.xml']:
-        current[name] = sha(args.java_root / name)
-    changes = [{'path': path, 'kind': '新增' if path not in old else '删除' if path not in current else '修改',
-                'before_sha256': old.get(path), 'after_sha256': current.get(path)}
-               for path in sorted(old.keys() | current.keys()) if old.get(path) != current.get(path)]
-    categories = {}
-    for change in changes:
-        path = change['path']
-        category = ('核心实现' if path.startswith('core/src/main/') else
-                    '核心测试' if path.startswith('core/src/test/') else
-                    'CLI实现' if path.startswith('cli/src/main/') else
-                    'CLI测试' if path.startswith('cli/src/test/') else
-                    '语言语料' if path.startswith('testkit/r6rs/') else
-                    '公开探针' if path.startswith('testkit/java/') else '构建与参考资料')
-        categories[category] = categories.get(category, 0) + 1
-    report = {'schema_version': 1, 'timestamp': datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              'revision': args.revision, 'source_root': str(args.java_root), 'files': current,
-              'total_changes': len(changes), 'categories': categories, 'changes': changes,
-              'review_complete': False, 'alignment_complete': False}
-    dest = ROOT / 'docs/evidence/jvm-update-inventory.json'
-    dest.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
-    print(json.dumps({key: report[key] for key in ['revision', 'total_changes', 'categories']}, ensure_ascii=False))
+    if ROOT != Path.home() / 'parrot/lang/scheme':
+        parser.error('只允许在指定远端执行')
+    try:
+        target = (ROOT / args.report).resolve()
+        target.relative_to(ROOT / 'docs/evidence')
+        active = current_manifest()
+        previous, before = inventory(ROOT / args.previous_snapshot)
+        current, after = inventory(active)
+        if previous['upstream'] != current['upstream']:
+            raise ValueError('两个快照必须来自同一 JVM 上游')
+        delta = changes(before, after)
+        if current_manifest() != active or hashlib.sha256(active.read_bytes()).hexdigest() != current['manifest_sha256']:
+            raise ValueError('核对期间当前 JVM 快照发生变化')
+        report = dict(schema_version=2, success=True, previous=previous, current=current,
+                      tests=len(after), total_changes=len(delta), changes=delta,
+                      scope='逐文件核对 JVM 归档、内容和执行权限。语言兼容性由对应执行报告验收。')
+        with target.open('x', encoding='utf-8') as output:
+            output.write(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    except (KeyError, OSError, ValueError, tarfile.TarError) as exc:
+        parser.exit(1, f'JVM 更新清单生成失败 {exc}\n')
+    print(f"{previous['base_commit'][:8]} → {current['base_commit'][:8]}，当前 {len(after)} 个文件，变化 {len(delta)} 个")
 
 
 if __name__ == '__main__':
