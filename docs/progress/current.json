@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T08:51:06.514341+00:00",
-  "scope_change": "新增小步 T04-04.835。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "合入已验证的库名称与宏捕获修订",
-  "current_task_id": "T04-04",
-  "current_detail": "已将名称复制修订合入 Rust 工作区。双配置 3,558/2,978 项、4,637 个断言、493 个规范义务和 1,380 个共享程序均已核对。四个发行包、嵌入式测试和长期压力测试的原有收据对应上一版，下一批按新源码收集。",
+  "updated": "2026-12-09T09:11:04.526943+00:00",
+  "scope_change": "新增小步 T00-04.559。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "按指定 JVM 目录验收宿主并隔离旧身份探针",
+  "current_task_id": "T00-04",
+  "current_detail": "指定上游的 602 个文件中没有旧 host-api 模块。按更新后的文档在当前 SDK 重跑 4 个 JVM 与 Rust 包外示例、36 个 Rust 宿主合同及 1 个编译期反例，共 41/41 通过。旧身份探针须显式选择历史模式，省略参数在编译前退出。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,292 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-host-entry-current",
+      "title": "按指定 JVM 目录验收宿主并隔离旧身份探针",
+      "detail": "指定上游的 602 个文件中没有旧 host-api 模块。按更新后的文档在当前 SDK 重跑 4 个 JVM 与 Rust 包外示例、36 个 Rust 宿主合同及 1 个编译期反例，共 41/41 通过。旧身份探针须显式选择历史模式，省略参数在编译前退出。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-host-entry-current/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bd3351d9fadecadd5c83c55f21e30b1afc117a407bfe2a039a220fb8d5d8446e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-sdk-debug-cleanup",
+      "title": "回收已验收 SDK 的历史构建目录",
+      "detail": "已清理 14 个历史 SDK 的 Cargo debug 中间目录，逐份验证源码归档和原报告 SHA-256。清理前后根分区可用空间净增 27.66 GiB，测量结束时可用 41.70 GiB。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-sdk-debug-cleanup/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "85a966bb2a3579cac186babe5e880e02b34031ab417a672a66e4d41f5cbf6a30"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifierkit-allocation-exact",
+      "title": "逐调用核实库名预留的四条 MIR 记录",
+      "detail": "逐条回读 SDK 的 MIR 索引。借用、持有库名的两处预留在 std 与 no_std 共 4 次均定位到 try_reserve_exact，调用类别均为可失败预留。初版按源码行查询的“其他调用”也能匹配同一范围的相邻调用，现把函数名与类别绑定在同一条记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifierkit-allocation-exact/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0bbadf06f4f847d68ac4c2440dfebf0f6896792ca3f27374ea341119e03fc1f5"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifierkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 标识符名称借用版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifierkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7b346aa3bf7b941b36d4f51ade154ef24cbc32c584a51d0e81cf816469158476"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifierkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifierkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8c6c61502106d92f9352d397a1f9875cc5cc74b7f978fd04289f74cc4311830f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifierkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 标识符名称借用版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifierkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1297321a84e27cd83ebe3185334dea9ab8b13e25ed7d100da1e2e25c32415e6a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifierkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 36,370 / 33,311 条 MIR 调用。112 项源码位置检查通过，另对 40 个来源元数据、Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifierkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d62aec14034bb6859a4cc6c7e01436f66d3a33b6e26ccef1c2707ca5e85dd314"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifierkit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 标识符名称借用版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifierkit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ca137ed44cd379eb79c20f09d0cd622dea944b21dd7d486a877d4f2f4dccf51f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifierkit-sdk",
+      "title": "交付0.3.0 标识符名称借用版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifierkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bf06d82e57025d32ffce85f6ac5de96e3f7c9fe7f04f5f9f0761eeaba383b128"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifierkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 标识符名称借用版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifierkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "40a6d51bbf9d8bc5bf8e21786276f97459c967b7c16e77cb7851cff36a2b2586"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifierkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 20 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifierkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "84045e8ed068d29cbc31a4a0317acab611b2d13b7ed72bebe27f69706646bdbd"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifierkit-install",
+      "title": "0.3.0 标识符名称借用版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifierkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "26a6e7fc7661381f4af2dd77fb95f3a719417afceb77c9649937d7513aee5fc2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifierkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 标识符名称借用版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifierkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c54792f2bee3f7e2ca8433421d454d1b7db09393c1f74734e8123aa118a53aec"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifierkit-linux-repeat",
+      "title": "核验0.3.0 标识符名称借用版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifierkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "160e009af75431a77f81f4f71729dd6d6c9059c02980954076e743bca694ae8a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifierkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 标识符名称借用版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifierkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "45bea9bf0f6b2892f2eedc149fbda1f8cac1b9bda9de8ff84a1841f992354c1a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifierkit-workspace",
+      "title": "0.3.0 标识符名称借用版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,558 项、排除 CLI 的无默认特性配置 2,978 项，核验了0.3.0 标识符名称借用候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifierkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c998fdc074e25e112349bb5cd7a9e1c1314be5e5a7bd8305105a7b4d780952c1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifierkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifierkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "65753091e5932b9d9a1b6a3eb622eb627e9c0bb45c28f1280c8153fa4fb5c4e2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifierkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 标识符名称借用版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifierkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "543a71ea0a4d30bcaa3c173ae980968ea48e654a94ef001515665472ef27947e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifierkit-migration",
+      "title": "绑定 4637 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifierkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ac2defef2745109c9f925386707af2c68ba4dc7ea7dfcbcac919c911f4f9231c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifierkit-differential",
+      "title": "绑定 1380 个共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifierkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3f160ec1b928b5a136b5bd3302cb7b997e4e0eaf97d380c3c40889598c09fc49"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifier-final-release",
+      "title": "启动标识符名称修订的合批发行",
+      "detail": "开始本次合批发行。标识符名称修订已采用同一 JVM 来源完成功能和故障恢复验证；四份归档、分配清单及长期压力测试将分别登记。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-final-release/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b2f5c09f0a6df6a642b4e62d6c6ad63c08a6f4307bd8626b5dddec4f65a4bb83"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifier-release-plan",
+      "title": "重建名称复制修订的交付包并验证长期运行",
+      "detail": "已校验两次源码验收的提交与文件摘要；制品及长稳待新版本验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-release-plan/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5f558151defb73fb2f38d948064a0fc6ec1444401ad263aa869c1b9b777b32ff"
+    },
     {
       "id": "power-strict-e97107c-r01-identifier-final-integrated",
       "title": "合入已验证的库名称与宏捕获修订",

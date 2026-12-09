@@ -1,4 +1,4 @@
-"""用当前 JVM 原版与 Rust 公开宿主入口核对身份的标量、UTF-16 长度及代数范围。"""
+"""重放旧版 host-api 的宿主身份合同。当前 JVM 的宿主验收使用 run_sdk_host_suite.py。"""
 import argparse
 import hashlib
 import json
@@ -34,6 +34,8 @@ def cases():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--historical-reference', action='store_true', required=True,
+                        help='复现包含 UiLeaseCoordinator 的历史 JVM 归档')
     parser.add_argument('--junit', required=True, type=Path)
     parser.add_argument('--report', required=True, type=Path)
     args = parser.parse_args()

@@ -380,9 +380,11 @@ AArch64 Linux另有真实ELF用户态仿真。`embedded_actor`是独立调度示
 工具、数值阈值及限定范围见[持续运行与驻留趋势验收](LONG-RUN-VALIDATION.md)。
 报告必须绑定当前候选，不用有限时长的固定工作负载推导全天候或设备稳定性。
 
-## 六、从离线 SDK 复验宿主执行器
+## 六、复现历史 host-api 的宿主执行器
 
-在远端工程根目录使用 `tools/run_managed_consumer_review.py`，指定通过的 SDK 报告、
+当前 JVM 的包外宿主验收使用第十节的 `run_sdk_host_suite.py`。以下命令用于复现含 `host-api` 模块的旧 JVM 归档。旧版宿主身份探针 `run_host_identity_review.py` 也使用 `--historical-reference`，并由 `--junit` 指定相应归档的原版报告。
+
+在远端工程根目录使用 `tools/run_managed_consumer_review.py --historical-reference`，指定通过的 SDK 报告、
 `compat/host-registry-consumer/managed.rs` 及新的批次名。工具核对归档摘要和解包后的源码，
 在空 Cargo 缓存下运行包外消费者、Clippy、七个冻结 JUnit 原方法及两个编译期正反例。
 它将包内 vendor 目录的绝对路径写入一次性消费者的 `.cargo/config.toml`。
@@ -395,19 +397,19 @@ Clippy 启动的子进程也能从消费者目录发现依赖源。首次失败�
 工具分别构建两份源码归档，核对每个许可文件，再用空 Cargo 缓存从归档构建。
 std 和 no_std 的解包测试按 Cargo 目标逐项核对二进制名称、测试名及出现次数。空目标也要保留。原始日志合并标准输出和错误输出，便于把每条测试记录归到启动它的目标；报告的 `test_targets` 字段给出各目标通过数。来源凭据由 `--source-receipt` 指定，同时核对工作区全量、共享差分原件和 SDK 语言源码摘要。差分使用独立重跑批次时用 `--differential-batch` 指定。
 
-对照测试使用该批次解包出的 `parrot-scheme-sdk` 作为 `--candidate`。
+以下为旧版 `host-api` 的逐点复现步骤。对照测试使用该批次解包出的 `parrot-scheme-sdk` 作为 `--candidate`。
 元数据探针和 Java 参考源码来自远端独立验收目录。包外执行器使用
-`run_managed_consumer_review.py`；以 `--suite mixed-deadlines` 搭配
+`run_managed_consumer_review.py --historical-reference`，以 `--suite mixed-deadlines` 搭配
 `compat/host-registry-consumer/mixed_deadlines.rs` 可重放时限相关的混合方法。
 只有通过审查的通用观察才会计入 Rust 混合测试覆盖。
 
-可信会话的测试可从解包 SDK 运行 `run_registry_executor_review.py --suite trusted_session`，
+可信会话的测试可从解包 SDK 运行 `run_registry_executor_review.py --historical-reference --suite trusted_session`，
 用 `--candidate` 指定解包目录。执行器成功、语言错误、注册工厂回滚、重复绑定及致命错误
-使用 `run_managed_consumer_review.py --suite mixed-execution` 和
+使用 `run_managed_consumer_review.py --historical-reference --suite mixed-execution` 和
 `compat/host-registry-consumer/mixed_execution.rs`。测试保留实际绑定句柄，确认其原先存在的
 定时票据已经清除，并在适用的路径检查后续提交与错误对象身份。
 
-使用 `tools/run_sdk_host_matrix.py --sdk <SDK批次> --batch <新批次>` 汇总，
+使用 `tools/run_sdk_host_matrix.py --historical-reference --sdk <SDK批次> --batch <新批次>` 汇总，
 每个通用子批次传入一个 `--part`，每个混合子批次传入一个 `--mixed`。
 工具从两份独立范围清单读取通用方法和原登记点，核对 SDK 摘要与子批次实际使用的
 crate，在隔离的 class 目录重新编译并运行所有通用 JVM 原方法。报告中的
@@ -453,11 +455,11 @@ bash tools/env-run.sh python3 tools/audit_current_jvm_migration.py \
 
 ## 十、复验包外宿主与随机 Reader
 
-在指定远端的项目根目录运行。第一条命令用已验证的 SDK 编译独立宿主，逐项运行 15 个批次，最后检查 340 个通用登记点以及 118 个混合方法中的通用登记点。包内源码、工作区源码、归档或测试进程的编译路径不一致会导致失败。每次完整复验使用新的批次名。成功的子批次可以在中断后继续使用，已有失败报告会保留。
+在指定远端的项目根目录运行。将 `SCHEME_SDK_BATCH` 设为当前源码已验收的 SDK 批次，`SCHEME_HOST_BATCH` 设为新的报告名。第一条命令从当前 JVM 快照取包外示例，逐字节核对 Java 和 Rust 的输出，并执行 Rust 宿主合同及编译期生存期反例。
 
 ```sh
 bash tools/env-run.sh python3 tools/run_sdk_host_suite.py \
-  --sdk sdk-collect-bindings-20261127-r02 --batch host-sdk-repeat-01
+  --sdk "${SCHEME_SDK_BATCH:?请填写当前 SDK 批次}" --batch "${SCHEME_HOST_BATCH:?请填写新批次}"
 bash tools/env-run.sh python3 tools/run_property_stress.py \
   --reader-only --cases 1000000 --seed 20261127 \
   --report docs/evidence/reader-million-repeat-01.json
