@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T22:07:02.255940+00:00",
-  "scope_change": "新增小步 0。更新小步 T04-04.1047。移除 0，父任务新增及移除均为 0。",
-  "headline": "修复绑定名称临时集合的实际分配失败",
-  "current_task_id": "T04-04",
-  "current_detail": "原版在 116 次单次及持续拒绝时终止宿主。修订版逐项重放后，这 116 次旧分配均已消除。真实拒绝修订版的临时表 24 次均能返回资源错误，原 VM 可继续调用旧构造器并重试。原件标识为 power-strict-e97107c-r01-binding-names-before 和 power-strict-e97107c-r01-binding-names-recovery。",
+  "updated": "2026-12-09T22:19:57.963307+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.1300。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐项核对当前发行包的 19 道软件检查",
+  "current_task_id": "T06-04",
+  "current_detail": "0.3.0 记录描述符及绑定编译版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,305 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 记录描述符及绑定编译版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e7add05d8fd41b639dd768a5db344607ecb515f9e88de387a3f47e4deb1309cc"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-params-kit-queue",
+      "title": "合并绑定名称和闭包参数的发行测试",
+      "detail": "绑定名称和闭包参数修订合并进行一次正式四包、19 项软件发行检查及两小时长稳。前序版本完成后核对构建根和双补丁 JVM 参考再启动。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-params-kit-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b25d95a91880398f8a735507d636ab8dff687ae0fde6905abb34a2db543e9a55"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-params-accepted",
+      "title": "核验闭包参数修订并合并后续发行",
+      "detail": "闭包参数修订通过双配置完整工作区、55 个 JVM 边界程序、1380 个共享程序、4637 个迁移断言、493 项规范义务和两种 M7 仿真堆。与上一批绑定名称修订合并制作下一版发行包。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-params-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1a728829dbe731c49a86738747c5f0630b5278655cf1a7d0cf6941d35aaca0ae"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-params-workspace-core",
+      "title": "核对绑定名称修订的 core 工作区",
+      "detail": "自动测试 3017/3017 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-params-workspace-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2b82516139f37ca41dbd1c2111a963b5cb6844bf9f1b9e7a6c72ae24e974903d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6c4c84596b9b867d0a9a19c15d26fe6b2e814481115dc18e149c17817b971918"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-gates-17",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 记录描述符及绑定编译版已有 17/19 道发行检查取得同源码通过证据。待验收项目为四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-gates-17/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "39faa6348a76e32bdffacb5ca6da4e69bdbd79509f7d7cdd36dc10ffefad6607"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-rk3576",
+      "title": "生成可独立执行的0.3.0 记录描述符及绑定编译版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c316f2512ef7c7c2539b62a35a261ddabf032fe11a89d545844c65aaca0ad749"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-arm",
+      "title": "0.3.0 记录描述符及绑定编译版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "561bc13fcf815bd3914ea751588d99dd091f6e2ef11149c23e27462db6c99dfc"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-params-build-disk",
+      "title": "回收远端旧候选的调试增量缓存",
+      "detail": "已清理 9 个闲置候选的 Cargo 调试增量缓存，按删除前实际占用计 8.93 GiB。逐目录获取 Cargo 锁并检查活动进程，源码、测试日志、探针制品及发行包继续保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-params-build-disk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "293be91a05db7558019a85187dbbfcdef7a7e908fd9cc2ffbae2b5571cd59404"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-params-standard",
+      "title": "复核闭包参数修订的 R6RS 规范索引",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-params-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "46629e24f7783ed426805f60a5fafa200edbc5ef8161e9a82de56846afebd4d8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-params-migration",
+      "title": "按当前闭包参数源码核对 JVM 语言测试迁移",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-params-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e4e10d4d7a01969ad6ed40d184907e4da3dbdc128ca700eeb90f39ce2ae6b33b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-params-workspace-std",
+      "title": "核对绑定名称修订的 std 工作区",
+      "detail": "自动测试 3597/3597 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-params-workspace-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fff10c500322e7ea028764761b9f5f6278e35897596331f0393da96ae267b0ad"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 记录描述符及绑定编译版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5d38317352b4fda1b6b5d0cd275d641c01b8b9da1cb9eaf261f471e9f8c4759c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-params-cost",
+      "title": "测量闭包形参变更后的分配与 CPU 时间",
+      "detail": "在固定线程 CPU 上交错执行普通 let、命名 let 和 lambda、1/17/96 个名称及正逆序。210 次测量中按组剔除预热后取中位数。15/15 组的申请次数与累计字节同时下降；96 个绑定每次减少 8792 至 105556 字节。完整耗时及峰值保存在原件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-params-cost/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a9b0c349797b78ffdb824d36c36b96a1422463c8c65d4bff2542722d3df65fad"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-mcu-full-internal",
+      "title": "0.3.0 记录描述符及绑定编译版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a08f2bc272af27a2503689989eba55e2dee9d8d47a78a4111913c186a6b7c0d3"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-mcu-full",
+      "title": "0.3.0 记录描述符及绑定编译版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "097b2e2dc7c621b402ce102f2cacc5b787797446c19d84915f9957bba0ff331f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-cortex-m7-qemu",
+      "title": "0.3.0 记录描述符及绑定编译版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "435cf15c5eddd36f2010d5375c358fdb7be6489e6436f68a26221df247759c3f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-params-m7-full",
+      "title": "验证 Cortex-M7 16 MiB 堆的闭包参数存储",
+      "detail": "Cortex-M7 16 MiB 堆仿真通过 18/18 个场景。两种 let 与 lambda 各有两处参数分配，以实际错误正文确认单次拒绝位置，同时核对持续拒绝、旧值与构造器、同 VM 重试、销毁活跃堆归零及栈保护。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-params-m7-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c6b0ee873e9c71a3ef0cb4d84d6f5c9a0cabf80eca1c372ecf8b8c46aba50ec4"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-params-m7-small",
+      "title": "验证 Cortex-M7 1 MiB 堆的闭包参数存储",
+      "detail": "Cortex-M7 1 MiB 堆仿真通过 18/18 个场景。两种 let 与 lambda 各有两处参数分配，以实际错误正文确认单次拒绝位置，同时核对持续拒绝、旧值与构造器、同 VM 重试、销毁活跃堆归零及栈保护。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-params-m7-small/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "98c99277fc3e38775809edc0afe6ba0110a229751da0ff35532b51b23674167b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-params-replay",
+      "title": "核对当前 JVM 所有共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-params-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "98c3b1758a8fa5234dac2751ce5d9486d3c42278df5628a62f13e0f4404c7d89"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-params-language",
+      "title": "核对普通与命名 let 及 lambda 的 JVM 行为",
+      "detail": "指定 JVM 与当前 Rust 逐项对比普通 let、命名 let 和 lambda 的求值顺序、重名、错误优先级、卫生宏、尾递归、可变参数和宽绑定边界。通过 55/55 个程序。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-params-language/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b7a9c61f0a7887414fa600406bc6c83b1ebac65ffa766cd7d9dd6db8de64a298"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-params-recovery",
+      "title": "复验两种 let 与 lambda 的参数存储拒绝",
+      "detail": "普通 let、命名 let 和固定/可变参数 lambda 改用可失败分配并保留原始形参顺序。在 std、no_std 的 36 个独立子进程中，单次及持续拒绝后均保留旧绑定和记录构造器，原 VM 可重试。含此前 12 个回归组合，本次新增 24 个组合。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-params-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3d26319081d714c813e4a403a7db3ad2eeddefb902bcc4d5237a4195eb66dff9"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-params-focus-first",
+      "title": "定位可变参数用例的分配尺寸重合",
+      "detail": "首轮 rest 形参用例的拒绝尺寸与编译器输入数组重合，实际返回输入数组资源错误。保留失败日志，调整形参数量后在双配置中重新定位。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-params-focus-first/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0f597c16e3b3aa57f6d3c077c0c3dd8efa2ab57bc6479bb86b8644679189910e"
+    },
     {
       "id": "power-strict-e97107c-r01-binding-names-resolved",
       "title": "修复绑定名称临时集合的实际分配失败",

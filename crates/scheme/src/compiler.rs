@@ -3486,6 +3486,9 @@ impl Compiler<'_> {
     }
     fn compile_closure(&mut self, f: usize, formals: &Datum, body: &[Datum]) -> Result<()> {
         let id = self.prepare_closure(formals)?;
+        self.finish_closure(f, id, body)
+    }
+    fn finish_closure(&mut self, f: usize, id: usize, body: &[Datum]) -> Result<()> {
         let result = self.body(id, body, true);
         self.pop_scope();
         result?;
@@ -3498,6 +3501,9 @@ impl Compiler<'_> {
         let rest = match formals {
             d if d.as_symbol().is_some() => Some(symbol(d)?),
             Datum::List(xs, rest, _) => {
+                params
+                    .try_reserve_exact(xs.len())
+                    .map_err(|_| Error::allocation_failed("Cannot retain closure parameters"))?;
                 for x in xs {
                     params.push(symbol(x)?);
                 }
@@ -3505,26 +3511,46 @@ impl Compiler<'_> {
             }
             _ => return Err(error("Invalid lambda formals")),
         };
-        let mut scope = BTreeSet::new();
+        self.prepare_parameter_scope(params, rest)
+    }
+    fn prepare_parameter_scope(
+        &mut self,
+        mut params: Vec<String>,
+        mut rest: Option<String>,
+    ) -> Result<usize> {
+        let mut scope = Vec::new();
+        scope
+            .try_reserve_exact(params.len() + usize::from(rest.is_some()))
+            .map_err(|_| Error::allocation_failed("Cannot retain closure scope names"))?;
         for name in params.iter().chain(rest.iter()) {
-            if !scope.insert(crate::syntax::identifier_text(name)?) {
-                return Err(error("Duplicate lambda formal"));
-            }
+            scope.push(crate::syntax::identifier_text(name)?);
         }
+        // Generated slot names follow the lexical order used by the JVM-compatible compiler.
+        scope.sort_unstable();
+        if scope.windows(2).any(|pair| pair[0] == pair[1]) {
+            return Err(error("Duplicate lambda formal"));
+        }
+        self.functions
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Cannot grow compiler function table"))?;
         let id = self.functions.len();
+        self.push_scope(scope)?;
+        let assign_slots = (|| {
+            for name in params.iter_mut().chain(rest.iter_mut()) {
+                *name = crate::syntax::identifier_text(self.slot_ref(name))?;
+            }
+            Ok(())
+        })();
+        if let Err(e) = assign_slots {
+            self.pop_scope();
+            return Err(e);
+        }
         self.functions.push(Function {
             trace_scope: TraceScope::Body,
             params,
             rest,
             ..Function::default()
         });
-        self.push_scope(scope)?;
-        self.functions[id].params = self.functions[id]
-            .params
-            .iter()
-            .map(|name| self.slot(name))
-            .collect();
-        self.functions[id].rest = self.functions[id].rest.as_ref().map(|name| self.slot(name));
         Ok(id)
     }
     fn compile_values(

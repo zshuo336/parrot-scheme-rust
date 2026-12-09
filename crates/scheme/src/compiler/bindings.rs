@@ -18,23 +18,41 @@ impl Compiler<'_> {
                 "Binding count limit exceeded",
             ));
         }
-        let mut names = Vec::new();
-        let mut values = Vec::new();
+        let params = Self::binding_parameters(bindings)?;
+        let nesting = self.nesting;
+        self.at_nesting(nesting + 2, |compiler| {
+            let id = compiler.prepare_parameter_scope(params, None)?;
+            compiler.finish_closure(f, id, &args[1..])
+        })?;
+        self.call_with_initializers(f, bindings, tail, depth)
+    }
+
+    fn binding_parameters(bindings: &[Datum]) -> Result<Vec<String>> {
+        let mut params = Vec::new();
+        params
+            .try_reserve_exact(bindings.len())
+            .map_err(|_| Error::allocation_failed("Cannot retain let parameters"))?;
         for binding in bindings {
             let pair = binding.proper()?;
             if pair.len() != 2 {
                 return Err(error("Invalid let binding"));
             }
-            symbol(&pair[0])?;
-            names.push(pair[0].clone());
-            values.push(&pair[1]);
+            params.push(symbol(&pair[0])?);
         }
-        let formals = list(names);
+        Ok(params)
+    }
+
+    fn call_with_initializers(
+        &mut self,
+        f: usize,
+        bindings: &[Datum],
+        tail: bool,
+        depth: usize,
+    ) -> Result<()> {
         let nesting = self.nesting;
-        self.at_nesting(nesting + 2, |compiler| {
-            compiler.compile_closure(f, &formals, &args[1..])
-        })?;
-        for value in values {
+        for binding in bindings {
+            // binding_parameters already checked each pair before compiling the body.
+            let value = &binding.proper()?[1];
             self.at_nesting(nesting + 1, |compiler| {
                 compiler.expr(f, value, false, depth + 1)
             })?;
@@ -55,29 +73,31 @@ impl Compiler<'_> {
         }
         let name = symbol(&args[0])?;
         let bindings = args[1].proper()?;
-        let (mut names, mut vals) = (Vec::new(), Vec::new());
-        for binding in bindings {
-            let pair = binding.proper()?;
-            if pair.len() != 2 {
-                return Err(error("Invalid let binding"));
-            }
-            symbol(&pair[0])?;
-            names.push(pair[0].clone());
-            vals.push(&pair[1]);
-        }
+        let params = Self::binding_parameters(bindings)?;
         let nesting = self.nesting;
         let thunk = self.functions.len();
+        self.functions
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Cannot grow compiler function table"))?;
         self.functions.push(Function::default());
-        self.push_scope(BTreeSet::from([name.clone()]))?;
+        self.push_scope([crate::syntax::identifier_text(&name)?])?;
         let result = (|| {
-            self.emit(thunk, Op::Declare(self.slot(&name)))?;
+            self.emit(
+                thunk,
+                Op::Declare(crate::syntax::identifier_text(self.slot_ref(&name))?),
+            )?;
             self.at_nesting(nesting + 3, |compiler| {
-                compiler.compile_closure(thunk, &list(names), &args[2..])
+                let id = compiler.prepare_parameter_scope(params, None)?;
+                compiler.finish_closure(thunk, id, &args[2..])
             })?;
-            self.emit(thunk, Op::Initialize(self.slot(&name)))?;
+            self.emit(
+                thunk,
+                Op::Initialize(crate::syntax::identifier_text(self.slot_ref(&name))?),
+            )?;
             self.emit(thunk, Op::Pop)?;
             self.at_nesting(nesting + 4, |compiler| {
-                compiler.compile_closure(thunk, &list(vec![]), &[s(&name)])
+                let id = compiler.prepare_parameter_scope(Vec::new(), None)?;
+                compiler.finish_closure(thunk, id, &[Datum::Symbol(name, None)])
             })?;
             self.emit(thunk, Op::Call(0, true))?;
             self.emit(thunk, Op::Return)?;
@@ -87,13 +107,7 @@ impl Compiler<'_> {
         result?;
         self.emit(f, Op::Closure(thunk))?;
         self.emit(f, Op::Call(0, false))?;
-        for value in vals {
-            self.at_nesting(nesting + 1, |compiler| {
-                compiler.expr(f, value, false, depth + 1)
-            })?;
-        }
-        self.emit(f, Op::Call(bindings.len(), tail))?;
-        Ok(())
+        self.call_with_initializers(f, bindings, tail, depth)
     }
 
     #[allow(clippy::too_many_arguments)]

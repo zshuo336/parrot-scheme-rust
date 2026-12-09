@@ -6646,7 +6646,17 @@ fn binding_compilation_recovers_after_temporary_storage_is_denied() {
         run_allocation_children(
             NAME,
             CHILD,
-            &["initializers", "recursive-names", "sequential-functions"],
+            &[
+                "initializers",
+                "recursive-names",
+                "sequential-functions",
+                "parallel-params",
+                "parallel-scope",
+                "named-params",
+                "named-scope",
+                "lambda-params",
+                "rest-scope",
+            ],
         );
         return;
     };
@@ -6671,6 +6681,42 @@ fn binding_compilation_recovers_after_temporary_storage_is_denied() {
             0,
             "Cannot retain sequential binding functions",
         ),
+        "parallel-params" => (
+            "let",
+            COUNT * size_of::<String>(),
+            0,
+            "Cannot retain let parameters",
+        ),
+        "named-params" => (
+            "let loop",
+            COUNT * size_of::<String>(),
+            0,
+            "Cannot retain let parameters",
+        ),
+        "parallel-scope" => (
+            "let",
+            COUNT * size_of::<String>(),
+            1,
+            "Cannot retain closure scope names",
+        ),
+        "named-scope" => (
+            "let loop",
+            COUNT * size_of::<String>(),
+            1,
+            "Cannot retain closure scope names",
+        ),
+        "lambda-params" => (
+            "lambda",
+            COUNT * size_of::<String>(),
+            0,
+            "Cannot retain closure parameters",
+        ),
+        "rest-scope" => (
+            "lambda-rest",
+            COUNT * size_of::<String>(),
+            0,
+            "Cannot retain closure scope names",
+        ),
         _ => unreachable!(),
     };
     let mut vm = Vm::default();
@@ -6681,7 +6727,18 @@ fn binding_compilation_recovers_after_temporary_storage_is_denied() {
         use std::fmt::Write;
         write!(bindings, "(v{i} 2) ").unwrap();
     }
-    let source = format!("({form} ({bindings}) (+ kept v16))");
+    let source = if form.starts_with("lambda") {
+        // Give the rest slot a distinct table size from the fixed parameters.
+        let first = usize::from(form == "lambda-rest");
+        let params = (first..COUNT)
+            .map(|i| format!("v{i}"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let values = vec!["2"; COUNT].join(" ");
+        format!("((lambda ({params} . rest) (+ kept v16)) {values})")
+    } else {
+        format!("({form} ({bindings}) (+ kept v16))")
+    };
     limit_injection_to_current_thread();
     EXACT_BYTES.store(bytes, Ordering::Relaxed);
     SKIP_EXACT_MATCHES.store(skip, Ordering::Relaxed);
