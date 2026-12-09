@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T14:22:03.476381+00:00",
-  "scope_change": "新增小步 T00-04.566。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "核对唯一 JVM 上游及公开源码配置",
-  "current_task_id": "T00-04",
-  "current_detail": "从指定的 languages/parrot-scheme-jvm 重新采集 e97107c7。使用公开仓库的相对路径配置，在远端读取并解包快照，602 个文件的内容及可执行位逐项匹配。重采集归档与当前迁移及发行选用的 JVM 归档逐字节一致。",
+  "updated": "2026-12-09T14:30:04.156909+00:00",
+  "scope_change": "新增小步 0。更新小步 T04-04.08、T04-04.09、T04-03.19。移除 0，父任务新增及移除均为 0。",
+  "headline": "更新 Reader 时延与单次、持续内存拒绝三个进行中条目",
+  "current_task_id": "T04-04",
+  "current_detail": "已将 32 组主机和 8 组 Cortex-M7 仿真的故障结果登记到对应的单次、持续拒绝条目。宽列表的 Reader 条目已补入同源码时延和容量证据。通用扩容、其余分配位置及设备实测继续跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-datum-comments-open-reader",
+      "title": "宽列表及长标记的 Reader 边界",
+      "detail": "已核对含 #; 注释的 32,768 项宽列表时延、231 个边界场景以及 M7 仿真的 48 个容量输入。一般未知长度输入的扩容、其余长标记和真机时延仍待核验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datum-comments-open-reader/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0c3fe38fe4b3a5ccf9ca3fc68421a01ac911f231e6f8e115cdc5bb778c369a66"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datum-comments-persistent-coverage",
+      "title": "每个未覆盖入口持续拒绝",
+      "detail": "持续拒绝方面，Reader 与实际 VM 提交各覆盖双配置的 8 组值或位置预留。Cortex-M7 仿真另通过 4 组，原 VM 保留绑定。宿主 I/O 和原生注册另有既有批次；尚待按分配入口清单逐项核验其余位置及板测。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datum-comments-persistent-coverage/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "af3d5099d9b71092b41476dd372862e3d76bdaee152c2c5b372a01665779dedf"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datum-comments-once-coverage",
+      "title": "每个未覆盖入口单次拒绝",
+      "detail": "单次拒绝方面，Reader 与实际 VM 提交各覆盖双配置的 8 组值或位置预留。Cortex-M7 仿真另通过 4 组，原 VM 保留绑定。宿主 I/O 和原生注册另有既有批次；尚待按分配入口清单逐项核验其余位置及板测。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datum-comments-once-coverage/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0c51262d4c74334456a3b666c9a68c9235e1bff0469c9eb113769a56a01c52c6"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datum-comments-m7-submission-recovery",
+      "title": "核验 Cortex-M7 提交 OOM 后的 VM 复用",
+      "detail": "Cortex-M7 仿真的 1 MiB 堆上，在 VM 提交读取阶段对 769 项列表或向量的值与位置数组施加单次或持续拒绝。8/8 通过。分片丢弃后原 VM 的绑定保留，重新提交相同源码读完，销毁后活跃堆为零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datum-comments-m7-submission-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b29582b1a5ee846b1456634fafbd1d08845e7923a866e1495a072c030f6f1892"
+    },
+    {
+      "id": "power-strict-e97107c-r01-standardnamekit-gates-16",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 标准库名称恢复版已有 16/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-standardnamekit-gates-16/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ef9021b9ab4addf90c56c0d1ef97545285aaac6d040c9677c74ead22101aca76"
+    },
+    {
+      "id": "power-strict-e97107c-r01-standardnamekit-soak",
+      "title": "从0.3.0 标准库名称恢复版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-standardnamekit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "54f70556c5f8aec77a4d72b80285c7a5f9c307154576e2cc988a6fdfa00d8224"
+    },
     {
       "id": "power-strict-e97107c-r01-designated-language-source-confirmed",
       "title": "核对唯一 JVM 上游及公开源码配置",
