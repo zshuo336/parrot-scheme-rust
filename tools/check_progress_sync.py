@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """同步前拒绝遗漏或改写远端已经登记的证据批次。"""
 import json
+import hashlib
+import os
 from pathlib import Path
 import sys
 
@@ -28,16 +30,24 @@ def conflicts(existing, proposed):
 
 
 def main():
-    if Path.cwd() != ROOT:
+    current = ROOT / 'docs/progress/current.json'
+    existing = current.read_bytes() if current.exists() else None
+    fingerprint = 'missing' if existing is None else hashlib.sha256(existing).hexdigest()
+    if sys.argv[1:2] == ['--receive']:
+        if len(sys.argv) < 4 or sys.argv[2] != fingerprint or sys.argv[3] != '--server':
+            raise SystemExit('同步等待期间远端进度已更新，请重新核对后同步')
+        os.execvp('rsync', ['rsync', *sys.argv[3:]])
+    if Path.cwd() != ROOT or sys.argv[1:] not in ([], ['--fingerprint']):
         raise SystemExit('只允许在指定远端项目目录执行')
     proposed = json.load(sys.stdin)
-    current = ROOT / 'docs/progress/current.json'
     index_batches(proposed)
-    changed = conflicts(json.loads(current.read_text()), proposed) if current.exists() else []
+    changed = conflicts(json.loads(existing), proposed) if existing is not None else []
     if changed:
         print('拒绝同步：本机进度缺少或修改了远端批次：' + ','.join(changed), file=sys.stderr)
         print('先拉取远端current.json并保留本机待提交说明，再同步。固定证据不会被覆盖。', file=sys.stderr)
         return 1
+    if sys.argv[1:] == ['--fingerprint']:
+        print(fingerprint)
     return 0
 
 

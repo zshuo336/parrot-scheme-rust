@@ -6,6 +6,18 @@ if [[ "$SCHEME_ROOT" != "$HOME/parrot/lang/scheme" ]]; then
   printf '%s\n' '此入口只允许在指定远端目录执行；请使用 tools/remote.sh run。' >&2
   exit 2
 fi
+case "${1:-}" in
+  --release|--source-update)
+    if [[ $# -lt 2 ]]; then
+      printf '%s\n' '请在锁选项后提供需执行的命令。' >&2
+      exit 2
+    fi
+    lock_mode=--shared
+    if [[ $1 == --source-update ]]; then lock_mode=--exclusive; fi
+    shift
+    exec flock "$lock_mode" "$SCHEME_ROOT/.env/release-source.lock" bash "$SCHEME_ROOT/tools/env-run.sh" "$@"
+    ;;
+esac
 export RUSTUP_HOME="$SCHEME_ROOT/.env/rustup"
 export CARGO_HOME="$SCHEME_ROOT/.env/cargo"
 SCHEME_WORKSPACE="$SCHEME_ROOT"
