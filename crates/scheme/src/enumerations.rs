@@ -21,7 +21,7 @@ pub(crate) const NAMES: &[&str] = &[
 pub(crate) const INTERNAL: &[&str] = &["%enum-check", "%enum-create", "%enum-index"];
 
 fn assertion(message: &str) -> Error {
-    Error::new(ErrorKind::Assertion, message)
+    Error::try_message(ErrorKind::Assertion, message)
 }
 fn set<'a>(vm: &'a Vm, value: &Value) -> Result<(Value, &'a [bool])> {
     match vm.heap.get(value) {
@@ -105,7 +105,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
         2
     };
     if args.len() != count {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Arity,
             "Enumeration argument count mismatch",
         ));
@@ -121,7 +121,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
             };
             if seen.insert(spelling.clone()) {
                 if names.len() == 65536 {
-                    return Err(Error::new(
+                    return Err(Error::try_message(
                         ErrorKind::Restriction,
                         "Enumeration universe limit exceeded",
                     ));

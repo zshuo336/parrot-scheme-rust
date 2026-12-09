@@ -284,7 +284,7 @@ pub(super) fn render_with_limit_kind(
             }
             Work::Vector(value, index) => {
                 let Object::Vector(values, _) = vm.heap.get(&value)? else {
-                    return Err(Error::new(
+                    return Err(Error::try_message(
                         ErrorKind::State,
                         "Invalid printer vector cursor",
                     ));

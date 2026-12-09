@@ -116,7 +116,7 @@ pub(crate) struct Transformer {
     procedure: Option<(String, bool)>,
 }
 fn syntax(message: &str) -> Error {
-    Error::new(ErrorKind::Syntax, message)
+    Error::try_message(ErrorKind::Syntax, message)
 }
 const GENERATED_KEY_BYTES: u64 = "\0generated/".len() as u64 + usize::MAX.ilog10() as u64 + 1;
 impl Compiler<'_> {
@@ -160,7 +160,7 @@ impl Compiler<'_> {
         loop {
             copy_work::charge(self, 32 + GENERATED_KEY_BYTES, GENERATED_KEY_BYTES)?;
             if *cursor == usize::MAX {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Resource,
                     "Template identifier space exhausted",
                 ));
@@ -179,7 +179,7 @@ impl Compiler<'_> {
         }
         self.expansion_work = self.expansion_work.saturating_add(1);
         if self.expansion_work > self.limits.syntax_nodes {
-            Err(Error::new(
+            Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Macro expansion work limit exceeded",
             ))
@@ -199,7 +199,7 @@ fn pattern(
 ) -> Result<Pattern> {
     c.expansion_tick()?;
     if nesting > c.limits.syntax_depth {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Resource,
             "Pattern nesting limit exceeded",
         ));
@@ -725,7 +725,7 @@ impl Transformer {
     ) -> Result<()> {
         c.expansion_tick()?;
         if nesting > c.limits.syntax_depth {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Template nesting limit exceeded",
             ));
@@ -787,7 +787,7 @@ impl Transformer {
         }
         if let Some((names, runtime)) = &self.enumeration {
             if datum.as_symbol().is_some() {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Compile,
                     "Enumeration syntax requires application",
                 ));
@@ -955,7 +955,7 @@ impl Transformer {
     ) -> Result<Datum> {
         c.expansion_tick()?;
         if nesting > c.limits.syntax_depth {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Expanded syntax nesting limit exceeded",
             ));

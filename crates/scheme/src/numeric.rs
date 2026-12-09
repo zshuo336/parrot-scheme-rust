@@ -34,7 +34,7 @@ pub(crate) const NAMES: &[&str] = &[
     "nan?",
 ];
 fn assertion(message: &str) -> Error {
-    Error::new(ErrorKind::Assertion, message)
+    Error::try_message(ErrorKind::Assertion, message)
 }
 pub(crate) fn exact(n: &Number) -> Result<BigRational> {
     match n {
@@ -281,7 +281,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         _ => (1, 1),
     };
     if !(min..=max).contains(&args.len()) {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Arity,
             "Numeric argument count mismatch",
         ));
@@ -323,7 +323,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
                 Number::Inexact(0.0)
             }
         } else {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Unsupported,
                 "Undefined zero exponentiation",
             ));
@@ -419,14 +419,14 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
                         } else if imaginary.is_zero() {
                             real
                         } else {
-                            return Err(Error::new(
+                            return Err(Error::try_message(
                                 ErrorKind::Restriction,
                                 "Exact power exceeds the supported result size",
                             ));
                         };
                         if !matches!(axis, Number::Exact(q) if q.is_integer() && q.numer().magnitude().is_one())
                         {
-                            return Err(Error::new(
+                            return Err(Error::try_message(
                                 ErrorKind::Restriction,
                                 "Exact power exceeds the supported result size",
                             ));
@@ -448,7 +448,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         "sqrt" => {
             if let Number::Exact(n) = &ns[0] {
                 if n.is_negative() {
-                    return Err(Error::new(
+                    return Err(Error::try_message(
                         ErrorKind::Unsupported,
                         "Complex square root pending",
                     ));
@@ -495,7 +495,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
                 "cos" => crate::strict_math::cos(n),
                 "tan" => libm::tan(n),
                 _ => {
-                    return Err(Error::new(
+                    return Err(Error::try_message(
                         ErrorKind::Unsupported,
                         "Unknown numeric operation",
                     ));

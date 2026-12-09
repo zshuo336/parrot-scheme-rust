@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 语言错误消息的内存恢复
+
+错误正文的内存拒绝恢复通过 std 和 no_std 各 24 个故障子场景。两种配置的 MIR 均未发现语言核心直接调用旧的错误构造器。完整工作区 3,535 与 2,958 项、4,633 个迁移断言、493 项规范义务、1,374 个共享程序及 Cortex-M7 仿真 29 项均通过。 [合批验收](evidence/jvm-log-f9c4ca8-r01-clean-text-accepted/report.json) · [原始故障](evidence/jvm-log-f9c4ca8-r01-diagnostic-text-before/report.json) · [Clippy 复验](evidence/jvm-log-f9c4ca8-r01-diagnostic-clippy-retested/report.json)
+
 ## 宿主类型令牌与引用恢复
 
 宿主引用修订在 std 与 no_std 各通过 12 个内存拒绝场景。同一源码通过工作区 3,533 与 2,956 项、4,633 个迁移断言、493 项 R6RS 义务、1,374 个共享程序及 Cortex-M7 仿真 29 项。 [合批验收](evidence/jvm-log-f9c4ca8-r01-hostref-accepted/report.json) · [原始故障](evidence/jvm-log-f9c4ca8-r01-hostref-type-before/report.json) · [恢复验证](evidence/jvm-log-f9c4ca8-r01-hostref-recovery/report.json)

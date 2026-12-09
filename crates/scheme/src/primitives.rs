@@ -243,7 +243,7 @@ impl Action {
     }
 }
 fn err(kind: ErrorKind, msg: &str) -> Error {
-    Error::new(kind, msg)
+    Error::try_message(kind, msg)
 }
 fn arity(a: &[Value], min: usize, max: usize) -> Result<()> {
     if a.len() < min || a.len() > max {

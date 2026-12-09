@@ -674,7 +674,10 @@ impl Cursor {
             Self::Value(v) => Ok(v.clone()),
             Self::Wrapped(parent, index) => {
                 let Datum::List(items, tail, _) = &parent.datum else {
-                    return Err(Error::new(ErrorKind::State, "Invalid wrapped list cursor"));
+                    return Err(Error::try_message(
+                        ErrorKind::State,
+                        "Invalid wrapped list cursor",
+                    ));
                 };
                 if *index < items.len() {
                     vm.reserve_syntax_children(&items[*index..], tail.as_deref())?;
@@ -711,7 +714,10 @@ impl Cursor {
             },
             Self::Wrapped(parent, index) => {
                 let Datum::List(items, tail, _) = &parent.datum else {
-                    return Err(Error::new(ErrorKind::State, "Invalid list syntax cursor"));
+                    return Err(Error::try_message(
+                        ErrorKind::State,
+                        "Invalid list syntax cursor",
+                    ));
                 };
                 if let Some(d) = items.get(*index) {
                     Ok(Some((
@@ -877,8 +883,9 @@ fn sequence<'a>(
                 scratch_push(
                     vm,
                     many.get_mut(name).expect("pattern variable"),
-                    one.remove(name)
-                        .ok_or_else(|| Error::new(ErrorKind::State, "Missing syntax capture"))?,
+                    one.remove(name).ok_or_else(|| {
+                        Error::try_message(ErrorKind::State, "Missing syntax capture")
+                    })?,
                 )?;
             }
         }
@@ -968,7 +975,7 @@ impl<'a> RenderCaptures<'a> {
             .args
             .get(index)
             .cloned()
-            .ok_or_else(|| Error::new(ErrorKind::State, "Missing template capture"))?;
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "Missing template capture"))?;
         for level in first_axis..self.path.len() {
             let offset = self.path[level];
             value = self
@@ -976,7 +983,7 @@ impl<'a> RenderCaptures<'a> {
                 .get(offset)
                 .cloned()
                 .ok_or_else(|| {
-                    Error::new(ErrorKind::Syntax, "Template repetition index out of bounds")
+                    Error::try_message(ErrorKind::Syntax, "Template repetition index out of bounds")
                 })?;
         }
         Ok(value)
@@ -994,7 +1001,7 @@ fn repeat_count(
             let value = captures.navigate(vm, *index, axes.start)?;
             let size = captures.elements(vm, &value)?.len();
             if count.is_some_and(|n| n != size) {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Syntax,
                     "Template repetition lengths differ",
                 ));
@@ -1035,7 +1042,7 @@ fn repeat(
     let mut count = None;
     repeat_count(vm, t, captures, &mut count)?;
     let count = count.ok_or_else(|| {
-        Error::new(
+        Error::try_message(
             ErrorKind::Syntax,
             "No repeated capture drives template ellipsis",
         )
@@ -1046,7 +1053,7 @@ fn repeat(
         captures.path.pop();
         step?;
         if out.len() > vm.limits.syntax_nodes {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Syntax template size exceeded",
             ));
@@ -1093,7 +1100,7 @@ fn render(
 }
 pub(super) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
     if a.is_empty() || name == "%syntax-match" && a.len() != 2 {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Arity,
             "Syntax plan arguments mismatch",
         ));
@@ -1110,9 +1117,9 @@ pub(super) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
             } else {
                 let mut out = workspace(vm, variables.len())?;
                 for name in variables {
-                    let value = captures
-                        .get(name.as_str())
-                        .ok_or_else(|| Error::new(ErrorKind::State, "Missing pattern capture"))?;
+                    let value = captures.get(name.as_str()).ok_or_else(|| {
+                        Error::try_message(ErrorKind::State, "Missing pattern capture")
+                    })?;
                     out.push(capture(vm, value, 0)?);
                 }
                 vm.list(&out, Value::Nil, true)?

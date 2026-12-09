@@ -252,7 +252,7 @@ impl Vm {
             | Object::String(_, mutable)
             | Object::Vector(_, mutable)
             | Object::Bytevector(_, mutable) => Ok(*mutable),
-            _ => Err(Error::new(
+            _ => Err(Error::try_message(
                 ErrorKind::Type,
                 "Expected mutable-capable container",
             )),
@@ -265,7 +265,7 @@ impl Vm {
         let value = self.roots.get(root)?;
         self.heap.get(&value)?;
         let Some((car, _, _)) = self.heap.pair_fields(&value) else {
-            return Err(Error::new(ErrorKind::Type, "Expected pair"));
+            return Err(Error::try_message(ErrorKind::Type, "Expected pair"));
         };
         self.roots.keep(car.clone())
     }
@@ -273,18 +273,18 @@ impl Vm {
         let value = self.roots.get(root)?;
         self.heap.get(&value)?;
         let Some((_, cdr, _)) = self.heap.pair_fields(&value) else {
-            return Err(Error::new(ErrorKind::Type, "Expected pair"));
+            return Err(Error::try_message(ErrorKind::Type, "Expected pair"));
         };
         self.roots.keep(cdr)
     }
     pub fn vector_ref(&mut self, root: &Root, index: usize) -> Result<Root> {
         let value = self.roots.get(root)?;
         let Object::Vector(values, _) = self.heap.get(&value)? else {
-            return Err(Error::new(ErrorKind::Type, "Expected vector"));
+            return Err(Error::try_message(ErrorKind::Type, "Expected vector"));
         };
         let value = values
             .get(index)
-            .ok_or_else(|| Error::new(ErrorKind::Range, "Vector index out of bounds"))?
+            .ok_or_else(|| Error::try_message(ErrorKind::Range, "Vector index out of bounds"))?
             .clone();
         self.roots.keep(value)
     }

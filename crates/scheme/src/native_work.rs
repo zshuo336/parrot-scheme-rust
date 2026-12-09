@@ -303,7 +303,7 @@ impl ArithmeticFold {
     fn advance(&mut self, vm: &Vm) -> Result<Option<Number>> {
         vm.charge_work(0)?;
         if self.complete {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Arithmetic fold already completed",
             ));
@@ -381,7 +381,7 @@ impl IntegerFold {
     fn advance(&mut self, vm: &Vm) -> Result<Option<Number>> {
         vm.charge_work(0)?;
         if self.complete {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Integer fold work already completed",
             ));
@@ -398,7 +398,7 @@ impl IntegerFold {
             self.approx |= matches!(n, Number::Inexact(_));
             let n = crate::runtime_costs::integers(vm, &[&n], || crate::numeric::exact(&n))?;
             if !n.is_integer() {
-                return Err(Error::new(ErrorKind::Type, "Expected integer"));
+                return Err(Error::try_message(ErrorKind::Type, "Expected integer"));
             }
             let n = n.to_integer();
             (self.a, self.b) = crate::runtime_costs::bigints(vm, &[&self.selected, &n], || {
@@ -508,7 +508,7 @@ impl Rationalize {
             RationalizeStage::Explore => {
                 vm.charge_work(1)?;
                 if self.prefix.len() > 16384 {
-                    return Err(Error::new(
+                    return Err(Error::try_message(
                         ErrorKind::Restriction,
                         "Rationalize continued fraction limit exceeded",
                     ));
@@ -552,7 +552,7 @@ impl Rationalize {
                 self.stage = RationalizeStage::Complete;
                 Ok(Some(crate::numeric::inexact(result, self.approx)))
             }
-            RationalizeStage::Complete => Err(Error::new(
+            RationalizeStage::Complete => Err(Error::try_message(
                 ErrorKind::State,
                 "Rationalize work already completed",
             )),

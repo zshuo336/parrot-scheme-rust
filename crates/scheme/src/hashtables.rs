@@ -83,7 +83,7 @@ impl Table {
     }
 }
 fn assertion(message: &str) -> Error {
-    Error::new(ErrorKind::Assertion, message)
+    Error::try_message(ErrorKind::Assertion, message)
 }
 fn natural(vm: &Vm, v: &Value) -> Result<u64> {
     vm.number_ref(v)?
@@ -95,7 +95,7 @@ fn reserve_hint(vm: &Vm, value: Option<&Value>) -> Result<()> {
     let Some(value) = value else { return Ok(()) };
     let hint = vm.number_ref(value)?.integer_ref()?;
     if hint.sign() == num_bigint::Sign::Minus {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Range,
             "Expected nonnegative hashtable capacity",
         ));
@@ -175,10 +175,9 @@ fn write(t: &mut Table) -> Result<()> {
     if !t.mutable {
         return Err(assertion("Cannot modify immutable hashtable"));
     }
-    t.version = t
-        .version
-        .checked_add(1)
-        .ok_or_else(|| Error::new(ErrorKind::Resource, "Hashtable version limit exceeded"))?;
+    t.version = t.version.checked_add(1).ok_or_else(|| {
+        Error::try_message(ErrorKind::Resource, "Hashtable version limit exceeded")
+    })?;
     Ok(())
 }
 fn add_scalar(vm: &Vm, hash: &mut u32, c: char) -> Result<()> {
@@ -333,7 +332,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
         _ => (1, 1),
     };
     if !(min..=max).contains(&args.len()) {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Arity,
             "Hashtable argument count mismatch",
         ));
@@ -480,7 +479,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
                 let entry = (args[3].clone(), args[4].clone(), args[5].clone());
                 if index < 0 {
                     if t.entries.len() >= MAX_ENTRIES {
-                        return Err(Error::new(
+                        return Err(Error::try_message(
                             ErrorKind::Restriction,
                             "Hashtable entry limit exceeded",
                         ));
@@ -508,7 +507,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
             vm.heap.replace(&args[0], Object::Hashtable(t))?;
             Value::Unspecified
         }
-        _ => return Err(Error::new(ErrorKind::State, "Unknown table operation")),
+        _ => {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Unknown table operation",
+            ));
+        }
     })
 }
 

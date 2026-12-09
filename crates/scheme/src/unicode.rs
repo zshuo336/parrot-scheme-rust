@@ -142,7 +142,7 @@ fn mapped_length(c: char, operation: usize) -> usize {
     mapping(c, operation).map_or(1, |mapped| mapped.chars().count())
 }
 fn assertion(message: &str) -> Error {
-    Error::new(ErrorKind::Assertion, message)
+    Error::try_message(ErrorKind::Assertion, message)
 }
 fn string_length(vm: &Vm, value: &Value) -> Result<usize> {
     match vm.heap.get(value)? {
@@ -209,7 +209,7 @@ pub(crate) fn admit_folded_comparison(vm: &Vm, value: &Value) -> Result<()> {
     let len = string_length(vm, value)?;
     crate::runtime_costs::unicode(vm, len, false, || {
         if len > SCALAR_LIMIT {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Unicode input size limit exceeded",
             ));
@@ -220,7 +220,7 @@ pub(crate) fn admit_folded_comparison(vm: &Vm, value: &Value) -> Result<()> {
 
 fn character_value(name: &str, args: Vec<Value>) -> Result<Value> {
     if args.len() != 1 {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Arity,
             "Unicode argument count mismatch",
         ));
@@ -251,7 +251,10 @@ fn character_value(name: &str, args: Vec<Value>) -> Result<Value> {
             }),
         });
     }
-    Err(Error::new(ErrorKind::State, "Unknown Unicode operation"))
+    Err(Error::try_message(
+        ErrorKind::State,
+        "Unknown Unicode operation",
+    ))
 }
 
 #[cfg(test)]

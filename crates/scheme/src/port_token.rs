@@ -68,7 +68,10 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         _ => 1,
     };
     if a.len() != count {
-        return Err(Error::new(ErrorKind::Arity, "Reader token argument count"));
+        return Err(Error::try_message(
+            ErrorKind::Arity,
+            "Reader token argument count",
+        ));
     }
     if name == "%port-token-start" {
         let mut chars = vm
@@ -76,7 +79,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             .into_iter()
             .map(|v| match v {
                 Value::Character(c) => Ok(c),
-                _ => Err(Error::new(
+                _ => Err(Error::try_message(
                     ErrorKind::Type,
                     "Reader token requires characters",
                 )),
@@ -106,7 +109,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 token.chars.get(1).copied(),
             ),
         ),
-        _ => return Err(Error::new(ErrorKind::Type, "Expected reader token")),
+        _ => return Err(Error::try_message(ErrorKind::Type, "Expected reader token")),
     };
     let value = match name {
         "%port-token-bytes" => vm.num(crate::Number::Exact(
@@ -123,7 +126,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             let character = match a[1] {
                 Value::Character(c) => Some(c),
                 _ if a[1] == vm.eof => None,
-                _ => return Err(Error::new(ErrorKind::Type, "Expected character or EOF")),
+                _ => {
+                    return Err(Error::try_message(
+                        ErrorKind::Type,
+                        "Expected character or EOF",
+                    ));
+                }
             };
             let delimiter = character.is_none_or(|c| {
                 crate::unicode::whitespace(c)
@@ -148,7 +156,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             progress.bytes = progress.bytes.saturating_add(c.len_utf8());
             progress.size = progress.size.saturating_add(c.len_utf16());
             if progress.bytes > vm.limits.source_bytes {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Resource,
                     "Port reader source size limit exceeded",
                 ));
@@ -159,7 +167,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 token_limit
             };
             if progress.escape != 1 && progress.size > allowed {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Restriction,
                     "Port reader token size limit exceeded",
                 ));
@@ -200,7 +208,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             Value::Boolean(false)
         }
         _ => {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Unknown reader token operation",
             ));

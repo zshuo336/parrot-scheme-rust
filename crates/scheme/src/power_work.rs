@@ -90,7 +90,7 @@ impl ExactPower {
                 ));
             }
             Stage::Complete => {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::State,
                     "Exact exponentiation is complete",
                 ));

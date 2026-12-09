@@ -39,7 +39,9 @@ fn append_capture(
         .len()
         .checked_add(error_text.len())
         .filter(|&n| n <= room)
-        .ok_or_else(|| Error::new(ErrorKind::Resource, "Expansion output limit exceeded"))?;
+        .ok_or_else(|| {
+            Error::try_message(ErrorKind::Resource, "Expansion output limit exceeded")
+        })?;
     if added == 0 {
         return Ok(());
     }
@@ -579,7 +581,7 @@ impl Compiler<'_> {
             let result = if let Some(slot) = slot {
                 match owner(&mut vm, slot) {
                     Some(vm) => call(self, vm),
-                    None => Err(Error::new(
+                    None => Err(Error::try_message(
                         ErrorKind::State,
                         "Procedural transformer owner is unavailable",
                     )),
@@ -641,7 +643,7 @@ impl Compiler<'_> {
             })?;
             let values = c.phase_call(vm, closure, Vec::new())?;
             if values.len() != 1 {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Syntax,
                     "Transformer initializer must return one value",
                 ));
@@ -657,15 +659,14 @@ impl Compiler<'_> {
                 variable = true;
             }
             crate::primitives::check_procedure(vm, &procedure).map_err(|_| {
-                Error::new(
+                Error::try_message(
                     ErrorKind::Syntax,
                     "Transformer initializer must return a procedure",
                 )
             })?;
-            vm.syntax_temporary = vm
-                .syntax_temporary
-                .checked_add(1)
-                .ok_or_else(|| Error::new(ErrorKind::Resource, "Transformer identity exhausted"))?;
+            vm.syntax_temporary = vm.syntax_temporary.checked_add(1).ok_or_else(|| {
+                Error::try_message(ErrorKind::Resource, "Transformer identity exhausted")
+            })?;
             let slot = alloc::format!(
                 "\0transformer/{}/{}",
                 vm.roots.identity(),
@@ -704,7 +705,7 @@ impl Compiler<'_> {
             let procedure = vm.lookup(&vm.global, slot)?;
             let values = c.phase_call(vm, procedure, vec![argument])?;
             if values.len() != 1 {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Syntax,
                     "Transformer must return exactly one syntax value",
                 ));
@@ -793,7 +794,7 @@ impl Compiler<'_> {
         }
         *work += 1;
         if *work > 100_000 || depth > 128 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Transformer output structural limit exceeded",
             ));
@@ -809,7 +810,7 @@ impl Compiler<'_> {
     }
     fn reserve_output_datum(&self, datum: &crate::Datum, depth: usize) -> Result<()> {
         if depth > 128 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Transformer literal depth exceeded",
             ));
@@ -852,7 +853,10 @@ impl Compiler<'_> {
             Value::Boolean(value) => Datum::Boolean(*value, None),
             Value::Character(value) => Datum::Literal(crate::Datum::Character(*value), None),
             Value::Primitive(_) | Value::Host(_) | Value::NativeHost(_) | Value::Symbol(_) => {
-                return Err(Error::new(ErrorKind::Syntax, "Invalid transformer output"));
+                return Err(Error::try_message(
+                    ErrorKind::Syntax,
+                    "Invalid transformer output",
+                ));
             }
             _ => match vm.heap.get(value)? {
                 Object::Number(number) => {
@@ -873,7 +877,12 @@ impl Compiler<'_> {
                     copy.extend_from_slice(bytes);
                     Datum::Literal(crate::Datum::Bytevector(copy), None)
                 }
-                _ => return Err(Error::new(ErrorKind::Syntax, "Invalid transformer output")),
+                _ => {
+                    return Err(Error::try_message(
+                        ErrorKind::Syntax,
+                        "Invalid transformer output",
+                    ));
+                }
             },
         })
     }
@@ -901,7 +910,10 @@ impl Compiler<'_> {
                         unreachable!()
                     };
                     if !active.insert(*id) {
-                        return Err(Error::new(ErrorKind::Syntax, "Cyclic transformer output"));
+                        return Err(Error::try_message(
+                            ErrorKind::Syntax,
+                            "Cyclic transformer output",
+                        ));
                     }
                     spine.push(*id);
                     items.push(self.transformer_output(vm, car, marks, active, work, depth + 1)?);
@@ -920,7 +932,10 @@ impl Compiler<'_> {
             Ok(Object::Vector(items, _)) => {
                 let Value::Object(id) = v else { unreachable!() };
                 if !active.insert(*id) {
-                    return Err(Error::new(ErrorKind::Syntax, "Cyclic transformer vector"));
+                    return Err(Error::try_message(
+                        ErrorKind::Syntax,
+                        "Cyclic transformer vector",
+                    ));
                 }
                 let items = items
                     .iter()
@@ -930,7 +945,7 @@ impl Compiler<'_> {
                 Datum::Vector(items, vm.heap.source(v).cloned())
             }
             _ if matches!(v, Value::Symbol(_)) => {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Syntax,
                     "Transformer output contains an unwrapped symbol",
                 ));

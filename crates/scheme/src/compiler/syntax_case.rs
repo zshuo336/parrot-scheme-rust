@@ -13,7 +13,7 @@ struct TemplateState {
     context: Option<triomphe::Arc<crate::syntax::Context>>,
 }
 fn invalid(message: &str) -> Error {
-    Error::new(ErrorKind::Syntax, message)
+    Error::try_message(ErrorKind::Syntax, message)
 }
 
 fn boxed_node<T>(value: T) -> Result<Box<T>> {
@@ -66,7 +66,7 @@ impl Compiler<'_> {
     ) -> Result<()> {
         self.expansion_tick()?;
         if depth > self.limits.syntax_depth {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Quasisyntax depth exceeded",
             ));
@@ -200,7 +200,7 @@ impl Compiler<'_> {
     ) -> Result<Pattern> {
         self.expansion_tick()?;
         if nesting > self.limits.syntax_depth {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Syntax pattern depth exceeded",
             ));
@@ -514,7 +514,7 @@ impl Compiler<'_> {
     ) -> Result<Template> {
         self.expansion_tick()?;
         if nesting > self.limits.syntax_depth {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Syntax template depth exceeded",
             ));

@@ -343,7 +343,8 @@ impl Error {
     pub(crate) fn allocation_failed(message: &str) -> Self {
         Self::try_message(ErrorKind::Resource, message)
     }
-    pub(crate) fn try_message(kind: ErrorKind, message: &str) -> Self {
+    /// 从借用文本创建错误。正文分配失败时保留错误类别，消息为空。
+    pub fn try_message(kind: ErrorKind, message: &str) -> Self {
         let mut text = String::new();
         let available = text.try_reserve_exact(message.len()).is_ok();
         if available {
@@ -351,6 +352,24 @@ impl Error {
         }
         let mut failure = Self::from_message(kind, text);
         failure.diagnostic_allocation_failed = !available;
+        failure
+    }
+    pub(crate) fn try_formatted_message(kind: ErrorKind, message: fmt::Arguments<'_>) -> Self {
+        struct Text(String);
+        impl fmt::Write for Text {
+            fn write_str(&mut self, fragment: &str) -> fmt::Result {
+                self.0.try_reserve(fragment.len()).map_err(|_| fmt::Error)?;
+                self.0.push_str(fragment);
+                Ok(())
+            }
+        }
+
+        let mut text = Text(String::new());
+        if fmt::write(&mut text, message).is_ok() {
+            return Self::from_message(kind, text.0);
+        }
+        let mut failure = Self::from_message(kind, String::new());
+        failure.diagnostic_allocation_failed = true;
         failure
     }
     pub(crate) fn from_message(kind: ErrorKind, message: String) -> Self {

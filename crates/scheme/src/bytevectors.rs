@@ -76,7 +76,7 @@ pub(crate) const NAMES: &[&str] = &[
     "utf32->string",
 ];
 fn error(kind: ErrorKind, message: &str) -> Error {
-    Error::new(kind, message)
+    Error::try_message(kind, message)
 }
 
 fn arity(args: &[Value], min: usize, max: usize) -> Result<()> {

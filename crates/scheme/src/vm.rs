@@ -2450,7 +2450,7 @@ impl Vm {
     fn pop(&mut self) -> Result<Value> {
         let mut values = self.pop_bundle()?;
         if values.len() != 1 {
-            return Err(Error::new(
+            return Err(Error::try_formatted_message(
                 ErrorKind::Values,
                 format_args!("Expected one value, got {}", values.len()),
             ));
@@ -2930,7 +2930,7 @@ impl Vm {
                     unreachable!()
                 };
                 if bindings.get(name) != Some(&None) {
-                    return Err(Error::new(
+                    return Err(Error::try_message(
                         ErrorKind::Assertion,
                         if target == self.global {
                             "Library or program initializer invoked more than once"
@@ -3056,7 +3056,7 @@ impl Vm {
                 let args = if n == 1 {
                     let values = self.pop_bundle()?;
                     if values.len() != 1 {
-                        return Err(Error::new(
+                        return Err(Error::try_formatted_message(
                             ErrorKind::Values,
                             format_args!("Expected one value, got {}", values.len()),
                         ));
@@ -3270,18 +3270,18 @@ impl Vm {
             };
             if let Some(value) = bindings.get(name) {
                 return value.clone().ok_or_else(|| {
-                    Error::new(
+                    Error::try_formatted_message(
                         ErrorKind::Uninitialized,
-                        format!("Uninitialized binding: {name}"),
+                        format_args!("Uninitialized binding: {name}"),
                     )
                 });
             }
             if let Some(p) = parent {
                 env = p.clone();
             } else {
-                return Err(Error::new(
+                return Err(Error::try_formatted_message(
                     ErrorKind::Unbound,
-                    format!("Unbound identifier: {name}"),
+                    format_args!("Unbound identifier: {name}"),
                 ));
             }
         }
@@ -3336,9 +3336,9 @@ impl Vm {
             if let Some(p) = parent {
                 env = p.clone();
             } else {
-                return Err(Error::new(
+                return Err(Error::try_formatted_message(
                     ErrorKind::Unbound,
-                    format!("Unbound identifier: {name}"),
+                    format_args!("Unbound identifier: {name}"),
                 ));
             }
         }

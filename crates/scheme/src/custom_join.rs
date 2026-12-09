@@ -35,12 +35,12 @@ fn pair(vm: &Vm, cursor: &Value) -> Result<(Value, Value)> {
     vm.heap.get(cursor)?;
     match vm.heap.pair_fields(cursor) {
         Some((chunk, next, _)) => Ok((chunk.clone(), next)),
-        _ => Err(Error::new(ErrorKind::Type, "Expected proper list")),
+        _ => Err(Error::try_message(ErrorKind::Type, "Expected proper list")),
     }
 }
 
 fn invalid() -> Error {
-    Error::new(ErrorKind::Assertion, "Invalid custom read chunk")
+    Error::try_message(ErrorKind::Assertion, "Invalid custom read chunk")
 }
 
 impl ChunkJoin {
@@ -97,7 +97,7 @@ impl ChunkJoin {
                     }
                     vm.charge_work(1)?;
                     if self.nodes >= 1_048_576 {
-                        return Err(Error::new(
+                        return Err(Error::try_message(
                             ErrorKind::Type,
                             "List exceeds implementation limit",
                         ));
@@ -109,7 +109,7 @@ impl ChunkJoin {
                         _ => return Err(invalid()),
                     };
                     if len > vm.limits.heap_bytes / size_of::<u32>() - self.total {
-                        return Err(Error::new(
+                        return Err(Error::try_message(
                             ErrorKind::Resource,
                             "Custom read exceeds heap limit",
                         ));
@@ -121,7 +121,7 @@ impl ChunkJoin {
                         self.slow = pair(vm, &self.slow)?.1;
                     }
                     if self.cursor == self.slow && self.cursor != Value::Nil {
-                        return Err(Error::new(ErrorKind::Type, "Cyclic list"));
+                        return Err(Error::try_message(ErrorKind::Type, "Cyclic list"));
                     }
                 }
             }

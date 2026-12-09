@@ -129,7 +129,7 @@ impl LibrarySet {
         if enabled {
             Ok(imports)
         } else {
-            Err(Error::new(
+            Err(Error::try_message(
                 ErrorKind::Library,
                 "Standard library is disabled by VM configuration",
             ))

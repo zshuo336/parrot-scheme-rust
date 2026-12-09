@@ -85,7 +85,10 @@ impl Schema {
 
     pub fn new(kind: Kind, limit: usize) -> Result<Self> {
         if limit > 1_048_576 {
-            return Err(Error::new(ErrorKind::Range, "Invalid host value limit"));
+            return Err(Error::try_message(
+                ErrorKind::Range,
+                "Invalid host value limit",
+            ));
         }
         Ok(Self(Check::Value(kind, limit)))
     }
@@ -196,7 +199,7 @@ impl HostFunctionSpec {
             || !(1..=1_048_576).contains(&spec.cost_units)
             || spec.maximum_wait > Duration::from_secs(86_400)
         {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Range,
                 "Invalid host function declaration",
             ));

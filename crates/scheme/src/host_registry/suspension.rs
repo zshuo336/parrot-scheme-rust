@@ -56,10 +56,10 @@ impl HostAuthority {
 }
 
 fn permission() -> Error {
-    Error::new(ErrorKind::HostPermission, "Host authority revoked")
+    Error::try_message(ErrorKind::HostPermission, "Host authority revoked")
 }
 fn expired_error() -> Error {
-    Error::new(ErrorKind::HostTimeout, "Host authority expired")
+    Error::try_message(ErrorKind::HostTimeout, "Host authority expired")
 }
 
 impl Grant {
@@ -83,7 +83,7 @@ impl Grant {
         }))
         .unwrap_or(false);
         if !live {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::HostPermission,
                 "Trusted session admission is sealed",
             ));
@@ -104,7 +104,10 @@ impl Grant {
         }
         let time = window?;
         if time.is_zero() {
-            return Err(Error::new(ErrorKind::HostTimeout, "Host authority expired"));
+            return Err(Error::try_message(
+                ErrorKind::HostTimeout,
+                "Host authority expired",
+            ));
         }
         cancellation.check()?;
         Ok(time)
@@ -141,7 +144,7 @@ impl RegisteredCall<'_, '_> {
         close: impl FnOnce() -> Result<()> + Send + 'static,
     ) -> Result<HostSuspension> {
         if timeout.is_zero() || timeout > self.maximum_wait {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::HostContract,
                 "Host wait exceeds the function contract",
             ));
@@ -156,7 +159,7 @@ impl RegisteredCall<'_, '_> {
             let mut budget = locked(&authority.budget);
             let remaining = grant.check(&budget, window, &cancellation)?;
             if budget.pending.len() >= 128 {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::HostBudget,
                     "Host pending capacity exhausted",
                 ));
@@ -260,7 +263,7 @@ impl HostSuspension {
     pub fn succeed_nullable(&self, values: Option<Vec<Option<Datum>>>) -> Result<bool> {
         self.publish(|token| {
             let invalid = || {
-                token.fail(Error::new(
+                token.fail(Error::try_message(
                     ErrorKind::HostContract,
                     "Invalid nullable host result",
                 ))
@@ -273,7 +276,7 @@ impl HostSuspension {
             }
             let mut owned = Vec::new();
             if owned.try_reserve_exact(values.len()).is_err() {
-                return Ok(token.fail(Error::new(
+                return Ok(token.fail(Error::try_message(
                     ErrorKind::Resource,
                     "Cannot reserve nullable host result",
                 )));

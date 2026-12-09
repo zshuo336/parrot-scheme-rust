@@ -4,7 +4,7 @@ use alloc::{collections::BTreeMap, string::String, sync::Arc, vec::Vec};
 use core::mem::size_of;
 
 fn no_space() -> Error {
-    Error::new(ErrorKind::Resource, "Cannot allocate installed bytecode")
+    Error::try_message(ErrorKind::Resource, "Cannot allocate installed bytecode")
 }
 
 fn slots<T>(vm: &Vm, count: usize) -> Result<Vec<T>> {

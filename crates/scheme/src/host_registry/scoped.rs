@@ -12,7 +12,7 @@ pub(super) struct Route {
     issued: AtomicUsize,
 }
 pub(super) fn denied() -> Error {
-    Error::new(ErrorKind::HostPermission, "No matching command binding")
+    Error::try_message(ErrorKind::HostPermission, "No matching command binding")
 }
 impl Route {
     pub(super) fn select(&self, registry: &Registry, exec: &ExecutionIdentity) -> Result<Grant> {
@@ -55,7 +55,7 @@ impl HostRegistry {
     {
         let execution = fiber.execution_identity()?;
         if fiber.state() != FiberState::Ready {
-            return Err(Error::new(ErrorKind::State, "Fiber must be ready"));
+            return Err(Error::try_message(ErrorKind::State, "Fiber must be ready"));
         }
         let life = Arc::downgrade(fiber.enrollment.get_or_init(|| Arc::new(())));
         let mut state = locked(&self.0.state);
@@ -65,7 +65,10 @@ impl HostRegistry {
             || state.bindings.len() + state.scopes.len() >= 128
             || state.enrolled.len() >= 4096
         {
-            return Err(Error::new(ErrorKind::State, "Cannot enroll this Fiber"));
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Cannot enroll this Fiber",
+            ));
         }
         state
             .scopes
@@ -100,7 +103,7 @@ impl ScopedEnrollment {
     }
     pub fn bind(&self, authority: Arc<HostAuthority>) -> Result<Binding> {
         if self.route.owner != current().id() || !self.route.admission.load(Ordering::Acquire) {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Command binding requires its active owner",
             ));
@@ -117,18 +120,21 @@ impl ScopedEnrollment {
                 .iter()
                 .any(|(_, r)| Arc::ptr_eq(r, &self.route))
         {
-            return Err(Error::new(ErrorKind::State, "Command enrollment is closed"));
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Command enrollment is closed",
+            ));
         }
         if self.route.issued.load(Ordering::Relaxed) >= 4096
             || state.children.len() + state.bindings.len() >= 128
         {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Command binding capacity exhausted",
             ));
         }
         if !grant.authority.identity.matches_engine(&self.execution) {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Range,
                 "Authority belongs to another Engine",
             ));

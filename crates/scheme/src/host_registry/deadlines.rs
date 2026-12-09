@@ -38,7 +38,7 @@ impl Deadlines {
         let timer = &self.timer;
         let mut q = locked(&timer.queue);
         if q.stopped {
-            return Err(Error::new(ErrorKind::State, "Registry is closed"));
+            return Err(Error::try_message(ErrorKind::State, "Registry is closed"));
         }
         q.tickets
             .try_reserve(1)
@@ -49,7 +49,9 @@ impl Deadlines {
                 thread::Builder::new()
                     .name("scheme-host-deadlines".into())
                     .spawn(move || timer.run())
-                    .map_err(|_| Error::new(ErrorKind::Resource, "Cannot start deadline worker"))?,
+                    .map_err(|_| {
+                        Error::try_message(ErrorKind::Resource, "Cannot start deadline worker")
+                    })?,
             );
         }
         q.tickets.push(Ticket {

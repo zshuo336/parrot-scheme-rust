@@ -15,7 +15,7 @@ pub(crate) const INTERNAL: &[&str] = &[
 pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
     let count = if name == "%promise-commit" { 2 } else { 1 };
     if args.len() != count {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Arity,
             "Promise argument count mismatch",
         ));
@@ -28,7 +28,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
         });
     }
     if !matches!(vm.heap.get(&args[0]), Ok(Object::Promise { .. })) {
-        return Err(Error::new(ErrorKind::Assertion, "Expected promise"));
+        return Err(Error::try_message(ErrorKind::Assertion, "Expected promise"));
     }
     let Object::Promise { thunk, value } = vm.heap.get(&args[0])?.clone() else {
         unreachable!()
@@ -37,7 +37,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
         "%promise-ready" => Value::Boolean(value.is_some()),
         "%promise-thunk" => thunk,
         "%promise-value" => {
-            value.ok_or_else(|| Error::new(ErrorKind::State, "Promise not yet forced"))?
+            value.ok_or_else(|| Error::try_message(ErrorKind::State, "Promise not yet forced"))?
         }
         "%promise-commit" => {
             let result = value.unwrap_or_else(|| args[1].clone());
@@ -51,7 +51,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Value> {
             result
         }
         _ => {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Unsupported,
                 "Unknown promise operation",
             ));

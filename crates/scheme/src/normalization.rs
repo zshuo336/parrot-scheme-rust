@@ -39,7 +39,7 @@ pub(crate) struct Normalization {
 impl Normalization {
     pub(super) fn start(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
         let [input] = args.as_slice() else {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Arity,
                 "Unicode argument count mismatch",
             ));
@@ -131,7 +131,7 @@ impl Normalization {
                     let class = combining(self.buffer[*cursor]);
                     if class != 0 && *cursor > 0 && combining(self.buffer[*cursor - 1]) > class {
                         self.swaps_left = self.swaps_left.checked_sub(1).ok_or_else(|| {
-                            Error::new(
+                            Error::try_message(
                                 ErrorKind::Resource,
                                 "Unicode normalization work limit exceeded",
                             )
@@ -182,7 +182,7 @@ impl Normalization {
 }
 
 fn size_limit() -> Error {
-    Error::new(ErrorKind::Restriction, "Unicode result size limit exceeded")
+    Error::try_message(ErrorKind::Restriction, "Unicode result size limit exceeded")
 }
 
 fn allocation_error() -> Error {

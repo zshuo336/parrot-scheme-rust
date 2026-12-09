@@ -25,7 +25,7 @@ impl ListIndex {
     pub(super) fn start(vm: &Vm, tail: Value, index: Value, element: bool) -> Result<Action> {
         let n = vm.number_ref(&index)?.integer_ref()?;
         if n.is_negative() {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Range,
                 "Expected nonnegative list index",
             ));

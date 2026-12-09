@@ -36,7 +36,12 @@ impl UtfConversion {
             "string->utf8" | "utf8->string" => Encoding::Utf8,
             "string->utf16" | "utf16->string" => Encoding::Utf16,
             "string->utf32" | "utf32->string" => Encoding::Utf32,
-            _ => return Err(Error::new(ErrorKind::State, "Unknown UTF conversion")),
+            _ => {
+                return Err(Error::try_message(
+                    ErrorKind::State,
+                    "Unknown UTF conversion",
+                ));
+            }
         };
         let encode = name.starts_with("string->");
         let (min, max) = match (encoding, encode) {
@@ -48,7 +53,7 @@ impl UtfConversion {
         let (le, at, len, output) = if encode {
             let le = args.get(1).map(little).transpose()?.unwrap_or(false);
             let Object::String(chars, _) = vm.heap.get(&args[0])? else {
-                return Err(Error::new(ErrorKind::Type, "Expected string"));
+                return Err(Error::try_message(ErrorKind::Type, "Expected string"));
             };
             (le, 0, chars.len(), Output::Bytes(Vec::new()))
         } else {
@@ -98,7 +103,7 @@ impl UtfConversion {
         let result = match &mut self.output {
             Output::Bytes(out) => {
                 let Object::String(chars, _) = vm.heap.get(&self.input)? else {
-                    return Err(Error::new(ErrorKind::Type, "Expected string"));
+                    return Err(Error::try_message(ErrorKind::Type, "Expected string"));
                 };
                 let end = self.at.saturating_add(BLOCK).min(chars.len());
                 for &c in &chars[self.at..end] {

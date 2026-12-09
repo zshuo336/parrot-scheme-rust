@@ -59,7 +59,7 @@ impl Flow<'_> {
         slice.step(self.cancellation).await?;
         self.tick()?;
         let Some(state) = self.states.get(pc).copied() else {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Verify,
                 "Control falls off the function",
             ));
@@ -67,7 +67,7 @@ impl Flow<'_> {
         let mut changed = state.stack.is_none();
         let stack = if let Some(old) = state.stack {
             if self.nodes[old].height != self.nodes[incoming].height {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Verify,
                     "Inconsistent stack height at control-flow join",
                 ));
@@ -159,7 +159,10 @@ pub(super) async fn verify_sliced(
                 .get(ip)
                 .map(|op| op.descriptor().opcode)
                 .unwrap_or("<code>");
-            let error = Error::new(ErrorKind::Verify, alloc::format!("{opcode}: {message}"));
+            let error = Error::try_formatted_message(
+                ErrorKind::Verify,
+                format_args!("{opcode}: {message}"),
+            );
             match function.locations.get(ip).and_then(Option::as_ref) {
                 Some(span) => error.with_span(span.clone()),
                 None => error,

@@ -51,7 +51,7 @@ fn retire_all(entries: &[Entry], mut result: Result<()>) -> Result<()> {
 impl HostBindings {
     pub fn new(factories: Vec<Arc<dyn BindingFactory>>) -> Result<Self> {
         if !(1..=64).contains(&factories.len()) {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Range,
                 "Host enrollment requires 1..64 binding factories",
             ));
@@ -61,7 +61,7 @@ impl HostBindings {
 
     pub fn open(&self, fiber: &Fiber, cancelled: impl Fn() -> bool) -> Result<BindingScope> {
         if fiber.state() != FiberState::Ready {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Host enrollment requires a ready Fiber",
             ));
@@ -85,13 +85,19 @@ impl HostBindings {
                 check()?;
                 let binding = factory.open(fiber)?;
                 if binding.execution_identity() != &execution {
-                    return Err(Error::new(ErrorKind::Range, "Foreign Fiber binding"));
+                    return Err(Error::try_message(
+                        ErrorKind::Range,
+                        "Foreign Fiber binding",
+                    ));
                 }
                 if accepted
                     .iter()
                     .any(|entry| Arc::ptr_eq(&entry.binding, &binding))
                 {
-                    return Err(Error::new(ErrorKind::Range, "Duplicate Fiber binding"));
+                    return Err(Error::try_message(
+                        ErrorKind::Range,
+                        "Duplicate Fiber binding",
+                    ));
                 }
                 accepted.push(Entry {
                     factory: factory.clone(),
@@ -155,7 +161,7 @@ impl BindingScope {
 
     pub fn close(&self) -> Result<()> {
         if current().id() != self.owner {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Host resources must retire on their owner",
             ));

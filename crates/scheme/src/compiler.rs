@@ -59,7 +59,7 @@ impl MacroSlots {
         let len = self.len();
         let required = len
             .checked_add(additional)
-            .ok_or_else(|| Error::new(ErrorKind::Resource, "Macro slot count overflow"))?;
+            .ok_or_else(|| Error::try_message(ErrorKind::Resource, "Macro slot count overflow"))?;
         let private = self.0.as_mut().and_then(triomphe::Arc::get_mut);
         let shared = private.is_none();
         let capacity = if shared {
@@ -726,7 +726,7 @@ pub(crate) struct Compiler<'a> {
 }
 
 fn error(message: &str) -> Error {
-    Error::new(ErrorKind::Compile, message)
+    Error::try_message(ErrorKind::Compile, message)
 }
 fn symbol(d: &Datum) -> Result<String> {
     d.as_symbol()
@@ -1102,7 +1102,7 @@ async fn compile_with_imports_sliced(
     expansion.epoch = expansion
         .epoch
         .checked_add(1)
-        .ok_or_else(|| Error::new(ErrorKind::Resource, "Expansion identity exhausted"))?;
+        .ok_or_else(|| Error::try_message(ErrorKind::Resource, "Expansion identity exhausted"))?;
     let macros = core::mem::take(&mut realm.macros);
     let session = if interactive {
         realm
@@ -1458,9 +1458,9 @@ impl Compiler<'_> {
         for uses in &self.binding_uses {
             if uses.runtime_depth == self.scopes.len() {
                 if let Some(name) = uses.names.get(key) {
-                    return Err(Error::new(
+                    return Err(Error::try_formatted_message(
                         ErrorKind::Syntax,
-                        alloc::format!(
+                        format_args!(
                             "Definition changes an identifier already used during expansion: {name}"
                         ),
                     ));
@@ -1610,7 +1610,7 @@ impl Compiler<'_> {
         use syntax_rules::copy_work;
         self.expansion_tick()?;
         if depth > self.limits.syntax_depth {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Syntax literal depth exceeded",
             ));
@@ -1814,7 +1814,7 @@ impl Compiler<'_> {
     }
     fn record_form(&mut self, form: &Datum, condition: bool) -> Result<Vec<Datum>> {
         let xs = form.proper()?;
-        let bad = |message: &str| Error::new(ErrorKind::Syntax, message);
+        let bad = |message: &str| Error::try_message(ErrorKind::Syntax, message);
         let args = &xs[1..];
         if args.is_empty() {
             return Err(bad("Missing record name"));
@@ -2105,7 +2105,7 @@ impl Compiler<'_> {
             };
             self.expansion_work = self.expansion_work.saturating_add(cost);
             if self.expansion_work > self.limits.syntax_nodes {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Resource,
                     "Quasiquote folding work limit exceeded",
                 ));
@@ -2125,7 +2125,7 @@ impl Compiler<'_> {
     }
     fn qq(&mut self, datum: &Datum, level: usize, nesting: usize) -> Result<Datum> {
         if nesting > self.limits.syntax_depth {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Quasiquote nesting limit exceeded",
             ));
@@ -2176,7 +2176,7 @@ impl Compiler<'_> {
         nesting: usize,
     ) -> Result<Datum> {
         if nesting > self.limits.syntax_depth {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Quasiquote nesting limit exceeded",
             ));
@@ -2282,7 +2282,7 @@ impl Compiler<'_> {
             )?;
         }
         if self.count >= self.limits.code_instructions {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Bytecode instruction limit exceeded",
             ));
@@ -2494,7 +2494,7 @@ impl Compiler<'_> {
             self.remember_expansion_use(used)?;
             if self.macro_expansions >= 4096 {
                 let mut error =
-                    Error::new(ErrorKind::Restriction, "Macro expansion limit exceeded");
+                    Error::try_message(ErrorKind::Restriction, "Macro expansion limit exceeded");
                 if let Some(span) = input.source().or(self.location.as_ref()) {
                     error.set_diagnostic_span(span.clone());
                 }
@@ -2503,7 +2503,7 @@ impl Compiler<'_> {
             self.macro_expansions += 1;
             self.expansion_tick()?;
             let transformer = self.macros[id].clone().ok_or_else(|| {
-                Error::new(ErrorKind::Syntax, "Transformer used before initialization")
+                Error::try_message(ErrorKind::Syntax, "Transformer used before initialization")
             })?;
             let invocation = self.datum_location(input);
             let event = Arc::new(crate::SourceExpansion {
@@ -2557,7 +2557,7 @@ impl Compiler<'_> {
         self.expansion.cancellation.check()?;
         *work += 1;
         if *work > 100_000 || depth > 256 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Expansion source structure limit exceeded",
             )
@@ -2640,7 +2640,7 @@ impl Compiler<'_> {
         }
         let bindings = args[0].proper()?;
         if bindings.len() > 128 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Syntax binding count limit exceeded",
             ));
@@ -2972,7 +2972,7 @@ impl Compiler<'_> {
     ) -> Result<()> {
         while let Some((forms, nesting, input_start)) = pending.pop() {
             if nesting > self.limits.syntax_depth {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Resource,
                     "Body expansion nesting limit exceeded",
                 ));
@@ -3031,7 +3031,7 @@ impl Compiler<'_> {
         input_start: Option<usize>,
     ) -> Result<()> {
         if nesting > self.limits.syntax_depth {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Body expansion nesting limit exceeded",
             ));
@@ -3117,7 +3117,10 @@ impl Compiler<'_> {
                         if body.declared.contains(&setup.name)
                             || !body.syntax_definitions.insert(setup.name.clone())
                         {
-                            return Err(Error::new(ErrorKind::Syntax, "Duplicate record binding"));
+                            return Err(Error::try_message(
+                                ErrorKind::Syntax,
+                                "Duplicate record binding",
+                            ));
                         }
                         self.reserve_name(setup.rtd.clone(), body)?;
                         self.reserve_name(setup.rcd.clone(), body)?;
@@ -3162,7 +3165,7 @@ impl Compiler<'_> {
                         if body.declared.contains(&name)
                             || !body.syntax_definitions.insert(name.clone())
                         {
-                            return Err(Error::new(
+                            return Err(Error::try_message(
                                 ErrorKind::Syntax,
                                 "Duplicate enumeration binding",
                             ));
@@ -3298,13 +3301,13 @@ impl Compiler<'_> {
         definition: bool,
     ) -> Result<()> {
         if self.nesting >= 256 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Compilation nesting limit exceeded",
             ));
         }
         if self.recursion >= self.limits.syntax_depth.saturating_mul(4) {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Compiler recursion limit exceeded",
             ));
@@ -3677,7 +3680,7 @@ impl Compiler<'_> {
         }
         let bindings = args[0].proper()?;
         if bindings.len() > 128 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Binding count limit exceeded",
             ));
@@ -3787,7 +3790,7 @@ impl Compiler<'_> {
             }
         }
         if depth > self.limits.syntax_depth.saturating_mul(2) {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Expansion depth limit exceeded",
             ));
@@ -4016,7 +4019,7 @@ impl Compiler<'_> {
                 if args.iter().any(|x| {
                     !matches!(x.as_symbol(), Some("no-create" | "no-fail" | "no-truncate"))
                 }) {
-                    return Err(Error::new(ErrorKind::Syntax, "Invalid file option"));
+                    return Err(Error::try_message(ErrorKind::Syntax, "Invalid file option"));
                 }
                 let quoted = list(vec![core_form("quote"), list(args.to_vec())]);
                 self.expr(
@@ -4240,7 +4243,7 @@ impl Compiler<'_> {
                 )?;
             }
             Some("define-syntax" | "syntax-rules" | "library") => {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Unsupported,
                     "Syntax is tracked but not implemented yet",
                 ));

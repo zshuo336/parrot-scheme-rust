@@ -264,7 +264,7 @@ impl Heap {
     }
     fn check_new_object(&self, bytes: usize, logical_bytes: usize) -> Result<()> {
         if self.live >= self.max_objects || bytes > self.max_bytes.saturating_sub(self.bytes) {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Managed heap limit exceeded",
             ));
@@ -376,17 +376,17 @@ impl Heap {
         *self
             .writable_chars(target)?
             .get_mut(index)
-            .ok_or_else(|| Error::new(ErrorKind::Range, "String index out of range"))? = c;
+            .ok_or_else(|| Error::try_message(ErrorKind::Range, "String index out of range"))? = c;
         Ok(())
     }
     pub(crate) fn writable_chars(&mut self, target: &Value) -> Result<&mut [char]> {
         match self.object_for_update(target) {
             Some(Object::String(chars, true)) => Ok(chars),
-            Some(Object::String(_, false)) => Err(Error::new(
+            Some(Object::String(_, false)) => Err(Error::try_message(
                 ErrorKind::Assertion,
                 "Mutation of immutable literal",
             )),
-            _ => Err(Error::new(ErrorKind::Type, "Expected string")),
+            _ => Err(Error::try_message(ErrorKind::Type, "Expected string")),
         }
     }
     pub(crate) fn set_bytevector_octet(
@@ -398,25 +398,25 @@ impl Heap {
         match self.object_for_update(target) {
             Some(Object::Bytevector(bytes, true)) => {
                 *bytes.get_mut(index).ok_or_else(|| {
-                    Error::new(ErrorKind::Range, "Bytevector index out of range")
+                    Error::try_message(ErrorKind::Range, "Bytevector index out of range")
                 })? = byte;
                 Ok(())
             }
-            Some(Object::Bytevector(_, false)) => Err(Error::new(
+            Some(Object::Bytevector(_, false)) => Err(Error::try_message(
                 ErrorKind::Assertion,
                 "Mutation of immutable literal",
             )),
-            _ => Err(Error::new(ErrorKind::Type, "Expected bytevector")),
+            _ => Err(Error::try_message(ErrorKind::Type, "Expected bytevector")),
         }
     }
     pub(crate) fn writable_bytes(&mut self, target: &Value) -> Result<&mut [u8]> {
         match self.object_for_update(target) {
             Some(Object::Bytevector(bytes, true)) => Ok(bytes),
-            Some(Object::Bytevector(_, false)) => Err(Error::new(
+            Some(Object::Bytevector(_, false)) => Err(Error::try_message(
                 ErrorKind::Assertion,
                 "Cannot mutate literal bytevector",
             )),
-            _ => Err(Error::new(ErrorKind::Type, "Expected bytevector")),
+            _ => Err(Error::try_message(ErrorKind::Type, "Expected bytevector")),
         }
     }
 
@@ -435,7 +435,7 @@ impl Heap {
             return Ok(());
         }
         let (Value::Object(s), Value::Object(t)) = (source, target) else {
-            return Err(Error::new(ErrorKind::Type, "Expected bytevector"));
+            return Err(Error::try_message(ErrorKind::Type, "Expected bytevector"));
         };
         let (low, high) = self.slots.split_at_mut((*s).max(*t));
         let (src, dst) = if s < t {
@@ -444,18 +444,18 @@ impl Heap {
             (&high[0], &mut low[*t])
         };
         let Some(Object::Bytevector(bytes, _)) = &src.object else {
-            return Err(Error::new(ErrorKind::Type, "Expected bytevector"));
+            return Err(Error::try_message(ErrorKind::Type, "Expected bytevector"));
         };
         match dst.object.as_mut() {
             Some(Object::Bytevector(dest, true)) => {
                 dest[to..to + count].copy_from_slice(&bytes[from..from + count]);
                 Ok(())
             }
-            Some(Object::Bytevector(_, false)) => Err(Error::new(
+            Some(Object::Bytevector(_, false)) => Err(Error::try_message(
                 ErrorKind::Assertion,
                 "Cannot mutate literal bytevector",
             )),
-            _ => Err(Error::new(ErrorKind::Type, "Expected bytevector")),
+            _ => Err(Error::try_message(ErrorKind::Type, "Expected bytevector")),
         }
     }
     pub(crate) fn set_record_field(
@@ -483,15 +483,16 @@ impl Heap {
         // Replacing one arena handle cannot change container storage or accounting.
         *values
             .get_mut(index)
-            .ok_or_else(|| Error::new(ErrorKind::Range, "Vector index out of bounds"))? = value;
+            .ok_or_else(|| Error::try_message(ErrorKind::Range, "Vector index out of bounds"))? =
+            value;
         Ok(())
     }
     pub(crate) fn writable_vector(&mut self, target: &Value) -> Result<&mut [Value]> {
         let Some(Object::Vector(values, mutable)) = self.object_for_update(target) else {
-            return Err(Error::new(ErrorKind::Type, "Expected vector"));
+            return Err(Error::try_message(ErrorKind::Type, "Expected vector"));
         };
         if !*mutable {
-            return Err(Error::new(ErrorKind::Assertion, "Immutable vector"));
+            return Err(Error::try_message(ErrorKind::Assertion, "Immutable vector"));
         }
         Ok(values)
     }
@@ -510,7 +511,7 @@ impl Heap {
             .slots
             .get_mut(*id)
             .filter(|slot| slot.object.is_some())
-            .ok_or_else(|| Error::new(ErrorKind::State, "Invalid source metadata owner"))?;
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "Invalid source metadata owner"))?;
         if let Some(existing) = slot.source.as_deref_mut() {
             *existing = source.clone();
             return Ok(());
@@ -538,14 +539,14 @@ impl Heap {
     }
     pub fn set_binding(&mut self, env: &Value, name: &str, value: Option<Value>) -> Result<()> {
         let Value::Object(id) = env else {
-            return Err(Error::new(ErrorKind::State, "Expected environment"));
+            return Err(Error::try_message(ErrorKind::State, "Expected environment"));
         };
         let slot = self
             .slots
             .get_mut(*id)
-            .ok_or_else(|| Error::new(ErrorKind::State, "Invalid heap reference"))?;
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "Invalid heap reference"))?;
         let Some(Object::Env { bindings, .. }) = &mut slot.object else {
-            return Err(Error::new(ErrorKind::State, "Expected environment"));
+            return Err(Error::try_message(ErrorKind::State, "Expected environment"));
         };
         if let Some(binding) = bindings.get_mut(name) {
             *binding = value;
@@ -554,7 +555,7 @@ impl Heap {
         let growth = Object::binding_bytes(name);
         let logical = Object::binding_logical_bytes(name);
         if growth > self.max_bytes.saturating_sub(self.bytes) {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Managed heap byte limit exceeded",
             ));
@@ -575,15 +576,17 @@ impl Heap {
 
     pub(crate) fn extract_port_output(&mut self, value: &Value) -> Result<Value> {
         let Value::Object(id) = value else {
-            return Err(Error::new(ErrorKind::State, "Invalid port reference"));
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Invalid port reference",
+            ));
         };
         let Object::Port(port) = self.get(value)? else {
-            return Err(Error::new(ErrorKind::State, "Expected port"));
+            return Err(Error::try_message(ErrorKind::State, "Expected port"));
         };
-        let next_revision = port
-            .revision
-            .checked_add(1)
-            .ok_or_else(|| Error::new(ErrorKind::Resource, "Port revision limit exceeded"))?;
+        let next_revision = port.revision.checked_add(1).ok_or_else(|| {
+            Error::try_message(ErrorKind::Resource, "Port revision limit exceeded")
+        })?;
         let count = port.data.len();
         let mut output = if port.textual {
             Object::String(Vec::new(), true)
@@ -631,19 +634,24 @@ impl Heap {
 
     pub(crate) fn start_port_encoder(&mut self, value: &Value) -> Result<()> {
         let Value::Object(id) = value else {
-            return Err(Error::new(ErrorKind::State, "Invalid port reference"));
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Invalid port reference",
+            ));
         };
         let Some(Object::Port(port)) = self
             .slots
             .get_mut(*id)
             .and_then(|slot| slot.object.as_mut())
         else {
-            return Err(Error::new(ErrorKind::State, "Invalid port reference"));
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Invalid port reference",
+            ));
         };
-        port.revision = port
-            .revision
-            .checked_add(1)
-            .ok_or_else(|| Error::new(ErrorKind::Resource, "Port revision limit exceeded"))?;
+        port.revision = port.revision.checked_add(1).ok_or_else(|| {
+            Error::try_message(ErrorKind::Resource, "Port revision limit exceeded")
+        })?;
         port.encoder_first = false;
         Ok(())
     }
@@ -656,33 +664,38 @@ impl Heap {
         max_units: usize,
     ) -> Result<()> {
         let Value::Object(id) = value else {
-            return Err(Error::new(ErrorKind::State, "Invalid port reference"));
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Invalid port reference",
+            ));
         };
         let slot = self
             .slots
             .get_mut(*id)
-            .ok_or_else(|| Error::new(ErrorKind::State, "Invalid port reference"))?;
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "Invalid port reference"))?;
         let Some(Object::Port(p)) = slot.object.as_mut() else {
-            return Err(Error::new(ErrorKind::State, "Invalid port reference"));
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Invalid port reference",
+            ));
         };
-        let revision = p
-            .revision
-            .checked_add(1)
-            .ok_or_else(|| Error::new(ErrorKind::Resource, "Port revision limit exceeded"))?;
+        let revision = p.revision.checked_add(1).ok_or_else(|| {
+            Error::try_message(ErrorKind::Resource, "Port revision limit exceeded")
+        })?;
         let requested_end = p
             .position
             .checked_add(data.len())
-            .ok_or_else(|| Error::new(ErrorKind::Assertion, "Port position overflow"))?;
+            .ok_or_else(|| Error::try_message(ErrorKind::Assertion, "Port position overflow"))?;
         if requested_end > max_units {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Port buffer limit exceeded",
             ));
         }
         let end = requested_end.min(crate::ports::LIMIT);
-        let accepted = end
-            .checked_sub(p.position)
-            .ok_or_else(|| Error::new(ErrorKind::Restriction, "Port output exceeds limit"))?;
+        let accepted = end.checked_sub(p.position).ok_or_else(|| {
+            Error::try_message(ErrorKind::Restriction, "Port output exceeds limit")
+        })?;
         let capacity = p.data.capacity();
         if end > p.data.len() {
             let target = if end > capacity {
@@ -692,7 +705,7 @@ impl Heap {
             };
             let requested_bytes = (target - capacity) * core::mem::size_of::<u32>();
             if requested_bytes > self.max_bytes.saturating_sub(self.bytes) {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Resource,
                     "Managed heap byte limit exceeded",
                 ));
@@ -716,7 +729,7 @@ impl Heap {
         p.position = end;
         p.revision = revision;
         if requested_end > end {
-            Err(Error::new(
+            Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Port output exceeds limit",
             ))
@@ -726,11 +739,11 @@ impl Heap {
     }
     pub fn replace(&mut self, value: &Value, object: Object) -> Result<()> {
         let Value::Object(id) = value else {
-            return Err(Error::new(ErrorKind::Type, "Expected heap object"));
+            return Err(Error::try_message(ErrorKind::Type, "Expected heap object"));
         };
         if id & PAGE_TAG != 0 {
             let Object::Pair(car, cdr, true) = object else {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::State,
                     "Invalid replacement for a pair",
                 ));
@@ -742,16 +755,19 @@ impl Heap {
         let slot = self
             .slots
             .get_mut(*id)
-            .ok_or_else(|| Error::new(ErrorKind::State, "Invalid heap reference"))?;
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "Invalid heap reference"))?;
         if slot.object.is_none() {
-            return Err(Error::new(ErrorKind::State, "Retired heap reference"));
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Retired heap reference",
+            ));
         }
         if slot.source.is_some() {
             size += core::mem::size_of::<crate::SourceSpan>() + 32;
         }
         let total = self.bytes - slot.bytes;
         if size > self.max_bytes.saturating_sub(total) {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Managed heap byte limit exceeded",
             ));
@@ -772,14 +788,14 @@ impl Heap {
         progress: crate::port_token::Progress,
     ) -> Result<()> {
         let Value::Object(id) = value else {
-            return Err(Error::new(ErrorKind::Type, "Expected reader token"));
+            return Err(Error::try_message(ErrorKind::Type, "Expected reader token"));
         };
         let slot = self
             .slots
             .get_mut(*id)
-            .ok_or_else(|| Error::new(ErrorKind::State, "Invalid reader token"))?;
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "Invalid reader token"))?;
         let Some(Object::ReaderToken(token)) = slot.object.as_mut() else {
-            return Err(Error::new(ErrorKind::Type, "Expected reader token"));
+            return Err(Error::try_message(ErrorKind::Type, "Expected reader token"));
         };
         let capacity = token.chars.capacity();
         let target = if token.chars.len() == capacity {
@@ -789,7 +805,7 @@ impl Heap {
         };
         let growth = target.saturating_sub(capacity).saturating_mul(4);
         if growth > self.max_bytes.saturating_sub(self.bytes) {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Managed heap byte limit exceeded",
             ));

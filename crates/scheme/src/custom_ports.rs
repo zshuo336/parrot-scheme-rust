@@ -28,7 +28,7 @@ pub(crate) const INTERNAL: &[&str] = &[
 #[path = "custom_join_tests.rs"]
 mod join_tests;
 fn fail(s: &str) -> Error {
-    Error::new(ErrorKind::Assertion, s)
+    Error::try_message(ErrorKind::Assertion, s)
 }
 pub(crate) fn scheme(vm: &Vm, name: &str, args: Bundle) -> Result<Action> {
     Ok(Action::Apply(vm.standard_procedure(name)?, args))
@@ -69,7 +69,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, mut a: Bundle) -> Result<Action> {
         _ => 4,
     };
     if a.len() != expected {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Arity,
             "Custom port internal argument count mismatch",
         ));
@@ -174,7 +174,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, mut a: Bundle) -> Result<Action> {
                 .map_err(|e| e.parameter_error(|| fail("Invalid custom callback count")))?;
             p.exhausted = n == 0;
             if n > vm.limits.heap_bytes.saturating_sub(p.data.len() * 4) / 4 {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Resource,
                     "Custom input buffer limit exceeded",
                 ));
@@ -197,9 +197,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, mut a: Bundle) -> Result<Action> {
                 let marks = p
                     .bookmarks_mut()
                     .ok_or_else(|| fail("Expected a textual duplex cursor"))?;
-                marks
-                    .try_reserve(1)
-                    .map_err(|_| Error::new(ErrorKind::Resource, "Port bookmark limit exceeded"))?;
+                marks.try_reserve(1).map_err(|_| {
+                    Error::try_message(ErrorKind::Resource, "Port bookmark limit exceeded")
+                })?;
                 marks.push_back(a[4].clone());
             }
             store(vm, &a[0], p)?;
@@ -294,7 +294,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, mut a: Bundle) -> Result<Action> {
             Value::Unspecified
         }
         _ => {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Unknown custom port operation",
             ));

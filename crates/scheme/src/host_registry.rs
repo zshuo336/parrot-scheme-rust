@@ -25,7 +25,10 @@ fn check_identifier(text: &str) -> Result<()> {
         || text.encode_utf16().count() > 512
         || text.chars().any(char::is_control)
     {
-        return Err(Error::new(ErrorKind::Range, "Invalid host identity"));
+        return Err(Error::try_message(
+            ErrorKind::Range,
+            "Invalid host identity",
+        ));
     }
     Ok(())
 }
@@ -71,7 +74,10 @@ impl HostIdentity {
         check_identifier(&task)?;
         check_identifier(&attempt)?;
         if epoch > i64::MAX as u64 {
-            return Err(Error::new(ErrorKind::Range, "Invalid execution epoch"));
+            return Err(Error::try_message(
+                ErrorKind::Range,
+                "Invalid execution epoch",
+            ));
         }
         Ok(Arc::new(Self {
             task,
@@ -135,7 +141,10 @@ impl HostAuthority {
             || capabilities.len() > 256
             || capabilities.iter().any(|name| !valid_capability(name))
         {
-            return Err(Error::new(ErrorKind::Range, "Invalid host authority"));
+            return Err(Error::try_message(
+                ErrorKind::Range,
+                "Invalid host authority",
+            ));
         }
         let started = clock.now();
         Ok(Arc::new(Self {
@@ -205,7 +214,9 @@ impl Registrations {
             .iter()
             .find(|(id, _)| id == execution)
             .map(|(_, a)| a)
-            .ok_or_else(|| Error::new(ErrorKind::HostPermission, "No matching Fiber binding"))
+            .ok_or_else(|| {
+                Error::try_message(ErrorKind::HostPermission, "No matching Fiber binding")
+            })
     }
 }
 
@@ -217,7 +228,7 @@ pub(crate) struct Registry {
 impl Registry {
     pub(crate) fn select(&self, vm: &Vm) -> Result<Grant> {
         if vm.in_expansion() {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::HostPermission,
                 "Expansion has no host binding",
             ));
@@ -242,7 +253,7 @@ impl Registry {
         let grant = context.host_grant.as_ref().ok_or_else(scoped::denied)?;
         let authority = &grant.authority;
         if spec.thread == ThreadPolicy::OwnerNonMain && (self.main_thread)() {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::HostThread,
                 "Host function requires a non-main owner",
             ));
@@ -257,18 +268,18 @@ impl Registry {
         let mut budget = locked(&authority.budget);
         grant.check(&budget, window, &cancellation)?;
         if !authority.capabilities.contains(&spec.capability) {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::HostPermission,
                 "Host capability absent",
             ));
         }
-        let operation_id = context
-            .operation
-            .ok_or_else(|| Error::new(ErrorKind::State, "Missing host operation identity"))?;
+        let operation_id = context.operation.ok_or_else(|| {
+            Error::try_message(ErrorKind::State, "Missing host operation identity")
+        })?;
         budget.remaining = budget
             .remaining
             .checked_sub(spec.cost_units)
-            .ok_or_else(|| Error::new(ErrorKind::HostBudget, "Host budget exhausted"))?;
+            .ok_or_else(|| Error::try_message(ErrorKind::HostBudget, "Host budget exhausted"))?;
         Ok(Invocation {
             identity: authority.identity.clone(),
             trace: authority.trace.clone(),
@@ -348,7 +359,7 @@ impl HostRegistry {
     pub fn bind(&self, fiber: &Fiber, authority: Arc<HostAuthority>) -> Result<Binding> {
         let execution = fiber.execution_identity()?;
         if fiber.state() != FiberState::Ready {
-            return Err(Error::new(ErrorKind::State, "Fiber must be ready"));
+            return Err(Error::try_message(ErrorKind::State, "Fiber must be ready"));
         }
         let grant = Grant {
             authority,
@@ -357,12 +368,12 @@ impl HostRegistry {
         let delay = grant.remaining();
         let mut state = locked(&self.0.state);
         if state.closed {
-            return Err(Error::new(ErrorKind::State, "Registry is closed"));
+            return Err(Error::try_message(ErrorKind::State, "Registry is closed"));
         }
         let life = Arc::downgrade(fiber.enrollment.get_or_init(|| Arc::new(())));
         state.enrolled.retain(|weak| weak.strong_count() != 0);
         if state.enrolled.iter().any(|weak| weak.ptr_eq(&life)) {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Fiber was previously enrolled",
             ));
@@ -371,10 +382,13 @@ impl HostRegistry {
             || state.bindings.len() + state.children.len() >= 128
             || state.enrolled.len() >= 4096
         {
-            return Err(Error::new(ErrorKind::State, "Binding capacity exhausted"));
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Binding capacity exhausted",
+            ));
         }
         if !Arc::ptr_eq(&execution.engine, &grant.authority.identity.engine) {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Range,
                 "Authority belongs to another Engine",
             ));

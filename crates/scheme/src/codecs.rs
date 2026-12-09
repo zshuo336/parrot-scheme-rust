@@ -99,7 +99,7 @@ pub(crate) const NAMES: &[&str] = &[
     "string->bytevector",
 ];
 fn fail(s: &str) -> Error {
-    Error::new(ErrorKind::Assertion, s)
+    Error::try_message(ErrorKind::Assertion, s)
 }
 pub(crate) fn initialize(vm: &mut Vm) -> Result<()> {
     for c in [Codec::Latin1, Codec::Utf8, Codec::Utf16] {
@@ -306,7 +306,9 @@ pub(crate) fn next_stream(
         d.after_cr_bytes = d
             .after_cr_bytes
             .checked_add((*at - before) as u64)
-            .ok_or_else(|| Error::new(ErrorKind::Resource, "Port byte position exceeded"))?;
+            .ok_or_else(|| {
+                Error::try_message(ErrorKind::Resource, "Port byte position exceeded")
+            })?;
         if matches!(after, Step::Need) {
             return Ok(Step::Need);
         }
@@ -415,7 +417,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         _ => (0, 0),
     };
     if a.len() < min || a.len() > max {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Arity,
             "Codec argument count mismatch",
         ));
@@ -482,7 +484,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                     );
                 }
                 if out.len() >= vm.limits.heap_bytes / 4 {
-                    return Err(Error::new(
+                    return Err(Error::try_message(
                         ErrorKind::Resource,
                         "Decoded text exceeds heap limit",
                     ));
@@ -504,7 +506,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 match encode(c as u32, &tx, &mut first, &mut [0; 6]) {
                     Ok(b) => {
                         if b.len() > vm.limits.heap_bytes.saturating_sub(out.len()) {
-                            return Err(Error::new(
+                            return Err(Error::try_message(
                                 ErrorKind::Resource,
                                 "Encoded bytes exceed heap limit",
                             ));
@@ -526,14 +528,19 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 }
             }
             if out.len() > 1_048_576 {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Restriction,
                     "Encoded bytevector exceeds limit",
                 ));
             }
             vm.heap.alloc(Object::Bytevector(out, true))?
         }
-        _ => return Err(Error::new(ErrorKind::State, "Unknown codec procedure")),
+        _ => {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Unknown codec procedure",
+            ));
+        }
     };
     Action::return_values([value])
 }

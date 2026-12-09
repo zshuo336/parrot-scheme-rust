@@ -65,7 +65,7 @@ impl ScalarEquality {
                         (self.name, &self.args[*index]),
                         ("boolean=?", Value::Boolean(_)) | ("symbol=?", Value::Symbol(_))
                     ) {
-                        return Err(Error::new(
+                        return Err(Error::try_message(
                             ErrorKind::Type,
                             "Expected uniform boolean/symbol arguments",
                         ));

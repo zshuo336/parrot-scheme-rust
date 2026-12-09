@@ -203,7 +203,7 @@ pub(super) fn integer(
         10 => 0,
         16 => 4,
         _ => {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 crate::ErrorKind::Assertion,
                 "Invalid numeric radix",
             ));

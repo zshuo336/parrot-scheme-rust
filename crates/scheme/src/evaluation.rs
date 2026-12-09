@@ -21,7 +21,7 @@ fn datum(vm: &Vm, v: &Value) -> Result<Datum> {
         .map_err(|error| error.with_span(vm.debug_event().source))?;
     vm.export_eval(v).map_err(|e| {
         if e.message == "Cyclic value cannot cross datum boundary" {
-            Error::new(ErrorKind::Syntax, "Cyclic eval datum")
+            Error::try_message(ErrorKind::Syntax, "Cyclic eval datum")
         } else {
             e
         }
@@ -156,7 +156,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             ) {
                 e
             } else {
-                Error::new(ErrorKind::Assertion, e.message)
+                let mut failure = Error::from_message(ErrorKind::Assertion, e.message);
+                failure.diagnostic_allocation_failed = e.diagnostic_allocation_failed;
+                failure
             }
         })?;
         let imports = program.imports.take().unwrap_or_default();
@@ -171,14 +173,14 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
     }
     let count = if name == "eval" { 2 } else { 1 };
     if args.len() != count {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Arity,
             "Evaluation argument count mismatch",
         ));
     }
     if name != "eval" {
         if vm.number(&args[0])?.as_integer()? != 5.into() {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Assertion,
                 "Report environment version must be exactly five",
             ));
@@ -216,7 +218,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
     let imports = match vm.heap.get(&args[1])? {
         Object::EvaluationEnvironment(imports) => imports.clone(),
         _ => {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Assertion,
                 "Expected evaluation environment",
             ));

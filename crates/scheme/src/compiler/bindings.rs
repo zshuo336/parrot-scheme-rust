@@ -13,7 +13,7 @@ impl Compiler<'_> {
         }
         let bindings = args[0].proper()?;
         if bindings.len() > 128 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Binding count limit exceeded",
             ));
@@ -150,7 +150,7 @@ impl Compiler<'_> {
         action: impl FnOnce(&mut Self) -> Result<T>,
     ) -> Result<T> {
         if nesting > 256 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Compilation nesting limit exceeded",
             ));

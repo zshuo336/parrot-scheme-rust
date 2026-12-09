@@ -11,7 +11,7 @@ pub(crate) struct TextHash {
 impl TextHash {
     pub(super) fn start(vm: &mut Vm, name: &'static str, mut args: Vec<Value>) -> Result<Action> {
         if args.len() != 1 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Arity,
                 "Hashtable argument count mismatch",
             ));

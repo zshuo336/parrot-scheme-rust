@@ -1278,9 +1278,9 @@ fn scan_list(vm: &mut Vm, v: &Value, mut output: Option<&mut Vec<Value>>) -> Res
                     let Datum::List(items, end, _) = node else {
                         return Err(assertion("Expected list syntax"));
                     };
-                    count = count
-                        .checked_add(items.len())
-                        .ok_or_else(|| Error::new(ErrorKind::Resource, "Syntax list too long"))?;
+                    count = count.checked_add(items.len()).ok_or_else(|| {
+                        Error::try_message(ErrorKind::Resource, "Syntax list too long")
+                    })?;
                     if let Some(out) = output.as_deref_mut() {
                         for item in items {
                             vm.charge_work(1)?;
@@ -1304,9 +1304,9 @@ fn scan_list(vm: &mut Vm, v: &Value, mut output: Option<&mut Vec<Value>>) -> Res
             Some(Object::Pair(..) | Object::PagedPair) => {
                 let (car, cdr, _) = vm.heap.pair_fields(&tail).expect("pair fields");
                 enter(vm, &mut active, &tail)?;
-                count = count
-                    .checked_add(1)
-                    .ok_or_else(|| Error::new(ErrorKind::Resource, "Syntax list too long"))?;
+                count = count.checked_add(1).ok_or_else(|| {
+                    Error::try_message(ErrorKind::Resource, "Syntax list too long")
+                })?;
                 if let Some(out) = output.as_deref_mut() {
                     matching::reserve_next_slot(vm, out)?;
                     out.push(car.clone());
@@ -1346,7 +1346,7 @@ fn inferred_who(vm: &Vm, form: &Value) -> Result<Value> {
 pub(crate) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
     if name == "%syntax-splice" {
         if a.len() != 1 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Arity,
                 "Syntax splice requires one argument",
             ));
@@ -1368,7 +1368,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
         _ => (1, 1),
     };
     if a.len() < min || a.len() > max {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Arity,
             "Syntax procedure argument count mismatch",
         ));
@@ -1417,7 +1417,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
             let last = vm
                 .syntax_temporary
                 .checked_add(count as u64)
-                .ok_or_else(|| Error::new(ErrorKind::Resource, "Syntax identity exhausted"))?;
+                .ok_or_else(|| {
+                    Error::try_message(ErrorKind::Resource, "Syntax identity exhausted")
+                })?;
             let mut result = matching::workspace(vm, count)?;
             if count == 0 {
                 return Action::return_values([Value::Nil]);
@@ -1463,7 +1465,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
             let condition = vm.heap.alloc(Object::Condition(parts))?;
             return Ok(Action::RaiseCoded(condition, ErrorKind::Syntax));
         }
-        _ => return Err(Error::new(ErrorKind::State, "Unknown syntax procedure")),
+        _ => {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Unknown syntax procedure",
+            ));
+        }
     };
     Action::return_values([v])
 }

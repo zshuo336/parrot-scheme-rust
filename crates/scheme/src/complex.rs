@@ -840,7 +840,7 @@ pub(crate) fn calculate(x: &Number, y: &Number, op: char, bits: u64) -> Result<N
             )?
         }
         _ => {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Invalid complex arithmetic operation",
             ));
@@ -948,7 +948,7 @@ impl RootMagnitudes {
         let main = if right { root.re } else { root.im };
         let large = crate::numeric::scale(
             &BigRational::from_float(main)
-                .ok_or_else(|| Error::new(ErrorKind::Numeric, "Invalid complex root"))?,
+                .ok_or_else(|| Error::try_message(ErrorKind::Numeric, "Invalid complex root"))?,
             shift / 2,
         );
         let small = abs_y / crate::numeric::scale(&large, 1);
@@ -1408,7 +1408,7 @@ pub(crate) fn transcendental(vm: &Vm, name: &str, ns: &[Number]) -> Result<Numbe
             log.mul(exponent).exp()
         }
         _ => {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Unsupported,
                 "Unknown complex function",
             ));
@@ -1423,7 +1423,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         1
     };
     if args.len() != count {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Arity,
             "Complex operation argument count mismatch",
         ));
@@ -1474,7 +1474,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             }
         }
         "angle" => Number::Inexact(angle(&first)),
-        _ => return Err(Error::new(ErrorKind::State, "Unknown complex operation")),
+        _ => {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Unknown complex operation",
+            ));
+        }
     };
     Action::return_values([vm.num(n)?])
 }

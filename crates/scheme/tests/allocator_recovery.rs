@@ -5730,3 +5730,106 @@ fn host_type_and_reference_errors_survive_allocation_denial() {
     assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
     assert!(HostType::<u64>::new("typed-ref").is_ok());
 }
+
+#[test]
+fn diagnostic_text_allocation_failure_preserves_error_kind_and_vm_values() {
+    use parrot_scheme_rust::{
+        Number,
+        host_contract::{Kind, Schema},
+    };
+
+    const NAME: &str = "diagnostic_text_allocation_failure_preserves_error_kind_and_vm_values";
+    const CHILD: &str = "PARROT_SCHEME_DIAGNOSTIC_TEXT";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &[
+                "schema",
+                "integer",
+                "index",
+                "car",
+                "cdr",
+                "vector-read-type",
+                "vector-read-range",
+                "vector-write-type",
+                "vector-write-range",
+                "vector-immutable",
+                "mutability",
+            ],
+        );
+        return;
+    };
+    let site = allocation_mode(&mode);
+    let mut vm = Vm::default();
+    let n = Number::integer(7);
+    let number = vm.import_value(&Datum::Number(n.clone()), false).unwrap();
+    let vector = Datum::Vector(vec![Datum::Boolean(true)]);
+    let writable = vm.import_value(&vector, true).unwrap();
+    let immutable = vm.import_value(&vector, false).unwrap();
+    let mut attempt = || match site {
+        "schema" => Schema::new(Kind::Any, 1_048_577).map(drop),
+        "integer" => Number::Inexact(0.5).as_integer().map(drop),
+        "index" => n.as_index(1).map(drop),
+        "car" => vm.pair_car(&writable).map(drop),
+        "cdr" => vm.pair_cdr(&writable).map(drop),
+        "vector-read-type" => vm.vector_ref(&number, 0).map(drop),
+        "vector-read-range" => vm.vector_ref(&writable, 1).map(drop),
+        "vector-write-type" => vm.set_vector_ref(&number, 0, &number),
+        "vector-write-range" => vm.set_vector_ref(&writable, 1, &number),
+        "vector-immutable" => vm.set_vector_ref(&immutable, 0, &number),
+        "mutability" => vm.value_is_mutable(&number).map(drop),
+        _ => unreachable!(),
+    };
+    let normal = attempt().unwrap_err();
+    assert!(!normal.message.is_empty());
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(normal.message.len(), Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = attempt();
+    ACTIVE.store(false, Ordering::Relaxed);
+    let denied = result.unwrap_err();
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), normal.message.len());
+    assert_eq!(denied.kind, normal.kind);
+    assert!(denied.message.is_empty());
+    let restored = attempt().unwrap_err();
+    assert_eq!(
+        (restored.kind, restored.message),
+        (normal.kind, normal.message)
+    );
+    assert_eq!(vm.export_value(&writable).unwrap(), vector);
+    assert_eq!(vm.export_value(&immutable).unwrap(), vector);
+    assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+}
+
+#[test]
+fn formatted_unbound_error_survives_a_denied_message_growth() {
+    const NAME: &str = "formatted_unbound_error_survives_a_denied_message_growth";
+    const CHILD: &str = "PARROT_SCHEME_FORMATTED_ERROR";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["unbound"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "unbound");
+    let identifier = "unbound-name".repeat(103);
+    let message = format!("Unbound identifier: {identifier}");
+    let mut vm = Vm::default();
+    assert_eq!(vm.eval(&identifier).unwrap_err().message, message);
+    vm.start(&identifier).unwrap();
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(message.len(), Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let attempt = loop {
+        match vm.run_slice(1) {
+            Ok(parrot_scheme_rust::RunState::Yielded) => continue,
+            other => break other,
+        }
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = attempt.expect_err("expected an unbound identifier");
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), message.len());
+    assert_eq!(error.kind, ErrorKind::Unbound);
+    assert!(error.message.is_empty());
+    assert_eq!(vm.eval(&identifier).unwrap_err().message, message);
+    assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+}

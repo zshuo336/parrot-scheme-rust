@@ -31,7 +31,7 @@ impl SequenceList {
             Source::IntegerFields { width, .. } => {
                 let len = bytevector(vm, &source)?.len();
                 if len % width != 0 {
-                    return Err(crate::Error::new(
+                    return Err(crate::Error::try_message(
                         crate::ErrorKind::Assertion,
                         "Incomplete integer field",
                     ));

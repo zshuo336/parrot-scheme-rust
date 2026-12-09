@@ -187,13 +187,13 @@ impl Port {
     }
     fn remember_scalar(&mut self, scalar: u32) -> Result<()> {
         let end = self.decoded_end();
-        self.ahead
-            .try_reserve(1)
-            .map_err(|_| Error::new(ErrorKind::Resource, "Port lookahead limit exceeded"))?;
+        self.ahead.try_reserve(1).map_err(|_| {
+            Error::try_message(ErrorKind::Resource, "Port lookahead limit exceeded")
+        })?;
         if let Some(d) = &mut self.duplex {
-            d.ends
-                .try_reserve(1)
-                .map_err(|_| Error::new(ErrorKind::Resource, "Port lookahead limit exceeded"))?;
+            d.ends.try_reserve(1).map_err(|_| {
+                Error::try_message(ErrorKind::Resource, "Port lookahead limit exceeded")
+            })?;
             d.ends.push_back(end);
         }
         self.ahead.push(scalar);
@@ -297,11 +297,14 @@ pub(crate) const INTERNAL: &[&str] = &[
     "%port-token-result",
 ];
 fn fail(message: &str) -> Error {
-    Error::new(ErrorKind::Assertion, message)
+    Error::try_message(ErrorKind::Assertion, message)
 }
 fn arity(a: &[Value], min: usize, max: usize) -> Result<()> {
     if a.len() < min || a.len() > max {
-        Err(Error::new(ErrorKind::Arity, "Port argument count mismatch"))
+        Err(Error::try_message(
+            ErrorKind::Arity,
+            "Port argument count mismatch",
+        ))
     } else {
         Ok(())
     }
@@ -430,7 +433,10 @@ pub(crate) fn interaction_line(vm: &mut Vm) -> Result<Option<String>> {
         p.position += 1;
         if c == crate::codecs::BAD {
             store(vm, &value, p)?;
-            return Err(Error::new(ErrorKind::Io, "Invalid UTF-8 command input"));
+            return Err(Error::try_message(
+                ErrorKind::Io,
+                "Invalid UTF-8 command input",
+            ));
         }
         if c == 10 {
             store(vm, &value, p)?;
@@ -439,7 +445,7 @@ pub(crate) fn interaction_line(vm: &mut Vm) -> Result<Option<String>> {
         line.push(char::from_u32(c).ok_or_else(|| fail("Invalid input scalar"))?);
         if line.len() > vm.limits.source_bytes {
             store(vm, &value, p)?;
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Input line exceeds source limit",
             ));
@@ -477,7 +483,7 @@ pub(crate) fn store(vm: &mut Vm, value: &Value, mut p: Port) -> Result<()> {
     };
     p.revision = revision
         .checked_add(1)
-        .ok_or_else(|| Error::new(ErrorKind::Resource, "Port revision limit exceeded"))?;
+        .ok_or_else(|| Error::try_message(ErrorKind::Resource, "Port revision limit exceeded"))?;
     vm.heap.replace(value, Object::Port(p))
 }
 pub(crate) fn io_failure(
@@ -695,7 +701,7 @@ fn fill(vm: &mut Vm, value: &Value, p: &mut Port, count: usize) -> Result<()> {
             }
             crate::codecs::Step::Unit(c) => {
                 if p.data.len() >= vm.limits.heap_bytes / 4 {
-                    return Err(Error::new(
+                    return Err(Error::try_message(
                         ErrorKind::Resource,
                         "Decoded port buffer limit exceeded",
                     ));
@@ -741,11 +747,14 @@ fn read_line(vm: &mut Vm, value: Value, mut p: Port) -> Result<Action> {
         // EOF和换行优先于限额；普通超限字符已被消费。
         if data.len() == LIMIT {
             store(vm, &value, p)?;
-            return Err(Error::new(ErrorKind::Restriction, "Line exceeds limit"));
+            return Err(Error::try_message(
+                ErrorKind::Restriction,
+                "Line exceeds limit",
+            ));
         }
         if data.len() >= vm.limits.heap_bytes / 4 || data.try_reserve(1).is_err() {
             store(vm, &value, p)?;
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Line buffer exceeds heap limit",
             ));
@@ -771,7 +780,7 @@ fn host_byte(vm: &mut Vm, requested: &Value, raw: &mut Port) -> Result<()> {
             Ok(0) => raw.exhausted = true,
             Ok(1) => {
                 if raw.data.len() >= vm.limits.heap_bytes / 4 {
-                    return Err(Error::new(
+                    return Err(Error::try_message(
                         ErrorKind::Resource,
                         "Host input buffer limit exceeded",
                     ));
@@ -779,7 +788,7 @@ fn host_byte(vm: &mut Vm, requested: &Value, raw: &mut Port) -> Result<()> {
                 raw.data.push(byte[0] as u32);
             }
             Ok(_) => {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Host,
                     "Host read exceeded buffer size",
                 ));
@@ -953,7 +962,7 @@ fn transcoded_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 let b = integer(vm, &a[2], 255)?;
                 if let Some(d) = &mut p.duplex {
                     d.fetched = d.fetched.checked_add(1).ok_or_else(|| {
-                        Error::new(ErrorKind::Resource, "Port byte position exceeded")
+                        Error::try_message(ErrorKind::Resource, "Port byte position exceeded")
                     })?;
                 }
                 p.data.push(b as u32);
@@ -961,7 +970,12 @@ fn transcoded_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             store(vm, &a[0], p)?;
             Value::Unspecified
         }
-        _ => return Err(Error::new(ErrorKind::State, "Unknown transcoded operation")),
+        _ => {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Unknown transcoded operation",
+            ));
+        }
     };
     ret(value)
 }
@@ -973,7 +987,9 @@ pub(crate) fn write_text(vm: &mut Vm, value: Option<Value>, text: &str) -> Resul
 fn output_units(vm: &Vm, count: usize, units: impl Iterator<Item = u32>) -> Result<Vec<u32>> {
     let bytes = count
         .checked_mul(core::mem::size_of::<u32>())
-        .ok_or_else(|| Error::new(ErrorKind::Resource, "Port output workspace limit exceeded"))?;
+        .ok_or_else(|| {
+            Error::try_message(ErrorKind::Resource, "Port output workspace limit exceeded")
+        })?;
     crate::runtime_costs::reserve(vm, count as u64, bytes as u64)?;
     let mut data = Vec::new();
     data.try_reserve_exact(count)
@@ -1024,12 +1040,18 @@ pub(crate) fn consume_reader_character(vm: &mut Vm, value: &Value, c: char) -> R
     check(&p, true, true)?;
     if !p.ahead.is_empty() {
         if p.ahead[0] != c as u32 {
-            return Err(Error::new(ErrorKind::State, "Reader lookahead changed"));
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Reader lookahead changed",
+            ));
         }
         p.deliver_scalar();
     } else {
         if p.data.get(p.position) != Some(&(c as u32)) {
-            return Err(Error::new(ErrorKind::State, "Reader lookahead changed"));
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Reader lookahead changed",
+            ));
         }
         p.position += 1;
     }
@@ -1091,7 +1113,7 @@ fn reader_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             vm.number(&a[1])?
                 .as_index(vm.limits.syntax_depth)
                 .map_err(|_| {
-                    Error::new(
+                    Error::try_message(
                         ErrorKind::Restriction,
                         "Datum or comment nesting limit exceeded",
                     )
@@ -1124,7 +1146,7 @@ fn reader_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                     65536
                 }
             {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     if name == "%port-token-size" {
                         ErrorKind::Restriction
                     } else {
@@ -1249,7 +1271,7 @@ fn reader_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             }
         }
         _ => {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Unknown port reader operation",
             ));
@@ -1260,7 +1282,7 @@ fn reader_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
 pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
     if name == "%port-collection-limit" {
         arity(&a, 0, 0)?;
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Restriction,
             "Port read exceeds limit",
         ));
@@ -1825,7 +1847,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                         store(vm, &value, p)?;
                         return io_failure(vm, value, "&i/o-decoding", vec![], false);
                     }
-                    return Err(Error::new(
+                    return Err(Error::try_message(
                         ErrorKind::Restriction,
                         "Port read exceeds limit",
                     ));
@@ -1837,7 +1859,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             store(vm, &value, p)?;
             return ret(result);
         }
-        _ => return Err(Error::new(ErrorKind::State, "Unknown port primitive")),
+        _ => {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Unknown port primitive",
+            ));
+        }
     }
     store(vm, &value, p)?;
     ret(Value::Unspecified)

@@ -13,7 +13,7 @@ pub(crate) struct ResolutionWork(Cell<usize>);
 impl ResolutionWork {
     fn resolve(&self) -> Result<()> {
         if self.0.get() >= 10_000 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Library resolution work limit exceeded",
             ));
@@ -63,7 +63,7 @@ pub(crate) fn runs(spec: &Datum) -> Result<bool> {
     Ok(runs)
 }
 fn error(message: &str) -> Error {
-    Error::new(ErrorKind::Library, message)
+    Error::try_message(ErrorKind::Library, message)
 }
 fn symbol(d: &Datum) -> Result<&str> {
     if let Datum::Symbol(s) = d {
@@ -97,7 +97,7 @@ fn nonnegative(d: &Datum) -> Result<BigInt> {
 }
 fn version_component(form: &Datum, actual: &BigInt, depth: usize) -> Result<bool> {
     if depth > 128 {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Resource,
             "Library version reference nesting exceeded",
         ));
@@ -145,7 +145,7 @@ fn version_component(form: &Datum, actual: &BigInt, depth: usize) -> Result<bool
 }
 pub(crate) fn version_matches(form: &Datum, version: &[BigInt], depth: usize) -> Result<bool> {
     if depth > 128 {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Resource,
             "Library version reference nesting exceeded",
         ));
@@ -287,7 +287,7 @@ fn import_set_inner(
         budget.work(1)?;
     }
     if depth > 128 {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Restriction,
             "Library resolution work limit exceeded",
         ));
@@ -345,22 +345,27 @@ fn import_set_inner(
                 cancellation.check()?;
                 let units = prefix_units
                     .checked_add(name.encode_utf16().count() as u64)
-                    .ok_or_else(|| Error::new(ErrorKind::Resource, "Import name shape overflow"))?;
+                    .ok_or_else(|| {
+                        Error::try_message(ErrorKind::Resource, "Import name shape overflow")
+                    })?;
                 allocation = allocation
                     .checked_add(
                         units
                             .checked_mul(2)
                             .and_then(|n| n.checked_add(128))
                             .ok_or_else(|| {
-                                Error::new(ErrorKind::Resource, "Import allocation shape overflow")
+                                Error::try_message(
+                                    ErrorKind::Resource,
+                                    "Import allocation shape overflow",
+                                )
                             })?,
                     )
                     .ok_or_else(|| {
-                        Error::new(ErrorKind::Resource, "Import allocation shape overflow")
+                        Error::try_message(ErrorKind::Resource, "Import allocation shape overflow")
                     })?;
-                work = work
-                    .checked_add(units)
-                    .ok_or_else(|| Error::new(ErrorKind::Resource, "Import work shape overflow"))?;
+                work = work.checked_add(units).ok_or_else(|| {
+                    Error::try_message(ErrorKind::Resource, "Import work shape overflow")
+                })?;
             }
             if let Some(budget) = budget {
                 budget.reserve(allocation, 0, 0, work)?;
@@ -420,7 +425,7 @@ fn import_set_inner(
                 let phases = (xs.len() - 2) as u64;
                 budget.reserve(
                     phases.checked_mul(64).ok_or_else(|| {
-                        Error::new(ErrorKind::Resource, "Phase allocation overflow")
+                        Error::try_message(ErrorKind::Resource, "Phase allocation overflow")
                     })?,
                     0,
                     0,
@@ -457,13 +462,16 @@ fn import_set_inner(
                         .and_then(|n| n.checked_add(72))
                         .and_then(|n| n.checked_mul(shifts.len() as u64))
                         .ok_or_else(|| {
-                            Error::new(ErrorKind::Resource, "Phase allocation shape overflow")
+                            Error::try_message(
+                                ErrorKind::Resource,
+                                "Phase allocation shape overflow",
+                            )
                         })?;
                     allocation = allocation.checked_add(bytes).ok_or_else(|| {
-                        Error::new(ErrorKind::Resource, "Phase allocation shape overflow")
+                        Error::try_message(ErrorKind::Resource, "Phase allocation shape overflow")
                     })?;
                     work = work.checked_add(shifts.len() as u64).ok_or_else(|| {
-                        Error::new(ErrorKind::Resource, "Phase work shape overflow")
+                        Error::try_message(ErrorKind::Resource, "Phase work shape overflow")
                     })?;
                 }
             }

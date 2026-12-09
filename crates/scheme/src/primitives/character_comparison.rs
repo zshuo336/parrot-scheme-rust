@@ -13,7 +13,7 @@ const CHUNK: usize = 64;
 
 pub(crate) fn start(vm: &Vm, name: &'static str, args: Bundle) -> Result<Action> {
     if name.starts_with("char-ci") && args.len() < 2 {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Arity,
             "Unicode argument count mismatch",
         ));

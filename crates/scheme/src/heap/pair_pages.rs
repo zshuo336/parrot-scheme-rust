@@ -138,7 +138,7 @@ impl Pages {
             .get_mut(index)
             .and_then(Option::as_mut)
             .filter(|page| contains(&page.live, cell))
-            .ok_or_else(|| Error::new(ErrorKind::State, "Retired heap reference"))?
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "Retired heap reference"))?
             .edit(index, cell, charge)
     }
 

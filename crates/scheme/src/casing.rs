@@ -121,7 +121,7 @@ pub(crate) struct Casing {
 impl Casing {
     pub(super) fn start(vm: &mut Vm, op: Operation, args: Bundle) -> Result<Action> {
         let [input] = args.as_slice() else {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Arity,
                 "Unicode argument count mismatch",
             ));
@@ -257,5 +257,5 @@ impl Casing {
     }
 }
 fn size_limit() -> Error {
-    Error::new(ErrorKind::Restriction, "Unicode result size limit exceeded")
+    Error::try_message(ErrorKind::Restriction, "Unicode result size limit exceeded")
 }

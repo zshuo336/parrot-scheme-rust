@@ -153,9 +153,9 @@ impl Vm {
 
     pub(super) fn next_code_epoch(&mut self) -> Result<usize> {
         let epoch = self.code_epoch;
-        self.code_epoch = epoch
-            .checked_add(1)
-            .ok_or_else(|| Error::new(ErrorKind::Resource, "Compiled syntax identity exhausted"))?;
+        self.code_epoch = epoch.checked_add(1).ok_or_else(|| {
+            Error::try_message(ErrorKind::Resource, "Compiled syntax identity exhausted")
+        })?;
         Ok(epoch)
     }
 

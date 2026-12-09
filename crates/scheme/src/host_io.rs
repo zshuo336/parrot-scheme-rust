@@ -95,7 +95,7 @@ impl core::ops::Deref for HostStreams {
 impl Vm {
     pub fn set_host_io(&mut self, host: Option<Arc<dyn HostIo>>) -> Result<()> {
         if self.is_running() {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Cannot change host streams while running",
             ));
@@ -152,7 +152,10 @@ impl Vm {
         self.cancellation.check()?;
         let total = self.host_output_bytes.saturating_add(bytes.len());
         if total > self.limits.output_bytes {
-            return Err(Error::new(ErrorKind::Resource, "Output limit exceeded"));
+            return Err(Error::try_message(
+                ErrorKind::Resource,
+                "Output limit exceeded",
+            ));
         }
         if let Some(host) = self.host_io.clone() {
             self.host_output_bytes = total;
@@ -194,7 +197,7 @@ impl Vm {
             }
             decoded = decoded
                 .checked_add(ch.len_utf8())
-                .ok_or_else(|| Error::new(ErrorKind::Resource, "Output limit exceeded"))?;
+                .ok_or_else(|| Error::try_message(ErrorKind::Resource, "Output limit exceeded"))?;
             scalars += 1;
         }
         let tail = scan.tail();
@@ -204,12 +207,15 @@ impl Vm {
             &mut self.error_output
         };
         if index == 0 && decoded > self.limits.output_bytes.saturating_sub(output.len()) {
-            return Err(Error::new(ErrorKind::Resource, "Output limit exceeded"));
+            return Err(Error::try_message(
+                ErrorKind::Resource,
+                "Output limit exceeded",
+            ));
         }
         // 未完成的前缀预留替换字符空间，结束流时即使额度耗尽也可刷新。
         let reserve = decoded
             .checked_add(if tail.len == 0 { 0 } else { 3 })
-            .ok_or_else(|| Error::new(ErrorKind::Resource, "Capture size overflow"))?;
+            .ok_or_else(|| Error::try_message(ErrorKind::Resource, "Capture size overflow"))?;
         if let Some(budget) = &self.heap.budget {
             let charge = reserve.saturating_sub(if old.len == 0 { 0 } else { 3 });
             if charge != 0 {

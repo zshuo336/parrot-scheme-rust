@@ -26,7 +26,7 @@ pub(crate) fn binary_field(
         len -= 1;
     }
     if len > max_significant_bytes {
-        return Err(Error::new(
+        return Err(Error::try_message(
             crate::ErrorKind::Restriction,
             "Exact number size limit exceeded",
         ));

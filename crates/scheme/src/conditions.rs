@@ -297,7 +297,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Value> {
         for value in args {
             let next = components(vm, value)?;
             if parts.len().saturating_add(next.len()) > 65536 {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::Restriction,
                     "Compound condition limit exceeded",
                 ));
@@ -308,7 +308,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Value> {
             parts.extend_from_slice(next);
         }
         if parts.len() > vm.limits.stack_values {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Compound condition limit exceeded",
             ));
@@ -348,7 +348,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Value> {
         if let Some(index) = d.accessors.iter().position(|a| *a == name) {
             check_count(args, 1)?;
             let parts = crate::records::condition_components(vm, &args[0])
-                .ok_or_else(|| Error::new(ErrorKind::Assertion, "Expected condition"))?;
+                .ok_or_else(|| Error::try_message(ErrorKind::Assertion, "Expected condition"))?;
             if let Some(value) = field(
                 vm,
                 parts,
@@ -357,13 +357,13 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Value> {
             ) {
                 return Ok(value.clone());
             }
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Assertion,
                 "Condition has no matching component",
             ));
         }
     }
-    Err(Error::new(
+    Err(Error::try_message(
         ErrorKind::Unsupported,
         "Unknown condition procedure",
     ))
@@ -372,7 +372,7 @@ fn check_count(args: &[Value], count: usize) -> Result<()> {
     if args.len() == count {
         Ok(())
     } else {
-        Err(Error::new(
+        Err(Error::try_message(
             ErrorKind::Arity,
             "Condition procedure arity mismatch",
         ))
@@ -383,7 +383,7 @@ impl Vm {
         let rtd = self
             .condition_types
             .get(kind)
-            .ok_or_else(|| Error::new(ErrorKind::State, "Unknown condition type"))?
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "Unknown condition type"))?
             .clone();
         self.heap.alloc(Object::Record(rtd, fields))
     }

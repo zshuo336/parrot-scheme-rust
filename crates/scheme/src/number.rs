@@ -400,20 +400,26 @@ impl Number {
     pub(crate) fn into_integer(self) -> Result<BigInt> {
         match self {
             Self::Exact(value) if value.is_integer() => Ok(value.into_raw().0),
-            _ => Err(Error::new(ErrorKind::Type, "Expected exact integer")),
+            _ => Err(Error::try_message(
+                ErrorKind::Type,
+                "Expected exact integer",
+            )),
         }
     }
     pub(crate) fn integer_ref(&self) -> Result<&BigInt> {
         match self {
             Self::Exact(v) if v.is_integer() => Ok(v.numer()),
-            _ => Err(Error::new(ErrorKind::Type, "Expected exact integer")),
+            _ => Err(Error::try_message(
+                ErrorKind::Type,
+                "Expected exact integer",
+            )),
         }
     }
     pub fn as_index(&self, maximum: usize) -> Result<usize> {
         self.integer_ref()?
             .to_usize()
             .filter(|v| *v <= maximum)
-            .ok_or_else(|| Error::new(ErrorKind::Range, "Index outside supported range"))
+            .ok_or_else(|| Error::try_message(ErrorKind::Range, "Index outside supported range"))
     }
     pub fn as_f64(&self) -> f64 {
         match self {
@@ -445,7 +451,10 @@ impl Number {
         let value = match (self, rhs) {
             (Self::Exact(a), Self::Exact(b)) => {
                 if op == '/' && b.is_zero() {
-                    return Err(Error::new(ErrorKind::Numeric, "Exact division by zero"));
+                    return Err(Error::try_message(
+                        ErrorKind::Numeric,
+                        "Exact division by zero",
+                    ));
                 }
                 Self::Exact(match op {
                     '+' => a + b,
@@ -973,7 +982,10 @@ impl Number {
     }
     pub(crate) fn real(&self) -> Result<&Self> {
         if matches!(self, Self::Complex(_)) {
-            Err(Error::new(ErrorKind::Assertion, "Expected real number"))
+            Err(Error::try_message(
+                ErrorKind::Assertion,
+                "Expected real number",
+            ))
         } else {
             Ok(self)
         }

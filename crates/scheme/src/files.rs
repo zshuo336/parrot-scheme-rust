@@ -331,7 +331,7 @@ pub(crate) const INTERNAL: &[&str] = &[
     "%current-port-set!",
 ];
 fn assertion(message: &str) -> Error {
-    Error::new(ErrorKind::Assertion, message)
+    Error::try_message(ErrorKind::Assertion, message)
 }
 fn path(vm: &Vm, value: &Value) -> Result<String> {
     match vm.heap.get(value) {
@@ -366,7 +366,7 @@ fn failure(vm: &mut Vm, operation: &str, filename: Value, error: FileError) -> R
     ))
 }
 fn unavailable() -> Error {
-    Error::new(
+    Error::try_message(
         ErrorKind::Unsupported,
         "Filesystem capability is unavailable",
     )
@@ -379,7 +379,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         _ => 1,
     };
     if args.len() != expected {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Arity,
             "File operation argument count mismatch",
         ));
@@ -457,7 +457,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             crate::codecs::transcoder(vm, &args[4])?;
         }
         if vm.files.handles.len() >= 256 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Open file port limit exceeded",
             ));
@@ -468,9 +468,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             Err(e) => return failure(vm, name, args[0].clone(), e),
         };
         let id = vm.files.serial;
-        vm.files.serial = id
-            .checked_add(1)
-            .ok_or_else(|| Error::new(ErrorKind::Resource, "File handle identity exhausted"))?;
+        vm.files.serial = id.checked_add(1).ok_or_else(|| {
+            Error::try_message(ErrorKind::Resource, "File handle identity exhausted")
+        })?;
         vm.files.handles.insert(
             id,
             Entry {
@@ -530,7 +530,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
                 false,
             );
         }
-        return Err(Error::new(ErrorKind::Io, "Retired file handle"));
+        return Err(Error::try_message(ErrorKind::Io, "Retired file handle"));
     }
     let position = if name == "%file-seek" {
         let position = vm.number(&args[1])?.as_integer()?;
@@ -595,7 +595,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         }
         "%file-position" => entry.handle.position(),
         "%file-seek" => entry.handle.seek(position).map(|_| 0),
-        _ => return Err(Error::new(ErrorKind::State, "Unknown file operation")),
+        _ => {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Unknown file operation",
+            ));
+        }
     };
     let n = match result {
         Ok(n) => n,

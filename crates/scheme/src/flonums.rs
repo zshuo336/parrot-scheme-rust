@@ -51,7 +51,7 @@ pub(crate) const NAMES: &[&str] = &[
     "flexpt",
 ];
 fn assertion(message: &str) -> Error {
-    Error::new(ErrorKind::Assertion, message)
+    Error::try_message(ErrorKind::Assertion, message)
 }
 
 fn operand(vm: &Vm, value: &Value) -> Result<f64> {
@@ -122,7 +122,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         _ => (1, 1),
     };
     if !(min..=max).contains(&args.len()) {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Arity,
             "Flonum argument count mismatch",
         ));

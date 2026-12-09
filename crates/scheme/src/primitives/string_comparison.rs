@@ -51,7 +51,7 @@ pub(crate) struct StringComparison {
 pub(crate) fn start(vm: &Vm, name: &'static str, args: Bundle) -> Result<Action> {
     let folded = name.starts_with("string-ci");
     if folded && args.len() < 2 {
-        return Err(Error::new(
+        return Err(Error::try_message(
             ErrorKind::Arity,
             "Unicode argument count mismatch",
         ));

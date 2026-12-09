@@ -525,7 +525,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
                 "%rtd-total" => vm.num(crate::Number::integer(t.total() as i64))?,
                 "%rtd-own" => vm.num(crate::Number::integer(t.fields.len() as i64))?,
                 _ => {
-                    return Err(Error::new(
+                    return Err(Error::try_message(
                         ErrorKind::Unsupported,
                         "Unknown record procedure",
                     ));

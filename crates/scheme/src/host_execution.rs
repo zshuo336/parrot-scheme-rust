@@ -69,7 +69,7 @@ impl Gate {
         let mut owner = lock(&self.owner);
         while let Some(active) = *owner {
             if active == caller {
-                return Err(Error::new(
+                return Err(Error::try_message(
                     ErrorKind::State,
                     "Host scope cannot cancel its own execution",
                 ));

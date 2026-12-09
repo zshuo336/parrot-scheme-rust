@@ -172,7 +172,7 @@ impl PendingToken {
             .ok()
             .filter(|n| *n <= i64::MAX as u64 / 4)
             .ok_or_else(|| {
-                Error::new(
+                Error::try_message(
                     ErrorKind::Host,
                     "Pending duration exceeds monotonic clock range",
                 )
@@ -241,7 +241,7 @@ impl PendingToken {
     fn expire(&self, state: &mut State) {
         if state.state == PendingState::Pending && self.remaining().is_zero() {
             state.state = PendingState::TimedOut;
-            state.completion = Some(Err(Error::new(
+            state.completion = Some(Err(Error::try_message(
                 ErrorKind::HostTimeout,
                 "Native operation timed out",
             )));
@@ -282,7 +282,7 @@ impl PendingToken {
                     .zip(&values)
                     .all(|(schema, datum)| schema.accepts_datum(datum))
             {
-                return Ok(self.fail(Error::new(
+                return Ok(self.fail(Error::try_message(
                     ErrorKind::HostContract,
                     "Host result contract mismatch",
                 )));
@@ -297,7 +297,7 @@ impl PendingToken {
             return Ok(false);
         }
         if self.wrong_result_count(values.len()) {
-            return Ok(self.fail(Error::new(
+            return Ok(self.fail(Error::try_message(
                 ErrorKind::HostContract,
                 "Host result count mismatch",
             )));
@@ -322,7 +322,7 @@ impl PendingToken {
     }
     fn check_count(count: usize) -> Result<()> {
         if count > 4096 {
-            Err(Error::new(
+            Err(Error::try_message(
                 ErrorKind::Range,
                 "Pending result count exceeds 4096",
             ))
@@ -413,7 +413,7 @@ impl crate::Vm {
     }
     pub fn set_clock(&mut self, clock: Arc<dyn Clock>) -> Result<()> {
         if self.is_running() {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::State,
                 "Cannot change a running VM clock",
             ));
@@ -486,13 +486,13 @@ impl crate::Vm {
         let token = self
             .host_wait
             .take()
-            .ok_or_else(|| Error::new(ErrorKind::State, "Missing host operation"))?;
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "Missing host operation"))?;
         let (completion, cleanup) = self.retire_operation(&token, None);
         if let Some(cleanup) = cleanup {
             return Err(cleanup);
         }
         let values: Vec<crate::heap::Value> = match completion
-            .ok_or_else(|| Error::new(ErrorKind::State, "Host operation was not ready"))??
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "Host operation was not ready"))??
         {
             Completion::Data(values) => {
                 crate::native::reserve_results(self, values.len())?;
@@ -506,9 +506,9 @@ impl crate::Vm {
                 values
                     .iter()
                     .map(|value| {
-                        self.roots
-                            .get(value)
-                            .map_err(|_| Error::new(ErrorKind::Host, "Foreign pending result"))
+                        self.roots.get(value).map_err(|_| {
+                            Error::try_message(ErrorKind::Host, "Foreign pending result")
+                        })
                     })
                     .collect::<Result<Vec<_>>>()
             }
@@ -516,7 +516,7 @@ impl crate::Vm {
         if let Some(spec) = &token.0.declaration {
             for (schema, value) in spec.declaration().results.iter().zip(&values) {
                 if !schema.accepts_value(self, value)? {
-                    return Err(Error::new(
+                    return Err(Error::try_message(
                         ErrorKind::HostContract,
                         "Host result contract mismatch",
                     ));
@@ -534,7 +534,7 @@ impl crate::Vm {
         match self.run_slice(1) {
             Err(error) if error.is_clean_cancellation() => Ok(()),
             Err(error) => Err(error),
-            _ => Err(Error::new(
+            _ => Err(Error::try_message(
                 ErrorKind::State,
                 "Cancelled execution did not terminate",
             )),

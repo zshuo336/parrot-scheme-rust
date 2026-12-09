@@ -107,7 +107,7 @@ impl Debugger {
             self.instruction_base
                 .checked_add(instructions)
                 .ok_or_else(|| {
-                    Error::new(ErrorKind::Resource, "Debug instruction identity exhausted")
+                    Error::try_message(ErrorKind::Resource, "Debug instruction identity exhausted")
                 })?;
         Ok(())
     }
@@ -782,7 +782,7 @@ impl Vm {
             active_count
         };
         if frame >= count.max(1) {
-            return Err(Error::new(ErrorKind::Range, "Unknown frame"));
+            return Err(Error::try_message(ErrorKind::Range, "Unknown frame"));
         }
         let mut environment = active
             .nth(frame)
@@ -793,7 +793,7 @@ impl Vm {
             for (slot, value) in bindings.iter() {
                 if slot == name || self.debug_local_name(slot) == name {
                     return value.clone().ok_or_else(|| {
-                        Error::new(ErrorKind::Uninitialized, "Uninitialized binding")
+                        Error::try_message(ErrorKind::Uninitialized, "Uninitialized binding")
                     });
                 }
             }
@@ -809,7 +809,10 @@ impl Vm {
                     .or_else(|_| self.standard_procedure(&binding.canonical));
             }
         }
-        Err(Error::new(ErrorKind::Unbound, "Variable does not exist"))
+        Err(Error::try_message(
+            ErrorKind::Unbound,
+            "Variable does not exist",
+        ))
     }
     fn describe_debug_closure(&self, value: &Value) -> String {
         let Ok(Object::Closure { function, env }) = self.heap.get(value) else {
@@ -876,11 +879,14 @@ impl Vm {
                 })
         };
         if !name.is_empty() && selected.is_none() {
-            return Err(Error::new(ErrorKind::Range, "Expected a Scheme closure"));
+            return Err(Error::try_message(
+                ErrorKind::Range,
+                "Expected a Scheme closure",
+            ));
         }
         let selected = selected
             .or(self.last_code)
-            .ok_or_else(|| Error::new(ErrorKind::State, "No compiled code"))?;
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "No compiled code"))?;
         let function = &self.functions[selected];
         let parameters = function
             .params

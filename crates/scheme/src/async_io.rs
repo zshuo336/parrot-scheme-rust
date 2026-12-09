@@ -116,7 +116,7 @@ impl OwnedChannels {
         timeout: Duration,
     ) -> Result<Self> {
         if timeout.is_zero() || timeout.as_nanos() > i64::MAX as u128 / 4 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Range,
                 "Invalid owned channel timeout",
             ));
@@ -279,7 +279,10 @@ impl Vm {
     }
     pub(crate) fn owned_call(&mut self, name: &str, args: Bundle) -> Result<Action> {
         if args.len() != 3 {
-            return Err(Error::new(ErrorKind::Arity, "Owned stream callback arity"));
+            return Err(Error::try_message(
+                ErrorKind::Arity,
+                "Owned stream callback arity",
+            ));
         }
         self.cancellation.check()?;
         self.charge(1)?;
@@ -327,13 +330,15 @@ impl Vm {
                     .output_bytes
                     .saturating_sub(self.host_output_bytes)
         {
-            return Err(Error::new(ErrorKind::Resource, "Output limit exceeded"));
+            return Err(Error::try_message(
+                ErrorKind::Resource,
+                "Output limit exceeded",
+            ));
         }
         let output: Option<Arc<[u8]>> = (!read).then(|| Arc::from(buffer));
-        self.operation_serial = self
-            .operation_serial
-            .checked_add(1)
-            .ok_or_else(|| Error::new(ErrorKind::Resource, "Operation identity exhausted"))?;
+        self.operation_serial = self.operation_serial.checked_add(1).ok_or_else(|| {
+            Error::try_message(ErrorKind::Resource, "Operation identity exhausted")
+        })?;
         let token = PendingToken::new(
             timeout,
             self.clock.clone(),
@@ -385,7 +390,7 @@ impl Vm {
         .map_err(crate::pending::fatal_panic);
         dispatched?;
         if self.in_expansion() {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Unsupported,
                 "Asynchronous suspension during expansion is unsupported",
             ));

@@ -16,7 +16,7 @@ struct Declaration {
     body: Vec<RuntimeDatum>,
 }
 fn library_error(message: &str) -> Error {
-    Error::new(ErrorKind::Library, message)
+    Error::try_message(ErrorKind::Library, message)
 }
 
 fn proper(d: &RuntimeDatum) -> Result<&[RuntimeDatum]> {
@@ -94,7 +94,7 @@ impl Realm {
             return Ok(None);
         };
         if exports.len() > vm.limits.syntax_nodes {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Import binding limit exceeded",
             ));
@@ -391,7 +391,7 @@ impl Compiler<'_> {
                         libraries::insert(&mut imports, name, binding)?;
                     }
                     if imports.len() > self.limits.syntax_nodes {
-                        return Err(Error::new(
+                        return Err(Error::try_message(
                             ErrorKind::Resource,
                             "Import binding limit exceeded",
                         ));
@@ -424,7 +424,7 @@ impl Compiler<'_> {
             return Ok((exports.as_ref().clone(), Some(index)));
         }
         if self.loading.len() >= 128 {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Restriction,
                 "Library dependency depth limit exceeded",
             ));
@@ -433,7 +433,7 @@ impl Compiler<'_> {
             return Err(library_error("Cyclic library imports"));
         }
         if self.loading.len() > self.limits.syntax_depth {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Resource,
                 "Library dependency depth exceeded",
             ));
