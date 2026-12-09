@@ -4,9 +4,9 @@ use num_bigint::BigInt;
 
 #[derive(Clone)]
 pub(super) struct Library {
-    declaration: Arc<Declaration>,
+    declaration: triomphe::Arc<Declaration>,
     body_syntax: Option<Arc<[Datum]>>,
-    loaded: Option<Arc<Imports>>,
+    loaded: Option<triomphe::Arc<Imports>>,
 }
 struct Declaration {
     native: bool,
@@ -172,16 +172,27 @@ impl Realm {
         }
         Ok(triomphe::Arc::get_mut(&mut self.libraries).expect("private library table"))
     }
-    pub(super) fn add_native_libraries(
+    pub(super) async fn add_native_libraries(
         &mut self,
         native: &[crate::NativeLibrary],
         expansion: &Expansion,
+        steps: core::num::NonZeroUsize,
     ) -> Result<()> {
+        use core::fmt::Write;
+
+        let mut slice = CompileSlice::new(steps);
         let mut index = 0usize;
         for library in native {
+            slice.step(&expansion.cancellation).await?;
             let mut loaded = Imports::new();
             for (name, _) in library.declarations() {
-                let canonical = alloc::format!("\0native:{index}");
+                slice.step(&expansion.cancellation).await?;
+                let mut canonical = String::new();
+                let digits = index.checked_ilog10().unwrap_or(0) as usize + 1;
+                canonical
+                    .try_reserve_exact("\0native:".len() + digits)
+                    .map_err(|_| Error::allocation_failed("Cannot allocate native binding slot"))?;
+                write!(canonical, "\0native:{index}").expect("reserved decimal native slot");
                 index += 1;
                 self.freeze_name(&canonical, expansion)?;
                 loaded.insert(
@@ -198,22 +209,35 @@ impl Realm {
             name.try_reserve_exact(parts.clone().count())
                 .map_err(|_| Error::allocation_failed("Cannot retain library name"))?;
             for component in parts {
+                slice.step(&expansion.cancellation).await?;
                 name.push(crate::syntax::identifier_text(component)?);
+            }
+            let mut version = Vec::new();
+            version
+                .try_reserve_exact(library.version().len())
+                .map_err(|_| Error::allocation_failed("Cannot retain native library version"))?;
+            for &part in library.version() {
+                slice.step(&expansion.cancellation).await?;
+                version.push(BigInt::from(part));
             }
             let libraries = self.mutable_libraries(expansion)?;
             libraries
                 .try_reserve(1)
                 .map_err(|_| Error::allocation_failed("Cannot extend library table"))?;
             libraries.push(Library {
-                declaration: Arc::new(Declaration {
+                declaration: triomphe::Arc::try_new(Declaration {
                     native: true,
                     name,
-                    version: library.version().iter().map(|n| BigInt::from(*n)).collect(),
+                    version,
                     exports: Vec::new(),
                     body: Vec::new(),
-                }),
+                })
+                .map_err(|_| Error::allocation_failed("Cannot share library declaration"))?,
                 body_syntax: None,
-                loaded: Some(Arc::new(loaded)),
+                loaded: Some(
+                    triomphe::Arc::try_new(loaded)
+                        .map_err(|_| Error::allocation_failed("Cannot share library exports"))?,
+                ),
             });
         }
         Ok(())
@@ -303,13 +327,14 @@ impl Realm {
                 .try_reserve(1)
                 .map_err(|_| Error::allocation_failed("Cannot extend library table"))?;
             libraries.push(Library {
-                declaration: Arc::new(Declaration {
+                declaration: triomphe::Arc::try_new(Declaration {
                     native: false,
                     name: owned_name,
                     version,
                     exports: bindings,
                     body: xs[3..].to_vec(),
-                }),
+                })
+                .map_err(|_| Error::allocation_failed("Cannot share library declaration"))?,
                 body_syntax: None,
                 loaded: None,
             });
@@ -577,8 +602,10 @@ impl Compiler<'_> {
         self.macro_scopes = saved_macros;
         self.record_scopes = saved_records;
         self.expansion.reserve_import_copy(&exported)?;
-        self.realm.mutable_libraries(self.expansion)?[index].loaded =
-            Some(Arc::new(exported.clone()));
+        self.realm.mutable_libraries(self.expansion)?[index].loaded = Some(
+            triomphe::Arc::try_new(exported.clone())
+                .map_err(|_| Error::allocation_failed("Cannot share library exports"))?,
+        );
         self.loading.remove(&index);
         self.initializers.insert(index, function);
         Ok((exported, Some(index)))
@@ -617,7 +644,7 @@ impl Compiler<'_> {
     }
     pub(super) async fn validate_frozen(&self, steps: core::num::NonZeroUsize) -> Result<()> {
         self.expansion.cancellation.check()?;
-        if self.realm.frozen.is_empty() {
+        if self.realm.frozen.is_none() {
             return Ok(());
         }
         let mut slice = CompileSlice::new(steps);
@@ -626,7 +653,7 @@ impl Compiler<'_> {
             for op in function.code.iter() {
                 slice.step(&self.expansion.cancellation).await?;
                 if let Op::Set(slot) = op {
-                    if self.realm.frozen.contains(slot) {
+                    if self.realm.is_frozen(slot) {
                         return Err(error("Cannot assign exported library binding"));
                     }
                 }
@@ -659,7 +686,8 @@ mod realm_library_snapshot {
 
     fn compile_cached_import(exports: Imports, bytes: u64, work: u64) -> Result<Program> {
         let mut realm = populated();
-        realm.mutable_libraries(&Expansion::default())?[0].loaded = Some(Arc::new(exports));
+        realm.mutable_libraries(&Expansion::default())?[0].loaded =
+            Some(triomphe::Arc::new(exports));
         let mut expansion = Expansion::default();
         expansion.attach_budget(Some(ResourceBudget::new(crate::ResourceLimits {
             allocation_bytes: bytes,
@@ -679,6 +707,70 @@ mod realm_library_snapshot {
             &mut expansion,
             None,
         )
+    }
+
+    #[test]
+    fn native_export_setup_obeys_slice_budget_and_keeps_slot_order() {
+        use core::{
+            future::Future,
+            num::NonZeroUsize,
+            pin::pin,
+            task::{Context, Poll, Waker},
+        };
+        let function =
+            crate::NativeFunction::new(0, 0, |ctx, _| Ok(vec![ctx.integer(42)?])).unwrap();
+        let libraries = ["first", "second"].map(|name| {
+            crate::NativeLibrary::new(
+                name,
+                vec![6],
+                (0..128)
+                    .map(|i| (alloc::format!("f{i:03}"), function.clone()))
+                    .collect(),
+            )
+            .unwrap()
+        });
+        let expansion = Expansion::default();
+        let width = NonZeroUsize::new(16).unwrap();
+        let mut cx = Context::from_waker(Waker::noop());
+        let mut cancelled = Realm::default();
+        {
+            let mut run = pin!(cancelled.add_native_libraries(&libraries, &expansion, width));
+            for _ in 0..9 {
+                assert!(run.as_mut().poll(&mut cx).is_pending());
+            }
+            expansion.cancellation.cancel();
+            assert!(
+                matches!(run.as_mut().poll(&mut cx), Poll::Ready(Err(e)) if e.kind == ErrorKind::Cancelled)
+            );
+        }
+        assert_eq!(cancelled.libraries.len(), 1);
+        expansion.cancellation.reset_owned();
+        for steps in [width, NonZeroUsize::MAX] {
+            let mut realm = Realm::default();
+            let mut polls = 0;
+            {
+                let mut run = pin!(realm.add_native_libraries(&libraries, &expansion, steps));
+                loop {
+                    polls += 1;
+                    if let Poll::Ready(result) = run.as_mut().poll(&mut cx) {
+                        result.unwrap();
+                        break;
+                    }
+                }
+            }
+            assert_eq!(polls, if steps == width { 17 } else { 1 });
+            for (i, library) in realm.libraries.iter().enumerate() {
+                let exports = library.loaded.as_ref().unwrap();
+                for (n, (_, binding)) in exports.iter().enumerate() {
+                    assert_eq!(
+                        binding.canonical,
+                        alloc::format!("\0native:{}", i * 128 + n)
+                    );
+                    assert!(realm.is_frozen(&binding.canonical));
+                }
+                assert_eq!(exports.len(), 128);
+            }
+        }
     }
 
     #[test]
@@ -734,10 +826,10 @@ mod realm_library_snapshot {
         let mut next = original.clone();
         assert!(triomphe::Arc::ptr_eq(&next.libraries, &original.libraries));
         next.mutable_libraries(&Expansion::default()).unwrap()[0].loaded =
-            Some(Arc::new(Imports::new()));
+            Some(triomphe::Arc::new(Imports::new()));
         assert!(!triomphe::Arc::ptr_eq(&next.libraries, &original.libraries));
         let (old, new) = (&original.libraries[0], &next.libraries[0]);
-        assert!(Arc::ptr_eq(&old.declaration, &new.declaration));
+        assert!(triomphe::Arc::ptr_eq(&old.declaration, &new.declaration));
         assert!(Arc::ptr_eq(
             old.body_syntax.as_ref().unwrap(),
             new.body_syntax.as_ref().unwrap()
@@ -796,7 +888,7 @@ mod realm_library_snapshot {
             .realm;
         assert!(imported.libraries[0].loaded.is_some());
         assert!(initial.libraries[0].loaded.is_none());
-        assert!(Arc::ptr_eq(
+        assert!(triomphe::Arc::ptr_eq(
             &initial.libraries[0].declaration,
             &imported.libraries[0].declaration
         ));

@@ -230,8 +230,9 @@ fn readonly_realm_snapshot_retains_exported_name_storage() {
         .unwrap()
         .realm;
     let next = compile_again(&realm, 4 << 20, 4 << 20, "x").unwrap().realm;
-    let name = realm.frozen.iter().next().expect("exported runtime name");
-    assert!(core::ptr::eq(name, next.frozen.get(name).unwrap()));
+    let names = realm.frozen.as_ref().expect("exported runtime name");
+    assert!(!names.is_empty());
+    assert!(triomphe::Arc::ptr_eq(names, next.frozen.as_ref().unwrap()));
 }
 
 #[test]

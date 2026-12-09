@@ -6183,3 +6183,109 @@ fn standard_import_reuses_the_checked_name_table_and_recovers_after_denial() {
         ["42"]
     );
 }
+
+#[test]
+fn native_binding_storage_failure_discards_compilation_and_vm_can_retry() {
+    const TEST: &str = "native_binding_storage_failure_discards_compilation_and_vm_can_retry";
+    const CHILD: &str = "PARROT_SCHEME_NATIVE_BINDING_STORAGE";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            TEST,
+            CHILD,
+            &[
+                "slot",
+                "frozen-text",
+                "frozen-node",
+                "frozen-table",
+                "version",
+                "declaration",
+                "exports",
+            ],
+        );
+        return;
+    };
+    let kind = allocation_mode(&mode);
+    let function = NativeFunction::new(0, 0, |ctx, _| Ok(vec![ctx.integer(42)?])).unwrap();
+    let mut vm = Vm::default();
+    let library = NativeLibrary::new(
+        "host",
+        vec![6; 13],
+        BTreeMap::from([("answer".into(), function)]),
+    )
+    .unwrap();
+    vm.add_native_library(library).unwrap();
+    let program = "(import (host)) (answer)";
+    let mut input = vm.prepare_named("n.ss", program).unwrap();
+    assert!(
+        input
+            .read_slice(std::num::NonZeroUsize::MAX)
+            .unwrap()
+            .is_ready()
+    );
+    limit_injection_to_current_thread();
+    let slot_size = "\0native:0".len();
+    let version_size = 13 * size_of::<num_bigint::BigInt>();
+    let version_align = align_of::<num_bigint::BigInt>();
+    // 标记之后的序号从 1 开始。槽名之后依次复制名称、分配节点及共享表。
+    // 版本向量之后依次预留库表、分配声明和共享导出表。
+    let (size, alignment, skip, ordinal, diagnostic) = match kind {
+        "slot" => (slot_size, 1, 0, 0, "Cannot allocate native binding slot"),
+        "frozen-text" => (
+            slot_size,
+            1,
+            1,
+            0,
+            "Syntax identifier text allocation failed",
+        ),
+        "frozen-node" => (slot_size, 1, 0, 2, "Cannot allocate binding node"),
+        "frozen-table" => (slot_size, 1, 0, 3, "Cannot share frozen bindings"),
+        "version" => (
+            version_size,
+            version_align,
+            0,
+            0,
+            "Cannot retain native library version",
+        ),
+        "declaration" => (
+            version_size,
+            version_align,
+            0,
+            2,
+            "Cannot share library declaration",
+        ),
+        "exports" => (
+            version_size,
+            version_align,
+            0,
+            3,
+            "Cannot share library exports",
+        ),
+        _ => unreachable!(),
+    };
+    if ordinal == 0 {
+        EXACT_BYTES.store(size, Ordering::Relaxed);
+        PAYLOAD_ALIGNMENT.store(alignment, Ordering::Relaxed);
+        SKIP_EXACT_MATCHES.store(skip, Ordering::Relaxed);
+    } else {
+        PRELUDE_BYTES.store(size, Ordering::Relaxed);
+        PRELUDE_ALIGNMENT.store(alignment, Ordering::Relaxed);
+        PRELUDE_REMAINING.store(1, Ordering::Relaxed);
+        COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+        DENY_PRINT_ALLOCATION.store(ordinal, Ordering::Relaxed);
+    }
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = input.start();
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Resource);
+    if ordinal == 0 {
+        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), size);
+    } else {
+        assert_eq!(PRELUDE_REMAINING.load(Ordering::Relaxed), 0);
+        assert_eq!(PRINT_ALLOCATION.load(Ordering::Relaxed), ordinal);
+        assert_ne!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    }
+    check_diagnostic(&error, Some(diagnostic));
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval(program).unwrap().values, ["42"]);
+}

@@ -31,7 +31,7 @@ pub(crate) struct Realm {
     registered_source_forms: usize,
     macros: MacroSlots,
     records: Arc<RecordBindings>,
-    frozen: Arc<BTreeSet<String>>,
+    frozen: Option<triomphe::Arc<OrderedBindings<String, ()>>>,
     interaction: Option<Arc<InteractionBindings>>,
     binding_regions: Arc<Vec<Arc<realm_bindings::BindingRegion>>>,
 }
@@ -961,7 +961,7 @@ pub(crate) async fn compile_libraries_sliced(
         library_set: expansion.library_set.clone(),
         ..Realm::default()
     };
-    realm.add_native_libraries(native, expansion)?;
+    realm.add_native_libraries(native, expansion, steps).await?;
     realm.add_libraries(sources, expansion)?;
     let forms = realm.add_libraries(&expansion.locations, expansion)?;
     realm.attach_source_nodes(sources, expansion)?;
@@ -1008,7 +1008,7 @@ pub(crate) async fn compile_interaction_sliced(
     if realm.interaction.is_none() || !fresh_sources.is_empty() {
         reserve_located_inputs(fresh_sources, expansion, steps).await?;
         if realm.interaction.is_none() {
-            realm.add_native_libraries(native, expansion)?;
+            realm.add_native_libraries(native, expansion, steps).await?;
         }
         realm.add_libraries(fresh_sources, expansion)?;
         realm.attach_source_nodes(fresh_sources, expansion)?;

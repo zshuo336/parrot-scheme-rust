@@ -81,20 +81,43 @@ impl Realm {
         Ok(())
     }
 
+    pub(super) fn is_frozen(&self, name: &str) -> bool {
+        self.frozen
+            .as_ref()
+            .is_some_and(|table| table.get(name).is_some())
+    }
+
     pub(super) fn freeze_name(&mut self, name: &str, expansion: &Expansion) -> Result<()> {
+        fn entry(name: &str, expansion: &Expansion) -> Result<Box<Node<String, ()>>> {
+            expansion.reserve_binding_entry(name.len() as u64, size_of::<Node<String, ()>>())?;
+            Node::new(crate::syntax::identifier_text(name)?, ())
+        }
+
         expansion.cancellation.check()?;
-        if self.frozen.contains(name) {
+        if self.is_frozen(name) {
             return Ok(());
         }
-        expansion.reserve_binding_entry(name.len() as u64, size_of::<String>())?;
-        if Arc::strong_count(&self.frozen) > 1 {
-            expansion
-                .reserve_binding_entry(0, size_of::<BTreeSet<String>>() + 2 * size_of::<usize>())?;
-            for existing in self.frozen.iter() {
-                expansion.reserve_binding_entry(existing.len() as u64, size_of::<String>())?;
+        let new_entry = entry(name, expansion)?;
+        if let Some(table) = self.frozen.as_mut().and_then(triomphe::Arc::get_mut) {
+            table.publish(new_entry);
+            return Ok(());
+        }
+
+        expansion.reserve_binding_entry(
+            0,
+            size_of::<OrderedBindings<String, ()>>() + size_of::<usize>(),
+        )?;
+        let mut table = OrderedBindings::default();
+        if let Some(shared) = &self.frozen {
+            for (existing, ()) in shared.iter() {
+                table.publish(entry(existing, expansion)?);
             }
         }
-        Arc::make_mut(&mut self.frozen).insert(name.into());
+        table.publish(new_entry);
+        self.frozen = Some(
+            triomphe::Arc::try_new(table)
+                .map_err(|_| Error::allocation_failed("Cannot share frozen bindings"))?,
+        );
         Ok(())
     }
 
@@ -201,10 +224,13 @@ mod tests {
             assert!(
                 matches!(copy.freeze_name("new", &expansion), Err(e) if e.kind == ErrorKind::Resource)
             );
-            assert!(Arc::ptr_eq(&original.frozen, &copy.frozen));
+            assert!(triomphe::Arc::ptr_eq(
+                original.frozen.as_ref().unwrap(),
+                copy.frozen.as_ref().unwrap()
+            ));
             copy.freeze_name("new", &Expansion::default()).unwrap();
-            assert!(!original.frozen.contains("new"));
-            assert!(copy.frozen.contains("new"));
+            assert!(!original.is_frozen("new"));
+            assert!(copy.is_frozen("new"));
         }
     }
 
@@ -293,7 +319,10 @@ mod tests {
         assert!(
             matches!(copy.set_region_binding(0, "new", IdentifierBinding::Macro(0), &cancelled), Err(e) if e.kind == ErrorKind::Cancelled)
         );
-        assert!(Arc::ptr_eq(&original.frozen, &copy.frozen));
+        assert!(triomphe::Arc::ptr_eq(
+            original.frozen.as_ref().unwrap(),
+            copy.frozen.as_ref().unwrap()
+        ));
         assert!(Arc::ptr_eq(
             &original.binding_regions,
             &copy.binding_regions
