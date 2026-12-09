@@ -4,21 +4,15 @@
 
 以 Rust 仓库根目录为起点，唯一 JVM 上游为 `../languages/parrot-scheme-jvm`。VM 入口为其中的 `core/src/main/java/parrot/lang/scheme/Engine.java`。工作区与上游 main 均为 `e97107c78f59285b4a52203c0f0a0d76e7c369b3`。已将工作区逐文件清单与远端实际归档比对，602 个文件的名称、内容及执行权限全部一致。归档 SHA-256 为 `865816071bda33acc2c4ca99e86cd8ff198eed9950edba9485598537db4f646d`。[来源配置](../../compat/current-jvm-source.json) · [本次核对](evidence/power-strict-e97107c-r01-canonical-checkout-confirmed/report.json)
 
-Rust 语言最近合批提交为 `7fa8617a`。未知长度序列的分段存储候选在两种输入上均消除了 5 次大扩容，但峰值内存分别增加 7.01 MiB 和 7.00 MiB。现有数据来自两颗逻辑 CPU 上的 160 次运行。该候选留在远端 `.env/reader-bounded-pages-e97107c-r01`。[实测记录](evidence/power-strict-e97107c-r01-reader-pages-before/report.json)
+Rust 的 256 字节块注释预读已合入，默认配置与核心配置通过 3,560 和 2,980 项，4,637 项迁移断言与 493 条规范义务均通过。1,380 个共享程序在合入的 Rust 代码上重放，对照本快照已验的 JVM 输出。两颗 CPU 上，块注释宽向量的最长分片 CPU 中位数降低 71.1% 至 73.9%，整次读取 CPU 增加 1.6% 至 6.1%，宿主峰值从 8.22 升至 9.09 MiB。M7 的 1 MiB 堆仿真中，可读输入从 42/48 增至 46/48。[合入证据](evidence/power-strict-e97107c-r01-block256-integrated/report.json) · [候选实测](evidence/power-strict-e97107c-r01-block256-candidate/report.json)
 
-续接时在指定构建机的 `~/parrot/lang/scheme` 运行以下命令。前两条读取两个较早 SDK 的长稳样本，验收以同一 SDK 的两小时最终报告为准。第三条核对登记状态。库导出修订的实测见下段。MCU、RK3576 真机和发布方签名仍待提供。
-
-```sh
-tail -n 1 .env/power-strict-e97107c-r01-linecommentkit-soak/events.out
-tail -n 1 .env/power-strict-e97107c-r01-identifierkit-soak/events.out
-bash tools/env-run.sh python3 tools/progress_tracker.py --root . check
-```
+前一份库导出修订 SDK 已通过 18/19 道发行检查，四份归档均通过 SHA-256 回读。该 SDK 的最后一项为两小时长稳。续接时在构建机的 `~/parrot/lang/scheme` 查看 `.env/power-strict-e97107c-r01-exportkit-soak/events.out` 和 `.runtime/library-exports-e97107c-r01/package-release.log`。新的 Reader 制品、两类真机和生产签名按各自任务验收。[发行检查](evidence/power-strict-e97107c-r01-exportkit-gates-18/report.json)
 
 ## 当前 SDK 与 Reader 隔离候选
 
 库导出名称修订使用指定 JVM 的 `e97107c` 和 Rust 语言提交 `7fa8617a`。源码 SDK 两次制包的 SHA-256 均为 `84962371fdb92506e87f7e8c295323de020932ba523b995ded938bb8784a4112`。空缓存重建逐名通过 std 3,559 项和 no_std 2,979 项。包外宿主的 41 项检查已通过。远端的 `.runtime/library-exports-e97107c-r01/package-release.log` 记录各发行作业退出结果，`.env/power-strict-e97107c-r01-exportkit-soak/events.out` 记录这份归档的长稳样本。发行检查按收据陆续登记。[SDK 重建](evidence/power-strict-e97107c-r01-exportkit-sdk/report.json) · [包外宿主](evidence/power-strict-e97107c-r01-exportkit-host/report.json)
 
-块注释预读的两个候选分别保存在远端 `.env/reader-block-hint-e97107c-r01` 和 `.env/reader-block-hint-e97107c-r02`。两者均在 std 和 no_std 各通过 57 个 Reader 用例。两颗逻辑 CPU 上的 240 次交错测量使用同一个基线可执行文件。32,768 项块注释向量的峰值内存，基线为 8.22 MiB，256 字节窗口为 9.09 MiB，较大窗口为 8.66 MiB。下一项验收是比较两种窗口在 Cortex-M7 堆限制下的容量、位置和取消行为。[对比记录](evidence/power-strict-e97107c-r01-block-hint-window-comparison/report.json)
+块注释预读的两个候选分别保存在远端 `.env/reader-block-hint-e97107c-r01` 和 `.env/reader-block-hint-e97107c-r02`。两者均在 std 和 no_std 各通过 57 个 Reader 用例。两颗逻辑 CPU 上的 240 次交错测量使用同一个基线可执行文件。32,768 项块注释向量的峰值内存，基线为 8.22 MiB，256 字节窗口为 9.09 MiB，较大窗口为 8.66 MiB。两种窗口的 Cortex-M7 堆容量已完成仿真核验，256 字节窗口的错误位置、取消行为和源码跨度已与基线逐项比较。[对比记录](evidence/power-strict-e97107c-r01-block-hint-window-comparison/report.json)
 
 ## 库导出名的内存恢复
 

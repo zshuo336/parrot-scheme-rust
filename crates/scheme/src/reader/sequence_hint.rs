@@ -13,6 +13,7 @@ enum Token {
     String,
     Escape,
     LineComment,
+    BlockComment { depth: u16, previous: u8 },
 }
 
 /// Counts simple tokens and parenthesized lists ahead of the reader. Each outer element
@@ -130,6 +131,35 @@ impl SequenceHint {
                     if ended {
                         self.token = Token::Between;
                     }
+                    continue;
+                }
+                Token::BlockComment { depth, previous } => {
+                    // Delimiters consume two bytes. Keep the previous unmatched byte
+                    // when a nested opener or closer crosses a scan boundary.
+                    self.token = match (previous, byte) {
+                        (b'#', b'|') => {
+                            let Some(depth) = depth.checked_add(1) else {
+                                return Scan::Unsupported;
+                            };
+                            Token::BlockComment { depth, previous: 0 }
+                        }
+                        (b'|', b'#') if depth == 1 => Token::Between,
+                        (b'|', b'#') => Token::BlockComment {
+                            depth: depth - 1,
+                            previous: 0,
+                        },
+                        _ => Token::BlockComment {
+                            depth,
+                            previous: byte,
+                        },
+                    };
+                    continue;
+                }
+                Token::Between if byte == b'#' && bytes.get(index + 1) == Some(&b'|') => {
+                    self.token = Token::BlockComment {
+                        depth: 0,
+                        previous: b'#',
+                    };
                     continue;
                 }
                 Token::Escape => {

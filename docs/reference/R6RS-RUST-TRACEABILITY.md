@@ -2,7 +2,7 @@
 
 ## 当前 JVM
 
-当前 JVM 提交为 `e97107c`。索引覆盖 748 个声明、493 条规范义务和 1,224 个 Rust 反向测试入口。原版与确定性 JVM 各通过 1,450 个方法。Rust 通过 4,637 项迁移断言，1,380 个共享程序在当前 Rust 上重放，结果与同一 JVM 的已验记录一致。[规范义务](../progress/evidence/power-strict-e97107c-r01-export-names-standard/report.json) · [共享程序](../progress/evidence/power-strict-e97107c-r01-export-names-replay/report.json)
+当前 JVM 提交为 `e97107c`。索引覆盖 748 个声明、493 条规范义务和 1,224 个 Rust 反向测试入口。原版与确定性 JVM 各通过 1,450 个方法。Rust 通过 4,637 项迁移断言，1,380 个共享程序在当前 Rust 上重放，结果与同一 JVM 的已验记录一致。[规范义务](../progress/evidence/power-strict-e97107c-r01-block256-standard/report.json) · [共享程序](../progress/evidence/power-strict-e97107c-r01-block256-replay/report.json)
 
 针对 R6RS §4.1 和 §4.2.1，JVM 和 Rust 均以 Unicode 15.1 官方数据核对每个标量的空白、分隔符、字符串续行空白和行尾规则，并实际读取标识符及相邻整数。逐标量分类 4,448,256 项，源码边界 19,098 项。[Rust 探针](../../tools/official_unicode_reader_probe.rs) · [验收记录](../progress/evidence/jvm-reader-lexical-8968ea3-r01-rust-ucd/report.json)
 

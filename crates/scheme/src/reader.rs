@@ -2822,6 +2822,37 @@ mod stream_tests {
     }
 
     #[test]
+    fn counted_block_comments_span_windows_and_preserve_locations() {
+        let prefix = "#t ".repeat(128);
+        for padding in [251, 252, 253, 254, 255, 256] {
+            let comment = format!("#|{}#| ) ; 中 |# (#|#||#|#) |# ", "x".repeat(padding));
+            let text = format!(
+                "#({prefix}#t #t {comment}{}) 42",
+                "#f #|(#|x|#)|# ".repeat(8193)
+            );
+            let mut sliced = DatumReader::new("stream.ss", &text, Limits::default()).unwrap();
+            let mut stream = reader(&text, Limits::default());
+            let mut moved = false;
+            let result = loop {
+                match sliced.read_slice(NonZeroUsize::new(7).unwrap()).unwrap() {
+                    Poll::Ready(item) => break item.unwrap(),
+                    Poll::Pending => {
+                        moved |= sliced
+                            .pending
+                            .as_ref()
+                            .is_some_and(|(_, s)| s.prefix_move.is_some());
+                    }
+                }
+            };
+            assert!(moved, "the outer vector must use its counted length");
+            same_tree(&stream.read_next().unwrap().unwrap(), &result);
+            assert_eq!(result.children.len(), 8323);
+            assert_eq!(sliced.read_next().unwrap().unwrap().value.write(), "42");
+            assert!(sliced.read_next().unwrap().is_none());
+        }
+    }
+
+    #[test]
     fn counted_line_comments_distinguish_datum_comments_before_the_next_line() {
         let text = format!("#({}#;#t #f {})", "#t ".repeat(128), "#t ".repeat(2048));
         let mut sliced = DatumReader::new("stream.ss", &text, Limits::default()).unwrap();
