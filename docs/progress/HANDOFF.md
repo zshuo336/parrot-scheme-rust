@@ -1,5 +1,13 @@
 # JVM 对标与 Rust 验收交接
 
+## 语法异常的构造与内存恢复
+
+原先在构造 `syntax-violation` 条件时，48 字节的分配失败会终止宿主进程。异常的表单、子表单、消息和可选过程名现在通过可报告资源错误的值数组构造。显式、推断及匿名过程名三种情况下，std 和 no_std 共通过 84 次分配拒绝，每次均验证已有绑定和同一 VM 的重试。指定 JVM 与前后两版 Rust 的 24 个程序逐项一致。[故障记录](evidence/power-strict-e97107c-r01-syntax-condition-before/report.json) · [构造及语义验证](evidence/power-strict-e97107c-r01-syntax-condition-focused/report.json)
+
+Cortex-M7 仿真的 1 MiB 堆与 16 MiB 堆各通过 42 次分配故障，栈保护完好，销毁 VM 后活跃堆为零。工作区 std 3,581 项、no_std 3,001 项通过，同一源码关联 4,637 项迁移断言、493 条规范义务和 1,380 个共享程序。[同源验收](evidence/power-strict-e97107c-r01-syntax-condition-candidate/report.json) · [小堆仿真](evidence/power-strict-e97107c-r01-syntax-condition-m7-small/report.json) · [完整库仿真](evidence/power-strict-e97107c-r01-syntax-condition-m7-full/report.json)
+
+捕获存储与异常构造修订共用一轮制品回归。远端队列记录位于 `.runtime/syntax-conditions-e97107c-r01/release-queue.log`，各项发行检查单独登记。[合并打包记录](evidence/power-strict-e97107c-r01-syntax-condition-release-merged/report.json)
+
 ## 语法捕获与模板渲染
 
 普通捕获、带后缀的重复模式和模板渲染在旧实现各配置的 43 个实际分配点中有 7 处可导致进程终止。运行时现在按模式遍历顺序存储捕获，再按已编译的变量名取出绑定。模板缓存先校验完整列表并取得存储空间，再登记其对象 ID。std 和 no_std 分别通过 86 次单次或持续拒绝，原 VM 均保留旧绑定并能重试。Cortex‑M7 的 1 MiB 与 16 MiB 两种配置也各通过 86 次故障，栈保护完好，VM 销毁后活跃堆为零。[原始故障](evidence/power-strict-e97107c-r01-capture-storage-before/report.json) · [主机复验](evidence/power-strict-e97107c-r01-capture-storage-focused/report.json) · [小堆仿真](evidence/power-strict-e97107c-r01-capture-storage-m7-small/report.json) · [完整库仿真](evidence/power-strict-e97107c-r01-capture-storage-m7-full/report.json)

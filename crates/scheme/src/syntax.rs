@@ -3,15 +3,16 @@ use crate::{
     compiler::{Datum, DefinitionReference, Identifier, IdentifierBinding},
     heap::{Object, Value},
     primitives::Action,
-    vm::Vm,
+    vm::{Vm, return_bundle},
 };
+#[cfg(test)]
+use alloc::vec;
 use alloc::{
     boxed::Box,
     collections::{BTreeMap, BTreeSet},
     format,
     string::String,
     sync::Arc,
-    vec,
     vec::Vec,
 };
 
@@ -1463,16 +1464,18 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
             }
             let syntax = vm.condition(
                 "&syntax",
-                vec![
+                return_bundle([
                     a[2].clone(),
                     a.get(3).cloned().unwrap_or(Value::Boolean(false)),
-                ],
+                ])?,
             )?;
-            let message = vm.condition("&message", vec![a[1].clone()])?;
-            let mut parts = vec![syntax, message];
-            if who != Value::Boolean(false) {
-                parts.push(vm.condition("&who", vec![who])?);
-            }
+            let message = vm.condition("&message", return_bundle([a[1].clone()])?)?;
+            let parts = if who == Value::Boolean(false) {
+                return_bundle([syntax, message])?
+            } else {
+                let who = vm.condition("&who", return_bundle([who])?)?;
+                return_bundle([syntax, message, who])?
+            };
             let condition = vm.heap.alloc(Object::Condition(parts))?;
             return Ok(Action::RaiseCoded(condition, ErrorKind::Syntax));
         }

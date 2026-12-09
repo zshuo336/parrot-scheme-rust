@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T17:06:53.140820+00:00",
-  "scope_change": "新增小步 T04-03.302。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "测量捕获和模板展开的堆增长与单指令时延",
-  "current_task_id": "T04-03",
-  "current_detail": "固定主机 CPU 交错执行 144 次。512 次重复匹配的单指令申请从 490,736 降到 309,864 字节，中位时延从 429.1 到 418.8 微秒。8 个变量的短模式累计申请从 1,108 到 1,140 字节。板上时延待测。",
+  "updated": "2026-12-09T17:23:39.689805+00:00",
+  "scope_change": "更新 T06-04.1118 为已移除，其 19 项验收归入 T06-04.1130。父任务无增删。",
+  "headline": "捕获存储版制品回归并入语法异常修订版",
+  "current_task_id": "T06-04",
+  "current_detail": "撤回尚在排队的捕获存储版单独打包，19 项发行门槛并入语法异常修订版。前一版两小时长稳及在途源码接入继续运行。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,162 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-syntax-condition-release-merged",
+      "title": "移除捕获存储版单独打包",
+      "detail": "撤回尚在排队的捕获存储版单独打包，19 项发行门槛并入语法异常修订版。前一版两小时长稳及在途源码接入继续运行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-condition-release-merged/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "35696438a9f2112a71c603e1f7a83a49752b5ea6f15fb2a8d1e7981cf2b6f0db"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-condition-release-queue",
+      "title": "安排语法匹配、模板及异常修订合批发行",
+      "detail": "列表、向量、捕获存储和语法异常合并执行一次制品回归。前序 Reader 的发行持有源码共享锁，本批在取得构建根接入收据后启动 19 项验收。两种 M7 故障注入配置已单独验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-condition-release-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d8032006f94b20a41f289459cb3269f2574d093b98da7fc7f3d59edbe7466240"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-condition-core",
+      "title": "登记语法匹配、模板及异常构造修订的 core 工作区逐名结果",
+      "detail": "自动测试 3001/3001 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-condition-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1de3b170a159f63897956afb1f553f411c107988ab346d4795ad811493ded762"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-condition-std",
+      "title": "登记语法匹配、模板及异常构造修订的 std 工作区逐名结果",
+      "detail": "自动测试 3581/3581 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-condition-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3467543dac0b4ca6c540eadff237b75a905a6c30bf5443d6c7189d5f105019db"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-condition-candidate",
+      "title": "合批核验语法异常修订及分配失败回归",
+      "detail": "构造语法异常时的 84 次主机分配拒绝均已恢复，两种 Cortex-M7 堆配置的各 42 次拒绝均保留原 VM。24 个共享异常程序在指定 JVM 与两版 Rust 上均返回预期结果。工作区 std/no_std 通过 3,581/3,001 项，4,637 项迁移断言、493 项 R6RS 义务和 1,380 个共享程序重放均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-condition-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "10ff0ca69aff92d2289f7d6cf6ffb7f122a7a5f88dc1b5adbce29bb65037e1bb"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-condition-replay",
+      "title": "重放语法异常修订的共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-condition-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9b0ff935880a69b0035ca4302b1021e4efab9b0d6b969fba79e8146f7a8cb22d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-condition-standard",
+      "title": "核对当前 JVM 快照及 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-condition-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3370393bf89c49ae7b40518e0fa69f3f7dac43291eba534a7a774eb345a02ae9"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-condition-migration",
+      "title": "逐项核对语法异常修订后的 JVM 断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-condition-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f95ccd3fd9cceeaaf43d26c6eea114f480c3de856cc329b0680903be157ff342"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-condition-m7-full",
+      "title": "验证 M7 语法异常构造的分配拒绝和重试",
+      "detail": "Cortex-M7 仿真使用16 MiB 堆和完整库，在syntax-violation 指令执行期间校准全部分配，三个正常对照的 Scheme 结果均正确。实际触发 42 次单次或持续拒绝，记录每次恢复和原 VM 重试结果。每次销毁后活跃堆为零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-condition-m7-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1622ad5838052ebb88debac7ad3be77342e47be37d7fd021b340a59b50459832"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-condition-m7-small",
+      "title": "验证 M7 语法异常构造的分配拒绝和重试",
+      "detail": "Cortex-M7 仿真使用1 MiB 堆和语法、异常及条件库，在syntax-violation 指令执行期间校准全部分配，三个正常对照的 Scheme 结果均正确。实际触发 42 次单次或持续拒绝，记录每次恢复和原 VM 重试结果。每次销毁后活跃堆为零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-condition-m7-small/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "22a0641bb53282baf78eacf37d294e57ab72eb76fe0e67dbdcc1a58c5ebace3b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-condition-focused",
+      "title": "修复语法异常构造时的内存拒绝",
+      "detail": "三个异常形态分别有 6、7、8 个分配点。修订候选的 std/no_std 共通过 84 次实际拒绝，旧绑定和同一 VM 的重试均通过。24 个共享程序在指定 JVM 和两版 Rust 逐项一致。五项质量检查通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-condition-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1ecb40a98187b7ce42a5a15039814692cc73fff1a3d33bd4bfd1ed8dc6977210"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-condition-before",
+      "title": "复现语法异常构造时的分配拒绝",
+      "detail": "对匿名、显式或推断过程名的 syntax-violation 注入分配失败。旧版 std 和 no_std 在单次和持续拒绝下共 12 组子进程全部因 48 字节申请失败触发 SIGABRT。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-condition-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "da2c45094e4d3d4484a39ba7607c5ad3d4bcfa2eec961756be0a0c34c179d0d3"
+    },
     {
       "id": "power-strict-e97107c-r01-capture-storage-cost",
       "title": "测量捕获和模板展开的堆增长与单指令时延",

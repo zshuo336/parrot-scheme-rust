@@ -6542,3 +6542,49 @@ fn syntax_case_recovers_at_each_capture_and_render_allocation() {
     let setup = format!("(define input {input}) (define saved 'old)");
     check_call_recovery(op, &setup, program, "(eq? saved 'old)", check);
 }
+
+#[test]
+fn syntax_violation_recovers_at_each_condition_allocation() {
+    const TEST: &str = "syntax_violation_recovers_at_each_condition_allocation";
+    const CHILD: &str = "PARROT_SCHEME_SYNTAX_CONDITION_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["anonymous", "explicit", "inferred"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    let (form, args, who, subform) = match allocation_mode(&mode) {
+        "anonymous" => (
+            "(vector 1)",
+            "#f msg form",
+            "(not (who-condition? saved))",
+            "#f",
+        ),
+        "explicit" => (
+            "(vector 1)",
+            "'caller msg form detail",
+            "(eq? (condition-who saved) 'caller)",
+            "detail",
+        ),
+        "inferred" => (
+            "#'(head 9)",
+            "#f msg form detail",
+            "(eq? (condition-who saved) 'head)",
+            "detail",
+        ),
+        _ => unreachable!(),
+    };
+    let setup = format!(
+        "(define saved 'old) (define form {form}) (define detail (vector 2)) (define msg (string-copy \"issue\"))"
+    );
+    let program = format!("(set! saved (guard (c (else c)) (syntax-violation {args})))");
+    let expected = format!(
+        "(and (syntax-violation? saved) {who} (string=? (condition-message saved) msg) (eq? (syntax-violation-form saved) form) (eq? (syntax-violation-subform saved) {subform}))"
+    );
+    check_call_recovery(
+        "syntax-violation",
+        &setup,
+        &program,
+        "(eq? saved 'old)",
+        &expected,
+    );
+}
