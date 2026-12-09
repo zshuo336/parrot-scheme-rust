@@ -7,7 +7,6 @@ use crate::{
 
 type OutputMarks = OrderedBindings<(usize, String), String>;
 
-#[derive(Default)]
 pub(crate) struct Expansion {
     pub native_eol: crate::codecs::Eol,
     pub native_domain: Option<crate::NativeExecutionDomain>,
@@ -55,7 +54,32 @@ fn append_capture(
     err.push_str(error_text);
     Ok(())
 }
+impl Default for Expansion {
+    fn default() -> Self {
+        Self::with_token(crate::Cancellation::default())
+    }
+}
+
 impl Expansion {
+    pub(crate) fn with_token(cancellation: crate::Cancellation) -> Self {
+        Self {
+            native_eol: Default::default(),
+            native_domain: None,
+            library_set: Default::default(),
+            budget: None,
+            locations: Vec::new(),
+            vm: None,
+            epoch: 0,
+            used: 0,
+            output: String::new(),
+            error_output: String::new(),
+            filesystem: None,
+            cancellation,
+            native_functions: Default::default(),
+            host_io: None,
+            inspector: None,
+        }
+    }
     /// 动态 eval 编译期间原 VM 仍可执行变换器。
     pub(crate) fn take_for_compilation(&mut self) -> Self {
         let native_eol = self.native_eol;

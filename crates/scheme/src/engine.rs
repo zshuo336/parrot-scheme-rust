@@ -302,7 +302,7 @@ impl Engine {
     pub fn start_named(&mut self, name: &str, source: &str) -> Result<Fiber> {
         self.start_fiber(source, self.config.limits.instructions, || {
             let arguments = crate::programs::named_arguments(name)?;
-            Ok((Cancellation::default(), arguments))
+            Ok((Cancellation::try_new()?, arguments))
         })
     }
     pub fn start_with(

@@ -5879,3 +5879,96 @@ fn buffered_datum_utf8_allocation_failure_keeps_the_input() {
     );
     assert_eq!(vm.eval("(get-datum p)").unwrap().values, ["#f"]);
 }
+
+#[test]
+fn cancellation_storage_returns_resource_on_denial() {
+    use parrot_scheme_rust::{Cancellation, LibrarySet, Limits};
+    const NAME: &str = "cancellation_storage_returns_resource_on_denial";
+    const CHILD: &str = "PARROT_SCHEME_CANCEL_INIT_RECOVERY";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["token", "vm", "arguments"]);
+        return;
+    };
+    let site = allocation_mode(&mode);
+    let selection = LibrarySet::only(&["programs"]).unwrap();
+    let limits = Limits::default();
+    limit_injection_to_current_thread();
+    if site == "token" || site == "vm" {
+        ACTIVE.store(true, Ordering::Relaxed);
+        let denied = Cancellation::try_new();
+        ACTIVE.store(false, Ordering::Relaxed);
+        let token_bytes = FAILED_BYTES.swap(0, Ordering::Relaxed);
+        assert_ne!(token_bytes, 0);
+        check_diagnostic(
+            &denied.unwrap_err(),
+            Some("Cancellation token allocation failed"),
+        );
+        if site == "vm" {
+            EXACT_BYTES.store(token_bytes, Ordering::Relaxed);
+            // In the core profile the first equally-sized block belongs to heap slot bookkeeping.
+            #[cfg(not(feature = "std"))]
+            SKIP_EXACT_MATCHES.store(1, Ordering::Relaxed);
+        }
+    } else {
+        assert_eq!(site, "arguments");
+        EXACT_BYTES.store(std::mem::size_of::<String>(), Ordering::Relaxed);
+    }
+    if site != "token" {
+        PAYLOAD_ALIGNMENT.store(std::mem::align_of::<usize>(), Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let denied = Vm::with_libraries(limits, selection.clone());
+        ACTIVE.store(false, Ordering::Relaxed);
+        let err = denied.err().expect("VM allocation denial");
+        assert_eq!(err.kind, ErrorKind::Resource);
+        check_diagnostic(
+            &err,
+            Some(if site == "vm" {
+                "Cancellation token allocation failed"
+            } else {
+                "Program argument storage unavailable"
+            }),
+        );
+    }
+    let token = Cancellation::try_new().unwrap();
+    token.cancel();
+    let flag = token.shared_flag();
+    assert!(flag.load(Ordering::Acquire));
+    flag.store(false, Ordering::Release);
+    assert!(!token.is_cancelled());
+    assert!(std::sync::Arc::ptr_eq(&flag, &token.clone().shared_flag()));
+    let mut fresh = Vm::with_libraries(Limits::default(), selection).unwrap();
+    assert_eq!(
+        fresh.eval("(command-line)").unwrap().values,
+        ["(\"embedded.ss\")"]
+    );
+}
+
+#[test]
+fn preallocated_signal_flags_export_without_allocating() {
+    use parrot_scheme_rust::Cancellation;
+    use std::sync::Arc;
+    const TEST: &str = "preallocated_signal_flags_export_without_allocating";
+    const CHILD: &str = "PARROT_SCHEME_SIGNAL_EXPORT";
+    if std::env::var_os(CHILD).is_none() {
+        run_container_children(TEST, CHILD, &["export"]);
+        return;
+    }
+    let flag = Arc::new(std::sync::atomic::AtomicBool::new(true));
+    let supplied = Cancellation::try_with_shared_flag(flag.clone()).unwrap();
+    let legacy = Cancellation::default();
+    assert!(supplied.is_cancelled());
+    limit_injection_to_current_thread();
+    PERSISTENT.store(true, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let a = supplied.shared_flag();
+    let b = legacy.shared_flag();
+    let c = legacy.clone().shared_flag();
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    assert!(Arc::ptr_eq(&a, &flag));
+    assert!(Arc::ptr_eq(&b, &c));
+    flag.store(false, Ordering::Release);
+    assert!(!supplied.is_cancelled());
+    supplied.cancel();
+    assert!(flag.load(Ordering::Acquire));
+}

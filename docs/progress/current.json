@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T05:23:36.055385+00:00",
-  "scope_change": "新增小步 T00-02.48。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "启用 e97107c 复数幂语义与当前 JVM 快照",
-  "current_task_id": "T00-02",
-  "current_detail": "指定 JVM 目录的 e97107c 和 Rust 四个变更文件已启用，迁移映射、规范索引、数学参考配方及 11 份合批记录已逐件校验。",
+  "updated": "2026-12-09T05:52:13.764231+00:00",
+  "scope_change": "新增小步 T04-04.780。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "启用已验收的取消令牌与 VM 创建修订",
+  "current_task_id": "T04-04",
+  "current_detail": "远端项目已启用可失败的取消令牌分配。回读核对八个文件、规范索引和六份验收收据，默认令牌及平台预分配标志继续支持标准 Arc 身份。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,539 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-complex-power-e97107c-r01-cancel-storage-promoted",
+      "title": "启用已验收的取消令牌与 VM 创建修订",
+      "detail": "远端项目已启用可失败的取消令牌分配。回读核对八个文件、规范索引和六份验收收据，默认令牌及平台预分配标志继续支持标准 Arc 身份。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-cancel-storage-promoted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "19fe0272f80057d226b8932035c18032f05fe268e9c04e85e6dab68f9565991d"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ef5f56fc6ba56ab872745393a0f277bb6a1ba950196f1db60da5afc4bc7a8e48"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-gates-17",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "复数幂修订版已有 17/19 道发行检查取得同源码通过证据。待验收项目为四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-gates-17/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7b12f1be99c46dde867487e30f2c841a3ea07467e38f53696a9fa7af8f3d3493"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-rk3576",
+      "title": "生成可独立执行的复数幂修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0b0989b75301af54fdf9008a17ef2d13d5f512fb79250b1f3c0a513b66274e06"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-arm",
+      "title": "复数幂修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "484e7d4477f69d7554354afc1cc8327d705f939dd2928040e7d2e9461319e9f5"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-strict-accepted",
+      "title": "合批验收复数幂确定性参考及六个永久回归",
+      "detail": "独立指数投影修订通过 216 组逐位对照、1,450 个参考 JVM 方法、4,637 个迁移断言、493 项规范义务和 1,380 个共享程序。保留原版 JVM 的 6 个末位差异。采用已验证的相同 Rust 源码，std/no_std 为 3,554/2,974 项。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-strict-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "459f54395242ddb1a308459e74be1529e66f46a325404f234c9e5588ac601900"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-strict-differential",
+      "title": "核对含六个逐位回归的 1,380 个共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-strict-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "007a715d8703e2876edd5b84618da352aec1e1ae90866530c39c6f9f006fe283"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "复数幂修订版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5d8f1af86ba77c0674ade38dfa2118ad7e35a978be24eee3d473de13ff231efa"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-mcu-full-internal",
+      "title": "复数幂修订版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "23f743c8fb7b5a735d286c72cbd910872cc2ab1cef2bc35462d89e2a9f9e46f0"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-mcu-full",
+      "title": "复数幂修订版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2006f0d8e2fb595f38c71d4ead638fccd90833d40f406c4fa009ec8c6fdf1861"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-cortex-m7-qemu",
+      "title": "复数幂修订版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d600cb3a8e5bccd52888662ec98c43535ed117b559b79ea15f56aeb906825431"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-strict-standard",
+      "title": "核对确定性指数参考及规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-strict-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e2b29b1b7ee2ae9361b241269a48d4eabeb88e0c0f1fc6afcdbe5055f56d36c0"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-strict-migration",
+      "title": "在指数修订后逐条重放 JVM 迁移核对",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-strict-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "62f4a76d9cc001807475e9bb6695368ba41d26bc90622752e210017dfa4f621e"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-strict-reference",
+      "title": "核对指数投影修订的 reference JVM",
+      "detail": "JVM原始JUnit 1450项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-strict-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2218993652d7761ed0a9bfaf4a7b77c7038ca71b8526b834dd73230b287fffc3"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-strict-original",
+      "title": "核对指数投影修订的 original JVM",
+      "detail": "JVM原始JUnit 1450项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-strict-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2cce370b51ccc87aa510f6fced92169d8ab3761ea0cdace8236ca6c91b64f8a5"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-power-bit-strict",
+      "title": "复验复数幂的确定性参考修正",
+      "detail": "216 组复数幂输入覆盖不同模长、正负辐角、四分之一至单位斜率的分段边界和微小指数；实部及虚部按 binary64 整数位型核对，Rust 与确定性 JVM 出现 0 组差异。独立参考补丁只在复数幂的有限幅值路径选用确定性指数；原版 JVM 的六个末位差异仍逐项保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-power-bit-strict/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5022d5fad75623daa1f93eb10e11158b2617aac84befaceee15ba790d02fefeb"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-cancel-storage-accepted",
+      "title": "合批验收取消令牌的分配失败恢复",
+      "detail": "取消令牌、VM 创建和默认命令行的内存拒绝通过 12 个子进程验证。标准及核心工作区 3,554/2,974 项、迁移断言 4,637 项、规范义务 493 项及共享程序 1,374 个全部通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-cancel-storage-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aae937dec984ec5980b3e7378a6137648d328a3ce1f4781f582735f97426cb9b"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-cancel-storage-differential",
+      "title": "复验取消令牌修订的双 VM 共享程序",
+      "detail": "差分 1374/1374 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-cancel-storage-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "95f4f45899917f4c6122c1f3c5824adee9079c8af4c2104d6609915db118ee54"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-power-bit-boundaries",
+      "title": "逐位对照复数幂分段边界",
+      "detail": "216 组复数幂输入覆盖不同模长、正负辐角、四分之一至单位斜率的分段边界和微小指数；实部及虚部按 binary64 整数位型核对，Rust 与确定性 JVM 出现 6 组差异。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-power-bit-boundaries/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b7d8d9a5eba0de9271f11bf81a0d549a03eabb03cf3c7a1648f69a59b2ad5276"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-cancel-storage-standard",
+      "title": "重新核对取消令牌修订的 493 项规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-cancel-storage-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1d3e8fd0036c7be166deca3324f3abd0a5186531df9bd27a9bec36fab9ba5794"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-cancel-storage-migration",
+      "title": "重新核对 4,637 条 JVM 断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-cancel-storage-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5f1a39857d5b0066181f15e6f206de579b72c6d7c04cc25b4f4f7a8e6f272574"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-cancel-storage-core",
+      "title": "核对取消令牌修订的 core 工作区",
+      "detail": "自动测试 2974/2974 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-cancel-storage-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "210a4af5884da2732102b6e0f5d2f6dd4a4ee1347a909d06db5c3cb4944a60c9"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-cancel-storage-std",
+      "title": "核对取消令牌修订的 std 工作区",
+      "detail": "自动测试 3554/3554 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-cancel-storage-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6ef73a4e8ccaa25ae2208ee4ecbc9a5d027da7bc527fb3290419a426a1a9fc70"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "复数幂修订版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d96201a1d92b7d1b2d3a638c8d070b4936779c8c0a446604fc1340192f16fe9b"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "10059348c1ebbfd322cc8732240d60f4b2e91ce0e721ca1a3470d0ef5a5a062d"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "复数幂修订版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f60a2895ad102f01c3dec1b9dc693cad643a32e6aaff1138dedfa4cf67fafd85"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 36,282 / 33,204 条 MIR 调用。106 项源码位置检查通过，另对 37 个来源元数据、Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "17f93e11ef4e828a8763945bac1aeb397a28cb8aeb6c30043a63a1406887b9f0"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "复数幂修订版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bb2a6c287c0f12b8f466afd087ea9e51eeba58b0b94d79ac618e557e68760b94"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-sdk",
+      "title": "交付复数幂修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0ca2fdbc1ba5dbaef6b5ce68bc68c499e74f63dd5f5e3bee8bf6596a6363c80c"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-cancel-storage-focused",
+      "title": "验证 VM 初始化的取消令牌和命令行分配恢复",
+      "detail": "以标准及无默认特性两种配置分别注入六次拒绝：令牌、公开 VM 初始化和默认参数在单次及持续拒绝下均返回资源错误，可重新创建 VM。两种配置验证了已有标准 Arc 的导出无需分配。线程竞争测试完成 64 轮，交互会话保留同一信号标志。新 try_new 令牌首次显式导出标准 Arc 会分配；平台可以提供已有标志。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-cancel-storage-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "757d75638598a02d4f9195a574b48f3299ea48617ac0764aa38d68c73f076d8e"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "复数幂修订版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "97a810229f7fc3b8eb05cf2e431882b2ae21bbae81269cf9c5eca2f46e352e4d"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 20 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "63b790b9d2723ee3389c43a7dc09a8dbb9d41738331aae56a8e55f78fe1fdac1"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-install",
+      "title": "复数幂修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ef9fabb51d63f08b29d2fefb873ba8357f8d4625a69528fba71c28545320041c"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "复数幂修订版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d9db33a2b9986e053fba48f438eaf2441b04bb433d7d34e1d6b300e272d352fd"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-linux-repeat",
+      "title": "核验复数幂修订版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eb71994f75929ba06a790b67df0200c21b235d5eaa58794b8485c5b810eac8c5"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "复数幂修订版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8359393f7ada64cc5f99828dcedeeb6e7492e86ecf3468750f8ce8cb824eb831"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-workspace",
+      "title": "复数幂修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,551 项、排除 CLI 的无默认特性配置 2,972 项，核验了已合批复数幂候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6cb5b6b0f6f275258437ab562697f15ca544d030ff638974df2a7b050f60e993"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d9f6f6dba6d19c0fd32382afd2735ce570c6282e8a2d2e4ca71d4b937b90475b"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "复数幂修订版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "05bda11320c5677f5824faa5e2a616fd41f8aab8fd9f98700944f3165a794924"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-migration",
+      "title": "绑定 4637 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5fba2a917f6019760c42a04f2dae8b5035e3d732604e0cdf9522e247a57a6eca"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-differential",
+      "title": "绑定 1374 个共享程序",
+      "detail": "差分 1374/1374 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e8e65f7ebeb533e0749e4062a073d0e5f6ecf07a04b22975d8b8f71b91ab2dac"
+    },
     {
       "id": "jvm-complex-power-e97107c-r01-source",
       "title": "启用 e97107c 复数幂语义与当前 JVM 快照",

@@ -8,7 +8,6 @@ use alloc::{string::String, vec::Vec};
 
 pub(crate) const NAMES: &[&str] = &["command-line"];
 
-#[cfg(feature = "std")]
 pub(crate) fn copy_argument(text: &str) -> Result<String> {
     let mut copy = String::new();
     copy.try_reserve_exact(text.len())
@@ -17,7 +16,6 @@ pub(crate) fn copy_argument(text: &str) -> Result<String> {
     Ok(copy)
 }
 
-#[cfg(feature = "std")]
 pub(crate) fn named_arguments(name: &str) -> Result<Vec<String>> {
     let mut arguments = Vec::new();
     arguments

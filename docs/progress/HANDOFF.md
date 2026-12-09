@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## VM 初始化的内存拒绝恢复
+
+取消令牌、VM 创建和默认命令行的内存拒绝通过 12 个子进程验证。标准及核心工作区 3,554/2,974 项、迁移断言 4,637 项、规范义务 493 项及共享程序 1,374 个全部通过。 平台持有原子标志时可调用 Cancellation::try_with_shared_flag，分配失败会返回资源错误。Cancellation::default() 和已传入标志的令牌导出同一标准 Arc 时只增加引用计数。Cancellation::try_new() 首次调用 shared_flag() 时会为标准 Arc 申请内存。 [验收](evidence/jvm-complex-power-e97107c-r01-cancel-storage-accepted/report.json)
+
 ## 复数幂极端指数与相位验收
 
 e97107c 的四个复数幂回归从全部失败修复至全部通过。原版和确定性 JVM 各 1,450 个方法、Rust std 3,551 项、no_std 2,972 项、迁移断言 4,637 项、规范义务 493 项和共享程序 1,374 个全部通过。 [合批验收](evidence/jvm-complex-power-e97107c-r01-accepted/report.json)

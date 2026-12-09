@@ -297,7 +297,7 @@ impl DatumReader {
     }
     /// 接收宿主的 UTF-16 源码，错误位置使用 UTF-8 字节偏移和 Unicode 标量列。
     pub fn from_utf16(name: impl Into<String>, units: &[u16], limits: Limits) -> Result<Self> {
-        Self::from_utf16_with_cancellation(name, units, limits, crate::Cancellation::default())
+        Self::from_utf16_with_cancellation(name, units, limits, crate::Cancellation::try_new()?)
     }
 
     pub fn from_utf16_with_cancellation(
@@ -318,7 +318,7 @@ impl DatumReader {
     }
 
     pub fn from_utf8(name: impl Into<String>, bytes: &[u8], limits: Limits) -> Result<Self> {
-        Self::from_utf8_with_cancellation(name, bytes, limits, crate::Cancellation::default())
+        Self::from_utf8_with_cancellation(name, bytes, limits, crate::Cancellation::try_new()?)
     }
     pub fn from_utf8_with_cancellation(
         name: impl Into<String>,
@@ -331,7 +331,7 @@ impl DatumReader {
         Self::from_source(source, limits, cancellation).standalone()
     }
     pub fn new(name: impl Into<String>, text: &str, limits: Limits) -> Result<Self> {
-        Self::with_cancellation(name, text, limits, crate::Cancellation::default())
+        Self::with_cancellation(name, text, limits, crate::Cancellation::try_new()?)
     }
     pub fn with_cancellation(
         name: impl Into<String>,

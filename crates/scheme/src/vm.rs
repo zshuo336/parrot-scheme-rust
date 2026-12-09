@@ -1252,6 +1252,7 @@ impl Vm {
             parent: None,
             bindings,
         })?;
+        let cancellation = crate::Cancellation::try_new()?;
         let mut vm = Self {
             native_domain: native_domain.clone(),
             expansion_binding_uses: None,
@@ -1290,7 +1291,7 @@ impl Vm {
             host_output_bytes: 0,
             host_finished: false,
             last_expansion_cost: 0,
-            cancellation: crate::Cancellation::default(),
+            cancellation: cancellation.clone(),
             external_cancellation: false,
             native_libraries: Vec::new(),
             native_functions: crate::native::Registrations::default(),
@@ -1301,10 +1302,10 @@ impl Vm {
             eof: heap.alloc(Object::Eof)?,
             current_ports: Vec::new(),
             standard_ports: Vec::new(),
-            command_line: vec!["embedded.ss".into()],
+            command_line: crate::programs::named_arguments("embedded.ss")?,
             realm: compiler::Realm::default(),
             expansion: {
-                let mut expansion = compiler::Expansion::default();
+                let mut expansion = compiler::Expansion::with_token(cancellation);
                 expansion.native_domain = native_domain;
                 expansion.native_eol = native_eol;
                 expansion
@@ -1935,7 +1936,7 @@ impl Vm {
                 // 交互信号处理器持有同一标志，预览和编译不能更换其身份。
                 self.cancellation.reset_owned();
             } else {
-                self.cancellation = crate::Cancellation::default();
+                self.cancellation = crate::Cancellation::try_new()?;
             }
         }
         self.cancellation.check()
