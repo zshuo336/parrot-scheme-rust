@@ -962,10 +962,10 @@ pub(crate) async fn compile_libraries_sliced(
         ..Realm::default()
     };
     realm.add_native_libraries(native, expansion, steps).await?;
-    realm.add_libraries(sources, expansion)?;
-    let forms = realm.add_libraries(&expansion.locations, expansion)?;
-    realm.attach_source_nodes(sources, expansion)?;
-    realm.attach_source_nodes(&expansion.locations, expansion)?;
+    realm.add_libraries(sources, expansion, steps).await?;
+    let forms = realm
+        .add_libraries(&expansion.locations, expansion, steps)
+        .await?;
     compile_with_imports_sliced(
         &forms,
         limits,
@@ -1010,8 +1010,7 @@ pub(crate) async fn compile_interaction_sliced(
         if realm.interaction.is_none() {
             realm.add_native_libraries(native, expansion, steps).await?;
         }
-        realm.add_libraries(fresh_sources, expansion)?;
-        realm.attach_source_nodes(fresh_sources, expansion)?;
+        realm.add_libraries(fresh_sources, expansion, steps).await?;
         realm.registered_source_forms = sources.len();
     }
     if realm.interaction.is_none() {
@@ -1033,8 +1032,9 @@ pub(crate) async fn compile_interaction_sliced(
         }
         realm.interaction = Some(bindings.publish(expansion)?);
     }
-    let forms = realm.add_libraries(&expansion.locations, expansion)?;
-    realm.attach_source_nodes(&expansion.locations, expansion)?;
+    let forms = realm
+        .add_libraries(&expansion.locations, expansion, steps)
+        .await?;
     compile_with_imports_sliced(
         &forms,
         limits,

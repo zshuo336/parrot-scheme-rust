@@ -528,6 +528,46 @@ fn template_references(
     }
     Ok(out)
 }
+impl super::MacroSlots {
+    pub(super) fn freeze_runtime_bindings(
+        &self,
+        root: usize,
+        realm: &mut super::Realm,
+        expansion: &super::Expansion,
+    ) -> Result<()> {
+        let mut seen = super::OrderedBindings::default();
+        let mut frames = Vec::new();
+        let mut enter = |id: usize, frames: &mut Vec<_>| -> Result<()> {
+            if seen.get(&id).is_some() {
+                return Ok(());
+            }
+            let transformer = self.get(id).and_then(Option::as_deref).ok_or_else(|| {
+                Error::try_message(ErrorKind::Library, "Uninitialized exported macro")
+            })?;
+            expansion.reserve_binding_entry(0, size_of::<super::Node<usize, ()>>())?;
+            seen.insert_owned(id, ())?;
+            expansion.reserve_frame(frames)?;
+            frames.push(transformer.definitions.values());
+            Ok(())
+        };
+
+        expansion.cancellation.check()?;
+        enter(root, &mut frames)?;
+        while let Some(frame) = frames.last_mut() {
+            expansion.cancellation.check()?;
+            match frame.next() {
+                Some(IdentifierBinding::Runtime(slot)) => realm.freeze_name(slot, expansion)?,
+                Some(IdentifierBinding::Macro(id)) => enter(*id, &mut frames)?,
+                Some(_) => {}
+                None => {
+                    frames.pop();
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
 impl Transformer {
     pub(super) fn into_shared(self) -> Result<triomphe::Arc<Self>> {
         triomphe::Arc::try_new(self)
@@ -549,9 +589,6 @@ impl Transformer {
             rule.template.trace_roots(out, scan)?;
         }
         Ok(())
-    }
-    pub(super) fn references(&self) -> impl Iterator<Item = &IdentifierBinding> {
-        self.definitions.values()
     }
     pub(super) fn parse(c: &mut Compiler<'_>, source: &Datum) -> Result<Self> {
         let xs = match source.proper() {
@@ -1196,3 +1233,86 @@ impl Transformer {
 #[cfg(test)]
 #[path = "capture_workspace_tests.rs"]
 mod capture_workspace_tests;
+
+#[cfg(test)]
+mod export_walk_tests {
+    use super::*;
+    use crate::compiler::{Expansion, MacroSlots, Realm};
+
+    fn graph(count: usize) -> MacroSlots {
+        let mut slots = MacroSlots::default();
+        let nodes = slots.prepare_write(count, &Expansion::default()).unwrap();
+        for id in 0..count {
+            let mut transformer = Transformer::enumeration(Vec::new(), None);
+            transformer
+                .definitions
+                .insert("child".into(), IdentifierBinding::Macro((id + 1) % count));
+            if id == 0 || id + 1 == count {
+                transformer.definitions.insert(
+                    "local".into(),
+                    IdentifierBinding::Runtime(alloc::format!("local-{id}")),
+                );
+            }
+            nodes.push(Some(transformer.into_shared().unwrap()));
+        }
+        slots
+    }
+
+    #[test]
+    fn deep_cycle_freezes_root_and_leaf_without_call_stack_growth() {
+        let slots = graph(4096);
+        let mut realm = Realm::default();
+        slots
+            .freeze_runtime_bindings(0, &mut realm, &Expansion::default())
+            .unwrap();
+        assert!(realm.is_frozen("local-0"));
+        assert!(realm.is_frozen("local-4095"));
+        assert!(!realm.is_frozen("local-1"));
+    }
+
+    #[test]
+    fn cancelled_and_budget_limited_walks_can_retry() {
+        let mut slots = graph(3);
+        let mut realm = Realm::default();
+        let mut expansion = Expansion::default();
+        expansion.cancellation.cancel();
+        assert_eq!(
+            slots
+                .freeze_runtime_bindings(0, &mut realm, &expansion)
+                .unwrap_err()
+                .kind,
+            ErrorKind::Cancelled
+        );
+        expansion.cancellation.reset_owned();
+        expansion.attach_budget(Some(
+            crate::resources::ResourceBudget::new(crate::ResourceLimits {
+                allocation_bytes: 1,
+                source_bytes: 0,
+                snapshot_bytes: 0,
+                ..Default::default()
+            })
+            .unwrap(),
+        ));
+        assert_eq!(
+            slots
+                .freeze_runtime_bindings(0, &mut realm, &expansion)
+                .unwrap_err()
+                .kind,
+            ErrorKind::Resource
+        );
+        assert!(!realm.is_frozen("local-2"));
+        expansion.attach_budget(None);
+        slots
+            .freeze_runtime_bindings(0, &mut realm, &expansion)
+            .unwrap();
+        assert!(realm.is_frozen("local-0"));
+        assert!(realm.is_frozen("local-2"));
+
+        slots.prepare_write(0, &expansion).unwrap()[1] = None;
+        let failure = slots
+            .freeze_runtime_bindings(0, &mut realm, &expansion)
+            .unwrap_err();
+        assert_eq!(failure.kind, ErrorKind::Library);
+        assert_eq!(failure.message.as_str(), "Uninitialized exported macro");
+    }
+}

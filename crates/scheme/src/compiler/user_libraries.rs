@@ -5,7 +5,6 @@ use num_bigint::BigInt;
 #[derive(Clone)]
 pub(super) struct Library {
     declaration: triomphe::Arc<Declaration>,
-    body_syntax: Option<Arc<[Datum]>>,
     loaded: Option<triomphe::Arc<Imports>>,
 }
 struct Declaration {
@@ -14,6 +13,7 @@ struct Declaration {
     version: Vec<BigInt>,
     exports: Vec<ExportName>,
     body: Vec<RuntimeDatum>,
+    body_syntax: Vec<Datum>,
 }
 struct ExportName {
     local: String,
@@ -231,9 +231,9 @@ impl Realm {
                     version,
                     exports: Vec::new(),
                     body: Vec::new(),
+                    body_syntax: Vec::new(),
                 })
                 .map_err(|_| Error::allocation_failed("Cannot share library declaration"))?,
-                body_syntax: None,
                 loaded: Some(
                     triomphe::Arc::try_new(loaded)
                         .map_err(|_| Error::allocation_failed("Cannot share library exports"))?,
@@ -242,22 +242,30 @@ impl Realm {
         }
         Ok(())
     }
-    pub(super) fn add_libraries(
+    pub(super) async fn add_libraries(
         &mut self,
         nodes: &[crate::LocatedDatum],
         expansion: &Expansion,
+        steps: core::num::NonZeroUsize,
     ) -> Result<Vec<RuntimeDatum>> {
+        expansion.cancellation.check()?;
+        let mut slice = CompileSlice::new(steps);
         let mut program = Vec::new();
         for node in nodes {
+            slice.step(&expansion.cancellation).await?;
             let form = &node.value;
-            let RuntimeDatum::List(xs, None) = form else {
-                program.push(form.clone());
-                continue;
+            let xs = match form {
+                RuntimeDatum::List(xs, None) if matches!(xs.first(), Some(RuntimeDatum::Symbol(s)) if s == "library") => {
+                    xs
+                }
+                _ => {
+                    program
+                        .try_reserve(1)
+                        .map_err(|_| Error::allocation_failed("Cannot retain program forms"))?;
+                    program.push(form.clone());
+                    continue;
+                }
             };
-            if !matches!(xs.first(),Some(RuntimeDatum::Symbol(s)) if s=="library") {
-                program.push(form.clone());
-                continue;
-            }
             if xs.len() < 4 {
                 return Err(library_error("Library needs name, exports and imports"));
             }
@@ -265,28 +273,37 @@ impl Realm {
             if library_name.first().copied() == Some("rnrs") {
                 return Err(library_error("Reserved standard library namespace"));
             }
-            let version = version
-                .map(|v| {
-                    proper(v)?
-                        .iter()
-                        .map(|n| match n {
-                            RuntimeDatum::Number(n) => n
-                                .as_integer()
-                                .map_err(|_| library_error("Invalid library version")),
-                            _ => Err(library_error("Invalid library version")),
-                        })
-                        .collect::<Result<Vec<_>>>()
-                })
-                .transpose()?
-                .unwrap_or_default();
-            if version.iter().any(|n| n < &BigInt::from(0)) {
+            let parts = version.map(proper).transpose()?.unwrap_or_default();
+            let mut version = Vec::new();
+            version
+                .try_reserve_exact(parts.len())
+                .map_err(|_| Error::allocation_failed("Cannot retain library version"))?;
+            let mut negative = false;
+            for part in parts {
+                slice.step(&expansion.cancellation).await?;
+                let RuntimeDatum::Number(number) = part else {
+                    return Err(library_error("Invalid library version"));
+                };
+                let n = number.as_integer().map_err(|e| {
+                    if e.kind == ErrorKind::Type {
+                        library_error("Invalid library version")
+                    } else {
+                        e
+                    }
+                })?;
+                negative |= n.sign() == num_bigint::Sign::Minus;
+                version.push(n);
+            }
+            if negative {
                 return Err(library_error("Negative library version"));
             }
-            if self.libraries.iter().any(|l| {
-                l.declaration.name == library_name
-                    && (l.declaration.native || l.declaration.version == version)
-            }) {
-                return Err(library_error("Duplicate library identity"));
+            for library in self.libraries.iter() {
+                slice.step(&expansion.cancellation).await?;
+                if library.declaration.name == library_name
+                    && (library.declaration.native || library.declaration.version == version)
+                {
+                    return Err(library_error("Duplicate library identity"));
+                }
             }
             let exports = proper(&xs[2])?;
             if exports.first().map(name).transpose()? != Some("export") {
@@ -294,6 +311,7 @@ impl Realm {
             }
             let mut bindings = Vec::new();
             for export in &exports[1..] {
+                slice.step(&expansion.cancellation).await?;
                 if let RuntimeDatum::Symbol(local) = export {
                     ExportName::append(&mut bindings, local, None)?;
                     continue;
@@ -303,6 +321,7 @@ impl Realm {
                     return Err(library_error("Invalid export form"));
                 }
                 for alias in &aliases[1..] {
+                    slice.step(&expansion.cancellation).await?;
                     let [local, external] = proper(alias)? else {
                         return Err(library_error("Invalid export rename"));
                     };
@@ -320,7 +339,23 @@ impl Realm {
                 .try_reserve_exact(library_name.len())
                 .map_err(|_| Error::allocation_failed("Cannot retain library name"))?;
             for component in library_name {
+                slice.step(&expansion.cancellation).await?;
                 owned_name.push(crate::syntax::identifier_text(component)?);
+            }
+            let mut body = Vec::new();
+            body.try_reserve_exact(xs.len() - 3)
+                .map_err(|_| Error::allocation_failed("Cannot retain library body"))?;
+            for datum in &xs[3..] {
+                slice.step(&expansion.cancellation).await?;
+                body.push(datum.clone());
+            }
+            let mut body_syntax = Vec::new();
+            body_syntax
+                .try_reserve_exact(node.children.len().saturating_sub(3))
+                .map_err(|_| Error::allocation_failed("Cannot retain located library body"))?;
+            for child in node.children.iter().skip(3) {
+                slice.step(&expansion.cancellation).await?;
+                body_syntax.push(Datum::from_located(child));
             }
             let libraries = self.mutable_libraries(expansion)?;
             libraries
@@ -332,58 +367,15 @@ impl Realm {
                     name: owned_name,
                     version,
                     exports: bindings,
-                    body: xs[3..].to_vec(),
+                    body,
+                    body_syntax,
                 })
                 .map_err(|_| Error::allocation_failed("Cannot share library declaration"))?,
-                body_syntax: None,
                 loaded: None,
             });
             self.declaration_count += 1;
         }
         Ok(program)
-    }
-    pub(super) fn attach_source_nodes(
-        &mut self,
-        nodes: &[crate::LocatedDatum],
-        expansion: &Expansion,
-    ) -> Result<()> {
-        for node in nodes {
-            let RuntimeDatum::List(items, None) = &node.value else {
-                continue;
-            };
-            if !matches!(items.first(),Some(RuntimeDatum::Symbol(name)) if name=="library") {
-                continue;
-            }
-            let (name, version) = parts(&items[1])?;
-            let version = version
-                .map(|datum| {
-                    proper(datum)?
-                        .iter()
-                        .map(|n| {
-                            if let RuntimeDatum::Number(n) = n {
-                                n.as_integer()
-                            } else {
-                                Err(library_error("Invalid library version"))
-                            }
-                        })
-                        .collect::<Result<Vec<_>>>()
-                })
-                .transpose()?
-                .unwrap_or_default();
-            if let Some(index) = self.libraries.iter().position(|library| {
-                let d = &library.declaration;
-                !d.native && d.name == name && d.version == version
-            }) {
-                self.mutable_libraries(expansion)?[index].body_syntax = Some(
-                    node.children
-                        .iter()
-                        .skip(3)
-                        .map(Datum::from_located)
-                        .collect(),
-                );
-            }
-        }
-        Ok(())
     }
 }
 
@@ -519,12 +511,7 @@ impl Compiler<'_> {
         let function = self.functions.len();
         self.functions.push(Function::default());
         let imported = self
-            .resolve_import_forms(
-                &declaration.body,
-                library.body_syntax.as_deref().unwrap_or_default(),
-                function,
-                work,
-            )?
+            .resolve_import_forms(&declaration.body, &declaration.body_syntax, function, work)?
             .unwrap_or_default();
         let saved_imports = self.imports.replace(Arc::new(imported));
         let saved_globals = core::mem::take(&mut self.globals);
@@ -543,8 +530,8 @@ impl Compiler<'_> {
             }
         }
         let converted;
-        let body = match library.body_syntax.as_deref() {
-            Some(body) => &body[1..],
+        let body = match declaration.body_syntax.get(1..) {
+            Some(body) => body,
             None => {
                 converted = declaration.body[1..]
                     .iter()
@@ -620,25 +607,8 @@ impl Compiler<'_> {
             .strip_prefix("\0macro:")
             .and_then(|n| n.parse().ok())
         {
-            self.freeze_macro(id, &mut BTreeSet::new())?;
-        }
-        Ok(())
-    }
-    fn freeze_macro(&mut self, id: usize, seen: &mut BTreeSet<usize>) -> Result<()> {
-        if !seen.insert(id) {
-            return Ok(());
-        }
-        let transformer = self.macros[id]
-            .clone()
-            .ok_or_else(|| library_error("Uninitialized exported macro"))?;
-        for binding in transformer.references() {
-            match binding {
-                IdentifierBinding::Runtime(slot) => {
-                    self.realm.freeze_name(slot, self.expansion)?;
-                }
-                IdentifierBinding::Macro(id) => self.freeze_macro(*id, seen)?,
-                _ => {}
-            }
+            self.macros
+                .freeze_runtime_bindings(id, &mut self.realm, self.expansion)?;
         }
         Ok(())
     }
@@ -679,9 +649,64 @@ mod realm_library_snapshot {
             .unwrap();
         let mut realm = Realm::default();
         let expansion = Expansion::default();
-        realm.add_libraries(&nodes, &expansion).unwrap();
-        realm.attach_source_nodes(&nodes, &expansion).unwrap();
+        crate::arithmetic_slice::finish(realm.add_libraries(
+            &nodes,
+            &expansion,
+            core::num::NonZeroUsize::MAX,
+        ))
+        .unwrap();
         realm
+    }
+
+    #[test]
+    fn source_library_registration_can_cancel_inside_renames_and_retry() {
+        use core::{
+            future::Future,
+            num::NonZeroUsize,
+            pin::pin,
+            task::{Context, Poll, Waker},
+        };
+        let names = (0..128)
+            .map(|i| alloc::format!("(a b{i})"))
+            .collect::<Vec<_>>()
+            .join(" ");
+        let source = alloc::format!(
+            "(library (test (1)) (export (rename {names})) (import (rnrs)) (define a 42))"
+        );
+        let nodes = crate::DatumReader::new("rename.ss", &source, Limits::default())
+            .unwrap()
+            .read_all()
+            .unwrap();
+        let mut realm = Realm::default();
+        let expansion = Expansion::default();
+        let width = NonZeroUsize::new(8).unwrap();
+        {
+            let mut pending = pin!(realm.add_libraries(&nodes, &expansion, width));
+            let mut cx = Context::from_waker(Waker::noop());
+            for _ in 0..8 {
+                assert!(pending.as_mut().poll(&mut cx).is_pending());
+            }
+            expansion.cancellation.cancel();
+            assert!(
+                matches!(pending.as_mut().poll(&mut cx), Poll::Ready(Err(e)) if e.kind == ErrorKind::Cancelled)
+            );
+        }
+        assert!(realm.libraries.is_empty());
+        assert_eq!(realm.declaration_count, 0);
+        expansion.cancellation.reset_owned();
+        let program =
+            crate::arithmetic_slice::finish(realm.add_libraries(&nodes, &expansion, width))
+                .unwrap();
+        assert!(program.is_empty());
+        assert_eq!(realm.declaration_count, 1);
+        let data = &realm.libraries[0].declaration;
+        assert_eq!(data.version, [BigInt::from(1)]);
+        assert_eq!(data.exports.len(), 128);
+        assert_eq!(data.exports.last().unwrap().external(), "b127");
+        assert_eq!(
+            data.body_syntax[1].source(),
+            Some(&nodes[0].children[4].span)
+        );
     }
 
     fn compile_cached_import(exports: Imports, bytes: u64, work: u64) -> Result<Program> {
@@ -830,10 +855,11 @@ mod realm_library_snapshot {
         assert!(!triomphe::Arc::ptr_eq(&next.libraries, &original.libraries));
         let (old, new) = (&original.libraries[0], &next.libraries[0]);
         assert!(triomphe::Arc::ptr_eq(&old.declaration, &new.declaration));
-        assert!(Arc::ptr_eq(
-            old.body_syntax.as_ref().unwrap(),
-            new.body_syntax.as_ref().unwrap()
-        ));
+        assert!(!old.declaration.body_syntax.is_empty());
+        assert_eq!(
+            old.declaration.body_syntax.as_ptr(),
+            new.declaration.body_syntax.as_ptr()
+        );
         assert!(old.loaded.is_none());
         assert!(new.loaded.is_some());
     }
