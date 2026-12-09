@@ -1,5 +1,11 @@
 # JVM 对标与 Rust 验收交接
 
+## 向量模式匹配的内存拒绝恢复
+
+`syntax-case` 的向量游标借用本次匹配创建的快照。修订前，空向量、单元素语法向量和普通向量在 std 与 no_std 各触发 6 次进程终止。修订后，每个入口少一次分配。两种主机配置各有 6 次拒绝正常返回资源错误，原绑定保留，原 VM 重试得到 42。Cortex-M7 的 1 MiB 语法库和 16 MiB 完整库也各完成三次正常对照与六次故障恢复。[原始故障](evidence/power-strict-e97107c-r01-vector-cursor-before/report.json) · [主机回归](evidence/power-strict-e97107c-r01-vector-cursor-focused/report.json) · [小堆仿真](evidence/power-strict-e97107c-r01-vector-cursor-m7-small/report.json) · [完整库仿真](evidence/power-strict-e97107c-r01-vector-cursor-m7-full/report.json)
+
+唯一 JVM 上游为 `../languages/parrot-scheme-jvm`。当前对标提交 `e97107c7`，远端 std 与 no_std 工作区逐名通过 3,579 和 2,999 项。4,637 个迁移断言、493 条 R6RS 义务和 1,380 个共享程序均已核对。列表与向量修订合并执行制品回归，续接日志为远端构建根下的 `.runtime/syntax-vector-workspace-e97107c-r01/release-queue.log`。[合批验收](evidence/power-strict-e97107c-r01-vector-cursor-candidate/report.json) · [发行排程](evidence/power-strict-e97107c-r01-vector-cursor-release-queue/report.json)
+
 ## 运行时列表匹配与分配恢复
 
 当前唯一 JVM 上游为 `../languages/parrot-scheme-jvm`，本轮快照为 `e97107c7`。列表模式沿 cdr 检查环，捕获元素时才复制 car。在远端 Linux 上交错测量每组八次，512 项剩余列表的最长单片中位数从 572.0 降至 209.5 微秒，嵌套列表从 566.8 降至 198.0 微秒。112 个边界程序在 JVM 与修订前后的 Rust 上逐项一致。此前的时延回退保留在同一任务的证据历史中。[遍历与计时](evidence/power-strict-e97107c-r01-syntax-spine-candidate/report.json)

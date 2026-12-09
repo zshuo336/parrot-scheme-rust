@@ -1,5 +1,4 @@
 use super::*;
-use alloc::rc::Rc;
 
 #[cfg(test)]
 mod syntax_subtree_copy_tests {
@@ -293,7 +292,8 @@ mod capture_workspace_tests {
     fn ellipsis_bounds_the_temporary_cursor_array_without_variables() {
         let mut vm = machine(100);
         let patterns = [(Pattern::Any, true)];
-        let values = Cursor::Items(Rc::new(vec![Value::Nil; 256]), 0);
+        let items = vec![Value::Nil; 256];
+        let values = Cursor::Items(&items, 0);
         let mut captures = Captures::new();
         let result = sequence(&mut vm, &patterns, None, values, &mut captures, 0);
         assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
@@ -671,20 +671,20 @@ fn reserve_capture_entry(vm: &Vm, name: &str) -> Result<()> {
     crate::runtime_costs::reserve(vm, 1 + (name.len() as u64).div_ceil(32), bytes as u64)
 }
 #[derive(Clone)]
-enum Cursor {
+enum Cursor<'a> {
     Value(Value),
     Wrapped(triomphe::Arc<Wrapped>, usize),
-    Items(Rc<Vec<Value>>, usize),
+    Items(&'a [Value], usize),
 }
 
-fn visit_pair(vm: &Vm, seen: &mut ActiveObjects, cursor: &Cursor) -> Result<()> {
+fn visit_pair(vm: &Vm, seen: &mut ActiveObjects, cursor: &Cursor<'_>) -> Result<()> {
     if let Cursor::Value(Value::Object(id)) = cursor {
         seen.enter(vm, *id, "Cyclic syntax-case input")?;
     }
     Ok(())
 }
 
-impl Cursor {
+impl Cursor<'_> {
     // 点对可以匹配带尾部的模式。先检查整个 cdr 链是否有环，匹配时再构造 car。
     fn check_list_input(&self, vm: &mut Vm, depth: usize) -> Result<bool> {
         let mut cursor = self.clone();
@@ -781,7 +781,7 @@ impl Cursor {
                 if let Some(head) = head {
                     *head = v.clone();
                 }
-                Self::Items(items.clone(), index + 1)
+                Self::Items(items, index + 1)
             })),
         }
     }
@@ -874,7 +874,7 @@ fn matches<'a>(
                 vm,
                 pattern,
                 None,
-                Cursor::Items(Rc::new(items), 0),
+                Cursor::Items(&items, 0),
                 captures,
                 depth + 1,
             )
@@ -885,7 +885,7 @@ fn sequence<'a>(
     vm: &mut Vm,
     mut patterns: &'a [(Pattern, bool)],
     tail: Option<&'a Pattern>,
-    mut cursor: Cursor,
+    mut cursor: Cursor<'_>,
     captures: &mut Captures<'a>,
     depth: usize,
 ) -> Result<bool> {

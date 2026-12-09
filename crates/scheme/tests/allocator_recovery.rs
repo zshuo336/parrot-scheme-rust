@@ -6459,3 +6459,52 @@ fn syntax_case_child_allocation_failures_preserve_the_vm() {
         assert_eq!(vm.eval(program).unwrap().values, ["42"]);
     }
 }
+
+#[test]
+fn syntax_vector_cursor_recovers_when_word_sized_workspace_is_denied() {
+    const NAME: &str = "syntax_vector_cursor_recovers_when_word_sized_workspace_is_denied";
+    const CHILD: &str = "PARROT_SCHEME_VECTOR_CURSOR_ALLOCATION";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["empty", "syntax", "datum"]);
+        return;
+    };
+    let (source, pattern) = match allocation_mode(&mode) {
+        "empty" => ("#'#()", "#()"),
+        "syntax" => ("#'#(x)", "#(_)"),
+        "datum" => ("(vector 'x)", "#(_)"),
+        _ => unreachable!(),
+    };
+    let setup = format!("(define saved 41) (define input {source})");
+    let program = format!("(syntax-case input () ({pattern} (+ saved 1)))");
+    // 原游标为两个引用计数和一个 Vec 分配五个机器字。逐个拒绝同形申请。
+    let size = size_of::<[usize; 5]>();
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(size, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(align_of::<usize>(), Ordering::Relaxed);
+    for ordinal in 0.. {
+        let mut vm = Vm::default();
+        vm.eval(&setup).unwrap();
+        vm.start(&program).unwrap();
+        SKIP_EXACT_MATCHES.store(ordinal, Ordering::Relaxed);
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = loop {
+            match vm.run_slice(4096) {
+                Ok(parrot_scheme_rust::RunState::Yielded) => continue,
+                other => break other,
+            }
+        };
+        ACTIVE.store(false, Ordering::Relaxed);
+        if FAILED_BYTES.load(Ordering::Relaxed) == 0 {
+            let parrot_scheme_rust::RunState::Complete(output) = result.unwrap() else {
+                panic!("unexpected pending vector pattern");
+            };
+            assert_eq!(output.values, ["42"]);
+            break;
+        }
+        assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.eval("(+ saved 1)").unwrap().values, ["42"]);
+        assert_eq!(vm.eval(&program).unwrap().values, ["42"]);
+    }
+}
