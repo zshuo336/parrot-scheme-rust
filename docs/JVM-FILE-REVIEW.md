@@ -1,5 +1,9 @@
 # JVM 实现文件逐项审查
 
+## 当前 JVM 对标目录
+
+Rust 从 `../languages/parrot-scheme-jvm` 采集源码，VM 实现在该仓库的 `core/src/main/java/parrot/lang/scheme/` 下。对提交 `e97107c7` 重新采集后，远端使用公开仓库的来源配置解包，逐项核对了 602 个文件的内容和可执行位。此次归档与迁移断言、R6RS 和发行验收引用的归档具有相同的 SHA-256。[来源配置](../compat/current-jvm-source.json) · [逐文件复核记录](progress/evidence/power-strict-e97107c-r01-designated-language-source-confirmed/report.json)
+
 ## 复数幂的确定性指数投影
 
 独立指数投影修订通过 216 组逐位对照、1,450 个参考 JVM 方法、4,637 个迁移断言、493 项规范义务和 1,380 个共享程序。保留原版 JVM 的 6 个末位差异。采用已验证的相同 Rust 源码，std/no_std 为 3,554/2,974 项。 [合批证据](progress/evidence/jvm-complex-power-e97107c-r01-strict-accepted/report.json)

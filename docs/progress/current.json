@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T14:11:01.818196+00:00",
-  "scope_change": "新增小步 T04-03.292。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "重放 Reader 修订后的共享程序",
-  "current_task_id": "T04-03",
-  "current_detail": "1,380 个共享程序的返回状态及输出均与选定的 JVM 参考相符。",
+  "updated": "2026-12-09T14:22:03.476381+00:00",
+  "scope_change": "新增小步 T00-04.566。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "核对唯一 JVM 上游及公开源码配置",
+  "current_task_id": "T00-04",
+  "current_detail": "从指定的 languages/parrot-scheme-jvm 重新采集 e97107c7。使用公开仓库的相对路径配置，在远端读取并解包快照，602 个文件的内容及可执行位逐项匹配。重采集归档与当前迁移及发行选用的 JVM 归档逐字节一致。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-designated-language-source-confirmed",
+      "title": "核对唯一 JVM 上游及公开源码配置",
+      "detail": "从指定的 languages/parrot-scheme-jvm 重新采集 e97107c7。使用公开仓库的相对路径配置，在远端读取并解包快照，602 个文件的内容及可执行位逐项匹配。重采集归档与当前迁移及发行选用的 JVM 归档逐字节一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-designated-language-source-confirmed/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3fa1500016412810b2038e5a56fca9a62c99d3db3bb1eb10db1baa97b07591ec"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datum-comments-submission-recovery",
+      "title": "复验提交读取 OOM 后同一 VM 的绑定与重试",
+      "detail": "VM 的提交读取阶段分别拒绝含 #; 注释的列表和向量的值与位置数组预留。双配置共 16 个进程。单次拒绝可完成读取，持续拒绝返回 Resource，失败提交再次读取返回 State。逐步丢弃并回收后，原 VM 的绑定和闭包完整，重提同一源码得到 4,097。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datum-comments-submission-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c5a35eb8941ef0627fef3844c7f467de593225e5e8401b99e7e735746fca480b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datum-comments-reservation-recovery",
+      "title": "注入 datum 注释容器预留失败并复验读取",
+      "detail": "在有 4,097 个可见元素和 #; 注释的列表与向量上，实际拒绝值或源码位置数组预留。std 和 no_std 共 16 个独立进程。单次拒绝后回退读取，持续拒绝返回 Resource。解除故障后重新读取，逐项核对 #t 与源码字节位置，随后读到 42。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datum-comments-reservation-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c111f6f4b9a4ed5854d61146b37221656f20130ffeb9b284b30a927f4686db91"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datum-comments-merged-queue",
+      "title": "为编译器与 Reader 合并一次发行",
+      "detail": "已登记编译器与 Reader 的同一 JVM 基线和双配置回归。移除中间编译器版单独打包的排程，保留进行中的旧版长稳，下一版合并执行全部 19 道检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datum-comments-merged-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e01553ae00ed2b23fc5236ec40e2cb2043eeec288aa2f45108c53ada8abf9a0d"
+    },
     {
       "id": "power-strict-e97107c-r01-datum-comments-replay",
       "title": "重放 Reader 修订后的共享程序",
