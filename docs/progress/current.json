@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T21:01:08.955254+00:00",
-  "scope_change": "新增小步 T06-04.1283。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "安排正式构建根切换双补丁参考",
+  "updated": "2026-12-09T21:06:58.079850+00:00",
+  "scope_change": "新增小步 T06-04.1284。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "重建后执行全部 1380 个共享程序",
   "current_task_id": "T06-04",
-  "current_detail": "修正版的常规参考入口已在独立目录验收；切换作业将在同版全量差分通过且前序四包释放构建锁后，重建正式参考 JAR、核对原版和修正版，再切换选择清单。",
+  "current_detail": "同一 JVM 快照、双补丁参考和当前 Rust 的两种差分入口均验收完成。常规全量入口实际执行 1380/1380，通过输出、返回值、错误类别和退出状态逐项对照。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-reference-record-full",
+      "title": "重建后执行全部 1380 个共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-reference-record-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "da47377e65ad00c7050786b474793150a16ebeff95a148fd9a8caaedb768c4f8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-growth-cancel",
+      "title": "量化流式 Reader 大块扩容时的取消返回时间",
+      "detail": "在远端 Linux 构建机的未知长度输入流上，对 32768 项列表与向量的第 1、5、9 次大块扩容逐一注入真实取消标志。48 次均由公开 Reader 返回 Cancelled 并释放该次读取的堆。第 9 次扩容注入后，至 API 返回的线程 CPU 中位数 0.233 ms，全部样本最大 0.381 ms。逐次记录分配器耗时与返回后的清理耗时，板上期限待测。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-growth-cancel/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "14ecb89b93cc64b8aa590a5b63b888ca0d501047da66bcc1f57d0111377b5a26"
+    },
     {
       "id": "power-strict-e97107c-r01-reference-record-queue",
       "title": "安排正式构建根切换双补丁参考",

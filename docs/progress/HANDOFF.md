@@ -1,5 +1,13 @@
 # JVM 对标与 Rust 验收交接
 
+## 当前 JVM 来源与差分复验
+
+当前上游目录为 `../languages/parrot-scheme-jvm`，本次验收使用提交 `e97107c7` 的全部 602 个文件。普通 JUnit 构建会按顺序应用确定性数学和交互记录补丁。原版和修正版分别通过 1,450 个同名测试，修正后的 JAR 通过 9 组交互会话的 34 次求值。[构建说明](../REMOTE_BUILD.md) · [JAR 复验](evidence/power-strict-e97107c-r01-reference-record-consumer/report.json)
+
+基础差分首次通过 247/250。三个记录字段操作的旧预期仍为 `range`，当前 JVM 和 Rust 均为 `assertion`。修订后的基础与全量入口从快照绑定的语料读取程序及预期，分别通过 250/250 和 1,380/1,380。初次失败与复验分别保留。[首次结果](evidence/power-strict-e97107c-r01-reference-foundation-before/report.json) · [基础复验](evidence/power-strict-e97107c-r01-reference-foundation-aligned/report.json) · [全量复验](evidence/power-strict-e97107c-r01-reference-record-full/report.json)
+
+在 32,768 项未知长度的输入流上，远端主机的 48 次大块扩容取消均返回 `Cancelled` 并释放本次读取的堆。第九次大块扩容时触发取消，从发出信号到公开接口返回的线程 CPU 中位数为 0.233 ms，全部 48 次中的最大值为 0.381 ms。MCU 与 RK3576 的实测值待有设备后补录。[逐次数据](evidence/power-strict-e97107c-r01-stream-growth-cancel/report.json)
+
 ## 同一会话内的记录类型和构造描述符
 
 旧版交互会话连续定义父类型和两个子类型时，后声明的类型可能覆盖父类型的隐藏描述符。Rust 现在把生成标识符的位置保存到会话快照，并共享只读记录表。指定 JVM 的独立修正为每个顶层记录声明保留两个私有绑定。补丁适用于提交 `e97107c7`，与数学参考补丁分别保存。[JVM 补丁](../../patches/jvm/interaction-record-descriptors-e97107c.patch) · [JVM 复验](evidence/power-strict-e97107c-r01-record-session-java-junit-retry/report.json)

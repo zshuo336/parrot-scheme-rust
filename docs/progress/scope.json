@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "power-strict-e97107c-r01-reference-record-queue",
+  "revision": "power-strict-e97107c-r01-reference-record-full",
   "active_task_ids": [
     "T00-01",
     "T00-02",
