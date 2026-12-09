@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T07:32:25.556268+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.849。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
+  "updated": "2026-12-09T07:59:52.574588+00:00",
+  "scope_change": "新增小步 T06-04.920。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "启动行注释预读修订的发行检查",
   "current_task_id": "T06-04",
-  "current_detail": "0.3.0 源码修订句柄版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "current_detail": "宽列表行注释预读的所有发行检查绑定同一份 Rust 源码、当前 JVM 和索引。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,396 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-linecomments-clean-release",
+      "title": "启动行注释预读修订的发行检查",
+      "detail": "宽列表行注释预读的所有发行检查绑定同一份 Rust 源码、当前 JVM 和索引。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecomments-clean-release/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "68034efbba62e792dadc9eff52bb922eb7ff8036631f9c6e89c4a57ad95fe09d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecomments-clean-accepted",
+      "title": "合批验收宽列表和向量的行注释预读",
+      "detail": "行注释预读及取消令牌初始化修订在 std 3,558 项、no_std 2,978 项、1,380 个双 VM 程序、4,637 项迁移断言和 493 项规范义务上通过。Cortex-M7 的 1 MiB 堆仿真新增 8 组可读输入。两颗逻辑 CPU 上交错测量 280 次。含注释输入的最长片线程 CPU 中位数变化 -74.3% 至 -27.1%，整次读取 CPU 用时变化 +3.3% 至 +7.2%。无注释对照最长片变化 -12.1% 至 +10.3%。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecomments-clean-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2e605deca1bc8efff24e27484b5075034bb7267b6c7043d22e29dc9a2b2f2ff5"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecomments-clean-timing",
+      "title": "复测最终行注释候选的单片和总 CPU 时间",
+      "detail": "两颗逻辑 CPU 上交错测量 280 次。含注释输入的最长片线程 CPU 中位数变化 -74.3% 至 -27.1%，整次读取 CPU 用时变化 +3.3% 至 +7.2%。无注释对照最长片变化 -12.1% 至 +10.3%。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecomments-clean-timing/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "579633b4806997783846056b9288a8a7359dfc15ad2539f5f944ecda77fbe999"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecomments-clean-focused",
+      "title": "复验行注释与七种换行的读取边界",
+      "detail": "两种特性各执行两个读取回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecomments-clean-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dbf4c355ca07ad7b7dc90d44747610e09ff8c06c37f7921753a397571469adb4"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecomments-clean-differential",
+      "title": "核对行注释修订的双 VM 共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecomments-clean-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1190c83e9e43e2dfa98fa5f765250d876340d9e0dcdbaeb55f75665990adc653"
+    },
+    {
+      "id": "power-strict-e97107c-r01-archived-debug-r05",
+      "title": "归档历史调试测试程序以释放构建空间",
+      "detail": "已归档 184 个历史 Cargo 调试测试程序，校验每份 zstd 归档的解压 SHA-256 后释放 4.50 GiB。恢复清单保留相对路径、权限和摘要。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-archived-debug-r05/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ae177aec72d51d6ca41e53576a50df8541b27c8c2328f834241df2e0e00fffb1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-revisionkit-source-copy-types",
+      "title": "验证 SDK 源码位置、修订引用和取消令牌的复制",
+      "detail": "归档 SDK 的独立消费者在两种配置各执行 43 次复制，复制窗口零堆请求，对照分配各实际拒绝一次。包含两种源码存储、位置来源及宏展开的组合、取消令牌的三个构造入口。按类型与当前 MIR 关联 std 76 处和 no_std 70 处。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-revisionkit-source-copy-types/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a38b4597c3550468185aadcb7b0b4c2113100970f2d0d77b4347332fb03ef8a7"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecomments-clean-standard",
+      "title": "关联行注释修订的 R6RS 义务与原版 JUnit",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecomments-clean-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "39db7dca07738c84bee30aec4939c9363d92f9876dedaf3a0351fafc3e431e1f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecomments-clean-migration",
+      "title": "按当前 JVM 复验行注释修订的迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecomments-clean-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fc4d8c43825963242cedfef6648fad22f9977e38790a53f9f9735ba83cea02e1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecomments-clean-core",
+      "title": "逐名核对行注释修订的 core 工作区",
+      "detail": "自动测试 2978/2978 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecomments-clean-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7c94f685c022ab27eb818e1cdff95bd787d3a9598ea7c7ba5b6d37cf97c59612"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecomments-clean-std",
+      "title": "逐名核对行注释修订的 std 工作区",
+      "detail": "自动测试 3558/3558 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecomments-clean-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8c735180bf0b282bf9791101a2d47c26881b157c30b5f08cf0a41ad1d067f5e3"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecomments-clean-quality",
+      "title": "核对 Reader 的格式、最低 Rust 版本和 Clippy",
+      "detail": "格式、Rust 1.85 的 std/no_std 构建、Clippy 两种配置的全目标检查均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecomments-clean-quality/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cc0eeec9b15e2218cc35b7172338177ac940e4f8e927edd4e653138538483a73"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecomments-clean-m7",
+      "title": "核对含行注释列表和向量的 M7 堆容量",
+      "detail": "在 1 MiB 堆的 Cortex-M7 仿真中，基线和候选各运行 48 组输入。覆盖列表和向量、四种行注释结尾以及六个宽度。较基线新增 8 组可读输入，0 组容量回退，每组释放后活跃堆均为零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecomments-clean-m7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cfc9918d44804087f29fbe5ef06f9dfa0bc5968ee9b9b605277987d94cea320b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-reader-comments-quality-before",
+      "title": "修复 no_std 取消令牌初始化的两处静态检查失败",
+      "detail": "候选的格式、最低版本双配置和 std Clippy 通过。no_std Clippy 在取消令牌的两个结构体初始化处报告多余的默认更新。已保存完整失败日志，修订版须单独复验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-reader-comments-quality-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dbb16493fcc598f9ca82f4fd55b355a7565cd201c27c92589738bd6858cb2e6c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-reader-comments-differential",
+      "title": "核对行注释修订的双 VM 共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-reader-comments-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "42a81101634f16ecb1dd1521bb961c4f1b35a322864510033b41f564a1ea6fe9"
+    },
+    {
+      "id": "power-strict-e97107c-r01-reader-comments-standard",
+      "title": "关联行注释修订的 R6RS 义务与原版 JUnit",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-reader-comments-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6ae74988bb8216e13b36678a04d4e438063b3b6d059d443a1b37388265404a18"
+    },
+    {
+      "id": "power-strict-e97107c-r01-reader-comments-migration",
+      "title": "按当前 JVM 复验行注释修订的迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-reader-comments-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "462d053b6cd31f6deeb88c0e9c052a5b0e51e27a25c02ed1619ba2205da9369a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-reader-comments-core",
+      "title": "逐名核对行注释修订的 core 工作区",
+      "detail": "自动测试 2978/2978 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-reader-comments-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3f0c391a674a352199ac334c3953f3dd24408410446c33ac1b3d4b035be0cd36"
+    },
+    {
+      "id": "power-strict-e97107c-r01-reader-comments-std",
+      "title": "逐名核对行注释修订的 std 工作区",
+      "detail": "自动测试 3558/3558 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-reader-comments-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9ab104f51b474edc90399970e33a207796c97c3327777e53046c6b70c82460b8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-revisionkit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 源码修订句柄版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-revisionkit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "363351a65b6171bc36564285796c8e91862752450e746e74ad17f13b0d49e1da"
+    },
+    {
+      "id": "power-strict-e97107c-r01-revisionkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-revisionkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "916c3217ba3eb54021b4f76a96123c027567290cf27b9723f511841696d34f10"
+    },
+    {
+      "id": "power-strict-e97107c-r01-revisionkit-rk3576",
+      "title": "生成可独立执行的0.3.0 源码修订句柄版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-revisionkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6b20e9da24fca83a5bcab0c2d6d843e740084eef262d3a8acedc04dcee87f53e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-revisionkit-arm",
+      "title": "0.3.0 源码修订句柄版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-revisionkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ede71455f61f12371dc519e36037a5f9bf8576ca39bc77934d9116c55ee47458"
+    },
+    {
+      "id": "power-strict-e97107c-r01-reader-comments-timing",
+      "title": "测量含行注释时的单片延迟和读取总成本",
+      "detail": "两颗逻辑 CPU 交错实测 280 次。含行注释的四种 32,768 项输入，最长片线程 CPU 时间中位数下降 23.3% 至 73.4%，大块扩容从 5 片降至 2 片，总线程 CPU 用时增加 4.3% 至 8.5%。无注释对照组最长片变化为 -7.9% 至 +6.5%。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-reader-comments-timing/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8d0473fddf981f8248bb57ff06034fdcea00f9731d9def867448f6c4f5c9b746"
+    },
+    {
+      "id": "power-strict-e97107c-r01-reader-comments-m7",
+      "title": "核对含行注释列表和向量的 M7 堆容量",
+      "detail": "在 1 MiB 堆的 Cortex-M7 仿真中，基线和候选各运行 48 组输入。覆盖列表和向量、四种行注释结尾以及六个宽度。较基线新增 8 组可读输入，0 组容量回退，每组释放后活跃堆均为零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-reader-comments-m7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f0c6808443b7843ef947f21e7b8409d6f66044754558184639a5fe881225be3f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-reader-comments-focused",
+      "title": "验证 Reader 在预读窗口边界处理行注释",
+      "detail": "行注释预读候选在 std 和 no_std 各通过两项回归。覆盖七种换行组合、七个窗口偏移、注释内的分隔符、datum 注释、逐节点源码位置及后续读取。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-reader-comments-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f9d54f3b97b0a652324d0af00628ddbd8bd0ceb4379dea366f59f37831d0c2a1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-revisionkit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 源码修订句柄版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-revisionkit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "000c225479f6aed02c796baa944f30a011fd7c664af0a359e2f00c83100c8b5b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-revisionkit-mcu-full-internal",
+      "title": "0.3.0 源码修订句柄版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-revisionkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "06e5463a028fc992a59d98a24c4bdd40c2218ac8031b16f912838403bf0139c1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-revisionkit-mcu-full",
+      "title": "0.3.0 源码修订句柄版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-revisionkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1154350d7f6161d03d2679537adf065eb3f5f84ee648610c2548b85b997b44ec"
+    },
+    {
+      "id": "power-strict-e97107c-r01-revisionkit-cortex-m7-qemu",
+      "title": "0.3.0 源码修订句柄版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-revisionkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b9ca49cce42888f085e2f4b5e89205049fbae0a79d51cb8d8ba34fd445fc5d3e"
+    },
     {
       "id": "jvm-complex-power-e97107c-r01-powerkit-gates-19",
       "title": "核对该源码版本的 19 道软件发行检查",

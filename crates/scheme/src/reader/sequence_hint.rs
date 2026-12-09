@@ -12,6 +12,7 @@ enum Token {
     Atom,
     String,
     Escape,
+    LineComment,
 }
 
 /// Counts simple tokens and parenthesized lists ahead of the reader. Each outer element
@@ -75,11 +76,10 @@ impl SequenceHint {
         }
         let bytes = reader.source.as_bytes();
         let end = hint.cursor.saturating_add(SCAN_BYTES).min(bytes.len());
-        let window = &bytes[hint.cursor..end];
         let scanned = if hint.nested_lists {
-            hint.scan::<true>(window, *close as u8)
+            hint.scan::<true>(&reader.source, end, *close as u8)
         } else {
-            hint.scan::<false>(window, *close as u8)
+            hint.scan::<false>(&reader.source, end, *close as u8)
         };
         match scanned {
             Scan::Complete => {
@@ -112,9 +112,26 @@ impl SequenceHint {
         }
     }
 
-    fn scan<const LISTS: bool>(&mut self, bytes: &[u8], close: u8) -> Scan {
-        for &byte in bytes {
+    fn scan<const LISTS: bool>(&mut self, source: &str, end: usize, close: u8) -> Scan {
+        let bytes = source.as_bytes();
+        for index in self.cursor..end {
+            let byte = bytes[index];
             match self.token {
+                Token::LineComment => {
+                    // A multibyte line ending may straddle two scan windows.
+                    let ended = match byte {
+                        b'\r' | b'\n' => true,
+                        0x85 | 0xa8 | 0xa9 => source
+                            .get(..=index)
+                            .and_then(|prefix| prefix.chars().next_back())
+                            .is_some_and(super::line_comment_ending),
+                        _ => false,
+                    };
+                    if ended {
+                        self.token = Token::Between;
+                    }
+                    continue;
+                }
                 Token::Escape => {
                     self.token = Token::String;
                     continue;
@@ -130,6 +147,13 @@ impl SequenceHint {
                 Token::Between if byte == b'"' => {
                     self.total += usize::from(!LISTS || self.list_depth == 0);
                     self.token = Token::String;
+                    continue;
+                }
+                _ if byte == b';' => {
+                    if index != 0 && bytes[index - 1] == b'#' {
+                        return Scan::Unsupported;
+                    }
+                    self.token = Token::LineComment;
                     continue;
                 }
                 _ => {}

@@ -863,6 +863,10 @@ fn line_ending(c: char) -> bool {
     matches!(c, '\n' | '\r' | '\u{85}' | '\u{2028}')
 }
 
+fn line_comment_ending(c: char) -> bool {
+    line_ending(c) || c == '\u{2029}'
+}
+
 pub(crate) const MAX_IDENTIFIER_TOKEN: usize = 65_536;
 pub(crate) const MAX_NUMERIC_TOKEN: usize = 1_048_576;
 
@@ -1350,9 +1354,7 @@ impl Reader<'_> {
         for _ in 0..256 {
             match trivia {
                 Trivia::Line => {
-                    if self.take()?.is_none_or(|c| {
-                        matches!(c, '\n' | '\r' | '\u{85}' | '\u{2028}' | '\u{2029}')
-                    }) {
+                    if self.take()?.is_none_or(line_comment_ending) {
                         *trivia = Trivia::Between;
                     }
                 }
@@ -2788,6 +2790,51 @@ mod stream_tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn counted_line_comments_preserve_positions_and_ignore_their_contents() {
+        let prefix = "#t ".repeat(128);
+        for ending in [
+            "\r", "\n", "\r\n", "\u{85}", "\r\u{85}", "\u{2028}", "\u{2029}",
+        ] {
+            for pad in [250, 251, 252, 253, 254, 255, 256] {
+                // U+0145 and U+0128 end in bytes also present in Unicode line terminators.
+                let comment = format!(";{}ŅĨ ( #; \" ) {ending}", "x".repeat(pad));
+                let text = format!(
+                    "#({prefix}{comment}{}) 42",
+                    format!("\";\"; ) {ending}").repeat(3000)
+                );
+                let mut sliced = DatumReader::new("stream.ss", &text, Limits::default()).unwrap();
+                let result = loop {
+                    match sliced.read_slice(NonZeroUsize::new(17).unwrap()).unwrap() {
+                        Poll::Ready(item) => break item.unwrap(),
+                        Poll::Pending => {}
+                    }
+                };
+                let mut stream = reader(&text, Limits::default());
+                same_tree(&stream.read_next().unwrap().unwrap(), &result);
+                assert_eq!(result.children.len(), 3128);
+                assert_eq!(sliced.read_next().unwrap().unwrap().value.write(), "42");
+                assert!(sliced.read_next().unwrap().is_none());
+            }
+        }
+    }
+
+    #[test]
+    fn counted_line_comments_distinguish_datum_comments_before_the_next_line() {
+        let text = format!("#({}#;#t #f {})", "#t ".repeat(128), "#t ".repeat(2048));
+        let mut sliced = DatumReader::new("stream.ss", &text, Limits::default()).unwrap();
+        let result = sliced.read_next().unwrap().unwrap();
+        assert_eq!(result.children.len(), 2177);
+        assert_eq!(result.children[128].value, Datum::Boolean(false));
+        same_tree(
+            &reader(&text, Limits::default())
+                .read_next()
+                .unwrap()
+                .unwrap(),
+            &result,
+        );
     }
 
     #[test]

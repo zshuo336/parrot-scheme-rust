@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 含行注释的宽列表和向量
+
+行注释预读及取消令牌初始化修订在 std 3,558 项、no_std 2,978 项、1,380 个双 VM 程序、4,637 项迁移断言和 493 项规范义务上通过。Cortex-M7 的 1 MiB 堆仿真新增 8 组可读输入。两颗逻辑 CPU 上交错测量 280 次。含注释输入的最长片线程 CPU 中位数变化 -74.3% 至 -27.1%，整次读取 CPU 用时变化 +3.3% 至 +7.2%。无注释对照最长片变化 -12.1% 至 +10.3%。 单片和总耗时来自两颗逻辑 CPU 的交错测量，板上时延仍待实测。 [合批验收](evidence/power-strict-e97107c-r01-linecomments-clean-accepted/report.json) · [逐片计时](evidence/power-strict-e97107c-r01-linecomments-clean-timing/report.json) · [M7 容量](evidence/power-strict-e97107c-r01-linecomments-clean-m7/report.json)
+
 ## 0.3.0 源码修订的内存拒绝恢复
 
 JVM 参考为 `../languages/parrot-scheme-jvm` 的 `e97107c`。0.3.0 的字节 Reader 和 VM 提交在源码身份分配失败后返回资源错误。两个入口、两种拒绝方式和两种配置共八次均能重试。std 3,556 项、no_std 2,976 项、1,380 个共享程序、4,637 项迁移断言和 493 项 R6RS 义务通过。[原始反例](evidence/power-strict-e97107c-r01-source-revision-before/report.json) · [合批证据](evidence/power-strict-e97107c-r01-source-revision-accepted/report.json) · [宿主迁移](../SOURCE-SDK.md)

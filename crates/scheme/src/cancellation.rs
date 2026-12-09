@@ -28,7 +28,8 @@ impl Default for Cancellation {
         let state = CancellationState {
             state: AtomicU8::new(PREALLOCATED),
             raw: spin::Once::initialized(Arc::new(AtomicBool::new(false))),
-            ..Default::default()
+            #[cfg(feature = "std")]
+            listeners: Default::default(),
         };
         Self::from_state(triomphe::Arc::new(state))
     }
@@ -53,7 +54,8 @@ impl Cancellation {
         Self::allocate(CancellationState {
             state: AtomicU8::new(EXTERNAL),
             raw: spin::Once::initialized(flag),
-            ..Default::default()
+            #[cfg(feature = "std")]
+            listeners: Default::default(),
         })
     }
 
