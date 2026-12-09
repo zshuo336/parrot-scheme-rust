@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T00:40:00.652280+00:00",
-  "scope_change": "新增小步 T06-04.756、T04-04.688、T04-04.689。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "来源元数据版 Cortex-M7 离线固件包重放",
+  "updated": "2026-12-09T00:47:10.705647+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.759。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐项核对当前发行包的 19 道软件检查",
   "current_task_id": "T06-04",
-  "current_detail": "两个堆配置各完成 1,399 项，含 1,372 个共享程序。三个固件从离线包重放，栈保护与销毁后活跃堆符合预期。",
+  "current_detail": "来源元数据版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,136 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-model-5d2845d-r01-metadatakit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "来源元数据版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-metadatakit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6c5ec84b8254031948711e1b02f3af937476301913021e2b70d06992666d67ba"
+    },
+    {
+      "id": "jvm-model-5d2845d-r01-metadatakit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-metadatakit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "75b48f08a7e3be54d9255fc6e257e91ce6aefdb5033ce7f43b296f774a09c351"
+    },
+    {
+      "id": "jvm-model-5d2845d-r01-metadatakit-rk3576",
+      "title": "生成可独立执行的来源元数据版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-metadatakit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "65c1d2250b24204cc163a7bb9165768589fc0d7320ee0101a2016b2180724f96"
+    },
+    {
+      "id": "jvm-model-5d2845d-r01-metadatakit-arm",
+      "title": "来源元数据版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-metadatakit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "142351beee51bf19165810ac9135b22bbe054752e0d55f72c2cab3f42e48948d"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerbodykit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "顶层分片编译 版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerbodykit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2b8eace2b64617c6332c414f5c27adc5440be8b2c2b089a03b69cdf42a6a8cc1"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-compilerbodykit-soak",
+      "title": "从顶层分片编译 版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-compilerbodykit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "74ab8aea89bab54e4ccd48cb32c5eadba6ccd9e094eb2940fa676a4b519785ac"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-nested-hint-repeat",
+      "title": "在另一 CPU 随机交错复测四类宽向量",
+      "detail": "第二组固定 CPU 随机交错运行 168 次，剔除每组预热。最长分片中位数（基线/候选，微秒）为bool 24.24/23.85，nested 30.10/22.89，unicode 26.52/30.19，escape 27.69/28.11。保留每次端到端进程耗时、内存峰值和扩容次数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-nested-hint-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d03cbeaf096791b3db53aabdee55fbbeec6ff67062c7ef0b53558a3bd027ddd0"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-nested-hint-review",
+      "title": "登记嵌套列表优化的收益与平坦输入开销",
+      "detail": "单核交错试验中，32,768 项嵌套列表的最长分片中位数改变 -24.6%，同规模布尔、转义和 Unicode 字符串分别为 +11.2%、-1.7%、+4.2%。1 MiB 仿真堆 20 组容量对照未发现新增失败。布尔向量的主机结果仍需独立复测。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-nested-hint-review/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d3ba7290145bd97e00d2fda01e5051b67cc30ccb9fc8feaeaf2c5c81c60d06a9"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-nested-hint-m7",
+      "title": "在 M7 的 1 MiB 堆对照嵌套列表容量与失败恢复",
+      "detail": "固定 1 MiB 堆的 Cortex-M7 仿真，原实现和候选各试验 20 组内含一层或两层列表的列表/向量，新增 0 组可读输入，0 组回退。每组释放后活跃堆均为零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-nested-hint-m7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e64153585caa586446bcd78c5eef6b0c7aae8d60ef242e9c2253fc5ef9cb5ba7"
+    },
+    {
+      "id": "jvm-model-5d2845d-r01-metadatakit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "来源元数据版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-metadatakit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4376017b05bdffc678a5748963ffbbed4d2eb70907c9bfba458bbf8f49dfac1f"
+    },
     {
       "id": "jvm-model-5d2845d-r01-metadatakit-mcu-full-internal",
       "title": "来源元数据版 M7 内部堆运行完整语料",
