@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T05:56:12.517638+00:00",
+  "updated": "2026-12-09T06:02:36.609751+00:00",
   "scope_change": "新增小步 0。更新小步 T06-04.879。移除 0，父任务新增及移除均为 0。",
   "headline": "逐项核对当前发行包的 19 道软件检查",
   "current_task_id": "T06-04",
-  "current_detail": "取消与确定性指数修订版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "current_detail": "取消与确定性指数修订版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,136 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-strictkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "取消与确定性指数修订版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ca1ee305b7da0732799245bfb9047b3b38b0b5aa8dea4795a30f1f0ef73a4090"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7c2229f1b939410f389200543d01c0c51aeea9278be900cccfc0f154cd71c56f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "取消与确定性指数修订版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d842943be9c65eafdb2d08f8deaaec0eb75ffc261721d5574cbd25a4ddd318e8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 36,324 / 33,267 条 MIR 调用。106 项源码位置检查通过，另对 37 个来源元数据、Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cf0a5f4b902971f5be69564a6280df6efb9fdfa5a1559a786394d9a47b2b041e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-sdk",
+      "title": "交付取消与确定性指数修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e28167c66fae68088f32488f2842dc05076d7171865a3fc66a02136abd8eacd5"
+    },
+    {
+      "id": "power-strict-e97107c-r01-archived-debug",
+      "title": "归档历史调试测试程序以释放构建空间",
+      "detail": "已归档 533 个历史 Cargo 调试测试程序，校验每份 zstd 归档的解压 SHA-256 后释放 22.46 GiB。恢复清单保留相对路径、权限和摘要。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-archived-debug/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "87e40a16178397236450017377812b926d005f70b17f2ea7de09796d2d5b34f8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-cross-driver-retry",
+      "title": "核对交叉构建入口及其复验记录",
+      "detail": "前一批交叉构建首次启动时缺少 package-targets.py。补齐构建入口后同源码重跑，AArch64 与 M7 分别通过。当前批次预先核对同一入口后启动。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-cross-driver-retry/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "749d6efcf9f6dbf5cdaff72e7d1406576c752e54835226a8649ecbcf67509628"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "端口读取修订版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4c09b7ab4290e2127a6d0674cdf539ab9f49d8badecfad11896500a6186df1e1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-model-and-sdk",
+      "title": "复验最新源码的 R6RS 模型及仓外 SDK",
+      "detail": "以正式取消令牌源码重新执行附录 A 的 338 个源行，315 个指定终态全部通过，22 个未指定，1 个发散。Chez 另外有三行不同于模型。该批 JVM 的三个仓外 SDK 示例经过离线重建并与参考 CLI 逐字节相符。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-model-and-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a2ef53f0066e219ee3c90710f4c5a501c406ba34916c8ea5e763b99d0f3afcbb"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-soak",
+      "title": "从端口读取修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "241ea77ab7e075800ff697b4290e5bf2c20c228f61c7f6170ed5eec39e4894d3"
+    },
     {
       "id": "power-strict-e97107c-r01-strictkit-gates-9",
       "title": "核对该源码版本的 19 道软件发行检查",
