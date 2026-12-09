@@ -1,5 +1,11 @@
 # JVM 对标与 Rust 验收交接
 
+## 交互导入和缓存库的低内存恢复
+
+用交互模式保留一个长别名后，再导入另一个绑定时需要复制已有名称。通过标准 VM 接口拒绝这次分配，修订前的进程会中止。修订后返回资源错误，仍可在原 VM 调用旧别名或再次提交导入。缓存库使用 `only` 筛选时，未选中导出的外部名字和内部规范名也覆盖了相同的故障场景。[交互回归](evidence/power-strict-e97107c-r01-interaction-import-key-recovered/report.json) · [缓存库回归](evidence/power-strict-e97107c-r01-cached-import-names-recovered/report.json)
+
+指定 JVM 提交为 `e97107c7`。宿主两种配置共有 20 次实际名称分配拒绝，1 MiB 与 16 MiB 堆的 M7 仿真各通过 12 项。树节点及相位集合的物理分配仍列在 T04-04。共享导入表和本次修订共用一轮发行验收。[候选验收](evidence/power-strict-e97107c-r01-import-name-candidate/report.json) · [合批记录](evidence/power-strict-e97107c-r01-import-name-merged-queue/report.json)
+
 ## 复用动态环境的导入表
 
 多次在同一个环境里调用 `eval` 时，编译器、语法上下文和环境共同持有导入表。已初始化的用户库也可复用导出表。交互环境添加绑定时按需复制。在前缀、改名、遮蔽、闭包、宏与错误恢复等 34 个程序上，指定 JVM 与两版 Rust 的结果一致。[语言对照](evidence/power-strict-e97107c-r01-eval-imports-edges/report.json)

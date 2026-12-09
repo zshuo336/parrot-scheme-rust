@@ -2201,3 +2201,41 @@ fn executor_reports_rejected_arguments_and_can_retry_submission_storage() {
     }
     assert!(executor.await_termination(Duration::from_secs(10)).unwrap());
 }
+
+#[test]
+fn interaction_import_copy_preserves_the_session_after_key_allocation_failure() {
+    let alias = "a".repeat(3079);
+    let setup = format!("(import (rename (only (rnrs) +) (+ {alias}))) (define retained 37)");
+    let call_alias = format!("({alias} 20 22)");
+    for submission in [
+        "(import (only (rnrs) +)) (+ 19 23)",
+        "(import (rename (only (rnrs) +) (+ other-add))) (other-add 19 23)",
+        "(import (rename (only (rnrs) -) (- +))) 0",
+    ] {
+        for persistent in [false, true] {
+            let mut vm = Vm::default();
+            vm.enable_interaction().unwrap();
+            vm.eval(&setup).unwrap();
+            ACTIVE.set(Some(Injection {
+                watch_size: alias.len(),
+                reject_watched_size: true,
+                persistent,
+                ..Injection::default()
+            }));
+            let result = vm.eval(submission);
+            let trace = ACTIVE.replace(None).unwrap();
+            assert_eq!(trace.first_denied_size, alias.len());
+            assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+            assert_eq!(vm.eval("retained").unwrap().values, ["37"]);
+            assert_eq!(vm.eval(&call_alias).unwrap().values, ["42"]);
+            if submission.contains("other-add") {
+                assert!(vm.eval("(other-add 1 2)").is_err());
+            }
+            if submission.contains("(- +)") {
+                assert_eq!(vm.eval(submission).unwrap_err().kind, ErrorKind::Library);
+            } else {
+                assert_eq!(vm.eval(submission).unwrap().values, ["42"]);
+            }
+        }
+    }
+}

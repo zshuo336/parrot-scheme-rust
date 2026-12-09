@@ -6,7 +6,7 @@
 
 ## 动态求值修订的合批发行
 
-记录类型名、条件访问器、动态求值的异常对象和共享导入表共用一轮四包制品检查。各版按验收时的源码摘要顺序接入。升级与回滚使用前一版语法异常 SDK 的二进制和安装收据。在远端完成 19 项检查后，可按同批生成的 SHA256SUMS 核对制品。[合批范围](progress/evidence/power-strict-e97107c-r01-eval-imports-merged-queue/report.json) · [发行队列](progress/evidence/power-strict-e97107c-r01-eval-imports-release-queue-amended/report.json)
+记录类型名、条件访问器、动态求值的异常对象、共享导入表和导入名称的低内存恢复共用一轮四包制品检查。升级与回滚使用前一版语法异常 SDK 的安装收据。源码接入后执行 19 项验收，包括两小时长稳。[合批范围](progress/evidence/power-strict-e97107c-r01-import-name-merged-queue/report.json) · [发行队列](progress/evidence/power-strict-e97107c-r01-import-name-release-queue-amended/report.json)
 
 ## 12 月 10 日发行验收（JVM e97107c7）
 

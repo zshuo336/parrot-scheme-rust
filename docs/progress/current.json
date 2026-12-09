@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T19:08:54.261083+00:00",
-  "scope_change": "新增小步 T06-04.1206。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "回收 11 月隔离候选的测试编译缓存",
+  "updated": "2026-12-09T19:22:49.312512+00:00",
+  "scope_change": "新增 T06-04.1213 记录合批队列。T06-04.1194 的独立排程已移除。父任务无增删。",
+  "headline": "将名称恢复修订接入同一轮制品验收",
   "current_task_id": "T06-04",
-  "current_detail": "清理 11 月历史候选内 649 个可重建的 Cargo 调试测试程序，共回收 32.02 GiB。均核对测试源码、依赖清单、ELF 头与链接数，避开在用构建目录。结束时可用 99.74 GiB。",
+  "current_detail": "共享导入表与新名称修订合并为一轮四包、19 道检查及两小时长稳。保留已运行的语法异常版验收和全部源码接入作业。新的验收等待共享表先接入，然后按独占锁接入名称修订。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,214 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-import-name-merged-queue",
+      "title": "移除被新名称修订覆盖的独立发行排程",
+      "detail": "共享导入表与新名称修订合并为一轮四包、19 道检查及两小时长稳。保留已运行的语法异常版验收和全部源码接入作业。新的验收等待共享表先接入，然后按独占锁接入名称修订。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-name-merged-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4ec82b4b96e5f69262c7470c33489a6ed45c47c837b0df87bf56c07d04f0f5e8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-name-release-queue-amended",
+      "title": "安排共享导入表与名称恢复修订合批发行",
+      "detail": "共享导入表与名称分配恢复合并验收。代理等待前一版源码接入，独占更新后重建四份制品，核验完整性与两小时长稳。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-name-release-queue-amended/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9bb4143faba8f81d0d594d57879983c8923c56821094ea5bc62bd3fbab48cd17"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-name-candidate",
+      "title": "验收交互导入及缓存库的名称分配恢复",
+      "detail": "导入表复制的修订通过 std 3,590 项、no_std 3,010 项、4,637 个 JVM 迁移断言、493 项 R6RS 义务和 1,380 个共享程序。两种宿主配置合计验证 20 次实际名称分配拒绝，原 VM 均可重试。两种 M7 堆配置各通过 12 项。树节点与相位集合分配仍待单独验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-name-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cc9c64baf88b0d188f23a32d2e96255f84ba79fe7ecbdd372e3f1ba950ade54d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-name-replay",
+      "title": "重放导入名称修订后的语言程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-name-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "068ed0c1f63847c637525081fde558dc6fc8347f78eea18b142e6b9c0fd50571"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-name-standard",
+      "title": "核对导入名称分配修订后的 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-name-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b5e0fef7678f77135c0637edec5c02a2d89e2b1264b7097ebc601a58ebd8f84e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-name-migration",
+      "title": "逐项核对导入名称分配修订后的 JVM 断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-name-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dd575c7be9a3be5068f8faf93809a6556a8e440dcb2ac867068984d178fa05ab"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-name-core",
+      "title": "核对导入名称分配的 core 工作区",
+      "detail": "自动测试 3010/3010 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-name-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e71ba2743c6268ca5a0aed06fe39e6533f7825a3bd40e58f2f1cd587cffa8691"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-name-std",
+      "title": "核对导入名称分配的 std 工作区",
+      "detail": "自动测试 3590/3590 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-name-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cd37f01aba884f0d5107b7f62b4a938c72b7e4f8b016d2025408a3f92e5cd570"
+    },
+    {
+      "id": "power-strict-e97107c-r01-interaction-import-copy-build-resolved",
+      "title": "复验导入表复制的全部三个调用点",
+      "detail": "补齐首次加载库、复用已载入库和交互导入三个调用点。工作区五项质量检查通过，两种配置均已编译并通过长名称拒绝专项。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-interaction-import-copy-build-resolved/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f8a8920e8d0596c0a8ed6dd6144c9c0d5a4a5fa7dc7862d1ffc64c2a4afba9d2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-cached-import-names-recovered",
+      "title": "核对缓存库导出名和规范名复制失败后的原 VM 恢复",
+      "detail": "修订后 std 与 no_std 共 12/12 个缓存库导入场景通过。8 次实际分配拒绝均返回资源错误，原 VM 的已导入值与再次筛选导入均返回 42。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-cached-import-names-recovered/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ba0028f2b6377cc555ad1bccbcab028b46b0fd9e11ff1240b634a5e6ef17839e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-cached-import-names-before",
+      "title": "核对缓存库导出名和规范名复制失败后的原 VM 恢复",
+      "detail": "已初始化库被 only 筛选时仍会复制未选中的长导出名和规范名。旧版两种配置共 8 次分配拒绝导致进程中止。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-cached-import-names-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a58767ad95d2fc7a3effcb508df8c5727707bd76f4afc257bcce7b4370c9744b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-interaction-import-m7-full",
+      "title": "核对交互导入名称分配在 Cortex-M7 的恢复行为",
+      "detail": "Cortex-M7 16 MiB 堆仿真，完成 12/12 个交互导入场景。6 次单次或持续故障均返回资源错误，旧变量及别名可在原 VM 继续使用。逐例验证退出后活跃堆归零和最终栈保护。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-interaction-import-m7-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "77d8ca5a3492f57171c8c5592f514af7f8ffd45cba9db230c494c253697b96cc"
+    },
+    {
+      "id": "power-strict-e97107c-r01-interaction-import-m7-small",
+      "title": "核对交互导入名称分配在 Cortex-M7 的恢复行为",
+      "detail": "Cortex-M7 1 MiB 堆仿真，完成 12/12 个交互导入场景。6 次单次或持续故障均返回资源错误，旧变量及别名可在原 VM 继续使用。逐例验证退出后活跃堆归零和最终栈保护。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-interaction-import-m7-small/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "58cb49082edbd3c2bf7a613450b4a36b65a556e63da081562e81ed2e91cce72d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-interaction-import-key-recovered",
+      "title": "验证交互导入复制长名称时的恢复",
+      "detail": "同一公开 Vm 探针在修正版 std 和 no_std 上 24/24 通过。12 个实际拒绝用例全部返回 Resource，既有变量和长别名可复用，同 VM 可重试。只读、重复导入、新增和冲突的无故障对照均通过。修订覆盖复制导入名称和规范名称以及共享表头的分配，树节点和相位集合的物理分配仍需单独验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-interaction-import-key-recovered/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3890e06c73a286d8839c74b0c4e889c462efdec24eb7a4c3ea4e540f9c12356e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-interaction-import-copy-build-before",
+      "title": "核对交互和库加载的三个导入表复制入口",
+      "detail": "首次候选编译检查发现首次加载库时仍调用旧的复制预检。保留编译日志与源码摘要，对首次和再次加载使用同一套预检与可失败的名称复制。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-interaction-import-copy-build-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3b57db5c2c7f4c64466608dae5e029320466e190b3587de803203cbbfc563ab2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-interaction-import-key-before",
+      "title": "复验交互导入复制既有名称时的分配拒绝",
+      "detail": "远端在 std 和 no_std 的公开 Vm 接口上各执行 12 个用例。交互会话重复导入、新增别名和冲突导入均会复制既有长名称。在目标申请单次或持续被拒时，两种配置共 12 次进程中止。只读与无故障对照全部通过。待修复并验证原 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-interaction-import-key-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e6f179fe981b71d5a2a14155df3adba70429a56de33658cddf2be1ac48818d08"
+    },
     {
       "id": "power-strict-e97107c-r01-idle-november-test-cache",
       "title": "回收 11 月隔离候选的测试编译缓存",

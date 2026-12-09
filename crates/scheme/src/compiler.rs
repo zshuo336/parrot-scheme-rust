@@ -157,6 +157,25 @@ impl Expansion {
         }
         self.cancellation.check()
     }
+    fn copy_imports(
+        &self,
+        imports: &crate::libraries::Imports,
+    ) -> Result<crate::libraries::Imports> {
+        self.reserve_import_copy(imports)?;
+        let mut copy = crate::libraries::Imports::new();
+        for (name, binding) in imports {
+            self.cancellation.check()?;
+            copy.insert(
+                crate::syntax::identifier_text(name)?,
+                crate::libraries::Binding {
+                    canonical: crate::syntax::identifier_text(&binding.canonical)?,
+                    syntax: binding.syntax,
+                    phases: binding.phases.clone(),
+                },
+            );
+        }
+        Ok(copy)
+    }
 }
 impl InteractionBindings {
     fn mutable_imports<'a>(
@@ -165,9 +184,9 @@ impl InteractionBindings {
     ) -> Result<&'a mut crate::libraries::Imports> {
         expansion.cancellation.check()?;
         if !imports.is_unique() {
-            expansion.reserve_import_copy(imports)?;
+            *imports = crate::libraries::share_imports(expansion.copy_imports(imports)?)?;
         }
-        Ok(triomphe::Arc::make_mut(imports))
+        Ok(triomphe::Arc::get_mut(imports).expect("private import table"))
     }
     fn publish(self, expansion: &Expansion) -> Result<Arc<Self>> {
         expansion.cancellation.check()?;

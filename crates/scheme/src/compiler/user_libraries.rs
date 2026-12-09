@@ -495,8 +495,7 @@ impl Compiler<'_> {
             .select_library(&library_name, version)?
             .ok_or_else(|| libraries::lookup_error("No matching library", &library_name))?;
         if let Some(exports) = &self.realm.libraries[index].loaded {
-            self.expansion.reserve_import_copy(exports)?;
-            return Ok((exports.as_ref().clone(), Some(index)));
+            return Ok((self.expansion.copy_imports(exports)?, Some(index)));
         }
         if self.loading.len() >= 128 {
             return Err(Error::try_message(
@@ -597,11 +596,8 @@ impl Compiler<'_> {
         self.namespace = saved_namespace;
         self.macro_scopes = saved_macros;
         self.record_scopes = saved_records;
-        self.expansion.reserve_import_copy(&exported)?;
-        self.realm.mutable_libraries(self.expansion)?[index].loaded = Some(
-            triomphe::Arc::try_new(exported.clone())
-                .map_err(|_| Error::allocation_failed("Cannot share library exports"))?,
-        );
+        let cached = crate::libraries::share_imports(self.expansion.copy_imports(&exported)?)?;
+        self.realm.mutable_libraries(self.expansion)?[index].loaded = Some(cached);
         self.loading.remove(&index);
         self.initializers.insert(index, function);
         Ok((exported, Some(index)))
