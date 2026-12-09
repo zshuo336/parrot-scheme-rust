@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 81b58b4 的语言基线
+
+599 份文件已核对。两个 JVM 版本各通过 1,444 个方法。Rust 的 4,631 项迁移断言和 493 条规范义务均有当前快照证据。四组模型共执行 276 项，按源行去重为 249 项，Rust 与 JVM 输出全部一致。1,372 个共享程序使用 5d2845d 的实际记录，已核对两种 JVM 全部 JAR 条目、语言源码和差分输入。[远端验收](evidence/jvm-model-81b58b4-r01-accepted/report.json)
+
 ## 来源元数据的分配恢复
 
 四处来源存储在两种配置的 16 次真实分配拒绝后恢复。std 3,527 项、no_std 2,950 项、迁移断言 4,631 项、差分程序 1,372 项、R6RS 义务 493 项与五组 M7 仿真通过。 [远端验收](evidence/jvm-model-5d2845d-r01-source-metadata-verified/report.json)

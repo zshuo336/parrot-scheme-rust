@@ -58,7 +58,7 @@ def run_suite(name, expected_count, upstream, archive, chez, jar, rust, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suite", action="append", choices=(*SUITES, "letrec"),
+    parser.add_argument("--suite", action="append", choices=(*SUITES, "letrec", "exceptions"),
                         help="限制本次核验的模型组，可重复指定。默认执行快照提供的全部组。")
     parser.add_argument("--archive", required=True, type=Path, help="官方模型归档，摘要由冻结的 JVM 脚本核验")
     parser.add_argument("--chez-runtime", required=True, type=Path)
@@ -86,6 +86,8 @@ def main():
         available = dict(SUITES)
         if (upstream / "reference_r6rs_letrec.ss").is_file():
             available["letrec"] = 24
+        if (upstream / "reference_r6rs_exceptions.ss").is_file():
+            available["exceptions"] = 40
         selected = dict.fromkeys(args.suite or available)
         missing = selected.keys() - available.keys()
         if missing:

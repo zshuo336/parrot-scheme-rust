@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T23:54:32.226165+00:00",
-  "scope_change": "新增小步 T04-04.686。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-08T23:59:55.861105+00:00",
+  "scope_change": "新增小步 T00-04.483。更新小步 0。移除 0，父任务新增及移除均为 0。",
   "headline": "逐项核对当前发行包的 19 道软件检查",
   "current_task_id": "T06-04",
   "current_detail": "Reader 与模型 版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
@@ -67,6 +67,110 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-model-81b58b4-r01-accepted",
+      "title": "核实异常模型版的语言基线和差分证据",
+      "detail": "599 份文件已核对。两个 JVM 版本各通过 1,444 个方法。Rust 的 4,631 项迁移断言和 493 条规范义务均有当前快照证据。四组模型共执行 276 项，按源行去重为 249 项，Rust 与 JVM 输出全部一致。1,372 个共享程序使用 5d2845d 的实际记录，已核对两种 JVM 全部 JAR 条目、语言源码和差分输入。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-81b58b4-r01-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4527823a4f9991077f98f9da9d3ef24321e1abe09107c7ea9e92a1858a16bc3b"
+    },
+    {
+      "id": "jvm-model-5d2845d-r01-small-heap-construction",
+      "title": "核实 1 MiB 固定堆的启动失败与恢复路径",
+      "detail": "已核实 1 MiB 固定堆的启动失败与恢复。默认全库构造会 panic，显式可失败构造器返回 Resource。随后创建裁剪库 VM，五组宏与库会话全部通过，逐次销毁后活跃分配均归零。全库在该容量下仍无法启动。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-5d2845d-r01-small-heap-construction/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2d7ec619b3dbc1a0ba924f21a8ae7ab408838ceba5d936e289b3d6fa9e1e8f69"
+    },
+    {
+      "id": "jvm-model-81b58b4-r01-standard",
+      "title": "按异常模型版核对 493 条 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-81b58b4-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fd9cc79baefc1882acd7d315cb1fd260f6a553b1fe16d0b8280bc2cc10396f4e"
+    },
+    {
+      "id": "jvm-model-81b58b4-r01-models",
+      "title": "复验异常处理、局部状态、续体和多值的模型终态",
+      "detail": "四组模型实际执行 276 个组内用例。按模型源行去重共 249 个输入，异常组有 40 个，其中 27 个也出现在默认组。Rust 未通过模型或与 JVM 输出不一致的记录有 0 个。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-81b58b4-r01-models/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b734b3c7684deef6060e33aefb0bd0db8fa2caa16ac565e644435e02a6cfef1f"
+    },
+    {
+      "id": "jvm-model-81b58b4-r01-migration",
+      "title": "按异常模型版重建 4,631 个 Rust 断言执行映射",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-81b58b4-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "44cf1b1e240c51cc3e918a8fdceb474af59dbc71abc87c1c00c47fa39b1b9a04"
+    },
+    {
+      "id": "jvm-model-81b58b4-r01-reference-junit",
+      "title": "核验异常模型版 reference 的 1,444 个 JUnit 方法",
+      "detail": "JVM原始JUnit 1444项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-81b58b4-r01-reference-junit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4018754065b517f7ccef52b50bae41d47af4250ecb23de1fa68992f70d03c569"
+    },
+    {
+      "id": "jvm-model-81b58b4-r01-original-junit",
+      "title": "核验异常模型版 original 的 1,444 个 JUnit 方法",
+      "detail": "JVM原始JUnit 1444项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-81b58b4-r01-original-junit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "46d61178052f35440ec880deed7b2f3d330f1af2f18c92bfd806c2751ef2ff87"
+    },
+    {
+      "id": "jvm-model-81b58b4-r01-snapshot",
+      "title": "核对唯一 JVM 目录的 599 个文件及异常模型增量",
+      "detail": "指定的 JVM 上游已前进到 81b58b4。599 个文件的内容与权限均已核对，3 个文件修改、1 个新增、0 个删除。变化集中在异常处理模型和验证说明，Java 实现与 JUnit 源文件逐字节相同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-81b58b4-r01-snapshot/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9325753c2752bf410b1bde8b181cb0cc613a85a4082601c6528e36124f6ac382"
+    },
     {
       "id": "jvm-model-5d2845d-r01-source-metadata-verified",
       "title": "核验来源元数据的八组同源码结果",

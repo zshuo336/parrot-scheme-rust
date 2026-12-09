@@ -1,8 +1,8 @@
 {
   "standard": "R6RS",
   "complete_conformance": false,
-  "jvm_commit": "5d2845d51b4e070ad7b50eb84205450e5910aec6",
-  "jvm_archive_sha256": "ec6a96751586a5346d020c88bae8bd50e945830b4a37d612d60876ba864a287b",
+  "jvm_commit": "81b58b46ed556e521e0107f1d39c0615f79d82a7",
+  "jvm_archive_sha256": "b4de274f1824273b6548b9de52a7bb0b1689fc6ccf1cf78a8ca5f1a9ef2b0fcf",
   "declarations": {
     "declaration-ca9907d525037e00baaf": {
       "signature": "<number> syntax",
@@ -38292,6 +38292,6 @@
       "declaration-ee3db47ba37fbc24ed78"
     ]
   },
-  "standard_report_sha256": "168305988b7767469c0c8c67d51a20698343cf5d8dbb4efc2ca19c55f296f022",
-  "migration_report_sha256": "b7c2eba285ada3f4db9ec4a9dfd2a274c2df595355c89ca5befe47a909a92b7e"
+  "standard_report_sha256": "97cb8f0018d6e1228cbc6f252965b99f6e94b32a5cbe6acbc2d831f82542bb0c",
+  "migration_report_sha256": "bafa0021e88117fbb471846061da5096cdb1a78b9c7a992c7360b19f700c7611"
 }

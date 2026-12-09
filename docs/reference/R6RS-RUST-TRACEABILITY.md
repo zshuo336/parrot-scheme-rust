@@ -2,7 +2,7 @@
 
 ## 当前 JVM
 
-当前 JVM 提交为 `5d2845d`。索引覆盖 748 个声明、493 条规范义务、1,224 个 Rust 反向测试入口。原版和确定性 JVM 各通过 1,444 个方法。Rust 迁移断言 4,631 项和共享程序 1,372 项均通过。[规范义务](../progress/evidence/jvm-model-5d2845d-r01-source-metadata-standard/report.json) · [共享程序](../progress/evidence/jvm-model-5d2845d-r01-source-metadata-differential/report.json)
+当前 JVM 提交为 `81b58b4`。索引覆盖 748 个声明、493 条规范义务、1,224 个 Rust 反向测试入口。原版与确定性 JVM 各通过 1,444 个方法，Rust 迁移断言 4,631 项通过。1,372 个共享程序的原始运行在 5d2845d 完成，本次逐项核对源码、语料及两种 JVM 的 JAR 条目。四组模型以当前提交复验。[规范义务](../progress/evidence/jvm-model-81b58b4-r01-standard/report.json) · [共享程序](../progress/evidence/jvm-model-5d2845d-r01-source-metadata-differential/report.json) · [原件与归档对应关系](../progress/evidence/jvm-model-81b58b4-r01-accepted/report.json)
 
 针对 R6RS §4.1 和 §4.2.1，JVM 和 Rust 均以 Unicode 15.1 官方数据核对每个标量的空白、分隔符、字符串续行空白和行尾规则，并实际读取标识符及相邻整数。逐标量分类 4,448,256 项，源码边界 19,098 项。[Rust 探针](../../tools/official_unicode_reader_probe.rs) · [验收记录](../progress/evidence/jvm-reader-lexical-8968ea3-r01-rust-ucd/report.json)
 
