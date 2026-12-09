@@ -15,6 +15,7 @@ ROOT = (Path.home() / 'parrot/lang/scheme')
 if Path.cwd().resolve() != ROOT:
     raise SystemExit('仅允许指定远端')
 sys.path.insert(0, str(ROOT / 'tools'))
+from current_jvm import current_manifest, extract_current
 from evidence_context import context
 from run_update_regression import source_digests
 
@@ -43,11 +44,16 @@ def main():
         implementation = ROOT / 'tools/compat.py'
     tested_sha = sha(implementation)
     before = source_digests()
-    baseline = json.loads((ROOT / 'compat/java-baseline.json').read_text())
-    snapshot = ROOT / baseline['java_root']
-    frozen_before = {name: sha(snapshot / name) for name in baseline['source_files']}
     work = ROOT / '.env/java-build-isolation' / report.stem
     work.mkdir(parents=True, exist_ok=False)
+    manifest = current_manifest()
+    manifest_digest = sha(manifest)
+    snapshot, source = extract_current(work)
+    baseline = {
+        'java_root': str(snapshot),
+        'source_files': source['files'],
+        'dependencies': json.loads((ROOT / 'compat/java-baseline.json').read_bytes())['dependencies'],
+    }
     program = work / 'probe.ss'
     program.write_text('(+ 20 22)\n')
     checks, outputs, builds = [], [], []
@@ -66,12 +72,12 @@ def main():
                 'passed': observed == {'output': '', 'values': ['42'], 'error': None, 'exit_status': None}}
 
     try:
-        first = module.build_java(snapshot, baseline, ROOT / '.env/jdk', work / 'runtime')
+        first = module.build_java(snapshot, baseline, ROOT / '.env/jdk', work / 'runtime', manifest)
         classes_one = Path(first[0].split(os.pathsep)[0])
         initial = {str(path.relative_to(classes_one)): sha(path)
                    for path in classes_one.rglob('*') if path.is_file()}
         with ThreadPoolExecutor(max_workers=6) as pool:
-            second_future = pool.submit(module.build_java, None, baseline, ROOT / '.env/jdk', work / 'runtime')
+            second_future = pool.submit(module.build_java, None, baseline, ROOT / '.env/jdk', work / 'runtime', manifest)
             during = list(pool.map(lambda _: probe(first[0]), range(12)))
             second = second_future.result()
             afterwards = list(pool.map(lambda _: probe(second[0]), range(12)))
@@ -124,8 +130,11 @@ def main():
         outputs.append({'json_reads': reads[0], 'json_errors': read_errors[:16], 'atomic_writes': 64})
     except Exception as error:
         checks.append({'name': '验收过程异常', 'passed': False, 'error': repr(error)})
-    check('冻结348来源始终未改', frozen_before == baseline['source_files'] == {
-          name: sha(snapshot / name) for name in baseline['source_files']})
+    check('当前 JVM 源码、归档与清单始终一致',
+          sha(current_manifest()) == manifest_digest and
+          sha(manifest.with_name('input.tar')) == source['archive_sha256'] and
+          source['files'] == {str(path.relative_to(snapshot)): sha(path)
+                              for path in snapshot.rglob('*') if path.is_file()})
     unchanged = before == source_digests() and tested_sha == sha(implementation)
     check('候选和父来源未改', unchanged)
     success = len(checks) == 12 and all(item['passed'] for item in checks)
@@ -133,6 +142,8 @@ def main():
             'outputs': outputs, 'builds': builds, 'source_digests': before, 'source_unchanged': unchanged,
             'implementation': str(implementation.relative_to(ROOT)), 'implementation_sha256': tested_sha,
             'driver_sha256': sha(Path(__file__)), 'execution': context(),
+            'jvm_reference': {'upstream': source['upstream'], 'revision': source['base_commit'],
+                              'archive_sha256': source['archive_sha256'], 'manifest_sha256': manifest_digest},
             'scope': '同一冻结JVM参考同时构建两份独立源码、依赖和class目录；另一构建进行时首参考十二次加载，加次参考十二次加载；逐文件不变性与独立报告，64次并发JSON发布。十二是工程合同数，不是十二种语言行为，不自动关闭语言或硬件任务。'}
     with report.open('x') as stream:
         json.dump(data, stream, ensure_ascii=False, indent=2)
