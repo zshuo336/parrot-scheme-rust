@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 编译器对库名称和宏捕获名称的处理
+
+当前 JVM 来源仍为 `../languages/parrot-scheme-jvm` 的 `e97107c`。库查询与宏匹配借用输入名称。库声明保留独立名称，分配失败时可用同一 VM 重试。双配置工作区通过 3,558/2,978 项，1,380 个共享程序已用最终 Rust 执行并核对固定 JVM 的结果。设备包及新 SDK 的长期压力测试按下一批次跟踪。 [名称复制与故障恢复](evidence/power-strict-e97107c-r01-identifier-final-candidate/report.json) · [合入记录](evidence/power-strict-e97107c-r01-identifier-final-integrated/report.json)
+
 ## 含行注释的宽列表和向量
 
 行注释预读及取消令牌初始化修订在 std 3,558 项、no_std 2,978 项、1,380 个双 VM 程序、4,637 项迁移断言和 493 项规范义务上通过。Cortex-M7 的 1 MiB 堆仿真新增 8 组可读输入。两颗逻辑 CPU 上交错测量 280 次。含注释输入的最长片线程 CPU 中位数变化 -74.3% 至 -27.1%，整次读取 CPU 用时变化 +3.3% 至 +7.2%。无注释对照最长片变化 -12.1% 至 +10.3%。 单片和总耗时来自两颗逻辑 CPU 的交错测量，板上时延仍待实测。 [合批验收](evidence/power-strict-e97107c-r01-linecomments-clean-accepted/report.json) · [逐片计时](evidence/power-strict-e97107c-r01-linecomments-clean-timing/report.json) · [M7 容量](evidence/power-strict-e97107c-r01-linecomments-clean-m7/report.json)

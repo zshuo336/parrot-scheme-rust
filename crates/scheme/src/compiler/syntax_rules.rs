@@ -74,7 +74,7 @@ impl Pattern {
         Ok(())
     }
 }
-type Captures<'a> = BTreeMap<String, Capture<'a>>;
+type Captures<'a> = BTreeMap<&'a str, Capture<'a>>;
 struct TemplateState<'a> {
     rule: &'a Rule,
     captures: &'a Captures<'a>,
@@ -313,7 +313,7 @@ fn variables<'a>(c: &Compiler<'_>, pattern: &'a Pattern, out: &mut Vec<&'a str>)
 }
 fn matches<'a>(
     c: &mut Compiler<'_>,
-    pattern: &Pattern,
+    pattern: &'a Pattern,
     input: impl Into<Input<'a>>,
     captures: &mut Captures<'a>,
 ) -> Result<bool> {
@@ -323,7 +323,7 @@ fn matches<'a>(
         Pattern::Any => Ok(true),
         Pattern::Variable(name) => {
             copy_work::entry(c, name)?;
-            captures.insert(name.clone(), Capture::One(input));
+            captures.insert(name, Capture::One(input));
             Ok(true)
         }
         Pattern::Literal(binding) => {
@@ -364,8 +364,8 @@ fn matches<'a>(
 }
 fn sequence_match<'a>(
     c: &mut Compiler<'_>,
-    mut patterns: &[(Pattern, bool)],
-    tail: Option<&Pattern>,
+    mut patterns: &'a [(Pattern, bool)],
+    tail: Option<&'a Pattern>,
     mut xs: &'a [Datum],
     rest: Option<&'a Datum>,
     captures: &mut Captures<'a>,
@@ -426,7 +426,7 @@ fn sequence_match<'a>(
     }
     for (name, items) in repeated {
         copy_work::entry(c, name)?;
-        captures.insert(name.into(), Capture::Many(items));
+        captures.insert(name, Capture::Many(items));
     }
     Ok(true)
 }

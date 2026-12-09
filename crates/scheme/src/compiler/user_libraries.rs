@@ -26,14 +26,14 @@ fn proper(d: &RuntimeDatum) -> Result<&[RuntimeDatum]> {
         Err(library_error("Expected proper library form"))
     }
 }
-fn name(d: &RuntimeDatum) -> Result<String> {
+fn name(d: &RuntimeDatum) -> Result<&str> {
     if let RuntimeDatum::Symbol(s) = d {
-        Ok(s.clone())
+        Ok(s)
     } else {
         Err(library_error("Expected library identifier"))
     }
 }
-fn parts(d: &RuntimeDatum) -> Result<(Vec<String>, Option<&RuntimeDatum>)> {
+fn parts(d: &RuntimeDatum) -> Result<(Vec<&str>, Option<&RuntimeDatum>)> {
     let mut xs = proper(d)?;
     let version = if matches!(xs.last(), Some(RuntimeDatum::List(..))) {
         let v = xs.last();
@@ -45,10 +45,17 @@ fn parts(d: &RuntimeDatum) -> Result<(Vec<String>, Option<&RuntimeDatum>)> {
     if xs.is_empty() {
         return Err(library_error("Empty library name"));
     }
-    Ok((xs.iter().map(name).collect::<Result<Vec<_>>>()?, version))
+    let mut names = Vec::new();
+    names
+        .try_reserve_exact(xs.len())
+        .map_err(|_| Error::allocation_failed("Cannot retain library name components"))?;
+    for item in xs {
+        names.push(name(item)?);
+    }
+    Ok((names, version))
 }
 impl Realm {
-    fn select_library(&self, name: &[String], version: Option<&RuntimeDatum>) -> Option<usize> {
+    fn select_library(&self, name: &[&str], version: Option<&RuntimeDatum>) -> Option<usize> {
         self.libraries
             .iter()
             .enumerate()
@@ -186,7 +193,7 @@ impl Realm {
                 return Err(library_error("Library needs name, exports and imports"));
             }
             let (library_name, version) = parts(&xs[1])?;
-            if library_name.first().is_some_and(|n| n == "rnrs") {
+            if library_name.first().copied() == Some("rnrs") {
                 return Err(library_error("Reserved standard library namespace"));
             }
             let version = version
@@ -213,7 +220,7 @@ impl Realm {
                 return Err(library_error("Duplicate library identity"));
             }
             let exports = proper(&xs[2])?;
-            if exports.first().map(name).transpose()?.as_deref() != Some("export") {
+            if exports.first().map(name).transpose()? != Some("export") {
                 return Err(library_error("Missing export declaration"));
             }
             let mut bindings = Vec::new();
@@ -222,7 +229,7 @@ impl Realm {
                     vec![(s.clone(), s.clone())]
                 } else {
                     let aliases = proper(export)?;
-                    if aliases.first().map(name).transpose()?.as_deref() != Some("rename") {
+                    if aliases.first().map(name).transpose()? != Some("rename") {
                         return Err(library_error("Invalid export form"));
                     }
                     let mut result = Vec::new();
@@ -231,7 +238,10 @@ impl Realm {
                         if pair.len() != 2 {
                             return Err(library_error("Invalid export rename"));
                         }
-                        result.push((name(&pair[0])?, name(&pair[1])?));
+                        result.push((
+                            crate::syntax::identifier_text(name(&pair[0])?)?,
+                            crate::syntax::identifier_text(name(&pair[1])?)?,
+                        ));
                     }
                     result
                 };
@@ -239,11 +249,18 @@ impl Realm {
                     bindings.push((local, external));
                 }
             }
-            if proper(&xs[3])?.first().map(name).transpose()?.as_deref() != Some("import") {
+            if proper(&xs[3])?.first().map(name).transpose()? != Some("import") {
                 return Err(library_error("Missing library import declaration"));
             }
             if self.declaration_count >= 1024 {
                 return Err(library_error("Library declaration limit exceeded"));
+            }
+            let mut owned_name = Vec::new();
+            owned_name
+                .try_reserve_exact(library_name.len())
+                .map_err(|_| Error::allocation_failed("Cannot retain library name"))?;
+            for component in library_name {
+                owned_name.push(crate::syntax::identifier_text(component)?);
             }
             let libraries = self.mutable_libraries(expansion)?;
             libraries
@@ -252,7 +269,7 @@ impl Realm {
             libraries.push(Library {
                 declaration: Arc::new(Declaration {
                     native: false,
-                    name: library_name,
+                    name: owned_name,
                     version,
                     exports: bindings,
                     body: xs[3..].to_vec(),
@@ -407,7 +424,7 @@ impl Compiler<'_> {
         work: &libraries::ResolutionWork,
     ) -> Result<(Imports, Option<usize>)> {
         let (library_name, version) = parts(reference)?;
-        if library_name.first().is_some_and(|name| name == "rnrs") {
+        if library_name.first().copied() == Some("rnrs") {
             return Ok((self.realm.library_set.reference(reference)?, None));
         }
         let index = self

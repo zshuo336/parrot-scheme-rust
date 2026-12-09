@@ -1021,7 +1021,7 @@ fn syntax_box<T>(value: T) -> Result<Box<T>> {
         .map_err(|_| Error::allocation_failed("Syntax node allocation failed"))
 }
 
-fn identifier_text(value: &str) -> Result<String> {
+pub(crate) fn identifier_text(value: &str) -> Result<String> {
     let mut copy = identifier_buffer(value.len())?;
     copy.push_str(value);
     Ok(copy)

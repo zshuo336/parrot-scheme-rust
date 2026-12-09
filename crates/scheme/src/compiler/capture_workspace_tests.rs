@@ -23,16 +23,9 @@ fn refused(datum: Datum, allocation: u64, work: u64) {
     let limits = Limits::default();
     let mut expansion = expansion(allocation, work);
     let mut compiler = compiler(&limits, &mut expansion);
+    let pattern = Pattern::Variable("x".into());
     let mut captures = Captures::new();
-    assert!(
-        matches(
-            &mut compiler,
-            &Pattern::Variable("x".into()),
-            &datum,
-            &mut captures,
-        )
-        .unwrap()
-    );
+    assert!(matches(&mut compiler, &pattern, &datum, &mut captures,).unwrap());
     let Capture::One(Input::Datum(input)) = captures["x"] else {
         panic!("missing capture")
     };
@@ -127,7 +120,7 @@ fn repetition_keeps_existing_captures_in_place_with_a_small_budget() {
     let mut captures = Captures::new();
     let datum = Datum::Literal(crate::Datum::String("a".repeat(65536)), None);
     captures.insert(
-        "retained".into(),
+        "retained",
         Capture::Many(vec![Capture::One(Input::Datum(&datum)); 128]),
     );
     let matched = sequence_match(
@@ -173,21 +166,19 @@ fn ordinary_variable_capture_preserves_value_and_source() {
         None,
         Some(crate::SourceSpan::synthetic("input", 0, 4, 1, 1)),
     );
+    let pattern = Pattern::Variable("x".into());
     let mut captures = Captures::new();
-    assert!(
-        matches(
-            &mut compiler,
-            &Pattern::Variable("x".into()),
-            &datum,
-            &mut captures
-        )
-        .unwrap()
-    );
+    assert!(matches(&mut compiler, &pattern, &datum, &mut captures).unwrap());
     let Capture::One(Input::Datum(copy)) = &captures["x"] else {
         panic!("missing capture")
     };
     assert_eq!(copy.runtime().unwrap(), datum.runtime().unwrap());
     assert_eq!(copy.source(), datum.source());
+    let Pattern::Variable(name) = &pattern else {
+        unreachable!()
+    };
+    let (key, _) = captures.get_key_value("x").unwrap();
+    assert!(core::ptr::eq(*key, name.as_str()));
 }
 
 #[test]
@@ -196,10 +187,11 @@ fn cancelled_capture_does_not_mutate_map_or_spend_allocation() {
     let mut expansion = expansion(1 << 20, 1_000_000);
     expansion.cancellation.cancel();
     let mut compiler = compiler(&limits, &mut expansion);
+    let pattern = Pattern::Variable("x".into());
     let mut captures = Captures::new();
     let error = matches(
         &mut compiler,
-        &Pattern::Variable("x".into()),
+        &pattern,
         &Datum::Boolean(true, None),
         &mut captures,
     )

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T08:27:27.254402+00:00",
-  "scope_change": "新增小步 T00-04.555、T00-04.556。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "两个专项已切换至指定 JVM 工作区",
-  "current_task_id": "T00-04",
-  "current_detail": "库语义在两个 VM 对照通过 78/78，并行构建隔离通过 12/12。两套报告均固定同一 JVM 上游提交和归档。",
+  "updated": "2026-12-09T08:51:06.514341+00:00",
+  "scope_change": "新增小步 T04-04.835。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "合入已验证的库名称与宏捕获修订",
+  "current_task_id": "T04-04",
+  "current_detail": "已将名称复制修订合入 Rust 工作区。双配置 3,558/2,978 项、4,637 个断言、493 个规范义务和 1,380 个共享程序均已核对。四个发行包、嵌入式测试和长期压力测试的原有收据对应上一版，下一批按新源码收集。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,188 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-identifier-final-integrated",
+      "title": "合入已验证的库名称与宏捕获修订",
+      "detail": "已将名称复制修订合入 Rust 工作区。双配置 3,558/2,978 项、4,637 个断言、493 个规范义务和 1,380 个共享程序均已核对。四个发行包、嵌入式测试和长期压力测试的原有收据对应上一版，下一批按新源码收集。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-final-integrated/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "abee8b021f0e939f7d41ef1f05b100084adb922b645c8e0a151be17b12fc49ab"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifier-final-candidate",
+      "title": "核验宏捕获名称借用和库名称保留的候选代码",
+      "detail": "最终隔离候选的库声明在 std/no_std 的单次、持续内存拒绝后均返回资源错误，同一 VM 可重装同一库。两个工作区、迁移断言、规范义务和共享语料均已核对。下一次合批发行时收集更新的设备包、分配调用清单与制品证据。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-final-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eb23c818220c40b61a0d9dc27b482c3fb25f75722c4a94e34ebac92a23e5fcb3"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifier-final-quality",
+      "title": "修复三个测试模式的借用生命周期并通过质量检查",
+      "detail": "五项质量检查全部通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-final-quality/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "96cd65a8016cd244e493b6a8a5046d6cff1a2071fb5b1f8905a940d44e9edac3"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifier-final-replay",
+      "title": "使用该候选重新执行全部共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-final-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a04f74710c534828390af463f90898a028026705d32b8353ffc72913bef466aa"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifier-final-standard",
+      "title": "核对名称借用候选的 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-final-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9b5efcfd50505b565eaedbb356881f64244ce7d92b7b65e460142d0c542d0c51"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifier-final-migration",
+      "title": "核对名称借用候选的 JVM 断言迁移",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-final-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d42f27e0057c3d6e23f2cf21e71bd3a3e4a2ffecaa98809c5a725728428487ff"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifier-final-core",
+      "title": "逐名复验标识符借用候选的 core 配置",
+      "detail": "自动测试 2978/2978 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-final-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0b6cf0ae36a2fc3c138acb6efb4cbe604096ef56bed9a2ffe168848be62135a4"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifier-final-std",
+      "title": "逐名复验标识符借用候选的 std 配置",
+      "detail": "自动测试 3558/3558 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-final-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "59b9cb5b7892c8e8917c436d4e401f38112c1be6bdb272b353e3dac1c8c8aa75"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "谓词遍历修订版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7842903301b30874802e3b482165d29ce014803b1a47f6d38482db8b3598afa8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-soak",
+      "title": "从谓词遍历修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d2ce665030c3c8741b5b58d76273a20dd5431cc6ff547e2cf24faf589976f59e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifier-copy-recovery",
+      "title": "验证保留库名称时分配被拒绝后的同 VM 重试",
+      "detail": "库声明保留名称的真实分配序号由独立调用栈定位。std 和 no_std 的单次与持续分配拒绝共四组，分别返回资源错误；解除拒绝后同一 VM 重新装载相同的库并继续求值，两次均返回 42。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-copy-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c92702770996249557ded8d4869fe206844495de7424e80ff2dc699432451d45"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifier-copy-observed",
+      "title": "复测隔离候选中两处编译器名称复制",
+      "detail": "239 字节标识符样本在 std 和 no_std 的结果相同。宏的同尺寸分配从 20 次降至 19 次，库从 10 次降至 8 次。宏捕获与库查找均借用名称，库声明保留一份独立名称。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-copy-observed/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5776ec0517486a4676298a54328258782d528bb8b9391e4028e0bd7be66a27a1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifier-copy-initial",
+      "title": "保留首版借用捕获名称的测试编译失败",
+      "detail": "std 与 no_std 首版测试编译各报三处 E0716，测试中的临时模式早于捕获表失效。修正批次给模式固定生命周期并检查捕获键指针。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-copy-initial/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0d40389b23db8b07016a4958065f1c32cf180fcc6ab9493fb02ca21ddebacfc2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifier-copy-baseline",
+      "title": "从公开 VM 实测两个标识符复制入口",
+      "detail": "在当前 SDK 对应源码上运行库与宏两个正常程序。每种配置的分配栈均定位到三次库名称复制和一次宏捕获名称复制，求值及原 VM 后续求值都返回 42。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-copy-baseline/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b888a456d7392d8e8d74b7b36cd3d298c85e61a3b6ee56b791ef0bb861e520fc"
+    },
     {
       "id": "power-strict-e97107c-r01-entrypoints-isolation",
       "title": "从当前 JVM 工作区快照复验并行构建隔离",
