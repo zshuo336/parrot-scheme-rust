@@ -1,5 +1,5 @@
 use super::*;
-use crate::compiler::{Expansion, SyntaxScope};
+use crate::compiler::{Expansion, ScopeBindings, SyntaxScope};
 use crate::{Limits, ResourceLimits, resources::ResourceBudget};
 use alloc::{collections::BTreeSet, vec};
 
@@ -800,7 +800,7 @@ fn scope_construction_cancellation_leaves_assigned_and_macro_scopes_unchanged() 
     let mut c = compiler(&limits, &mut owner);
     let original = scope_dimensions(&c);
     assert!(
-        matches!(c.push_assigned_scope(BTreeMap::new()),Err(e) if e.kind==ErrorKind::Cancelled)
+        matches!(c.push_assigned_scope(ScopeBindings::default()),Err(e) if e.kind==ErrorKind::Cancelled)
     );
     assert_eq!(scope_dimensions(&c), original);
     assert!(
@@ -887,11 +887,13 @@ fn expansion_use_scope_search_charges_work_and_keeps_local_bindings_private() {
     for (work, success) in [(100, false), (1 << 20, true)] {
         let mut owner = expansion(1 << 20, work);
         let mut c = compiler(&limits, &mut owner);
-        let mut scope = BTreeMap::new();
+        let mut scope = ScopeBindings::default();
         for index in 0..20 {
-            scope.insert(alloc::format!("a{index}"), "a".repeat(256));
+            scope
+                .insert(alloc::format!("a{index}"), "a".repeat(256))
+                .unwrap();
         }
-        scope.insert("last".into(), "z".repeat(256));
+        scope.insert("last".into(), "z".repeat(256)).unwrap();
         c.scopes.push(scope);
         c.binding_uses.push(expansion_use_frame());
         let observed = c.remember_expansion_use(&input);

@@ -843,7 +843,7 @@ fn free_identifiers_equal(vm: &Vm, left: &Wrapped, right: &Wrapped) -> Result<bo
     };
     fn resolve<'a>(vm: &'a Vm, id: &'a Identifier) -> Result<&'a IdentifierBinding> {
         for (key, region) in vm.realm.identifier_regions(id) {
-            vm.charge_work(lookup_work(region.map_or(0, BTreeMap::len), key))?;
+            vm.charge_work(lookup_work(region.map_or(0, |map| map.len()), key))?;
             if let Some(found) = region.and_then(|map| map.get(key)) {
                 return Ok(found);
             }

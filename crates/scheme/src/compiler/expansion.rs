@@ -1379,7 +1379,7 @@ mod transformer_export_budget_tests {
         };
         let mut c = compiler(&limits, &mut expansion);
         c.scopes
-            .push(BTreeMap::from([("a".into(), "s".repeat(64 * 1024))]));
+            .push(ScopeBindings::from([("a".into(), "s".repeat(64 * 1024))]));
         assert!(matches!(c.syntax_context(), Err(e) if e.kind == ErrorKind::Resource));
         c.expansion.budget = None;
         assert_eq!(
@@ -1542,7 +1542,7 @@ mod transformer_export_budget_tests {
         if let Some(slot) = outer_slot {
             compiler
                 .scopes
-                .push(BTreeMap::from([("outer".into(), slot)]));
+                .push(ScopeBindings::from([("outer".into(), slot)]));
         }
         let datum = Datum::Identifier(Box::new(Identifier {
             name,

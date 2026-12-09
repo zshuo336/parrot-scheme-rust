@@ -6753,3 +6753,35 @@ fn binding_compilation_recovers_after_temporary_storage_is_denied() {
     assert_eq!(vm.eval("(point-x (make-point 42))").unwrap().values, ["42"]);
     assert_eq!(vm.eval(&source).unwrap().values, ["42"]);
 }
+
+#[test]
+fn lexical_scope_page_denial_does_not_publish_partial_definitions() {
+    const CHILD: &str = "PARROT_SCHEME_LEXICAL_PAGE";
+    const TEST: &str = "lexical_scope_page_denial_does_not_publish_partial_definitions";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["page"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "page");
+    let mut vm = Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.eval("(import (rnrs)) (define keep 40) (define-record-type (p make-p p?) (fields (immutable x px)))").unwrap();
+    let mut bindings = String::new();
+    for i in 0..17 {
+        use std::fmt::Write;
+        write!(bindings, "(v{i} 2) ").unwrap();
+    }
+    let source = format!("(let ({bindings}) (+ keep v16))");
+    let first_page = 17 * size_of::<(String, String)>();
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(first_page, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = vm.eval(&source);
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), first_page);
+    let error = result.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some("Cannot grow lexical binding table"));
+    assert_eq!(vm.eval("(px (make-p keep))").unwrap().values, ["40"]);
+    assert_eq!(vm.eval(&source).unwrap().values, ["42"]);
+}

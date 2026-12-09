@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T22:19:57.963307+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.1300。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
+  "updated": "2026-12-09T22:47:16.683283+00:00",
+  "scope_change": "新增小步 T06-04.1348。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "移除已合并的闭包参数单独发行排期",
   "current_task_id": "T06-04",
-  "current_detail": "0.3.0 记录描述符及绑定编译版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "current_detail": "旧版独立发行尚在等待源文件安装，已移除该单独排期。其源码安装队列与已有测试证据保留，新的三批合并发行统一执行四包、19 项检查与两小时长稳。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,253 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-lex-regions-merged",
+      "title": "移除已合并的闭包参数单独发行排期",
+      "detail": "旧版独立发行尚在等待源文件安装，已移除该单独排期。其源码安装队列与已有测试证据保留，新的三批合并发行统一执行四包、19 项检查与两小时长稳。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-lex-regions-merged/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a200a9fe07052605f01c90490caf57e1d3c89a80fe8d150123cb8ae733ddabd9"
+    },
+    {
+      "id": "power-strict-e97107c-r01-lex-regions-kit-queue",
+      "title": "合并三批编译器修订的发行测试",
+      "detail": "绑定名称、闭包参数、词法表和共享区域修订合并进行一次正式四包、19 项软件发行检查及两小时长稳。前序版本完成后核对构建根和双补丁 JVM 参考再启动。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-lex-regions-kit-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9304aca3095d2e69540265296f1ff0d2a2b3a44dc35fde054100287b35cdcf0e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-lex-regions-resolved",
+      "title": "修复词法表和共享区域的分配中止",
+      "detail": "原 BTree 和共享指针的 58 次分配在两种拒绝方式下导致 116 次宿主中止。最终版本的 164 次词法页或共享区域拒绝正常返回，另有 24 次交互事务失败保留旧宏与记录构造器、新定义均未发布，原 VM 可重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-lex-regions-resolved/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6b984cd26950c3458bae1e14b51124808e1e74e41d0d63ce54770f62f7a1221e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-lex-regions-accepted",
+      "title": "核验词法表和绑定区域修订",
+      "detail": "词法表与宏区域修订通过 std 3599 项、no_std 3019 项、105 个 JVM 边界程序、1380 个共享程序、4637 项迁移断言、493 项规范义务及两种 M7 仿真堆。合并前一批源码制作下一轮四包。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-lex-regions-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d1926c9cbd34db7dc6a78e916a55b9736053b0221087e72096c908046cb8b196"
+    },
+    {
+      "id": "power-strict-e97107c-r01-lex-regions-workspace-core",
+      "title": "核对词法表修订的 core 工作区",
+      "detail": "自动测试 3019/3019 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-lex-regions-workspace-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d8b039b414dff4e458345c8531e28e4575ec6b0ca3077971433e266dbc4db54b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-lex-regions-standard",
+      "title": "复核词法作用域修订的 R6RS 规范索引",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-lex-regions-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a71e738ea6bbf90f7894080ceb2c723a81328eebc4dbc9642617ada63cc0db47"
+    },
+    {
+      "id": "power-strict-e97107c-r01-lex-regions-migration",
+      "title": "按当前词法作用域源码核对 JVM 语言测试迁移",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-lex-regions-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d7e732000fc65d3fea22dea749f74aa723e49df3998d3e8f4c43f6c09439e7d6"
+    },
+    {
+      "id": "power-strict-e97107c-r01-lex-regions-workspace-std",
+      "title": "核对词法表修订的 std 工作区",
+      "detail": "自动测试 3599/3599 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-lex-regions-workspace-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "93cf94289472f91edeaafe71a5bee8400956ffc4ab50b8bfe658cc3112e69406"
+    },
+    {
+      "id": "power-strict-e97107c-r01-lex-regions-session",
+      "title": "验证交互提交写入共享区域失败的事务回滚",
+      "detail": "在 std 和 no_std 的同一交互 VM 中提交变量、宏与旧宏的组合，实际拒绝共享区域写入和表复制。单次与持续拒绝共 24 次，都返回资源错误。旧宏、旧绑定与构造器可用，两项新定义均未泄漏，原 VM 可重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-lex-regions-session/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d5d1e990b251d233e7e1ca1932f04493d4bb513ea01f2dd2b9729a0fbbb479bc"
+    },
+    {
+      "id": "power-strict-e97107c-r01-lex-regions-cost",
+      "title": "量化三种词法绑定存储的堆和时间开销",
+      "detail": "三种实现各交错运行 210 次。最终按基数预留的分页实现在全部 15 组降低累计申请字节和峰值堆，96 个绑定每次少 24 至 26 次分配、少 10416 至 11440 字节。单绑定仍多 2 至 4 次小分配。保留原始 CPU 时间及早期逐节点与普通分页候选的结果。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-lex-regions-cost/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9799453af31a4dcafaa1e41f6bb4041bb8cae886c10640049cc03d79d27c1f5b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-lex-regions-m7-full",
+      "title": "验证 Cortex-M7 16 MiB 堆的词法页及宏区域",
+      "detail": "Cortex-M7 16 MiB 堆仿真通过 18/18 个场景。两种 let 与 lambda 各在两种词法页分配位置，以实际错误正文确认单次拒绝位置，同时核对持续拒绝、旧值与构造器、同 VM 重试、销毁活跃堆归零及栈保护。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-lex-regions-m7-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8f26737edf2de33e3b962cdf6a32d3ed93d8ea818392a4c70ba0a914bb76e387"
+    },
+    {
+      "id": "power-strict-e97107c-r01-lex-regions-m7-small",
+      "title": "验证 Cortex-M7 1 MiB 堆的词法页及宏区域",
+      "detail": "Cortex-M7 1 MiB 堆仿真通过 18/18 个场景。两种 let 与 lambda 各在两种词法页分配位置，以实际错误正文确认单次拒绝位置，同时核对持续拒绝、旧值与构造器、同 VM 重试、销毁活跃堆归零及栈保护。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-lex-regions-m7-small/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "545a5dd97210a30769537102087420c3f54b86bf29ccda9a577c90d046070ede"
+    },
+    {
+      "id": "power-strict-e97107c-r01-lex-regions-replay",
+      "title": "核对当前 JVM 所有共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-lex-regions-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0949de0ba035dcc91d25b9be39769b0cedc5838a0c35c9fcf0ef79d6cb2aeef7"
+    },
+    {
+      "id": "power-strict-e97107c-r01-lex-regions-language",
+      "title": "核对词法页、作用域遮蔽和宏引用的 JVM 行为",
+      "detail": "指定 JVM 与当前 Rust 逐项对比普通 let、命名 let 和 lambda 的求值顺序、重名、错误优先级、卫生宏、尾递归、可变参数和宽绑定边界、内部定义与分页前后宏的定义位置。通过 105/105 个程序。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-lex-regions-language/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7444ed963917619c22bbcca3ce2399c6dc8c565e61e5dc531ae64729336beba0"
+    },
+    {
+      "id": "power-strict-e97107c-r01-lex-regions-sized-recovery",
+      "title": "验证按形参数量分配的词法页和区域恢复",
+      "detail": "在 std 和 no_std 实测可失败的词法分页、绑定区域及共享表分配。单次与持续拒绝共 164 次，都返回资源错误并保留旧值和记录构造器，原 VM 成功重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-lex-regions-sized-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3dfa6742db3ffba2253e3459b47186a4a537ed1916645867492092e7fbb735af"
+    },
+    {
+      "id": "power-strict-e97107c-r01-lex-regions-pages-recovery",
+      "title": "复验分页词法表和区域的原 VM 恢复",
+      "detail": "在 std 和 no_std 实测可失败的词法分页、绑定区域及共享表分配。单次与持续拒绝共 188 次，都返回资源错误并保留旧值和记录构造器，原 VM 成功重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-lex-regions-pages-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "26abb6fac8b42d1434c9f62e31b8e73b6a91b48144ce9f5d07cdd51bce0ec61c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-lex-regions-before",
+      "title": "复核词法表和区域分配的低内存行为",
+      "detail": "对前序版本正常运行时的 58 次词法表和区域分配逐一在子进程拒绝，单次与持续拒绝共 116 次中止宿主。包括新建区域、共享区域表、更新定义和词法映射。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-lex-regions-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "55788068f07ac5b0b1d64d2eada207d001be4cc31f79c7b5053b5341cc4d456e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-lex-regions-recovery",
+      "title": "复验词法表和区域的原 VM 恢复",
+      "detail": "在 std 和 no_std 实测可失败的词法节点、绑定区域及共享表分配。单次与持续拒绝共 264 次，都返回资源错误并保留旧值和记录构造器，原 VM 成功重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-lex-regions-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "245346d348d233f3e149dd1ce52d1ed0610bbd051628347cb670fcc9c6b98c98"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-params-scope-calls",
+      "title": "按当前源码实测词法表与绑定区域的分配入口",
+      "detail": "在已通过双配置工作区的源码上，六次正常求值均返回 42，旧绑定与构造器可继续调用。根据符号栈辨认出 58 次词法表或绑定区域 BTree/Arc 分配，涉及 5 种调用入口。此处完成正常路径归因，故障拒绝和替换仍由 T04-04 跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-params-scope-calls/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "728ebe1e3dee44e3f9da67ac96bb3061fb815e560b5d0eab42e9906e148378a1"
+    },
     {
       "id": "power-strict-e97107c-r01-letborrowkit-gates-18",
       "title": "核对该源码版本的 19 道软件发行检查",

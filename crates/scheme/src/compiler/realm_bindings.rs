@@ -1,7 +1,34 @@
 use super::*;
 use core::mem::size_of;
 
-pub(super) type BindingRegion = BTreeMap<String, IdentifierBinding>;
+pub(crate) type BindingRegion = ScopeBindings<IdentifierBinding>;
+type SharedRegion = triomphe::Arc<BindingRegion>;
+
+pub(super) use crate::name_table::NameTable as ScopeBindings;
+impl<V> ScopeBindings<V> {
+    pub(super) fn insert(&mut self, name: String, value: V) -> Result<()> {
+        self.insert_with_hint(name, value, 0)
+    }
+    pub(super) fn insert_with_hint(
+        &mut self,
+        name: String,
+        value: V,
+        expected: usize,
+    ) -> Result<()> {
+        self.try_set_with_hint(name, value, expected, "Cannot grow lexical binding table")
+            .map(drop)
+    }
+}
+
+/// A freshly created realm and a clone of an empty realm need no region table.
+#[derive(Clone, Default)]
+pub(super) struct BindingRegions(Option<triomphe::Arc<Vec<SharedRegion>>>);
+impl core::ops::Deref for BindingRegions {
+    type Target = [SharedRegion];
+    fn deref(&self) -> &Self::Target {
+        self.0.as_deref().map_or(&[], Vec::as_slice)
+    }
+}
 
 fn reserve_record_entry(expansion: &Expansion, name: &str, rtd: &str, rcd: &str) -> Result<()> {
     let bytes = (name.len() as u64)
@@ -124,14 +151,20 @@ impl Realm {
         &mut self,
         expansion: &Expansion,
         additional: usize,
-    ) -> Result<&mut Vec<Arc<BindingRegion>>> {
+    ) -> Result<&mut Vec<SharedRegion>> {
         expansion.cancellation.check()?;
-        if Arc::strong_count(&self.binding_regions) > 1 {
+        if self
+            .binding_regions
+            .0
+            .as_mut()
+            .and_then(triomphe::Arc::get_mut)
+            .is_none()
+        {
             let len = self.binding_regions.len();
             if let Some(budget) = &expansion.budget {
                 let bytes = len
-                    .saturating_mul(size_of::<Arc<BindingRegion>>())
-                    .saturating_add(size_of::<Vec<Arc<BindingRegion>>>() + 2 * size_of::<usize>());
+                    .saturating_mul(size_of::<SharedRegion>())
+                    .saturating_add(size_of::<Vec<SharedRegion>>() + 2 * size_of::<usize>());
                 budget.reserve(bytes as u64, 0, 0, (len as u64).saturating_add(1))?;
             }
             let mut copy = Vec::new();
@@ -141,9 +174,17 @@ impl Realm {
                 expansion.cancellation.check()?;
                 copy.push(region.clone());
             }
-            self.binding_regions = Arc::new(copy);
+            self.binding_regions.0 = Some(
+                triomphe::Arc::try_new(copy)
+                    .map_err(|_| Error::allocation_failed("Cannot share binding region table"))?,
+            );
         }
-        let table = Arc::make_mut(&mut self.binding_regions);
+        let table = self
+            .binding_regions
+            .0
+            .as_mut()
+            .and_then(triomphe::Arc::get_mut)
+            .expect("private region table");
         table
             .try_reserve(additional)
             .map_err(|_| Error::allocation_failed("Cannot grow binding regions"))?;
@@ -157,11 +198,13 @@ impl Realm {
     ) -> Result<usize> {
         expansion.reserve_binding_entry(
             0,
-            size_of::<BindingRegion>() + 2 * size_of::<usize>() + size_of::<Arc<BindingRegion>>(),
+            size_of::<BindingRegion>() + 2 * size_of::<usize>() + size_of::<SharedRegion>(),
         )?;
+        let region = triomphe::Arc::try_new(region)
+            .map_err(|_| Error::allocation_failed("Cannot share binding region"))?;
         let table = self.mutable_region_table(expansion, 1)?;
         let index = table.len();
-        table.push(Arc::new(region));
+        table.push(region);
         Ok(index)
     }
 
@@ -177,17 +220,35 @@ impl Realm {
         if region.get(key) == Some(&binding) {
             return Ok(());
         }
-        // 共享外表时，当前区域即将在两个表中各持有一个引用。
-        if Arc::strong_count(&self.binding_regions) > 1 || Arc::strong_count(region) > 1 {
-            expansion
-                .reserve_binding_entry(0, size_of::<BindingRegion>() + 2 * size_of::<usize>())?;
-            for (name, value) in region.iter() {
-                reserve_region_entry(expansion, name, value.text_len())?;
+        reserve_region_entry(expansion, key, binding.text_len())?;
+        let name = crate::syntax::identifier_text(key)?;
+        if let Some(unique) = self
+            .binding_regions
+            .0
+            .as_mut()
+            .and_then(triomphe::Arc::get_mut)
+            .and_then(|table| triomphe::Arc::get_mut(&mut table[index]))
+        {
+            return unique.insert(name, binding);
+        }
+
+        expansion.reserve_binding_entry(0, size_of::<BindingRegion>() + 2 * size_of::<usize>())?;
+        let mut replacement = BindingRegion::default();
+        let expected = self.binding_regions[index].len();
+        for (old_key, old_binding) in self.binding_regions[index].iter() {
+            reserve_region_entry(expansion, old_key, old_binding.text_len())?;
+            if old_key != key {
+                replacement.insert_with_hint(
+                    crate::syntax::identifier_text(old_key)?,
+                    crate::syntax::copy_binding(old_binding.map_name(String::as_str))?,
+                    expected,
+                )?;
             }
         }
-        reserve_region_entry(expansion, key, binding.text_len())?;
-        let table = self.mutable_region_table(expansion, 0)?;
-        Arc::make_mut(&mut table[index]).insert(key.into(), binding);
+        replacement.insert_with_hint(name, binding, expected)?;
+        let replacement = triomphe::Arc::try_new(replacement)
+            .map_err(|_| Error::allocation_failed("Cannot share binding region"))?;
+        self.mutable_region_table(expansion, 0)?[index] = replacement;
         Ok(())
     }
 }
@@ -248,11 +309,11 @@ mod tests {
         let budget = budgeted(8192, 8192);
         copy.set_region_binding(b, "b", IdentifierBinding::Macro(2), &budget)
             .unwrap();
-        assert!(Arc::ptr_eq(
+        assert!(triomphe::Arc::ptr_eq(
             &copy.binding_regions[a],
             &original.binding_regions[a]
         ));
-        assert!(!Arc::ptr_eq(
+        assert!(!triomphe::Arc::ptr_eq(
             &copy.binding_regions[b],
             &original.binding_regions[b]
         ));
@@ -269,7 +330,7 @@ mod tests {
             matches!(copy.set_region_binding(a, "new", IdentifierBinding::Macro(3), &budget),
             Err(e) if e.kind == ErrorKind::Resource)
         );
-        assert!(Arc::ptr_eq(
+        assert!(triomphe::Arc::ptr_eq(
             &copy.binding_regions[a],
             &original.binding_regions[a]
         ));
@@ -279,24 +340,72 @@ mod tests {
     }
 
     #[test]
+    fn shared_region_changes_across_pages_keep_the_original_definition_bindings() {
+        let free = Expansion::default();
+        let mut region = BindingRegion::default();
+        for i in (0..97).rev() {
+            region
+                .insert(alloc::format!("k{i:03}"), IdentifierBinding::Macro(i))
+                .unwrap();
+        }
+        let mut original = Realm::default();
+        let id = original.append_region(region, &free).unwrap();
+        let mut other = original.clone();
+        other
+            .set_region_binding(
+                id,
+                "k032",
+                IdentifierBinding::Runtime("new-slot".into()),
+                &free,
+            )
+            .unwrap();
+        other
+            .set_region_binding(id, "k032a", IdentifierBinding::Macro(120), &free)
+            .unwrap();
+        assert_eq!(original.binding_regions[id].len(), 97);
+        assert_eq!(
+            original.binding_regions[id].get("k032"),
+            Some(&IdentifierBinding::Macro(32))
+        );
+        assert_eq!(original.binding_regions[id].get("k032a"), None);
+        assert_eq!(other.binding_regions[id].len(), 98);
+        assert_eq!(
+            other.binding_regions[id].get("k032"),
+            Some(&IdentifierBinding::Runtime("new-slot".into()))
+        );
+        assert_eq!(
+            other.binding_regions[id].get("k032a"),
+            Some(&IdentifierBinding::Macro(120))
+        );
+        for i in [0, 31, 33, 64, 96] {
+            let key = alloc::format!("k{i:03}");
+            assert_eq!(
+                original.binding_regions[id].get(&key),
+                other.binding_regions[id].get(&key)
+            );
+        }
+    }
+    #[test]
     fn appending_to_a_wide_shared_table_rejects_the_copy_and_recovers() {
         let mut original = Realm::default();
         let free = Expansion::default();
         for _ in 0..1024 {
-            original.append_region(BindingRegion::new(), &free).unwrap();
+            original
+                .append_region(BindingRegion::default(), &free)
+                .unwrap();
         }
         for (bytes, work) in [(1024, 10_000), (100_000, 32)] {
             let mut copy = original.clone();
             assert!(
-                matches!(copy.append_region(BindingRegion::new(), &budgeted(bytes, work)),
+                matches!(copy.append_region(BindingRegion::default(), &budgeted(bytes, work)),
                 Err(e) if e.kind == ErrorKind::Resource)
             );
-            assert!(Arc::ptr_eq(
-                &copy.binding_regions,
-                &original.binding_regions
+            assert!(triomphe::Arc::ptr_eq(
+                copy.binding_regions.0.as_ref().unwrap(),
+                original.binding_regions.0.as_ref().unwrap()
             ));
             assert_eq!(
-                copy.append_region(BindingRegion::new(), &free).unwrap(),
+                copy.append_region(BindingRegion::default(), &free).unwrap(),
                 1024
             );
             assert_eq!(original.binding_regions.len(), 1024);
@@ -308,7 +417,9 @@ mod tests {
         let mut original = Realm::default();
         let free = Expansion::default();
         original.freeze_name("retained", &free).unwrap();
-        original.append_region(BindingRegion::new(), &free).unwrap();
+        original
+            .append_region(BindingRegion::default(), &free)
+            .unwrap();
         let mut copy = original.clone();
         let cancelled = Expansion::default();
         cancelled.cancellation.cancel();
@@ -322,9 +433,9 @@ mod tests {
             original.frozen.as_ref().unwrap(),
             copy.frozen.as_ref().unwrap()
         ));
-        assert!(Arc::ptr_eq(
-            &original.binding_regions,
-            &copy.binding_regions
+        assert!(triomphe::Arc::ptr_eq(
+            original.binding_regions.0.as_ref().unwrap(),
+            copy.binding_regions.0.as_ref().unwrap()
         ));
     }
 }

@@ -14,6 +14,7 @@ mod input_syntax;
 #[cfg(test)]
 mod interaction_snapshot_tests;
 mod realm_bindings;
+use realm_bindings::ScopeBindings;
 mod record_scope;
 use record_scope::RecordScope;
 mod syntax_case;
@@ -36,7 +37,7 @@ pub(crate) struct Realm {
     records: Arc<RecordBindings>,
     frozen: Option<triomphe::Arc<OrderedBindings<String, ()>>>,
     interaction: Option<Arc<InteractionBindings>>,
-    binding_regions: Arc<Vec<Arc<realm_bindings::BindingRegion>>>,
+    binding_regions: realm_bindings::BindingRegions,
 }
 
 type RecordBindings = BTreeMap<String, (String, String)>;
@@ -359,12 +360,12 @@ impl Realm {
     pub(crate) fn identifier_regions<'a>(
         &'a self,
         id: &'a Identifier,
-    ) -> impl Iterator<Item = (&'a str, Option<&'a BTreeMap<String, IdentifierBinding>>)> {
+    ) -> impl Iterator<Item = (&'a str, Option<&'a realm_bindings::BindingRegion>)> {
         id.definition.iter().flat_map(move |reference| {
             reference.regions.iter().map(move |index| {
                 (
                     reference.key.as_str(),
-                    self.binding_regions.get(*index).map(Arc::as_ref),
+                    self.binding_regions.get(*index).map(|region| &**region),
                 )
             })
         })
@@ -754,7 +755,7 @@ pub(crate) struct Compiler<'a> {
     location: Option<crate::SourceSpan>,
     epoch: usize,
     functions: Vec<Function>,
-    scopes: Vec<BTreeMap<String, String>>,
+    scopes: Vec<ScopeBindings<String>>,
     // 当前作用域已登记到哪个函数。作用域栈或内部绑定变化后重新登记。
     locals_function: Option<usize>,
     limits: &'a Limits,
@@ -1342,21 +1343,27 @@ impl Compiler<'_> {
     fn ensure_binding_region(&mut self) -> Result<()> {
         let scope = self.macro_scopes.last_mut().unwrap();
         if scope.region.is_none() {
-            let mut bindings = BTreeMap::new();
+            let mut bindings = realm_bindings::BindingRegion::default();
+            let expected = scope
+                .bindings
+                .len()
+                .saturating_add(scope.runtime.map_or(0, |i| self.scopes[i].len()));
             for (key, id) in &scope.bindings {
                 realm_bindings::reserve_region_entry(self.expansion, key, 0)?;
-                bindings.insert(
+                bindings.insert_with_hint(
                     crate::syntax::identifier_text(key)?,
                     IdentifierBinding::Macro(*id),
-                );
+                    expected,
+                )?;
             }
             if let Some(index) = scope.runtime {
-                for (key, slot) in &self.scopes[index] {
+                for (key, slot) in self.scopes[index].iter() {
                     realm_bindings::reserve_region_entry(self.expansion, key, slot.len())?;
-                    bindings.insert(
+                    bindings.insert_with_hint(
                         crate::syntax::identifier_text(key)?,
                         IdentifierBinding::Runtime(crate::syntax::identifier_text(slot)?),
-                    );
+                        expected,
+                    )?;
                 }
             }
             scope.region = Some(self.realm.append_region(bindings, self.expansion)?);
@@ -1625,7 +1632,7 @@ impl Compiler<'_> {
             let entries = implicit_names
                 .map_or(0, |names| names.iter().count())
                 .saturating_add(self.globals.len())
-                .saturating_add(self.scopes.iter().map(BTreeMap::len).sum::<usize>())
+                .saturating_add(self.scopes.iter().map(ScopeBindings::len).sum::<usize>())
                 .saturating_add(
                     self.macro_scopes
                         .iter()
@@ -1763,14 +1770,16 @@ impl Compiler<'_> {
     }
     fn push_scope(&mut self, scope: impl IntoIterator<Item = String>) -> Result<()> {
         let mut cursor = self.fresh;
-        let mut bindings = BTreeMap::new();
-        for name in scope {
+        let mut bindings = ScopeBindings::default();
+        let names = scope.into_iter();
+        let expected = names.size_hint().0;
+        for name in names {
             if bindings.contains_key(&name) {
                 return Err(error("Duplicate values binding"));
             }
             self.expansion
                 .reserve_binding_entry(0, core::mem::size_of::<(String, String)>())?;
-            bindings.insert(name, self.reserve_generated_key(&mut cursor)?);
+            bindings.insert_with_hint(name, self.reserve_generated_key(&mut cursor)?, expected)?;
         }
         let mut names = Vec::new();
         names
@@ -1786,7 +1795,7 @@ impl Compiler<'_> {
         self.fresh = cursor;
         Ok(())
     }
-    fn push_assigned_scope(&mut self, bindings: BTreeMap<String, String>) -> Result<()> {
+    fn push_assigned_scope(&mut self, bindings: ScopeBindings<String>) -> Result<()> {
         self.expansion.reserve_frame(&mut self.scopes)?;
         self.expansion.reserve_frame(&mut self.record_scopes)?;
         self.expansion.reserve_frame(&mut self.macro_scopes)?;
@@ -3003,7 +3012,10 @@ impl Compiler<'_> {
                 return Err(error("Duplicate internal binding"));
             }
             let slot = self.fresh_syntax_key()?;
-            self.scopes.last_mut().unwrap().insert(name.clone(), slot);
+            self.scopes
+                .last_mut()
+                .unwrap()
+                .insert(crate::syntax::identifier_text(&name)?, slot)?;
             self.locals_function = None;
         } else {
             if self

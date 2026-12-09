@@ -64,6 +64,7 @@ mod libraries;
 mod library_set;
 #[cfg(test)]
 mod mixed_arithmetic_contract_tests;
+mod name_table;
 mod native;
 #[cfg(test)]
 mod native_domain_tests;
