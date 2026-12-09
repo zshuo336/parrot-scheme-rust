@@ -8,7 +8,7 @@
 bash tools/env-run.sh python3 tools/run_r6rs_model.py --archive "$MODEL_ARCHIVE" --chez-runtime "$CHEZ_RUNTIME" --output "$MODEL_RESULTS"
 ```
 
-当前快照包含四组模型。值及异常组有 188 项，动态环境组 24 项，递归绑定组 24 项，异常处理组 40 项。共执行 276 项，异常处理组中 27 项与默认组使用同一模型源行。另有两个递归绑定输入的终态未指定，保存在 `letrec/unspecified.json`。使用 `--suite exceptions` 可单独核对局部绑定、处理器、续体及多值的终态。各组记录 Rust 与 JVM 的实际输出及 Chez 的独立结果。[四组模型原件](progress/evidence/jvm-model-81b58b4-r01-models/report.json)
+当前快照包含四组模型。值及异常组有 188 项，动态环境组 24 项，递归绑定组 24 项，异常处理组 40 项。共执行 276 项，异常处理组中 27 项与默认组使用同一模型源行。另有两个递归绑定输入的终态未指定，保存在 `letrec/unspecified.json`。使用 `--suite exceptions` 可单独核对局部绑定、处理器、续体及多值的终态。各组记录 Rust 与 JVM 的实际输出及 Chez 的独立结果。[四组模型原件](progress/evidence/jvm-log-f9c4ca8-r01-models/report.json)
 
 ## 当前 JVM 对照入口
 

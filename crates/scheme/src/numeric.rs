@@ -354,7 +354,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             };
             return crate::angle_work::Projection::Complex(trig_name(name), other).start(vm, angle);
         }
-        return Action::return_values([vm.num(crate::complex::transcendental(name, &ns)?)?]);
+        return Action::return_values([vm.num(crate::complex::transcendental(vm, name, &ns)?)?]);
     }
     if matches!(name, "finite?" | "infinite?" | "nan?") {
         let b = match name {

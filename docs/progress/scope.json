@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-model-e1548c3-r01-modelreaderkit-gates-15",
+  "revision": "jvm-model-5d2845d-r01-metadatakit-gates-9",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "a61bbddb8ea8f7626ec48f7a48750b3f2050e8c72b79f17a233b5267fa060e8e"
+  "current_jvm_archive_sha256": "ec6a96751586a5346d020c88bae8bd50e945830b4a37d612d60876ba864a287b"
 }

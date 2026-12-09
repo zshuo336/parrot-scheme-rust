@@ -130,7 +130,7 @@ fn check_stream_recovery() {
         text: &text,
         at: &at,
     };
-    let mut reader = StreamDatumReader::new(
+    let mut reader = StreamDatumReader::from_borrowed_name(
         "stream.ss",
         input,
         Limits::default(),

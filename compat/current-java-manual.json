@@ -70,7 +70,7 @@
     "core/src/test/java/parrot/lang/scheme/LibraryTest.java": "098976b5bd664347e4ce91bee9158fa438a54a29603e03412695ab36d96d852b",
     "core/src/test/java/parrot/lang/scheme/ListPrefixTraversalTest.java": "21583ee6be04d73bfcb1f154915b8aced1b45530d5e9a4c8f44bd6503f756c92",
     "core/src/test/java/parrot/lang/scheme/ListUtilityContractTest.java": "72124cbdd9de547ca470d2c11f08c72f0b0bc589678a72fdd21fa4122ff0b2ef",
-    "core/src/test/java/parrot/lang/scheme/LogarithmBaseTest.java": "1e1ddfd281162a7f37a159ec7677d1f36aaecc3f02cead30888d23e98981ed66",
+    "core/src/test/java/parrot/lang/scheme/LogarithmBaseTest.java": "a210a155741e400bcd2336dde2b9ad6f0e84dc59ea35c45d48bfa5355699c9a5",
     "core/src/test/java/parrot/lang/scheme/LogarithmZeroTest.java": "cede361b3e93969402d60325b5f999a57a1a7e408a05e6efc8e96c3918b3e7c5",
     "core/src/test/java/parrot/lang/scheme/MacroLiteralIdentityTest.java": "0bca10a27d12750ee425d878af49c2790db9737f21bf70a80bd9498e00fa338e",
     "core/src/test/java/parrot/lang/scheme/MacroTemplateValidationTest.java": "dd0f7f6ba265314b5f88e928159ae2a15c5cb3bd2d5ebda5f030ee9fd9ad5e9f",

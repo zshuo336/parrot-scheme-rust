@@ -22411,3 +22411,23 @@ fn java_1569_numericlibrarytest_signedimaginaryoriginssurviveconversionsandtext_
         "#t",
     );
 }
+
+#[test]
+fn java_1570_logarithmbasetest_complexlogarithmsofnearbypointscanbedividedbeforerounding_1() {
+    check(
+        "LogarithmBaseTest#complexLogarithmsOfNearbyPointsCanBeDividedBeforeRounding/1",
+        "(import (rnrs)) (let* ((d (expt 10 -400)) (x (make-rectangular 1 d)) (y (make-rectangular 1 (* 2 d))) (z (make-rectangular 1 (- d))) (r (+ 1 d))) (list (= (log x x) 1) (= (log x y) 1/2) (= (log y x) 2) (= (log x r) +i) (= (log r x) -i) (= (log z x) -1)))",
+        "write",
+        "(#t #t #t #t #t #t)",
+    );
+}
+
+#[test]
+fn java_1571_logarithmbasetest_divisionrecoversthesmallcomponentandthesideofthebranchcut_1() {
+    check(
+        "LogarithmBaseTest#divisionRecoversTheSmallComponentAndTheSideOfTheBranchCut/1",
+        "(import (rnrs)) (let* ((d (expt 10 -200)) (x (make-rectangular 1 d)) (r (+ 1 d)) (tiny (expt 10 -400)) (base (+ 1 tiny))) (list (< 0.49999999999999 (/ (real-part (log x r)) d) 0.50000000000001) (= (imag-part (log (make-rectangular 2 tiny) base)) 0.5) (= (imag-part (log -2.0+0.0i base)) +inf.0) (= (imag-part (log -2.0-0.0i base)) -inf.0)))",
+        "write",
+        "(#t #t #t #t)",
+    );
+}

@@ -1518,7 +1518,14 @@ fn stream_growth_failure_preserves_unconsumed_input() {
         run_allocation_children(
             "stream_growth_failure_preserves_unconsumed_input",
             CHILD,
-            &["initial", "string", "symbol"],
+            &[
+                "initial",
+                "string",
+                "symbol",
+                "name",
+                "borrowed-text",
+                "borrowed-handle",
+            ],
         );
         return;
     };
@@ -1540,6 +1547,7 @@ fn stream_growth_failure_preserves_unconsumed_input() {
     }
     let kind = allocation_mode(&mode);
     let (text, position, growth) = match kind {
+        "name" | "borrowed-text" | "borrowed-handle" => ("42".to_owned(), 0, 0),
         "initial" => ("42 71".to_owned(), 0, 8),
         "string" => (format!("\"{}42 \" 71", "x".repeat(4095)), 4096, 8192),
         "symbol" => (format!("{}42 71", "x".repeat(4096)), 4096, 8192),
@@ -1550,6 +1558,44 @@ fn stream_growth_failure_preserves_unconsumed_input() {
         text: &text,
         at: &at,
     };
+    if matches!(kind, "name" | "borrowed-text" | "borrowed-handle") {
+        let name = String::from("流式输入.ss");
+        let token = Cancellation::default();
+        let limits = Limits::default();
+        limit_injection_to_current_thread();
+        if kind == "borrowed-handle" {
+            COUNT_PRINT_ALLOCATIONS.store(true, Ordering::Relaxed);
+            DENY_PRINT_ALLOCATION.store(2, Ordering::Relaxed);
+        }
+        ACTIVE.store(true, Ordering::Relaxed);
+        let failed = if kind == "name" {
+            StreamDatumReader::new(name, input, limits, token.clone())
+        } else {
+            StreamDatumReader::from_borrowed_name(&name, input, limits, token.clone())
+        };
+        ACTIVE.store(false, Ordering::Relaxed);
+        let error = failed.err().expect("stream name allocation must fail");
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert_ne!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+        check_diagnostic(&error, Some("Cannot retain source name"));
+        assert_eq!(at.get(), 0);
+        let mut retry = StreamDatumReader::from_borrowed_name(
+            "流式输入.ss",
+            Input {
+                text: &text,
+                at: &at,
+            },
+            Limits::default(),
+            token,
+        )
+        .unwrap();
+        let datum = retry.read_next().unwrap().unwrap();
+        assert_eq!(datum.value.write(), "42");
+        assert_eq!(datum.span.name.as_str(), "流式输入.ss");
+        assert_eq!((datum.span.start_byte, datum.span.end_byte), (0, 2));
+        assert!(retry.read_next().unwrap().is_none());
+        return;
+    }
     let mut reader = StreamDatumReader::new(
         "stream.ss",
         input,

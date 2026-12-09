@@ -903,21 +903,25 @@ fn unrounded_log_product(positive: &BigRational, multiplier: &BigRational) -> Bi
 fn log_product(positive: &BigRational, multiplier: &BigRational) -> f64 {
     Number::Exact(unrounded_log_product(positive, multiplier)).as_f64()
 }
-fn angle_product(y: &Number, x: &Number, multiplier: &BigRational) -> Result<f64> {
+fn unrounded_angle_product(
+    y: &Number,
+    x: &Number,
+    multiplier: &BigRational,
+) -> Result<BigRational> {
     let (a, b) = (crate::numeric::exact(y)?, crate::numeric::exact(x)?);
     if b.is_positive() && a.abs() <= b {
         let ratio = a / b;
         let t = Number::Exact(ratio.clone()).as_f64();
-        Ok(approximation_product(
+        Ok(unrounded_product(
             if t == 0.0 { 1.0 } else { libm::atan(t) / t },
             &(ratio * multiplier),
         ))
     } else {
-        Ok(approximation_product(
-            crate::numeric::atan2(y, x),
-            multiplier,
-        ))
+        Ok(unrounded_product(crate::numeric::atan2(y, x), multiplier))
     }
+}
+fn angle_product(y: &Number, x: &Number, multiplier: &BigRational) -> Result<f64> {
+    Ok(Number::Exact(unrounded_angle_product(y, x, multiplier)?).as_f64())
 }
 /// Square-root component magnitudes, with the common binary exponent restored
 /// before either component is rounded to binary64. The imaginary input is positive.
@@ -1255,7 +1259,78 @@ fn logarithm(n: &Number) -> Result<Approx> {
         Ok(Approx::from(n).log())
     }
 }
-pub(crate) fn transcendental(name: &str, ns: &[Number]) -> Result<Number> {
+fn near_log_origin(log: Approx) -> bool {
+    log.re.abs().max(log.im.abs()) <= libm::sqrt(f64::MIN_POSITIVE)
+}
+
+fn log_arithmetic(vm: &Vm, left: &Number, right: &Number, op: char) -> Result<Number> {
+    crate::runtime_costs::integers(vm, &[left, right], || left.calculate(right, op, u64::MAX))
+}
+
+fn log_for_complex_division(vm: &Vm, input: &Number, rounded: Approx) -> Result<Number> {
+    if near_log_origin(rounded) {
+        // 在换底除法之前保留 w - w²/2 + w³/3，避免很小的实部或虚部提前舍入为零。
+        let offset = log_arithmetic(vm, &input.converted(true)?, &Number::one(), '-')?;
+        let square = log_arithmetic(vm, &offset, &offset, '*')?;
+        let cube = log_arithmetic(vm, &offset, &square, '*')?;
+        let half_square = log_arithmetic(vm, &square, &Number::integer(2), '/')?;
+        let third_cube = log_arithmetic(vm, &cube, &Number::integer(3), '/')?;
+        let quadratic = log_arithmetic(vm, &offset, &half_square, '-')?;
+        return log_arithmetic(vm, &quadratic, &third_cube, '+');
+    }
+    let (x, y) = input.parts();
+    let (real, imaginary) = (crate::numeric::exact(x)?, crate::numeric::exact(y)?);
+    let radial = crate::runtime_costs::rationals(vm, &[&real, &imaginary], || {
+        let squared = &real * &real + &imaginary * &imaginary;
+        Ok(unrounded_log_product(
+            &squared,
+            &BigRational::new(1.into(), 2.into()),
+        ))
+    })?;
+    // 保留负实轴两侧的主辐角，虚部的有符号零只存在于浮点输入。
+    let argument = if imaginary.is_zero() {
+        crate::numeric::exact(&Number::Inexact(rounded.im))?
+    } else {
+        unrounded_angle_product(y, x, &BigRational::one())?
+    };
+    Number::rectangular(Number::Exact(radial), Number::Exact(argument))
+}
+
+fn change_log_base(vm: &Vm, input: &Number, base: &Number, top: Approx) -> Result<Approx> {
+    let bottom = logarithm(base)?;
+    let quotient = top.div(bottom);
+    if ![top.re, top.im, bottom.re, bottom.im]
+        .iter()
+        .all(|x| x.is_finite())
+        || !(near_log_origin(top) || near_log_origin(bottom))
+    {
+        return Ok(quotient);
+    }
+    let denominator = log_for_complex_division(vm, base, bottom)?;
+    if denominator.is_zero() {
+        return Ok(quotient);
+    }
+    let numerator = log_for_complex_division(vm, input, top)?;
+    let ratio = log_arithmetic(vm, &numerator, &denominator, '/')?;
+    let (real, imaginary) = ratio.parts();
+    let round = |part: &Number, approx: f64| {
+        if part.is_zero() {
+            if approx.is_nan() {
+                0.0
+            } else {
+                libm::copysign(0.0, approx)
+            }
+        } else {
+            part.as_f64()
+        }
+    };
+    Ok(Approx {
+        re: round(real, quotient.re),
+        im: round(imaginary, quotient.im),
+    })
+}
+
+pub(crate) fn transcendental(vm: &Vm, name: &str, ns: &[Number]) -> Result<Number> {
     let n = &ns[0];
     if let Number::Complex(parts) = n {
         if let (Number::Exact(x), Number::Exact(y)) = (&parts.0, &parts.1) {
@@ -1292,7 +1367,7 @@ pub(crate) fn transcendental(name: &str, ns: &[Number]) -> Result<Number> {
         "log" => {
             let value = logarithm(n)?;
             if ns.len() == 2 {
-                value.div(logarithm(&ns[1])?)
+                change_log_base(vm, n, &ns[1], value)?
             } else {
                 value
             }

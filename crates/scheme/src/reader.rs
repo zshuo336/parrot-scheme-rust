@@ -148,11 +148,35 @@ impl<I: DatumInput> StreamDatumReader<I> {
         limits: Limits,
         cancellation: crate::Cancellation,
     ) -> Result<Self> {
+        Self::with_name(input, limits, cancellation, || {
+            crate::SourceName::try_from_owned(name.into())
+        })
+    }
+
+    /// 从借用的名称创建 Reader。名称正文或共享句柄分配失败时返回资源错误。
+    pub fn from_borrowed_name(
+        name: &str,
+        input: I,
+        limits: Limits,
+        cancellation: crate::Cancellation,
+    ) -> Result<Self> {
+        Self::with_name(input, limits, cancellation, || {
+            crate::SourceName::try_copy(name)
+        })
+    }
+
+    fn with_name(
+        input: I,
+        limits: Limits,
+        cancellation: crate::Cancellation,
+        make_name: impl FnOnce() -> Option<crate::SourceName>,
+    ) -> Result<Self> {
         cancellation.check()?;
-        let name: String = name.into();
+        let name =
+            make_name().ok_or_else(|| Error::allocation_failed("Cannot retain source name"))?;
         Ok(Self {
             input,
-            name: name.into(),
+            name,
             buffer: String::new(),
             position: StreamPosition::default(),
             nodes: 0,
