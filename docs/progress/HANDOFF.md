@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 长端口输入取消与内存申请恢复
+
+长端口输入可在编码及解析中取消。缓冲端口取消或 UTF-8 内存申请失败后可在同一 VM 重读。std 3,541 项、no_std 2,964 项、迁移断言 4,633 项、规范义务 493 项和双 VM 共享程序 1,374 个全部通过。 [合批验收](evidence/jvm-model-all-4944df6-r01-port-cancel-accepted/report.json) · [故障复现](evidence/jvm-model-all-4944df6-r01-port-cancel-before/report.json) · [修复验证](evidence/jvm-model-all-4944df6-r01-port-cancel-fixed/report.json)
+
 ## 输入状态检查遇到内存不足时的恢复
 
 Vm::inspect_input 的输入名称分配失败可以返回资源条件并重用同一 VM。两种故障模式在 std、no_std 均通过，完整工作区分别通过 3,537 和 2,960 项。4,633 个迁移断言、493 项规范义务和 1,374 个共享程序均已核验。 [合批验收](evidence/jvm-model-all-4944df6-r01-inspect-name-accepted/report.json) · [故障复现](evidence/jvm-model-all-4944df6-r01-inspect-name-before/report.json) · [修复验证](evidence/jvm-model-all-4944df6-r01-inspect-name-fixed/report.json)

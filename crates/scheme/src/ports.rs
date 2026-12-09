@@ -1167,7 +1167,7 @@ fn reader_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             let Object::String(chars, _) = vm.heap.get(&a[1])? else {
                 return Err(fail("Expected string"));
             };
-            let text = crate::port_token::token_text(chars)?;
+            let text = crate::reader::port_text(chars.iter().copied(), &vm.cancellation)?.0;
             return crate::port_token::atom(vm, a[0].clone(), &text);
         }
         "%port-sequence" => {
@@ -1679,17 +1679,19 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 return crate::custom_ports::scheme(vm, "%port-datum", vec![value]);
             }
             fill(vm, &value, &mut p, usize::MAX)?;
-            let available = p.data[p.position..]
+            let scalars = p.data[p.position..]
                 .iter()
-                .position(|c| *c == crate::codecs::BAD)
-                .map(|i| p.position + i)
-                .unwrap_or(p.data.len());
-            let source: String = p.data[p.position..available]
-                .iter()
-                .map(|c| char::from_u32(*c).expect("port scalar"))
-                .collect();
-            let (datum, bytes) =
-                crate::reader::read_port_one(&source, &vm.limits, vm.heap.budget.as_ref());
+                .copied()
+                .take_while(|c| *c != crate::codecs::BAD)
+                .map(|c| char::from_u32(c).expect("port scalar"));
+            let (source, count) = crate::reader::port_text(scalars, &vm.cancellation)?;
+            let available = p.position + count;
+            let (datum, bytes) = crate::reader::read_port_one(
+                &source,
+                &vm.limits,
+                vm.heap.budget.as_ref(),
+                &vm.cancellation,
+            );
             match datum {
                 Ok(datum) => {
                     if datum.is_none() && available < p.data.len() {
@@ -1701,7 +1703,14 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                         Some(d) => vm.import(&d, true, 0)?,
                         None => vm.eof.clone(),
                     };
-                    p.position += source[..bytes].chars().count();
+                    if bytes == source.len() {
+                        p.position = available;
+                    } else {
+                        for (index, _) in source[..bytes].chars().enumerate() {
+                            crate::reader::check_reader_work(Some(&vm.cancellation), index)?;
+                            p.position += 1;
+                        }
+                    }
                     store(vm, &value, p)?;
                     return ret(v);
                 }
@@ -1715,7 +1724,8 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                     p.reader_column = 1;
                     p.reader_byte = 0;
                     p.reader_cr = false;
-                    for c in source[..bytes].chars() {
+                    for (index, c) in source[..bytes].chars().enumerate() {
+                        crate::reader::check_reader_work(Some(&vm.cancellation), index)?;
                         account_reader_character(&mut p, c);
                         p.position += 1;
                     }

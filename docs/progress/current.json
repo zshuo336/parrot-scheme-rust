@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T03:35:56.140437+00:00",
-  "scope_change": "新增小步 T04-03.223。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "复现长端口输入忽略取消的问题",
+  "updated": "2026-12-09T03:47:56.227646+00:00",
+  "scope_change": "新增小步 T04-03.229。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "启用已验收的长端口读取修订",
   "current_task_id": "T04-03",
-  "current_detail": "8192 个希腊字母构成一个合法标识符。当前实现的三条回归在端口标记收尾、原子解析和缓冲端口 get-datum 中都未返回预期取消。",
+  "current_detail": "正式远端工作区已启用长端口读取修订，语言源码、四个新增回归入口和当前规范索引均与合批报告摘要一致。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,292 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-model-all-4944df6-r01-port-cancel-promoted",
+      "title": "启用已验收的长端口读取修订",
+      "detail": "正式远端工作区已启用长端口读取修订，语言源码、四个新增回归入口和当前规范索引均与合批报告摘要一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-port-cancel-promoted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d0ae9988a9cb9fd9f35c919a580773f8b2d170e6f6c10b539f3daed6d517d419"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-port-cancel-accepted",
+      "title": "验收长端口读入取消与缓冲申请恢复",
+      "detail": "长端口输入可在编码及解析中取消。缓冲端口取消或 UTF-8 内存申请失败后可在同一 VM 重读。std 3,541 项、no_std 2,964 项、迁移断言 4,633 项、规范义务 493 项和双 VM 共享程序 1,374 个全部通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-port-cancel-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d5849b05193ea6e6e4a8a51c2e392819aee666a95825ac4c9c4fdf1f1d666759"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-port-cancel-differential",
+      "title": "核对长端口读取修订的共享程序",
+      "detail": "差分 1374/1374 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-port-cancel-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a746bf857d75ff25a8cfd3425da26de4f0484c26c525efcbafa3b615be36b686"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-port-cancel-latency",
+      "title": "实测长缓冲端口公开调用的取消时延",
+      "detail": "在指定远端的两个逻辑核交错执行 84 次公开 get-datum。262144 字符注释、约 650 微秒后请求取消时，原版与修订版成功观测取消的样本各 7 和 7 个，取消至宿主返回的中位数分别为 1381.3 和 166.9 微秒。原始记录含迟到信号和端口位置。每次均复核原 VM 可以继续运行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-port-cancel-latency/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d2b058946cbad7c5fffd0d68c7408d0d54845f7310fc79fcee78e6d1140b4a1b"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-modelkit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "4944df6 版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-modelkit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "297441532a58bcb2910b4e360ac8875015369dfdd2433ea44aa6e82f39d8a2bf"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-inspect-name-promoted",
+      "title": "启用输入状态检查的名称分配恢复修订",
+      "detail": "输入状态检查的内存修订已同步至正式构建目录，运行时、回归入口和规范索引的内容摘要与合批原件逐项一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-inspect-name-promoted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2e4efafeec954bd387debd7007d3a8047b47dc9a5ed9613889064bcc792c1a43"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-modelkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-modelkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eb224f867efbc2d24d29901318a5aa429141b5e35c0f30edaa0b947176a10af4"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-modelkit-gates-17",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "4944df6 版已有 17/19 道发行检查取得同源码通过证据。待验收项目为四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-modelkit-gates-17/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e9dd523d9f14ba90c1072cabd4c548f8daf5e566fd7ff27f955b323ab374f754"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-modelkit-rk3576",
+      "title": "生成可独立执行的4944df6 版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-modelkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2e493bd0693ec31bd92d693081d30605abece21181acd7856d284a6c3fa5bb22"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-modelkit-arm",
+      "title": "4944df6 版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-modelkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c3aeabbd0a836dcb066a5164ee400f632ee5a0e726b1d027f1501106ce2c0c94"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-port-cancel-standard",
+      "title": "复核端口读取修订后的 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-port-cancel-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c217f614aecebed36654223f34043c54cc3261b23d277b3ebbd409c06b0ce5e0"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-port-cancel-migration",
+      "title": "复核端口读取修订后的 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-port-cancel-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6ece9a7f6f2759d399a8f523b71afd2dce38ffa0536e39c7c2b41626bacb5f68"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-modelkit-runtime-copy",
+      "title": "核验资源账本与宿主句柄等类型的复制",
+      "detail": "实际 SDK 两种配置各验证 13 次资源账本、宿主引用、错误原因、库选择和编码器复制；禁用堆申请期间均成功，对照拒绝各命中一次。按相同源码摘要与 MIR 调用复核后，尚待按位置核验 551 / 506 处。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-modelkit-runtime-copy/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7a127f6ae7ea5054fa2342bf951d158c814eabb7121ad9a4486f80f27a8b21bc"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-port-cancel-workspace",
+      "title": "核对端口读取修订的两套完整工作区",
+      "detail": "长标记编码、解析和缓冲端口恢复在两种配置通过。std 3,541 项，no_std 2,964 项，新增 4 个测试入口，逐项保留已有回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-port-cancel-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a3d400ac9985f908ea74bb1c30c5f6c4e8e4c0f38d8eb38ad43569bf995096b0"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-port-cancel-core",
+      "title": "核对端口读取修订的 core 工作区",
+      "detail": "自动测试 2964/2964 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-port-cancel-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ec7e2cf3cd27e5ebf65325053976ce07ac6e38b9125a856c24517f56dad13d9b"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-port-cancel-std",
+      "title": "核对端口读取修订的 std 工作区",
+      "detail": "自动测试 3541/3541 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-port-cancel-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "541c2955d09d624f9a1c0fa471e165868494db15bc3f82a6ed8f71646443d2e1"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-port-reader-text-oom",
+      "title": "核验缓冲 get-datum 的 UTF-8 内存申请恢复",
+      "detail": "缓冲 get-datum 的 16,421 字节 UTF-8 申请被单次或持续拒绝后返回 Resource，端口位置仍为 0，原 VM 重试读出 8209 字符标识符和 #f。两种配置分别执行两种拒绝模式。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-port-reader-text-oom/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d1a9967dc6c1cc4c8757c567ffbf7a707a3e17cfefe634361811e3e35466ff86"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-port-cancel-fixed",
+      "title": "验证长端口读入时的取消与同 VM 重试",
+      "detail": "长端口标记在编码和解析中能响应取消，缓冲端口取消后保留原位置并在同一 VM 继续读完两个 datum。std 与 no_std 各通过 3 项取消回归和 1 项缓冲申请失败回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-port-cancel-fixed/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dbf2a980ae3c5eef983213fcd3d853bf1be3a01e4df134ffc8fc9bebb602dc26"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-modelkit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "4944df6 版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-modelkit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4ec48c8383d409330b688dc9eca9b1687c2399c40ecc686dc7b6f5f71f51d0ff"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-modelkit-mcu-full-internal",
+      "title": "4944df6 版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-modelkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ab2dd99bfc96b17b74b09e9b1fecd3a17a3b317ebeea26e6187a00d0631cf9d2"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-modelkit-mcu-full",
+      "title": "4944df6 版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-modelkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "171a46e92c81a847a6c814431bbba00f98e362ce510a3a75981639260493952b"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-modelkit-cortex-m7-qemu",
+      "title": "4944df6 版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-modelkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4745b8d8409c78813914a8a4c00f8b23a853b1df84802a1208ff5d5c15e462e8"
+    },
     {
       "id": "jvm-model-all-4944df6-r01-port-cancel-before",
       "title": "复现长端口输入忽略取消的问题",

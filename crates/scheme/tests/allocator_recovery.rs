@@ -5842,3 +5842,40 @@ fn formatted_unbound_error_survives_a_denied_message_growth() {
     assert_eq!(vm.eval(&identifier).unwrap_err().message, message);
     assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
 }
+
+#[test]
+fn buffered_datum_utf8_allocation_failure_keeps_the_input() {
+    const NAME: &str = "buffered_datum_utf8_allocation_failure_keeps_the_input";
+    const CHILD: &str = "PARROT_SCHEME_BUFFERED_DATUM_UTF8";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["text"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "text");
+    const UTF8_BYTES: usize = 8209 * 'λ'.len_utf8() + 3;
+    let mut vm = Vm::default();
+    vm.eval(r#"(define p (open-string-input-port (string-append (make-string 8209 #\λ) " #f")))"#)
+        .unwrap();
+    vm.register("arm-reader-buffer", |_| {
+        EXACT_BYTES.store(UTF8_BYTES, Ordering::Relaxed);
+        PAYLOAD_ALIGNMENT.store(align_of::<u8>(), Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        Ok(Datum::Boolean(true))
+    })
+    .unwrap();
+    let result = vm.eval("(arm-reader-buffer) (get-datum p)");
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Resource);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), UTF8_BYTES);
+    check_diagnostic(&error, Some("Reader token text allocation failed"));
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("(port-position p)").unwrap().values, ["0"]);
+    assert_eq!(
+        vm.eval("(string-length (symbol->string (read p)))")
+            .unwrap()
+            .values,
+        ["8209"]
+    );
+    assert_eq!(vm.eval("(get-datum p)").unwrap().values, ["#f"]);
+}

@@ -118,9 +118,38 @@ pub(crate) fn check_source_limit(
         Error::try_message(ErrorKind::Restriction, "Source exceeds byte limit"),
     ))
 }
-pub(crate) fn port_coordinates(consumed: &str) -> Result<(usize, usize)> {
+/// 将一个端口缓冲区中的有效标量编码为 UTF-8，同时记录可提交的标量数。
+pub(crate) fn port_text(
+    chars: impl Iterator<Item = char> + Clone,
+    cancellation: &crate::Cancellation,
+) -> Result<(String, usize)> {
+    let mut bytes = 0usize;
+    let mut count = 0usize;
+    for c in chars.clone() {
+        check_reader_work(Some(cancellation), count)?;
+        bytes = bytes
+            .checked_add(c.len_utf8())
+            .ok_or_else(|| Error::allocation_failed("Port reader text too large"))?;
+        count += 1;
+    }
+    cancellation.check()?;
+    let mut text = String::new();
+    text.try_reserve_exact(bytes)
+        .map_err(|_| Error::allocation_failed("Reader token text allocation failed"))?;
+    for (index, c) in chars.enumerate() {
+        check_reader_work(Some(cancellation), index)?;
+        text.push(c);
+    }
+    Ok((text, count))
+}
+
+pub(crate) fn port_coordinates(
+    consumed: &str,
+    cancellation: &crate::Cancellation,
+) -> Result<(usize, usize)> {
     let mut position = StreamPosition::default();
-    for c in consumed.chars() {
+    for (index, c) in consumed.chars().enumerate() {
+        check_reader_work(Some(cancellation), index)?;
         position.advance(c)?;
     }
     Ok((position.line, position.column))
@@ -549,7 +578,10 @@ fn copied_text(text: &str) -> Result<String> {
     Ok(copy)
 }
 
-fn check_reader_work(cancellation: Option<&crate::Cancellation>, consumed: usize) -> Result<()> {
+pub(crate) fn check_reader_work(
+    cancellation: Option<&crate::Cancellation>,
+    consumed: usize,
+) -> Result<()> {
     if let Some(token) = cancellation.filter(|_| consumed % 256 == 0) {
         token.check()?;
     }
@@ -897,7 +929,11 @@ pub(crate) fn read_port_one(
     source: &str,
     limits: &Limits,
     budget: Option<&crate::resources::ResourceBudget>,
+    cancellation: &crate::Cancellation,
 ) -> (Result<Option<Datum>>, usize) {
+    if let Err(cancelled) = cancellation.check() {
+        return (Err(cancelled), 0);
+    }
     if source.len() > limits.source_bytes {
         return (
             Err(Error::try_message(
@@ -912,12 +948,11 @@ pub(crate) fn read_port_one(
         at: 0,
         nodes: 0,
         limits,
-        cancellation: None,
+        cancellation: Some(cancellation),
         located: false,
         source_text: None,
         stream: None,
         input: None,
-
         budget,
     };
     let result = (|| {

@@ -4,7 +4,7 @@ use crate::{
     primitives::Action,
     vm::{Bundle, Vm},
 };
-use alloc::{string::String, vec::Vec};
+use alloc::vec::Vec;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Progress {
@@ -21,22 +21,16 @@ pub(crate) struct Token {
     pub chars: Vec<char>,
     pub progress: Progress,
 }
-pub(crate) fn token_text(chars: &[char]) -> Result<String> {
-    let mut text = String::new();
-    text.try_reserve_exact(chars.iter().map(|c| c.len_utf8()).sum())
-        .map_err(|_| Error::allocation_failed("Reader token text allocation failed"))?;
-    text.extend(chars);
-    Ok(text)
-}
 
 pub(crate) fn atom(vm: &mut Vm, owner: Value, text: &str) -> Result<Action> {
-    let (result, bytes) = crate::reader::read_port_one(text, &vm.limits, vm.heap.budget.as_ref());
+    let (result, bytes) =
+        crate::reader::read_port_one(text, &vm.limits, vm.heap.budget.as_ref(), &vm.cancellation);
     match result {
         Ok(Some(datum)) if bytes == text.len() => {
             Action::return_values([vm.import(&datum, true, 0)?])
         }
         Err(mut error) if matches!(error.kind, ErrorKind::Reader | ErrorKind::Restriction) => {
-            let (line, column) = crate::reader::port_coordinates(&text[..bytes])?;
+            let (line, column) = crate::reader::port_coordinates(&text[..bytes], &vm.cancellation)?;
             let message = crate::ports::reader_message(
                 "<input-token>",
                 line,
@@ -117,7 +111,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         ))?,
         "%port-token-result" => {
             let text = match vm.heap.get(&a[0])? {
-                Object::ReaderToken(token) => token_text(&token.chars)?,
+                Object::ReaderToken(token) => {
+                    crate::reader::port_text(token.chars.iter().copied(), &vm.cancellation)?.0
+                }
                 _ => unreachable!(),
             };
             return atom(vm, owner, &text);
@@ -215,4 +211,93 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         }
     };
     Action::return_values([value])
+}
+
+#[cfg(test)]
+mod cancellation_tests {
+    use super::*;
+    use crate::{Cancellation, Limits};
+    use alloc::vec;
+
+    fn one(action: Action) -> Value {
+        match action {
+            Action::Return(mut values) if values.len() == 1 => values.pop().unwrap(),
+            _ => panic!("expected one Scheme value"),
+        }
+    }
+
+    fn expect_symbol(value: Value, name: &str) {
+        assert!(matches!(value, Value::Symbol(actual) if actual.as_ref() == name));
+    }
+
+    #[test]
+    fn long_token_result_can_cancel_and_retry() {
+        let mut vm = Vm::new(Limits::default()).unwrap();
+        let name = "λ".repeat(8192);
+        let token = Token {
+            owner: Value::Nil,
+            chars: name.chars().collect(),
+            progress: Progress {
+                size: 8192,
+                bytes: name.len(),
+                prefix: false,
+                escapes: false,
+                escape: 0,
+                scalar: Default::default(),
+            },
+        };
+        let token = vm.heap.alloc(Object::ReaderToken(token)).unwrap();
+        for poll in [8, 48] {
+            vm.cancellation = Cancellation::after_polls(poll).0;
+            assert!(
+                matches!(call(&mut vm, "%port-token-result", vec![token.clone()]), Err(e) if e.kind == ErrorKind::Cancelled)
+            );
+        }
+        vm.cancellation = Cancellation::default();
+        expect_symbol(
+            one(call(&mut vm, "%port-token-result", vec![token]).unwrap()),
+            &name,
+        );
+    }
+
+    #[test]
+    fn long_atom_parser_can_cancel_and_retry() {
+        let mut vm = Vm::new(Limits::default()).unwrap();
+        let name = "λ".repeat(8192);
+        vm.cancellation = Cancellation::after_polls(8).0;
+        assert!(
+            matches!(atom(&mut vm, Value::Nil, &name), Err(e) if e.kind == ErrorKind::Cancelled)
+        );
+        vm.cancellation = Cancellation::default();
+        expect_symbol(one(atom(&mut vm, Value::Nil, &name).unwrap()), &name);
+    }
+
+    #[test]
+    fn buffered_read_preserves_position_on_cancel() {
+        let mut vm = Vm::new(Limits::default()).unwrap();
+        crate::ports::reset(&mut vm).unwrap();
+        let name = "λ".repeat(8192);
+        let input = vm
+            .heap
+            .alloc(Object::String(
+                alloc::format!("{name} #f").chars().collect(),
+                false,
+            ))
+            .unwrap();
+        let port = one(crate::ports::call(&mut vm, "open-string-input-port", vec![input]).unwrap());
+        vm.cancellation = Cancellation::after_polls(8).0;
+        assert!(
+            matches!(crate::ports::call(&mut vm, "get-datum", vec![port.clone()]), Err(e) if e.kind == ErrorKind::Cancelled)
+        );
+        assert_eq!(crate::ports::port_ref(&vm, &port).unwrap().position, 0);
+        vm.cancellation = Cancellation::default();
+        expect_symbol(
+            one(crate::ports::call(&mut vm, "read", vec![port.clone()]).unwrap()),
+            &name,
+        );
+        assert_eq!(
+            one(crate::ports::call(&mut vm, "get-datum", vec![port]).unwrap()),
+            Value::Boolean(false)
+        );
+    }
 }
