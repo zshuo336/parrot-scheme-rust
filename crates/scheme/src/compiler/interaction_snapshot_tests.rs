@@ -57,14 +57,21 @@ fn interaction_snapshot_import_canonical_bytes() {
 #[test]
 fn interaction_snapshot_global_bytes() {
     let mut session = InteractionBindings::default();
-    session.globals.insert("g".repeat(65536));
+    session
+        .globals
+        .set(&"g".repeat(65536), (), &crate::Cancellation::default())
+        .unwrap();
     rejects_then_recovers(session, 32768, 1_000_000);
 }
 
 #[test]
 fn interaction_snapshot_syntax_binding_bytes() {
     let mut session = InteractionBindings::default();
-    session.syntax.bindings.insert("m".repeat(65536), 0);
+    session
+        .syntax
+        .bindings
+        .set(&"m".repeat(65536), 0, &crate::Cancellation::default())
+        .unwrap();
     rejects_then_recovers(session, 32768, 1_000_000);
 }
 

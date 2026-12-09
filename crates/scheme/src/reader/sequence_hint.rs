@@ -281,6 +281,34 @@ pub(super) struct PrefixMove {
 }
 
 impl PrefixMove {
+    /// A streamed sequence has no closing-delimiter estimate. Wait for a real
+    /// next element before allocating room for it, then move the full buffers
+    /// through the ordinary cancellable transfer.
+    pub(super) fn for_stream_element(
+        reader: &Reader<'_>,
+        frame: &mut ReadFrame,
+    ) -> Option<Box<Self>> {
+        let Compound::Sequence {
+            values: Elements::List(values) | Elements::Vector(values),
+            dotted: 0,
+            ..
+        } = &mut frame.form
+        else {
+            return None;
+        };
+        let len = values.len();
+        if len == 0 || len != values.capacity() {
+            return None;
+        }
+        let prefix_bytes = core::mem::size_of_val(values.as_slice())
+            .saturating_add(core::mem::size_of_val(frame.children.as_slice()));
+        let located = !frame.children.is_empty();
+        if prefix_bytes < INLINE_COPY_BYTES || !SequenceHint::fits(reader, len, located) {
+            return None;
+        }
+        Self::start(values, &mut frame.children, len.checked_mul(2)?)
+    }
+
     fn start(
         values: &mut Vec<Datum>,
         children: &mut Vec<LocatedDatum>,

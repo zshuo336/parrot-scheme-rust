@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T22:47:16.683283+00:00",
-  "scope_change": "新增小步 T06-04.1348。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "移除已合并的闭包参数单独发行排期",
+  "updated": "2026-12-09T23:19:18.908244+00:00",
+  "scope_change": "新增小步 T06-04.1380。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "移除已并入流式读取版本的重复发行排期",
   "current_task_id": "T06-04",
-  "current_detail": "旧版独立发行尚在等待源文件安装，已移除该单独排期。其源码安装队列与已有测试证据保留，新的三批合并发行统一执行四包、19 项检查与两小时长稳。",
+  "current_detail": "交互快照和流式分片合并版已通过工作区和标准验收。移除尚未开始的词法表独立四包排期，按原顺序接入源码后，统一验收最新版四份发行归档与两小时长稳。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,331 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-merged",
+      "title": "移除已并入流式读取版本的重复发行排期",
+      "detail": "交互快照和流式分片合并版已通过工作区和标准验收。移除尚未开始的词法表独立四包排期，按原顺序接入源码后，统一验收最新版四份发行归档与两小时长稳。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-merged/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "384ec529896f0641b639a5fde8345da792497236983e4b7f13e680d0af0e8ca1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-kit-queue",
+      "title": "合并交互快照和流式读取等修订的发行测试",
+      "detail": "编译器、交互快照与流式读取修订合并进行一次正式四包、19 项软件发行检查及两小时长稳。前序版本完成后核对构建根和双补丁 JVM 参考再启动。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-kit-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a0c00ed5ea13afa7d09447cc327a73191ed478a843cb8cfd156231f8ce0c14be"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-accepted",
+      "title": "验收交互快照和流式分片的合并源码",
+      "detail": "交互快照和可暂停流式 Reader 的合并源码通过 3602 项 std、3022 项 no_std、111 个 JVM 边界程序、1380 个共享程序、4637 个迁移断言及 493 项规范义务。已核对 Cortex-M7 两种堆、真实分配拒绝和 SDK 示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "67b26b47d5ccc4a4f2f7d87fb2f8ad6eabb5b1190059ed98b4406bfef3dea241"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-session",
+      "title": "修复交互快照恢复与发布分配中止",
+      "detail": "读取交互快照无需复制名称。两种配置下对首次写入与发布逐次拒绝，共 72 次返回资源错误，留存旧宏与记录，隔离新定义并在同一 VM 重试成功。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-session/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "21fa044b97d768f0713ada33428010e459fc4b94dcebb9e867c8212a9db57445"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-workspace-core",
+      "title": "核对交互快照和流式读取修订的 core 工作区",
+      "detail": "自动测试 3022/3022 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-workspace-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "926b38fd67060e214046d30c0abf037341b3b5f747eb55629ca00fdf66ebf5f5"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-host-doc",
+      "title": "验证 SDK 中的流式宿主调用示例",
+      "detail": "SDK 中文文档的流式分片示例在两个配置中由仓外宿主编译运行，核对调度让出、源值、同步续读和 EOF。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-host-doc/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "edce866b8388f17657e15bc46a779844b5bdf03b744d80af0f5cebd6c17c7e4f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-faults",
+      "title": "逐个拒绝流式分片入口与搬移缓冲区",
+      "detail": "标准与无默认特性配置分别在账本、暂停状态、宽向量值及位置缓冲区拒绝一次或持续拒绝。16 个进程验证消费位置、可重试入口、临时拒绝后正常完成和销毁时活动堆归零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-faults/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ce22853cdebf0f2646b6cd9ec11b7abc5e12c279ae7c416e34a53140175b74f0"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-standard",
+      "title": "复核交互和流式分片合并修订的 R6RS 规范索引",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ed37d97e60eba7c1407109b121209b4ac19e86ca4e1c59432ce52569cc1e89f9"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-migration",
+      "title": "按当前词法作用域源码核对 JVM 语言测试迁移",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b59eec74a764a48cec1447efe796bd91f191b4214a5e3b8efb5c6bf9d2b0bc3f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-workspace-std",
+      "title": "核对交互快照和流式读取修订的 std 工作区",
+      "detail": "自动测试 3602/3602 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-workspace-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d83bafeece0d842ea23cd1527f431e93f79a878313ca26b572dd8678ddc9a5c5"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-m7-v2-small",
+      "title": "验证 Cortex-M7 流式分片读取与内存恢复",
+      "detail": "Cortex-M7 1 MiB 仿真核对短向量可在一次调用内完成。核对三个向量宽度、两种步数、消费前缀后取消或读完，再在初始分配被拒绝后用同一 Reader 重试。检查值、字节位置、后续输入、销毁后的活动堆及栈保护。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-m7-v2-small/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e679a4fef8f8bb91a22393b3bbbd23dc046a1bcf82edafddc386ea5de22fd4bf"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-m7-v2-full",
+      "title": "验证 Cortex-M7 流式分片读取与内存恢复",
+      "detail": "Cortex-M7 16 MiB 仿真核对短向量可在一次调用内完成。核对三个向量宽度、两种步数、消费前缀后取消或读完，再在初始分配被拒绝后用同一 Reader 重试。检查值、字节位置、后续输入、销毁后的活动堆及栈保护。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-m7-v2-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5a0f5646995a108c0ba6a9f2929a5a6f5b154bb107ed79b0e35bc322ba1ca762"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-m7-full",
+      "title": "验证 Cortex-M7 流式分片读取与内存恢复",
+      "detail": "Cortex-M7 16 MiB 仿真核对三个向量宽度、两种步数、取消或读完，再在初始分配被拒绝后用同一 Reader 重试。检查值、字节位置、后续输入、销毁后的活动堆及栈保护。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-m7-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "db9372c01ac81f40695f909ad9bc369e7534dd873a11474bdae5cd736d808cd5"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-m7-small",
+      "title": "验证 Cortex-M7 流式分片读取与内存恢复",
+      "detail": "Cortex-M7 1 MiB 仿真核对三个向量宽度、两种步数、取消或读完，再在初始分配被拒绝后用同一 Reader 重试。检查值、字节位置、后续输入、销毁后的活动堆及栈保护。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-m7-small/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b7bdb0348bf77ecd95a1dfbd0148b99d770e1f827478e73d5c9d36469e3534f4"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-replay",
+      "title": "核对当前 JVM 所有共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e43779afd8040fd40dd942acb86dd81b1733b6bdb44b765e07cd1519b4918968"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-language",
+      "title": "核对流式词法与交互绑定修订的 JVM 语言行为",
+      "detail": "指定 JVM 与当前 Rust 逐项对比普通 let、命名 let 和 lambda 的求值顺序、重名、错误优先级、卫生宏、尾递归、可变参数和宽绑定边界、内部定义与分页前后宏的定义位置。通过 111/111 个程序。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-language/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5380b4cd0c6bd78435b8fba25b19df166c33cbeefeb0616fcd6f89a5521a9d67"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-timing",
+      "title": "测量公开流式分片接口的最长调用和堆代价",
+      "detail": "两颗 Linux CPU 共 384 次同步及分片读取。32768 元素普通列表与向量，预算 32 时四组最长调用 CPU 时间的中位数为 77.48–118.46 微秒，同步为 11.39–17.92 毫秒；同步最高活跃堆 7471831 字节，分片搬移最高活跃堆 11077071 字节。板上时延另验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-timing/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "89248ff2e495bad297bae72c0c19eb5070ef2d99e59e5132229c332869d58303"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-focused",
+      "title": "核验可暂停流式读取的语义和错误恢复",
+      "detail": "新流式 read_slice 与文本 Reader 共用语法状态机。两种配置各 91 项 Reader 相关测试通过，含跨片源位置、单 datum 资源累计、同步续读、边搬移边取消和诊断。格式、最低工具链、Clippy 等 5 项通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bea2a18dc29f015db6d9dc4a84a499637bc06f128f6ac9ccfd5828e47ef7a88c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-sequence-growth-study",
+      "title": "实测未知长度流式序列搬移的内存代价",
+      "detail": "两颗 CPU 共 384 次运行逐元素核对列表、向量、源位置、后续 datum 和释放。未知长度 32768 元素普通输入的大块重分配从 9 次减至 0，读取峰值堆从 7471831 升至 11076367 字节，四组 CPU 时间中位数均变慢。移除默认同步读取采用双缓冲搬移的方案，继续验证可暂停流式接口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-sequence-growth-study/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b81b5d9eba574fbef116a62fc69d1cb2e33ce5553c5d8d0a11c5c02fbd78fd54"
+    },
+    {
+      "id": "power-strict-e97107c-r01-interaction-snapshot-checkpoint",
+      "title": "保存交互快照修订与远端复验证据",
+      "detail": "交互快照候选已保存源码与复验工具。895 项库测试、分配恢复两种配置的 124/118 项、5 项质量检查、72 次事务故障、105 个 JVM 边界程序和 1380 个共享程序均通过；另有 224 次读写测量。候选等待与后续修订合批工作区和发行验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-interaction-snapshot-checkpoint/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "42f1f26671e8a33a819d47d7a8db222271c02125080cf87a4ac57884e8ecd9a2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-interaction-snapshot-cost",
+      "title": "实测交互快照不同读写负载的成本",
+      "detail": "交互快照读取、重定义、加入全局值和宏的 1、32、96、256 个既有绑定规模，合计 224 次交错测量。 read（256 组）申请次数、累计字节、峰值增量及 CPU 纳秒变化为 [-887, -44502, 0, -24850]。 append-global（256 组）申请次数、累计字节、峰值增量及 CPU 纳秒变化为 [-907, -52150, 0, -86900]。 append-macro（256 组）申请次数、累计字节、峰值增量及 CPU 纳秒变化为 [-614, -33977, 0, 100090]。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-interaction-snapshot-cost/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1a72c79d8f99f49887b5a58f23f24f1b9ddd420f1421797c5f3580a525731949"
+    },
+    {
+      "id": "power-strict-e97107c-r01-interaction-snapshot-replay",
+      "title": "核对当前 JVM 所有共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-interaction-snapshot-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "38628a017bfc5bda7dcb717728c330a419ec0861a64d94257fe487a390477d04"
+    },
+    {
+      "id": "power-strict-e97107c-r01-interaction-snapshot-language",
+      "title": "核对共享语法作用域的 JVM 行为",
+      "detail": "指定 JVM 与当前 Rust 逐项对比普通 let、命名 let 和 lambda 的求值顺序、重名、错误优先级、卫生宏、尾递归、可变参数和宽绑定边界、内部定义与分页前后宏的定义位置。通过 105/105 个程序。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-interaction-snapshot-language/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cb2f7450177142d8e021b3371a75483d49cc8717db7190f5abb53127f6194911"
+    },
+    {
+      "id": "power-strict-e97107c-r01-interaction-snapshot-recovery",
+      "title": "修复交互快照恢复与发布分配中止",
+      "detail": "读取交互快照无需复制名称。两种配置下对首次写入与发布逐次拒绝，共 72 次返回资源错误，留存旧宏与记录，隔离新定义并在同一 VM 重试成功。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-interaction-snapshot-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3815328505625b48d7a1755e27519a4ca4688efdcbc4aa5a45d45cc87438788e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-interaction-snapshot-before",
+      "title": "复现交互提交恢复与发布时的分配中止",
+      "detail": "真实交互调用在 std 与 no_std 中分别有 9 次快照复制和 1 次快照发布分配。单次或持续拒绝后 40 次子进程中止。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-interaction-snapshot-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aefa24e28ca0bcddf97485aed761adce9e8161cceabeb87480ea39a40c2c3ebe"
+    },
     {
       "id": "power-strict-e97107c-r01-lex-regions-merged",
       "title": "移除已合并的闭包参数单独发行排期",

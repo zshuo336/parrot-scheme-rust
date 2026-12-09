@@ -160,6 +160,25 @@ fn retire_on_tick(submission: &mut Submission<'_>) -> Poll<()> {
 
 步数计量按释放的语法节点和解析帧计算。找下一个叶子的成本还取决于树深度，回收一块内存的时间取决于目标分配器。直接 `drop(submission)` 会在调用线程同步释放剩余数据。Linux 的单片测量、目标板时延和完整回收耗时应分别记录。
 
+### 在宿主线程上分片读取流式输入
+
+串口、文件或其它按字符交付数据的输入可以实现 `DatumInput`。在宿主调度器中保存同一个 `StreamDatumReader`，每次轮到它时调用一次 `read_slice`。下面的函数每次提供 32 个解析步骤。
+
+```rust
+use core::{num::NonZeroUsize, task::Poll};
+use parrot_scheme_rust::{DatumInput, LocatedDatum, Result, StreamDatumReader};
+
+fn read_on_tick<I: DatumInput>(
+    reader: &mut StreamDatumReader<I>,
+) -> Result<Poll<Option<LocatedDatum>>> {
+    reader.read_slice(NonZeroUsize::new(32).unwrap())
+}
+```
+
+收到 `Pending` 时把控制权交还宿主。下次调用会继续处理当前 datum，并沿用它的资源账本。`Ready(Some(form))` 包含读出的值和各子项的源位置，`Ready(None)` 表示到达输入末尾。需要同步读完当前 datum 时可以调用 `read_next()`。
+
+宽列表和向量可以在搬移过程中暂停，搬移期间新旧缓冲区同时占用堆。按步数推进适合有调度时延要求的宿主。堆空间紧张并允许阻塞读取时可直接使用同步入口。输入回调、系统分配和释放都在调用线程执行，实际耗时取决于设备和输入实现。
+
 ### 运行包内示例
 
 在 SDK 根目录构建 release CLI 后，运行 `python3 examples/check.py` 即可验证 12 个场景，包括尾调用、宏展开期读文件和多库账本。使用独立输出目录构建时，通过环境变量 `PARROT_SCHEME_CLI` 指定可执行文件路径。

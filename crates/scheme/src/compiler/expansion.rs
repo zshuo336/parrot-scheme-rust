@@ -1255,7 +1255,9 @@ mod transformer_export_budget_tests {
                 .insert_owned(alloc::format!("unused-{i}"), ())
                 .unwrap();
         }
-        c.globals.insert("bound".into());
+        c.globals
+            .set("bound", (), &crate::Cancellation::default())
+            .unwrap();
         c.macro_scopes[0].region = Some(7);
         let ctx = c.syntax_context().unwrap();
         assert_eq!(ctx.bindings.len(), 1);
@@ -1313,7 +1315,9 @@ mod transformer_export_budget_tests {
         };
         let mut c = compiler(&limits, &mut expansion);
         let name = "x".repeat(65536);
-        c.globals.insert("bound".into());
+        c.globals
+            .set("bound", (), &crate::Cancellation::default())
+            .unwrap();
         c.introductions
             .insert_owned("bound".into(), (name.clone(), "group".into()))
             .unwrap();

@@ -160,8 +160,21 @@ struct StreamLocation<'a> {
     position: StreamPosition,
 }
 
-/// 增量输入不声明完整内容摘要；与文本 Reader 共用同一词法、语法实现。
+struct StreamCursor {
+    at: usize,
+    origin: usize,
+}
+
+struct StreamRead {
+    cursor: StreamCursor,
+    phase: TextPhase,
+    state: DatumState,
+    budget: crate::resources::ResourceBudget,
+}
+
+/// 从按标量交付数据的宿主输入读取带来源位置的 Scheme datum。
 pub struct StreamDatumReader<I> {
+    pending: Option<Box<StreamRead>>,
     input: I,
     name: crate::SourceName,
     buffer: String,
@@ -206,6 +219,7 @@ impl<I: DatumInput> StreamDatumReader<I> {
         Ok(Self {
             input,
             name,
+            pending: None,
             buffer: String::new(),
             position: StreamPosition::default(),
             nodes: 0,
@@ -214,10 +228,73 @@ impl<I: DatumInput> StreamDatumReader<I> {
         })
     }
     pub fn read_next(&mut self) -> Result<Option<LocatedDatum>> {
+        if self.pending.is_some() {
+            loop {
+                if let Poll::Ready(form) = self.read_slice(NonZeroUsize::MAX)? {
+                    return Ok(form);
+                }
+            }
+        }
         let budget = crate::resources::ResourceBudget::new(self.limits.resources)?;
+        let mut cursor = StreamCursor {
+            at: 0,
+            origin: self.position.byte,
+        };
+        let value = self.with_parser(&mut cursor, &budget, |parser| {
+            parser.skip(0)?;
+            let form = if parser.peek()?.is_none() {
+                None
+            } else {
+                Some(parser.datum(0)?.into_located())
+            };
+            Ok(Poll::Ready(form))
+        })?;
+        let Poll::Ready(form) = value else {
+            unreachable!("synchronous stream read")
+        };
+        Ok(form)
+    }
+
+    /// 每次推进至多 steps 个解析步骤。Pending 后可用本方法或 read_next 继续。
+    /// 一个 datum 的跨片读取共用资源预算。标量输入回调在调用线程中执行。
+    /// 宽列表和向量的搬移可暂停，搬移期间会同时保留新旧缓冲区。
+    /// 步数约束解析循环，单次宿主输入回调、分配和释放的耗时由宿主决定。
+    pub fn read_slice(&mut self, steps: NonZeroUsize) -> Result<Poll<Option<LocatedDatum>>> {
+        use fallible_collections::FallibleBox;
+        let mut run = match self.pending.take() {
+            Some(run) => run,
+            None => <Box<StreamRead> as FallibleBox<_>>::try_new(StreamRead {
+                cursor: StreamCursor {
+                    at: 0,
+                    origin: self.position.byte,
+                },
+                phase: TextPhase::Between,
+                state: DatumState::default(),
+                budget: crate::resources::ResourceBudget::new(self.limits.resources)?,
+            })
+            .map_err(|_| Error::allocation_failed("Cannot retain stream reader state"))?,
+        };
+        let result = self.with_parser(&mut run.cursor, &run.budget, |parser| {
+            if let Some(cancel) = parser.cancellation {
+                cancel.check()?;
+            }
+            parser.next_slice(&mut run.phase, &mut run.state, &mut steps.get(), true)
+        });
+        if matches!(result, Ok(Poll::Pending)) {
+            self.pending = Some(run);
+        }
+        result
+    }
+
+    fn with_parser(
+        &mut self,
+        cursor: &mut StreamCursor,
+        budget: &crate::resources::ResourceBudget,
+        read: impl FnOnce(&mut Reader<'_>) -> Result<Poll<Option<LocatedDatum>>>,
+    ) -> Result<Poll<Option<LocatedDatum>>> {
         let mut parser = Reader {
             source: Cow::Owned(core::mem::take(&mut self.buffer)),
-            at: 0,
+            at: cursor.at,
             nodes: self.nodes,
             limits: &self.limits,
             cancellation: Some(&self.cancellation),
@@ -225,23 +302,25 @@ impl<I: DatumInput> StreamDatumReader<I> {
             source_text: None,
             stream: Some(StreamLocation {
                 name: &self.name,
-                origin: self.position.byte,
+                origin: cursor.origin,
                 position: self.position,
             }),
             input: Some(&mut self.input),
-            budget: Some(&budget),
+            budget: Some(budget),
         };
-        let parsed = (|| {
-            parser.skip(0)?;
-            if parser.peek()?.is_none() {
-                return Ok(None);
-            }
-            Ok(Some(parser.datum(0)?.into_located()))
-        })();
-        self.position = parser.stream.as_ref().unwrap().position;
+        let parsed = read(&mut parser);
+        let stream = parser.stream.as_ref().expect("stream position");
+        self.position = stream.position;
         self.nodes = parser.nodes;
+        cursor.origin = stream.origin;
+        cursor.at = parser.at;
         let consumed = parser.at;
         let mut buffer = parser.source.into_owned();
+        let cancelled = self.cancellation.check();
+        if matches!(parsed, Ok(Poll::Pending)) && cancelled.is_ok() {
+            self.buffer = buffer;
+            return parsed;
+        }
         buffer.drain(..consumed);
         // Reuse short lookahead buffers. Release large token storage when possible.
         if buffer.capacity() > 8192 && buffer.len() < buffer.capacity() / 4 {
@@ -256,7 +335,7 @@ impl<I: DatumInput> StreamDatumReader<I> {
             self.position
                 .span(&self.name, self.position.byte, self.buffer.chars().next())
         };
-        self.cancellation.check().map_err(|e| e.with_span(span()))?;
+        cancelled.map_err(|e| e.with_span(span()))?;
         parsed.map_err(|e: Error| {
             if e.span.is_some() || (e.diagnostic_allocation_failed && e.offset.is_some()) {
                 e
@@ -442,38 +521,7 @@ impl DatumReader {
             budget: self.budget.as_ref().or(self.standalone_budget.as_ref()),
             input: None,
         };
-        let result = (|| loop {
-            if *remaining == 0 {
-                return Ok(Poll::Pending);
-            }
-            if matches!(phase, TextPhase::Between) {
-                if !state.retire_comment(remaining, parser.cancellation)? || *remaining == 0 {
-                    return Ok(Poll::Pending);
-                }
-                phase = match parser.skip_slice(0, &mut state.trivia)? {
-                    Poll::Pending => {
-                        *remaining -= 1;
-                        continue;
-                    }
-                    Poll::Ready(true) => TextPhase::Comment,
-                    Poll::Ready(false) if parser.peek()?.is_some() => TextPhase::Datum,
-                    Poll::Ready(false) => return Ok(Poll::Ready(None)),
-                };
-            }
-            let discarded = matches!(phase, TextPhase::Comment);
-            parser.located = !discarded;
-            match parser.datum_slice(usize::from(discarded), &mut state, remaining)? {
-                Poll::Pending => return Ok(Poll::Pending),
-                Poll::Ready(item) if discarded => {
-                    phase = TextPhase::Between;
-                    state = DatumState {
-                        discarded: Some(item.value),
-                        ..DatumState::default()
-                    };
-                }
-                Poll::Ready(item) => return Ok(Poll::Ready(Some(item.into_located()))),
-            }
-        })();
+        let result = parser.next_slice(&mut phase, &mut state, remaining, false);
         self.at = parser.at;
         self.nodes = parser.nodes;
         if let Err(cancelled) = self.cancellation.check() {
@@ -1135,6 +1183,7 @@ struct ScalarToken {
 
 #[derive(Default)]
 struct DatumState {
+    stream_moves: bool,
     sequence_hint: Option<sequence_hint::SequenceHint>,
     prefix_move: Option<Box<sequence_hint::PrefixMove>>,
     scalar: Option<ScalarToken>,
@@ -1395,6 +1444,48 @@ impl Reader<'_> {
             self.compact_skipped_stream(depth);
         }
         Ok(Poll::Pending)
+    }
+    fn next_slice(
+        &mut self,
+        phase: &mut TextPhase,
+        state: &mut DatumState,
+        remaining: &mut usize,
+        stream_moves: bool,
+    ) -> Result<Poll<Option<LocatedDatum>>> {
+        loop {
+            if *remaining == 0 {
+                return Ok(Poll::Pending);
+            }
+            if matches!(phase, TextPhase::Between) {
+                if !state.retire_comment(remaining, self.cancellation)? || *remaining == 0 {
+                    return Ok(Poll::Pending);
+                }
+                *phase = match self.skip_slice(0, &mut state.trivia)? {
+                    Poll::Pending => {
+                        *remaining -= 1;
+                        continue;
+                    }
+                    Poll::Ready(true) => TextPhase::Comment,
+                    Poll::Ready(false) if self.peek()?.is_some() => TextPhase::Datum,
+                    Poll::Ready(false) => return Ok(Poll::Ready(None)),
+                };
+            }
+            let discarded = matches!(phase, TextPhase::Comment);
+            self.located = !discarded;
+            state.stream_moves = stream_moves;
+            match self.datum_slice(usize::from(discarded), state, remaining)? {
+                Poll::Pending => return Ok(Poll::Pending),
+                Poll::Ready(item) if discarded => {
+                    self.compact_skipped_stream(0);
+                    *phase = TextPhase::Between;
+                    *state = DatumState {
+                        discarded: Some(item.value),
+                        ..DatumState::default()
+                    };
+                }
+                Poll::Ready(item) => return Ok(Poll::Ready(Some(item.into_located()))),
+            }
+        }
     }
     fn datum(&mut self, depth: usize) -> Result<ParsedDatum> {
         let mut state = DatumState::default();
@@ -1681,6 +1772,13 @@ impl Reader<'_> {
             let Some(frame) = stack.last_mut() else {
                 return Ok(Some(ParsedDatum { value, location }));
             };
+            if state.stream_moves {
+                if let Some(transfer) = sequence_hint::PrefixMove::for_stream_element(self, frame) {
+                    state.prefix_move = Some(transfer);
+                    *attachment = Some(ParsedDatum { value, location });
+                    return Ok(None);
+                }
+            }
             if let Some((span, children)) = location.take() {
                 let reserve = if matches!(frame.form, Compound::Abbreviation(_)) {
                     frame.children.try_reserve_exact(2)
@@ -2714,6 +2812,123 @@ mod stream_tests {
         assert_eq!(actual.children.len(), expected.children.len());
         for (a, b) in actual.children.iter().zip(&expected.children) {
             same_tree(a, b);
+        }
+    }
+    fn sliced_next(
+        input: &mut StreamDatumReader<Input>,
+        steps: usize,
+    ) -> Result<Option<LocatedDatum>> {
+        for _ in 0..1_000_000 {
+            if let Poll::Ready(item) = input.read_slice(NonZeroUsize::new(steps).unwrap())? {
+                return Ok(item);
+            }
+        }
+        panic!("stream reader did not finish");
+    }
+
+    #[test]
+    fn streamed_slices_preserve_offsets_and_can_finish_synchronously() {
+        let source = format!(
+            "{}#!r6rs #;(gone #;x y)\r\u{85}'[α #((1 . 2) \"é\") #vu8(0 255)]\n{} 71",
+            " ".repeat(5000),
+            ";line\r\n".repeat(650)
+        );
+        for steps in [1, 5, 64] {
+            let mut stream = reader(&source, Limits::default());
+            let mut expected = reader(&source, Limits::default());
+            assert!(stream.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+            for _ in 0..3 {
+                assert_eq!(
+                    sliced_next(&mut stream, steps).unwrap(),
+                    expected.read_next().unwrap()
+                );
+            }
+            let mut mixed = reader(&source, Limits::default());
+            let mut expected = reader(&source, Limits::default());
+            assert!(mixed.read_slice(NonZeroUsize::MIN).unwrap().is_pending());
+            assert_eq!(mixed.read_next().unwrap(), expected.read_next().unwrap());
+            assert_eq!(
+                sliced_next(&mut mixed, steps).unwrap(),
+                expected.read_next().unwrap()
+            );
+            assert!(mixed.read_next().unwrap().is_none());
+        }
+    }
+
+    #[test]
+    fn streamed_slices_split_unknown_width_and_cancel_between_moves() {
+        let source = format!("#({}#;discard 42) 71", "(x . 1) ".repeat(2050));
+        let mut sync = reader(&source, Limits::default());
+        let expected = sync.read_next().unwrap().unwrap();
+        for stop in [true, false] {
+            let mut input = reader(&source, Limits::default());
+            let mut saw_transfer = false;
+            let steps = NonZeroUsize::new(9).unwrap();
+            loop {
+                match input.read_slice(steps).unwrap() {
+                    Poll::Ready(value) => {
+                        assert_eq!(value.unwrap(), expected);
+                        break;
+                    }
+                    Poll::Pending => {
+                        if input.pending.as_ref().unwrap().state.prefix_move.is_some() {
+                            saw_transfer = true;
+                            if stop {
+                                let consumed = input.input.takes;
+                                input.cancellation.cancel();
+                                let failure = input.read_slice(steps).unwrap_err();
+                                assert_eq!(failure.kind, ErrorKind::Cancelled);
+                                assert!(failure.span.is_some());
+                                assert_eq!(input.input.takes, consumed);
+                                assert!(input.pending.is_none());
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            assert!(saw_transfer);
+            if !stop {
+                assert_eq!(input.read_next().unwrap().unwrap().value.write(), "71");
+                assert!(input.read_next().unwrap().is_none());
+            }
+        }
+    }
+
+    #[test]
+    fn streamed_slices_keep_errors_and_share_one_datum_budget() {
+        for (source, limits) in [
+            (" \r\n(block #vu8(999)) 71".into(), Limits::default()),
+            ("#;#;".into(), Limits::default()),
+            (format!("{}[1)", " ".repeat(5000)), Limits::default()),
+            (
+                format!("({})", "1 ".repeat(120)),
+                Limits {
+                    resources: crate::ResourceLimits {
+                        work_units: 32,
+                        ..Default::default()
+                    },
+                    ..Default::default()
+                },
+            ),
+        ] {
+            let mut sync = reader(&source, limits.clone());
+            let expected = sync.read_next().unwrap_err();
+            for steps in [1, 3, 32] {
+                let mut stream = reader(&source, limits.clone());
+                let actual = sliced_next(&mut stream, steps).unwrap_err();
+                assert_eq!(
+                    (actual.kind, actual.message, actual.span, actual.offset),
+                    (
+                        expected.kind,
+                        expected.message.clone(),
+                        expected.span.clone(),
+                        expected.offset
+                    )
+                );
+                assert!(stream.pending.is_none());
+                assert_eq!(stream.input.takes, sync.input.takes);
+            }
         }
     }
     #[test]

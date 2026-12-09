@@ -16,7 +16,9 @@ mod interaction_snapshot_tests;
 mod realm_bindings;
 use realm_bindings::ScopeBindings;
 mod record_scope;
+mod shared_names;
 use record_scope::RecordScope;
+use shared_names::SharedNames;
 mod syntax_case;
 pub(crate) use expansion::Expansion;
 mod code_install;
@@ -36,7 +38,7 @@ pub(crate) struct Realm {
     macros: MacroSlots,
     records: Arc<RecordBindings>,
     frozen: Option<triomphe::Arc<OrderedBindings<String, ()>>>,
-    interaction: Option<Arc<InteractionBindings>>,
+    interaction: Option<triomphe::Arc<InteractionBindings>>,
     binding_regions: realm_bindings::BindingRegions,
 }
 
@@ -119,7 +121,7 @@ impl MacroSlots {
 struct InteractionBindings {
     next_generated_identifier: usize,
     imports: crate::libraries::SharedImports,
-    globals: BTreeSet<String>,
+    globals: SharedNames<()>,
     syntax: SyntaxScope,
     records: RecordScope,
 }
@@ -180,7 +182,7 @@ impl InteractionBindings {
         }
         Ok(triomphe::Arc::get_mut(imports).expect("private import table"))
     }
-    fn publish(self, expansion: &Expansion) -> Result<Arc<Self>> {
+    fn publish(self, expansion: &Expansion) -> Result<triomphe::Arc<Self>> {
         expansion.cancellation.check()?;
         if let Some(budget) = &expansion.budget {
             budget.reserve(
@@ -190,19 +192,20 @@ impl InteractionBindings {
                 1,
             )?;
         }
-        Ok(Arc::new(self))
+        triomphe::Arc::try_new(self)
+            .map_err(|_| Error::allocation_failed("Cannot publish interaction bindings"))
     }
 
-    fn resume(snapshot: Arc<Self>, expansion: &Expansion) -> Result<Self> {
+    fn resume(snapshot: triomphe::Arc<Self>, expansion: &Expansion) -> Result<Self> {
         expansion.cancellation.check()?;
-        let shared = match Arc::try_unwrap(snapshot) {
+        let shared = match triomphe::Arc::try_unwrap(snapshot) {
             Ok(owned) => return Ok(owned),
             Err(shared) => shared,
         };
         if expansion.budget.is_some() {
-            // 旧会话仍可回滚，完成预检后才复制可变工作表。
+            // 保留交互提交的资源预算。底层名称表在首次写入时复制。
             let entry = |bytes, storage| expansion.reserve_binding_entry(bytes, storage);
-            for name in &shared.globals {
+            for name in shared.globals.keys() {
                 entry(name.len() as u64, core::mem::size_of::<String>())?;
             }
             for name in shared.syntax.bindings.keys() {
@@ -616,7 +619,7 @@ pub(crate) struct RecordSetup {
 #[derive(Clone, Default)]
 struct SyntaxScope {
     runtime: Option<usize>,
-    bindings: BTreeMap<String, usize>,
+    bindings: SharedNames<usize>,
     region: Option<usize>,
 }
 enum StagedForm {
@@ -771,7 +774,7 @@ pub(crate) struct Compiler<'a> {
     binding_uses: Vec<ExpansionUses>,
     record_scopes: Vec<RecordScope>,
     imports: Option<crate::libraries::SharedImports>,
-    globals: BTreeSet<String>,
+    globals: SharedNames<()>,
     global_slots: BTreeMap<String, String>,
     namespace: Option<String>,
     pub(crate) realm: Realm,
@@ -1245,7 +1248,7 @@ async fn compile_with_imports_sliced(
         macro_expansions: 0,
         binding_uses: Vec::new(),
         imports,
-        globals: BTreeSet::new(),
+        globals: SharedNames::default(),
         global_slots: BTreeMap::new(),
         namespace: None,
         realm,
@@ -1348,7 +1351,7 @@ impl Compiler<'_> {
                 .bindings
                 .len()
                 .saturating_add(scope.runtime.map_or(0, |i| self.scopes[i].len()));
-            for (key, id) in &scope.bindings {
+            for (key, id) in scope.bindings.iter() {
                 realm_bindings::reserve_region_entry(self.expansion, key, 0)?;
                 bindings.insert_with_hint(
                     crate::syntax::identifier_text(key)?,
@@ -1645,7 +1648,7 @@ impl Compiler<'_> {
         if let Some(implicit) = implicit_names {
             names.extend(implicit.iter().map(|(name, ())| name));
         }
-        names.extend(&self.globals);
+        names.extend(self.globals.keys());
         let mut local_slots = BTreeSet::new();
         for scope in &self.scopes {
             names.extend(scope.keys());
@@ -1804,7 +1807,7 @@ impl Compiler<'_> {
         self.record_scopes.push(RecordScope::default());
         self.macro_scopes.push(SyntaxScope {
             runtime: Some(self.scopes.len() - 1),
-            bindings: BTreeMap::new(),
+            bindings: SharedNames::default(),
             region: None,
         });
         if let Err(error) = self.ensure_binding_region() {
@@ -2428,7 +2431,7 @@ impl Compiler<'_> {
         {
             None
         } else {
-            if self.globals.contains(name) {
+            if self.globals.contains_key(name) {
                 return None;
             }
             if name == "import" {
@@ -2483,7 +2486,7 @@ impl Compiler<'_> {
             }
         }
         if let Some(id) = identifier {
-            if self.globals.contains(&id.key) {
+            if self.globals.contains_key(&id.key) {
                 return ResolvedBinding::Runtime(self.slot_ref(&id.key));
             }
             return self
@@ -2491,7 +2494,7 @@ impl Compiler<'_> {
                 .resolve_identifier_ref(id)
                 .map_name(String::as_str);
         }
-        if self.globals.contains(name) {
+        if self.globals.contains_key(name) {
             return ResolvedBinding::Runtime(self.slot_ref(name));
         }
         if let Some(imports) = &self.imports {
@@ -2550,11 +2553,11 @@ impl Compiler<'_> {
         }
         let id = self.macros.len();
         self.macros.prepare_write(1, self.expansion)?.push(None);
-        self.macro_scopes
-            .last_mut()
-            .unwrap()
-            .bindings
-            .insert(name.clone(), id);
+        self.macro_scopes.last_mut().unwrap().bindings.set(
+            &name,
+            id,
+            &self.expansion.cancellation,
+        )?;
         self.remember_region_binding(&name, IdentifierBinding::Macro(id), false)?;
         Ok(id)
     }
@@ -2694,7 +2697,7 @@ impl Compiler<'_> {
         if let Some(slot) = self.scopes.iter().rev().find_map(|scope| scope.get(name)) {
             return Ok(Op::Load(slot.clone()));
         }
-        if self.globals.contains(name) {
+        if self.globals.contains_key(name) {
             return Ok(Op::Load(self.slot(name)));
         }
         match &self.imports {
@@ -2754,11 +2757,11 @@ impl Compiler<'_> {
             if recursive {
                 let id = self.macros.len();
                 self.macros.prepare_write(1, self.expansion)?.push(None);
-                self.macro_scopes
-                    .last_mut()
-                    .unwrap()
-                    .bindings
-                    .insert(name.clone(), id);
+                self.macro_scopes.last_mut().unwrap().bindings.set(
+                    &name,
+                    id,
+                    &self.expansion.cancellation,
+                )?;
                 self.remember_region_binding(&name, IdentifierBinding::Macro(id), false)?;
             }
             parsed.push((name, &pair[1]));
@@ -2772,7 +2775,13 @@ impl Compiler<'_> {
         for (name, source) in parsed {
             let transformer = syntax_rules::Transformer::parse(self, source)?.into_shared()?;
             if recursive {
-                let id = self.macro_scopes.last().unwrap().bindings[&name];
+                let id = *self
+                    .macro_scopes
+                    .last()
+                    .unwrap()
+                    .bindings
+                    .get(&name)
+                    .expect("reserved recursive syntax binding");
                 self.macros.prepare_write(0, self.expansion)?[id] = Some(transformer);
             } else {
                 transformers.push((name, transformer));
@@ -2785,11 +2794,11 @@ impl Compiler<'_> {
                 self.macros
                     .prepare_write(1, self.expansion)?
                     .push(Some(transformer));
-                self.macro_scopes
-                    .last_mut()
-                    .unwrap()
-                    .bindings
-                    .insert(name.clone(), id);
+                self.macro_scopes.last_mut().unwrap().bindings.set(
+                    &name,
+                    id,
+                    &self.expansion.cancellation,
+                )?;
                 self.remember_region_binding(&name, IdentifierBinding::Macro(id), false)?;
             }
         }
@@ -3029,7 +3038,7 @@ impl Compiler<'_> {
                 self.global_slots
                     .insert(name.clone(), alloc::format!("{namespace}{name}"));
             }
-            self.globals.insert(name.clone());
+            self.globals.set(&name, (), &self.expansion.cancellation)?;
         }
         self.remember_region_binding(&name, IdentifierBinding::Runtime(self.slot(&name)), true)?;
         Ok(())
@@ -3191,18 +3200,18 @@ impl Compiler<'_> {
                         }
                         Ok(names)
                     })?;
-                    for (name, id) in inner.bindings {
-                        if !names.contains(&name) {
+                    for (name, &id) in inner.bindings.iter() {
+                        if !names.contains(name) {
                             self.remember_region_binding(
-                                &name,
+                                name,
                                 IdentifierBinding::Macro(id),
                                 false,
                             )?;
-                            self.macro_scopes
-                                .last_mut()
-                                .unwrap()
-                                .bindings
-                                .insert(name, id);
+                            self.macro_scopes.last_mut().unwrap().bindings.set(
+                                name,
+                                id,
+                                &self.expansion.cancellation,
+                            )?;
                         }
                     }
                     continue;
@@ -3287,11 +3296,11 @@ impl Compiler<'_> {
                         self.macros
                             .prepare_write(1, self.expansion)?
                             .push(Some(transformer.into_shared()?));
-                        self.macro_scopes
-                            .last_mut()
-                            .unwrap()
-                            .bindings
-                            .insert(name.clone(), id);
+                        self.macro_scopes.last_mut().unwrap().bindings.set(
+                            &name,
+                            id,
+                            &self.expansion.cancellation,
+                        )?;
                         self.remember_region_binding(&name, IdentifierBinding::Macro(id), false)?;
                     }
                     let define = list(vec![
@@ -4071,7 +4080,7 @@ impl Compiler<'_> {
             return Err(error("Pattern variable outside a syntax template"));
         }
         if d.as_symbol()
-            .is_some_and(|name| !self.globals.contains(name))
+            .is_some_and(|name| !self.globals.contains_key(name))
             && self.record_reference(d).is_ok()
         {
             return Err(error("Record name used as a value"));

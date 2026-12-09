@@ -24,7 +24,7 @@ pub(super) fn compiler<'a>(limits: &'a Limits, expansion: &'a mut Expansion) -> 
         binding_uses: Vec::new(),
         record_scopes: vec![RecordScope::default()],
         imports: None,
-        globals: BTreeSet::new(),
+        globals: SharedNames::default(),
         global_slots: BTreeMap::new(),
         namespace: None,
         realm: Realm::default(),

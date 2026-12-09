@@ -567,7 +567,7 @@ impl Compiler<'_> {
                     syntax: true,
                     phases: libraries::Phases::Run,
                 }
-            } else if self.globals.contains(local) || record.is_some() {
+            } else if self.globals.contains_key(local) || record.is_some() {
                 Binding {
                     canonical: self.slot(local),
                     syntax: record.is_some(),

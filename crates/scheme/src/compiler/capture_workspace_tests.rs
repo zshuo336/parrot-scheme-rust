@@ -388,7 +388,9 @@ fn definition_binding_comparison_charges_distinct_equal_text_without_allocating(
         unreachable!()
     };
     id.binding = IdentifierBinding::Runtime("name".repeat(2048));
-    c.globals.insert("k".into());
+    c.globals
+        .set("k", (), &crate::Cancellation::default())
+        .unwrap();
     c.global_slots.insert("k".into(), "name".repeat(2048));
     assert_eq!(
         c.definition_reference(&datum).unwrap_err().kind,
@@ -685,13 +687,19 @@ fn body_scope_staging_retains_only_nested_bindings_and_checks_copy_cost() {
     let limits = Limits::default();
     let mut owner = expansion(8192, 1 << 20);
     let mut c = compiler(&limits, &mut owner);
-    c.macro_scopes[0].bindings.insert("parent".repeat(8192), 0);
+    c.macro_scopes[0]
+        .bindings
+        .set(&"parent".repeat(8192), 0, &crate::Cancellation::default())
+        .unwrap();
     let mut body = pending_body(c.macro_scopes.len());
     c.expand_body_forms(&[Datum::Boolean(true, None)], &mut body, 0, None)
         .unwrap();
     assert!(body.forms[0].1.is_empty());
     let mut inner = SyntaxScope::default();
-    inner.bindings.insert("child".repeat(8192), 1);
+    inner
+        .bindings
+        .set(&"child".repeat(8192), 1, &crate::Cancellation::default())
+        .unwrap();
     c.macro_scopes.push(inner);
     assert!(
         matches!(c.expand_body_forms(&[Datum::Boolean(false, None)],&mut body,0,None),Err(e) if e.kind==ErrorKind::Resource)
@@ -701,7 +709,12 @@ fn body_scope_staging_retains_only_nested_bindings_and_checks_copy_cost() {
     c.expand_body_forms(&[Datum::Boolean(false, None)], &mut body, 0, None)
         .unwrap();
     assert_eq!(body.forms[1].1.len(), 1);
-    assert_eq!(body.forms[1].1[0].bindings, c.macro_scopes[1].bindings);
+    assert!(
+        body.forms[1].1[0]
+            .bindings
+            .iter()
+            .eq(c.macro_scopes[1].bindings.iter())
+    );
 }
 
 #[test]
