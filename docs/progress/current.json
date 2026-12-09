@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T23:28:39.994352+00:00",
-  "scope_change": "新增小步 0。更新小步 T04-04.08、T04-04.09。移除 0，父任务新增及移除均为 0。",
-  "headline": "复验两组流式读取路径上的每一次分配请求",
-  "current_task_id": "T04-04",
-  "current_detail": "232 个独立故障进程全部通过。两个既有小步补充实际分配序号和回收证据，全库其余可达入口继续核查。",
+  "updated": "2026-12-09T23:31:59.891271+00:00",
+  "scope_change": "新增小步 0。更新小步 T04-03.127。移除 0，父任务新增及移除均为 0。",
+  "headline": "量化文本 Reader 失去长度提示后的扩容成本",
+  "current_task_id": "T04-03",
+  "current_detail": "流式输入已支持按步搬移。文本输入在两颗 CPU 上完成 160 次测量，每次核对所有值、字节位置、下一输入和回收。32768 项、32 步预算下，布尔字面量注释有 1 次大块扩容，字符字面量注释有 9 次；后者四组最长调用 CPU 时间中位数为 20.20–24.46 微秒。文本 Reader 失去长度提示后的扩容和目标板时延继续验收。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-text-reader-growth-boundary",
+      "title": "在宽序列扩容期间按步迁移元素与位置树",
+      "detail": "流式输入已支持按步搬移。文本输入在两颗 CPU 上完成 160 次测量，每次核对所有值、字节位置、下一输入和回收。32768 项、32 步预算下，布尔字面量注释有 1 次大块扩容，字符字面量注释有 9 次；后者四组最长调用 CPU 时间中位数为 20.20–24.46 微秒。文本 Reader 失去长度提示后的扩容和目标板时延继续验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-text-reader-growth-boundary/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2f659797988f57445030608dc041bf728d352123f94fd8bb0b00d84bf7e96a12"
+    },
     {
       "id": "power-strict-e97107c-r01-stream-reader-sweep-persistent",
       "title": "每个未覆盖入口持续拒绝",
