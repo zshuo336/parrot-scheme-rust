@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 未知长度的流式读取
+
+通过 `DatumInput` 逐字生成列表和向量，比较 4,096 项与 32,768 项，涵盖普通输入和 datum 注释。两颗逻辑 CPU 上共采集 192 个样本。32,768 项普通向量在流式入口均发生 9 次申请至少 256 KiB 的重分配，文本入口为 0 次。两种入口均逐一核对值、子节点位置、下一 datum 和释放后的活跃堆。此批测量整个 `read_next` 的 CPU 时间。未知长度扩容及物理板时延继续跟踪。[流式测量](evidence/power-strict-e97107c-r01-stream-input-growth-baseline/report.json)
+
 ## 交互导入和缓存库的低内存恢复
 
 用交互模式保留一个长别名后，再导入另一个绑定时需要复制已有名称。通过标准 VM 接口拒绝这次分配，修订前的进程会中止。修订后返回资源错误，仍可在原 VM 调用旧别名或再次提交导入。缓存库使用 `only` 筛选时，未选中导出的外部名字和内部规范名也覆盖了相同的故障场景。[交互回归](evidence/power-strict-e97107c-r01-interaction-import-key-recovered/report.json) · [缓存库回归](evidence/power-strict-e97107c-r01-cached-import-names-recovered/report.json)

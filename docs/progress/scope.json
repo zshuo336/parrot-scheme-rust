@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "power-strict-e97107c-r01-import-name-merged-queue",
+  "revision": "power-strict-e97107c-r01-stream-input-growth-baseline",
   "active_task_ids": [
     "T00-01",
     "T00-02",

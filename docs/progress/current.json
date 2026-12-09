@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T19:22:49.312512+00:00",
-  "scope_change": "新增 T06-04.1213 记录合批队列。T06-04.1194 的独立排程已移除。父任务无增删。",
-  "headline": "将名称恢复修订接入同一轮制品验收",
-  "current_task_id": "T06-04",
-  "current_detail": "共享导入表与新名称修订合并为一轮四包、19 道检查及两小时长稳。保留已运行的语法异常版验收和全部源码接入作业。新的验收等待共享表先接入，然后按独占锁接入名称修订。",
+  "updated": "2026-12-09T19:25:51.800156+00:00",
+  "scope_change": "新增小步 T04-03.314。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "测量未知长度的流式列表和向量读取",
+  "current_task_id": "T04-03",
+  "current_detail": "通过实际 DatumInput 逐字生成无长度的列表和向量，比较 4,096 与 32,768 项，两个逻辑 CPU 共 192 次。每项核对全部布尔值、子节点字节位置、下一 datum 71 和释放后的活跃堆。32,768 项普通向量中，两颗 CPU 的流式读取大块重分配次数中位数分别为 [9, 9]，文本入口为 [0, 0]。一次 read_next 的 CPU 计时与大块扩容次数保留在原件。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-stream-input-growth-baseline",
+      "title": "测量未知长度的流式列表和向量读取",
+      "detail": "通过实际 DatumInput 逐字生成无长度的列表和向量，比较 4,096 与 32,768 项，两个逻辑 CPU 共 192 次。每项核对全部布尔值、子节点字节位置、下一 datum 71 和释放后的活跃堆。32,768 项普通向量中，两颗 CPU 的流式读取大块重分配次数中位数分别为 [9, 9]，文本入口为 [0, 0]。一次 read_next 的 CPU 计时与大块扩容次数保留在原件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-input-growth-baseline/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b383db2861cdd5c1cffc6c80a8ecee875d5962e92dfd4ab68bed979cc5e454a1"
+    },
     {
       "id": "power-strict-e97107c-r01-import-name-merged-queue",
       "title": "移除被新名称修订覆盖的独立发行排程",
