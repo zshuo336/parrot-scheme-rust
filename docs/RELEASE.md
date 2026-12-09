@@ -4,6 +4,16 @@
 
 创建源码修订的共享句柄时，字节 Reader 和 VM 提交都可以返回资源错误。保留的源码切片在 Reader 释放后仍然有效。工作区三个包同步升为 0.3.0，直接依赖 `Arc<SourceIdentity>` 的宿主需要迁移。 [宿主迁移示例](SOURCE-SDK.md) · [内存拒绝与双配置验收](progress/evidence/power-strict-e97107c-r01-source-revision-workspace/report.json)
 
+## 12 月 10 日发行验收（JVM e97107c7）
+
+Reader 的 datum 注释修订已通过 19 项软件发行检查。构建机上四份归档对应保存点 `20261209T154538Z-ff98668c`。在构建根可以这样复核归档。[发行验收](progress/evidence/power-strict-e97107c-r01-datumcommentskit-gates-19/report.json) · [四包摘要](progress/evidence/power-strict-e97107c-r01-datumcommentskit-checksums/report.json)
+
+```sh
+(cd dist && sha256sum -c parrot-scheme-power-strict-e97107c-r01-datumcommentskit-SHA256SUMS)
+```
+
+随后的语法异常修订版已登记 18/19 项，剩余一项为该 SDK 的两小时长稳。分配审计首次使用的判环表源码位置已过时。按同一份 SDK 重编两种配置并检查判环表与渲染缓存的实际调用，196 项定位与调用核查均通过。复合条件列表分片修订已单独排队。[初次失败](progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-allocation-stale/report.json) · [复验](progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-allocation-recovered/report.json) · [发行进展](progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-gates-18/report.json) · [下一批次](progress/evidence/power-strict-e97107c-r01-condition-list-release-amendment/report.json)
+
 ## 12 月 9 日四份已验归档（JVM e97107c7）
 
 库注册和导出宏修订通过全部 19 项软件发行检查，含离线 SDK 重建、两小时长稳、安装升级回滚、AArch64 与 Cortex-M7 仿真。Linux CLI、源码 SDK、M7 仿真固件与 RK3576 板测包绑定保存点 `20261209T133918Z-6586386a`。在远端构建根进入 `dist` 后可执行以下命令复核四个归档。[19 项发行检查](progress/evidence/power-strict-e97107c-r01-librarywalkkit-gates-19/report.json) · [四包摘要](progress/evidence/power-strict-e97107c-r01-librarywalkkit-checksums/report.json)

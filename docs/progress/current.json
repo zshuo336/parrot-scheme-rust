@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T17:56:14.112471+00:00",
-  "scope_change": "新增小步 T06-04.1143。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "安排复合条件分片的合批发行验收",
+  "updated": "2026-12-09T18:00:45.381536+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.1143。移除 0，父任务新增及移除均为 0。",
+  "headline": "更新复合条件分片版的发行审计入口",
   "current_task_id": "T06-04",
-  "current_detail": "三个候选完成成本比较后，选定每片至多 256 项的普通 pair 方案执行一次制品回归。等待前批长稳和源码共享锁释放，随后核对本版的 19 道发行条件。",
+  "current_detail": "在已排队的复合条件列表版纳入通过复验的判环表和渲染缓存定位。仅 SDK 分配审计驱动发生变化，其余六个发行驱动、测试数量和语言源码已逐项核对。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,123 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-condition-list-release-amendment",
+      "title": "更新复合条件分片版的发行审计入口",
+      "detail": "在已排队的复合条件列表版纳入通过复验的判环表和渲染缓存定位。仅 SDK 分配审计驱动发生变化，其余六个发行驱动、测试数量和语言源码已逐项核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-condition-list-release-amendment/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "25a5ef050e2a4d6e3b390799c324e02620fb9c9a41d7a5559a8c2a24ff87f701"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 语法匹配、模板及异常构造版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7de58ba4e25a0735757c69c9c2451b1eb5027ed55e0eb6fa887133782a458ef5"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-allocation-recovered",
+      "title": "修复 SDK 分配索引并核销旧定位失败",
+      "detail": "同一 SDK 复编 std 和 no_std 的 MIR。两种配置分别核对语法判环表按对象 ID 预留、渲染缓存按键重映射预留，并逐项重验此前的定位检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-allocation-recovered/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5311a3395272b48ae6263063ff0e86e60e154f1252778854595acff614c06c5b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 36,975 / 33,916 条 MIR 调用。114 项源码位置检查通过，另对 41 个来源元数据、Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ec8dfc1068a8fa6a9342a4914bdf416c907efccd50bb2e663e2ed8709b19feac"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-allocation-stale",
+      "title": "复核语法判环分配入口的发行索引",
+      "detail": "语法判环表已改为复用对象 ID 哈希函数。首轮 SDK 分配索引用旧源码片段定位失败，保存两种配置的 MIR 原件及失败日志。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-allocation-stale/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0c16a75d9bed70757ed1d5a864e613e7a971f138488d769d45b9aa46cac44ac3"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-gates-17",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 语法匹配、模板及异常构造版已有 17/19 道发行检查取得同源码通过证据。待验收项目为分配清单、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-gates-17/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9a3136d89de47172c90bf818150d25e0d3bd02c31e152ecd5b0a2dc149dee5fe"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "38bfceca2533684f4c17ca0c5a902da74b9fc81f75f8e2d0097ed0a237ae676c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-rk3576",
+      "title": "生成可独立执行的0.3.0 语法匹配、模板及异常构造版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "36325eb409a8d06664dff62ca40978b044ccc15783a6453305ba962b09f80c20"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-arm",
+      "title": "0.3.0 语法匹配、模板及异常构造版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8b696204a7fe6955ef4834675fa968d375f61bee4f1044427197c46cd517866f"
+    },
     {
       "id": "power-strict-e97107c-r01-condition-list-release-queue",
       "title": "安排复合条件分片的合批发行验收",
