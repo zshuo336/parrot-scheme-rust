@@ -17,12 +17,17 @@ enum NameStorage {
     Diagnostic(triomphe::Arc<String>),
 }
 
+pub(crate) fn copy_name_text(text: &str) -> crate::Result<String> {
+    let mut copy = String::new();
+    copy.try_reserve_exact(text.len())
+        .map_err(|_| crate::Error::allocation_failed("Cannot retain source name"))?;
+    copy.push_str(text);
+    Ok(copy)
+}
+
 impl SourceName {
     pub(crate) fn try_copy(text: &str) -> Option<Self> {
-        let mut copy = String::new();
-        copy.try_reserve_exact(text.len()).ok()?;
-        copy.push_str(text);
-        Self::try_from_owned(copy)
+        Self::try_from_owned(copy_name_text(text).ok()?)
     }
     pub(crate) fn try_from_owned(text: String) -> Option<Self> {
         triomphe::Arc::try_new(text)

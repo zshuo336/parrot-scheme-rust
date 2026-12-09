@@ -586,7 +586,7 @@ pub struct Vm {
     pub(crate) capture_bytes: [crate::host_io::CaptureTail; 2],
     pub(crate) error_output: String,
     library_locations: Vec<crate::LocatedDatum>,
-    library_source_shapes: Vec<(String, usize, usize)>,
+    library_source_shapes: Vec<(crate::SourceName, usize, usize)>,
     charged_library_sources: usize,
     pub(crate) host_output_bytes: usize,
     pub(crate) host_finished: bool,
@@ -1614,7 +1614,11 @@ impl Vm {
     pub fn prepare_named(&mut self, name: &str, source: &str) -> Result<Submission<'_>> {
         self.check_submission()?;
         self.admit_input_source(name, source)?;
-        let source = crate::SourceText::with_cancellation(name.into(), source, &self.cancellation)?;
+        let source = crate::SourceText::with_cancellation(
+            crate::source_name::copy_name_text(name)?,
+            source,
+            &self.cancellation,
+        )?;
         self.source = Some(source.clone());
         self.last_span = None;
         let reader = self
@@ -1870,7 +1874,8 @@ impl Vm {
                 .source_shape(name, source.len(), utf16)
                 .map_err(|e| e.at_source_start(name))?;
         }
-        let mut reader = crate::DatumReader::new(name, source, self.limits.clone())?;
+        let reader_name = crate::source_name::copy_name_text(name)?;
+        let mut reader = crate::DatumReader::new(reader_name, source, self.limits.clone())?;
         reader.budget = session_budget.clone();
         let forms = reader.read_all()?;
         if let Some(budget) = &session_budget {
@@ -1885,8 +1890,11 @@ impl Vm {
         self.library_source_shapes
             .try_reserve(1)
             .map_err(|_| Error::allocation_failed("Library source metadata allocation failed"))?;
-        self.library_source_shapes
-            .push((name.into(), source.len(), utf16));
+        self.library_source_shapes.push((
+            reader.source().identity().name.clone(),
+            source.len(),
+            utf16,
+        ));
         self.library_locations.extend(forms);
         if session_budget.is_some() {
             self.charged_library_sources += 1;

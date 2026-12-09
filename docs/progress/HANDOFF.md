@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 宿主入口来源名的内存恢复
+
+同一候选合并修复库注册、VM 提交、主程序检查与库检查的来源名。四个入口的定向故障测试和双配置工作区均已通过，std 3,531 项、无默认特性 2,954 项，另有 1,374 个共享程序、4,633 个迁移断言及 493 项规范义务通过。 Cortex-M7 仿真通过同源码的 29 项固件检查。[同源码验收](evidence/jvm-log-f9c4ca8-r01-names-accepted/report.json) · [仿真固件](evidence/jvm-log-f9c4ca8-r01-names-m7/report.json)
+
 ## f9c4ca8 的语言基线
 
 f9c4ca8 的两个新断言与既有断言一起迁移验证，共 1,446 个 JVM 方法和 4,633 个 Rust 断言。双配置 3,529 与 2,952 项、1,374 个共享程序、493 项 R6RS 义务、四组模型、156 个换底位型对照及 Cortex-M7 定向仿真均通过。 [验收原件](evidence/jvm-log-f9c4ca8-r01-accepted/report.json)

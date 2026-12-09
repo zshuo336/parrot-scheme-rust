@@ -5578,3 +5578,90 @@ fn source_text_and_index_handles_recover_after_allocator_denial() {
     assert!(retry.read_next().unwrap().is_none());
     assert_eq!(vm.eval("(+ kept 1)").unwrap().values, ["42"]);
 }
+
+#[test]
+fn named_library_registration_recovers_from_name_allocation_failure() {
+    const TEST: &str = "named_library_registration_recovers_from_name_allocation_failure";
+    const CHILD: &str = "PARROT_SCHEME_LIBRARY_NAME_FAILURE";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["first", "retained"]);
+        return;
+    };
+    let site = allocation_mode(&mode);
+    let name = "库".repeat(253);
+    let library = "(library (registered) (export answer) (import (rnrs)) (define answer 42))";
+    let program = "(import (rnrs) (registered)) answer";
+    let mut vm = Vm::default();
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(name.len(), Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    if site == "retained" {
+        SKIP_EXACT_MATCHES.store(1, Ordering::Relaxed);
+    }
+    ACTIVE.store(true, Ordering::Relaxed);
+    let registration = vm.add_library_source_named(&name, library);
+    ACTIVE.store(false, Ordering::Relaxed);
+    if site == "first" {
+        assert_eq!(registration.unwrap_err().kind, ErrorKind::Resource);
+        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), name.len());
+        assert!(vm.eval(program).is_err());
+        assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+        vm.add_library_source_named(&name, library).unwrap();
+    } else {
+        registration.unwrap();
+        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    }
+    assert_eq!(vm.eval(program).unwrap().values, ["42"]);
+}
+
+#[test]
+fn borrowed_submission_and_inspection_names_recover_after_denial() {
+    use parrot_scheme_rust::{Cancellation, CompilationInspector, Limits};
+    use std::collections::BTreeMap;
+    const TEST: &str = "borrowed_submission_and_inspection_names_recover_after_denial";
+    const CHILD: &str = "PARROT_SCHEME_BORROWED_ENTRY_NAME";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["submission", "inspect", "library"]);
+        return;
+    };
+    let site = allocation_mode(&mode);
+    let name = "输入".repeat(131);
+    let mut vm = Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.eval("(define kept 41)").unwrap();
+    let mut libraries = BTreeMap::new();
+    if site == "library" {
+        libraries.insert(
+            name.clone(),
+            "(library (input) (export n) (import (rnrs)) (define n 42))".to_owned(),
+        );
+    }
+    let call = |vm: &mut Vm| -> parrot_scheme_rust::Result<()> {
+        if site == "submission" {
+            return vm.prepare_named(&name, "(set! kept 99)").map(drop);
+        }
+        let (input, source) = if site == "inspect" {
+            (name.as_str(), "(+ 40 2)")
+        } else {
+            ("main.ss", "(import (rnrs) (input)) n")
+        };
+        CompilationInspector::disassemble(
+            input,
+            source,
+            &libraries,
+            Limits::default(),
+            Cancellation::default(),
+        )
+        .map(drop)
+    };
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(name.len(), Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = call(&mut vm);
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), name.len());
+    call(&mut vm).unwrap();
+    assert_eq!(vm.eval("(+ kept 1)").unwrap().values, ["42"]);
+}

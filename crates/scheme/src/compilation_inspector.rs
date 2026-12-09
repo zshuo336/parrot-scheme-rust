@@ -118,7 +118,7 @@ impl CompilationInspector {
             for (library_name, text) in libraries {
                 budget.source(library_name, text, &cancellation)?;
                 let mut reader = crate::DatumReader::from_text(
-                    library_name,
+                    crate::source_name::copy_name_text(library_name)?,
                     text,
                     limits.clone(),
                     cancellation.clone(),
@@ -131,8 +131,12 @@ impl CompilationInspector {
                 library_forms.extend(nodes);
             }
             budget.source(name, source, &cancellation)?;
-            let mut reader =
-                crate::DatumReader::from_text(name, source, limits.clone(), cancellation.clone())?;
+            let mut reader = crate::DatumReader::from_text(
+                crate::source_name::copy_name_text(name)?,
+                source,
+                limits.clone(),
+                cancellation.clone(),
+            )?;
             reader.budget = Some(budget.clone());
             expansion.locations = reader.read_all()?;
             let program =
