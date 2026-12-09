@@ -22,7 +22,7 @@ pub(super) fn compiler<'a>(limits: &'a Limits, expansion: &'a mut Expansion) -> 
         expansion_work: 0,
         macro_expansions: 0,
         binding_uses: Vec::new(),
-        record_scopes: vec![BTreeMap::new()],
+        record_scopes: vec![RecordScope::default()],
         imports: None,
         globals: BTreeSet::new(),
         global_slots: BTreeMap::new(),

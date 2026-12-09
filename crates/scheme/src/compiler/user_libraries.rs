@@ -526,7 +526,8 @@ impl Compiler<'_> {
         let saved_slots = core::mem::take(&mut self.global_slots);
         let saved_namespace = self.namespace.replace(alloc::format!("\0library:{index}:"));
         let saved_macros = core::mem::replace(&mut self.macro_scopes, vec![SyntaxScope::default()]);
-        let saved_records = core::mem::replace(&mut self.record_scopes, vec![BTreeMap::new()]);
+        let saved_records =
+            core::mem::replace(&mut self.record_scopes, vec![RecordScope::default()]);
         if let Some(imports) = &self.imports {
             for (local, binding) in imports.iter() {
                 self.realm.import_record(

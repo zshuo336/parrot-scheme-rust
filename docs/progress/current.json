@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T20:11:58.678544+00:00",
-  "scope_change": "新增小步 T06-04.1242。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "安排分页导入表源码接入",
+  "updated": "2026-12-09T20:36:08.628043+00:00",
+  "scope_change": "新增小步 T06-04.1255。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "安排记录作用域和交互描述符源码接入",
   "current_task_id": "T06-04",
-  "current_detail": "分页导入表的九份源码及规范索引已通过候选验收。更新作业等待当前导入名称版的发行读锁释放，并在前序相位源码接入后核对摘要。",
+  "current_detail": "交互记录修订的八份源码和 R6RS 索引完成验收。更新作业等待前序分页导入表接入，再持独占锁逐份核对。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,292 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-record-session-integration-queue",
+      "title": "安排记录作用域和交互描述符源码接入",
+      "detail": "交互记录修订的八份源码和 R6RS 索引完成验收。更新作业等待前序分页导入表接入，再持独占锁逐份核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-session-integration-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "36c880c14da5c68c1a464f3175030f020c12b33adeed90cc7a2a76b095fe383b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-session-candidate",
+      "title": "验收记录作用域及交互描述符修正",
+      "detail": "交互 VM 保存生成标识符的位置，父记录及两个后声明的兄弟记录拥有各自的描述符。指定 JVM 的独立修正通过 1,450 项 JUnit，两端 1,380 个共享程序一致；Rust std 3,596、no_std 3,016、迁移断言 4,637、R6RS 义务 493 项全部通过。两种 Cortex-M7 仿真各 10 项，另在两种宿主配置复核 40 次分配被拒绝后原会话的恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-session-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "07d42f77a2127c64e4092f5de3c6ebc3f96d76fc3dd49f057c9913060b61453a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-session-replay",
+      "title": "复核运行时修正后的原 JVM 共享预期",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-session-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ba6e3f5c11cb09d2d7c735fa62ec0bcbe03e701302bf20173083f97a335e3d16"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-session-allocation-recovery",
+      "title": "复验交互记录修正后两个配置的分配拒绝",
+      "detail": "交互标识符修正后，std 和 no_std 重新逐个定位记录作用域写入栈。40 次单次或持续拒绝均返回资源错误，保留旧值并可在原会话重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-session-allocation-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "48433e730738f56426f66e3dd92a200b0096856fda513e7a4f46c5da89a075d8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-session-standard",
+      "title": "复核交互记录修正后的 R6RS 项目",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-session-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6add582fac49f38dc364e3e6a9aa4192c712909108e3594b62f17bbaf5e79d36"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-session-migration",
+      "title": "逐项核对记录修正后的 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-session-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9c68fe12887d99ba18640b97748a173f24e0b0b87ab6b9d94f2d81e6263e9c07"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-session-workspace-core",
+      "title": "核对交互描述符修订的 core 工作区",
+      "detail": "自动测试 3016/3016 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-session-workspace-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "72b292fd458812e3b0a8222ae97c30e6ed4067f512babff7bcd703948003c999"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-session-workspace-std",
+      "title": "核对交互描述符修订的 std 工作区",
+      "detail": "自动测试 3596/3596 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-session-workspace-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bc630204d4dc652c8a36b43faba489c12eeb0974f81aac0c38e5e91570aa7065"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-session-patched-corpus-confirmed",
+      "title": "逐项对照带独立记录补丁的 JVM 与 Rust",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-session-patched-corpus-confirmed/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5359cd4bf0e1fa4463a8ba5590006aa9b6ead48e31015198d83f6cb8f1e30624"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-scope-persistent-coverage",
+      "title": "每个未覆盖入口持续拒绝",
+      "detail": "按各候选原件逐类核对持续拒绝：导入相位 2 例、分页导入表 168 例、交互记录作用域 20 例。前两项的两种 M7 配置分别各有 1 和 3 次故障恢复。旧有名称复制证据另存。不同源码的结果按批次归档；其余可达分配入口、正式制品和板上恢复仍在验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-scope-persistent-coverage/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e5a7076355a8f5dfc1d4d7b0d4452c2429b91c1df0e3846f13c04d8372fd94f8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-scope-once-coverage",
+      "title": "每个未覆盖入口单次拒绝",
+      "detail": "按各候选原件逐类核对单次拒绝：导入相位 2 例、分页导入表 168 例、交互记录作用域 20 例。前两项的两种 M7 配置分别各有 1 和 3 次故障恢复。旧有名称复制证据另存。不同源码的结果按批次归档；其余可达分配入口、正式制品和板上恢复仍在验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-scope-once-coverage/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2feec59ad0bfbab70566a48a9b875710d20be7bb96e06fae1419d7eb7990332d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-session-java-junit-retry",
+      "title": "复验 JVM 记录补丁的完整 JUnit 套件",
+      "detail": "按指定 JVM 原始 JUnit 报告记录的 cli 工作目录重新执行，同名测试 1450/1450。上一轮工作目录导致的 15 个测试夹具定位错误和原报告均保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-session-java-junit-retry/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "12eb0785788d5b679c01f9ea77c9258073415aa03f66e3afc7f326d55022e3be"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-session-m7-full",
+      "title": "验证 Cortex-M7 交互记录作用域",
+      "detail": "Cortex-M7 仿真在 16 MiB 堆上对同一会话执行了 10/10 项记录程序，覆盖继承、遮蔽、条件别名、两种错误与错误后重新定义。串口原件包含退出时堆占用和栈保护检查。1 MiB 配置先检验仅基础库时的拒绝及恢复，再显式启用语法记录、记录检查和条件库；16 MiB 配置使用全库。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-session-m7-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "473c828cb0c3b9ca66d90fed8a66fefe21f67c57c0ffbfbae3f7a35ca13dd190"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-session-m7-small",
+      "title": "验证 Cortex-M7 交互记录作用域",
+      "detail": "Cortex-M7 仿真在 1 MiB 堆上对同一会话执行了 10/10 项记录程序，覆盖继承、遮蔽、条件别名、两种错误与错误后重新定义。串口原件包含退出时堆占用和栈保护检查。1 MiB 配置先检验仅基础库时的拒绝及恢复，再显式启用语法记录、记录检查和条件库；16 MiB 配置使用全库。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-session-m7-small/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bf63dba4d0aa946c7bb8e6b71e944e25e7eed6c016a7f5221ac9810d898b3269"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-session-java-junit",
+      "title": "复验 JVM 记录补丁的完整 JUnit 套件",
+      "detail": "独立 JVM 描述符补丁的 JUnit 合批：{'found': 1450, 'skipped': 0, 'aborted': 0, 'successful': 1435, 'failed': 15}。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-session-java-junit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9eebfb3932579976e721897ad26e0f3b613b2cc5f7c41ed75776b1bf7554aebd"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-session-java-candidate",
+      "title": "独立修复 JVM 交互记录描述符互相覆盖",
+      "detail": "指定 JVM 原版交互会话依次定义父记录及两个子记录后，第二个构造器出现字段数错误。独立补丁隔离每次声明的两个隐藏描述符，并区分会话与库的运行依赖。九组输入保留原始失败和对照，修订版逐次核对值与错误后的重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-session-java-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a2fbcf970d149181595340a44fcdf70971d0fc0563bf4db106f818e4a742f266"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-scope-m7-full",
+      "title": "验证 Cortex-M7 交互记录作用域",
+      "detail": "Cortex-M7 仿真在 16 MiB 堆上对同一会话执行了 8/10 项记录程序，覆盖继承、遮蔽、条件别名、两种错误与错误后重新定义。串口原件包含退出时堆占用和栈保护检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-scope-m7-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e6cc05b030c9f5e56958e354ddf80b7245c8ae0087ad2c47b3704b05935e3c95"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-scope-m7-small",
+      "title": "验证 Cortex-M7 交互记录作用域",
+      "detail": "Cortex-M7 仿真在 1 MiB 堆上对同一会话执行了 0/10 项记录程序，覆盖继承、遮蔽、条件别名、两种错误与错误后重新定义。串口原件包含退出时堆占用和栈保护检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-scope-m7-small/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d890bae7460d50bb1248257df1fde70916ca713016b340d5fa14cbc48c64266f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-scope-cost",
+      "title": "测量仅读取与首次写入记录作用域的成本",
+      "detail": "两颗逻辑 CPU 共 108 次测量，保留同一记录后分别读取字段、导入条件别名及定义派生类型。峰值新增字节中位数分别为 25,240 → 25,240、83,281 → 82,833、51,075 → 51,171。完整原件保存累计分配、调用数与线程 CPU 时间。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-scope-cost/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5b45a15a9f185c4604bc805fab28b2d8855d7ae6ce51468deb9091274579aca7"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-scope-recovery",
+      "title": "核对交互会话记录描述符的分配与恢复",
+      "detail": "交互会话保留同一份记录描述符表。旧版 24 个元数据树故障位置已逐项对照。确实修改作用域时，通过调用栈定位的 40 次实际单次或持续分配拒绝均返回 Resource，原 VM 可继续读取记录字段并重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-scope-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0874e4fa8cf3dea1d8c1564d3e38a1b399366ee2b279ece4fcd78446be97eaab"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-scope-oracle",
+      "title": "核对记录作用域与标准错误的三端行为",
+      "detail": "记录的构造、变更、继承、局部遮蔽、跨库导出、条件别名及标准错误均经过 ASCII、Unicode 和长名称的对照。指定 JVM、旧 Rust 和本次 Rust 有 30/30 项结果符合预期。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-scope-oracle/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "84b46ce8ba10c0c258b10c8039bc261eca6673477882b4720ad0019d00451f7f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-scope-copy-before",
+      "title": "核对交互会话记录描述符的分配与恢复",
+      "detail": "在上一版分页导入表的源码上，保留自定义记录后仅读取字段、导入条件别名或定义另一种记录仍会复制快照的记录元数据树。两种配置的 24 次单次或持续分配拒绝导致进程中止。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-scope-copy-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "85a436bfcb2fff98fcbcff6788a2ed0835f98ed2d28fa88b740bf6a23e707df3"
+    },
     {
       "id": "power-strict-e97107c-r01-import-paged-copy-integration-queue",
       "title": "安排分页导入表源码接入",

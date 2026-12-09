@@ -1,0 +1,39 @@
+--- a/core/src/main/java/parrot/lang/scheme/RecordSyntax.java
++++ b/core/src/main/java/parrot/lang/scheme/RecordSyntax.java
+@@ -132,6 +132,14 @@
+         Object key = symbol(name).key;
+         if (code.boundBindings.containsKey(symbol(name).boundKey) || code.locals.contains(key) || code.macros.containsKey(key) || code.records.containsKey(key)
+                 || code.parent == null && code.strict && code.globalDefinitionExists(symbol(name))) fail("Duplicate record binding",name);
++        if (code.interaction && code.parent == null) {
++            // Each top-level declaration owns private descriptor cells across submissions.
++            for (Datum hidden : List.of(type, cd)) {
++                Datum.Symbol symbol = symbol(hidden);
++                ResourceBudget.allocate(64);
++                code.globals.put(symbol.key, new Binding(symbol.name, null, null, code));
++            }
++        }
+         RecordSyntax record = new RecordSyntax(type,cd,code,key);
+         if (code.parent == null && code.strict) {
+             Binding binding = new Binding(symbol(name).name,null,"record-name",code); binding.record = record; code.globals.put(key,binding);
+--- a/core/src/main/java/parrot/lang/scheme/Compiler.java
++++ b/core/src/main/java/parrot/lang/scheme/Compiler.java
+@@ -274,7 +274,8 @@
+             if (binding.syntax != null || binding.transformer != null) throw error("Syntax identifier used as a value: " + symbol.name, span);
+             if (binding.owner != null && binding.owner != code.root() && binding.assignment != null)
+                 throw error("Macro exposes an assigned private library binding: " + symbol.name, span);
+-            if(binding.owner!=null&&binding.owner!=code.root())code.root().dependencies.add(binding.owner);
++            if (binding.owner != null && binding.owner != code.root() && !binding.owner.interaction)
++                code.root().dependencies.add(binding.owner);
+             return binding;
+         }
+         if (code.strict) throw error("Unbound identifier: " + symbol.name, span);
+@@ -569,7 +570,8 @@
+         if (value instanceof Datum.Builtin) {
+             Binding binding = ((Datum.Builtin)value).binding;
+             code.globals.put(binding,binding);
+-            if(binding.owner!=null&&binding.owner!=code.root())code.root().dependencies.add(binding.owner);
++            if (binding.owner != null && binding.owner != code.root() && !binding.owner.interaction)
++                code.root().dependencies.add(binding.owner);
+             emit(code,Op.LOAD,binding,span); return;
+         }
+         if (value instanceof Datum.Recursive) {

@@ -37,7 +37,7 @@ impl Realm {
         &self,
         local: &str,
         binding: &crate::libraries::Binding,
-        scope: &mut RecordBindings,
+        scope: &mut RecordScope,
         expansion: &Expansion,
     ) -> Result<()> {
         let (rtd, rcd) = match self.records.get(&binding.canonical) {
@@ -48,8 +48,7 @@ impl Realm {
             None => return Ok(()),
         };
         reserve_record_entry(expansion, local, rtd, rcd)?;
-        scope.insert(local.into(), (rtd.into(), rcd.into()));
-        Ok(())
+        scope.set(local, rtd, rcd, &expansion.cancellation)
     }
 
     pub(super) fn export_record(

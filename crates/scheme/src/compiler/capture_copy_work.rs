@@ -189,7 +189,7 @@ fn reserve(c: &impl CopySource, root: CopyWork<'_>) -> Result<()> {
                     }
                     for scope in &record.initializer_records {
                         charge(c, 64, 1)?;
-                        for (name, (rtd, rcd)) in scope {
+                        for (name, (rtd, rcd)) in scope.iter() {
                             charge(c, 96, 1)?;
                             for name in [name, rtd, rcd] {
                                 text(c, name)?;

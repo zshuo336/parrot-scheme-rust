@@ -73,7 +73,8 @@ fn interaction_snapshot_record_descriptor_bytes() {
     let mut session = InteractionBindings::default();
     session
         .records
-        .insert("r".into(), ("d".repeat(65536), String::new()));
+        .set("r", &"d".repeat(65536), "", &crate::Cancellation::default())
+        .unwrap();
     rejects_then_recovers(session, 32768, 1_000_000);
 }
 
@@ -318,4 +319,22 @@ fn macro_slot_first_write_checks_bytes_and_recovers() {
 #[test]
 fn macro_slot_first_write_checks_work_and_recovers() {
     reject_macro_slot_copy(4 << 20, 32768);
+}
+
+#[test]
+fn interaction_record_descriptors_survive_sibling_declarations_and_failed_submissions() {
+    let mut vm = crate::Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.eval("(import (rnrs)) (define-record-type root-record (fields x))")
+        .unwrap();
+    vm.eval("(define-record-type first (parent root-record) (fields y))")
+        .unwrap();
+    assert!(
+        vm.eval("(define-record-type second (parent absent) (fields))")
+            .is_err()
+    );
+    vm.eval("(define-record-type second (parent root-record) (fields))")
+        .unwrap();
+    let result = vm.eval("(list (eq? (record-type-descriptor root-record) (record-type-descriptor first)) (eq? (record-type-descriptor root-record) (record-type-parent (record-type-descriptor second))) (root-record-x (make-second 42)) (first-y (make-first 21 22)))").unwrap();
+    assert_eq!(result.values, ["(#f #t 42 22)"]);
 }

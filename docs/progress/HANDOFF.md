@@ -1,5 +1,11 @@
 # JVM 对标与 Rust 验收交接
 
+## 同一会话内的记录类型和构造描述符
+
+旧版交互会话连续定义父类型和两个子类型时，后声明的类型可能覆盖父类型的隐藏描述符。Rust 现在把生成标识符的位置保存到会话快照，并共享只读记录表。指定 JVM 的独立修正为每个顶层记录声明保留两个私有绑定。补丁适用于提交 `e97107c7`，与数学参考补丁分别保存。[JVM 补丁](../../patches/jvm/interaction-record-descriptors-e97107c.patch) · [JVM 复验](evidence/power-strict-e97107c-r01-record-session-java-junit-retry/report.json)
+
+远端 std 和 no_std 工作区分别通过 3,596 和 3,016 项。1,450 项 JUnit、4,637 个迁移断言及 493 项 R6RS 义务通过。带补丁的 JVM 重新执行全部 1,380 个共享程序，与本次 Rust 逐项一致。在两种宿主配置下，40 次真实分配拒绝均可在原会话重试。1 MiB 与 16 MiB 的 Cortex-M7 仿真各通过 10 项。[共享程序](evidence/power-strict-e97107c-r01-record-session-patched-corpus-confirmed/report.json) · [候选验收](evidence/power-strict-e97107c-r01-record-session-candidate/report.json) · [构建根接入](evidence/power-strict-e97107c-r01-record-session-integration-queue/report.json)
+
 ## 分页导入表的低内存恢复
 
 `only`、`prefix` 和 `rename` 在 std 和 no_std 下经真实分配调用栈逐次核对，分页存储的 336 次单次或持续拒绝全部返回资源错误。原会话继续读取旧绑定并成功重试。旧实现中已确认有 24 次导入表复制和 24 次库绑定插入在拒绝分配时中止。会话元数据复制另有 24 次中止，继续在 T04-04 跟踪。[故障基线](evidence/power-strict-e97107c-r01-import-tree-node-before/report.json) · [分页存储验收](evidence/power-strict-e97107c-r01-import-paged-copy-recovery/report.json)

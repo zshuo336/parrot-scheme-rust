@@ -14,6 +14,8 @@ mod input_syntax;
 #[cfg(test)]
 mod interaction_snapshot_tests;
 mod realm_bindings;
+mod record_scope;
+use record_scope::RecordScope;
 mod syntax_case;
 pub(crate) use expansion::Expansion;
 mod code_install;
@@ -114,10 +116,11 @@ impl MacroSlots {
 
 #[derive(Clone, Default)]
 struct InteractionBindings {
+    next_generated_identifier: usize,
     imports: crate::libraries::SharedImports,
     globals: BTreeSet<String>,
     syntax: SyntaxScope,
-    records: BTreeMap<String, (String, String)>,
+    records: RecordScope,
 }
 impl Expansion {
     fn reserve_binding_entry(&self, payload: u64, header: usize) -> Result<()> {
@@ -204,7 +207,7 @@ impl InteractionBindings {
             for name in shared.syntax.bindings.keys() {
                 entry(name.len() as u64, core::mem::size_of::<(String, usize)>())?;
             }
-            for (name, (rtd, rcd)) in &shared.records {
+            for (name, (rtd, rcd)) in shared.records.iter() {
                 entry(
                     (name.len() as u64)
                         .saturating_add(rtd.len() as u64)
@@ -607,7 +610,7 @@ pub(crate) struct RecordSetup {
     rcd: String,
     type_expression: Datum,
     constructor_expression: Datum,
-    initializer_records: Vec<BTreeMap<String, (String, String)>>,
+    initializer_records: Vec<RecordScope>,
 }
 #[derive(Clone, Default)]
 struct SyntaxScope {
@@ -765,7 +768,7 @@ pub(crate) struct Compiler<'a> {
     expansion_work: usize,
     macro_expansions: usize,
     binding_uses: Vec<ExpansionUses>,
-    record_scopes: Vec<BTreeMap<String, (String, String)>>,
+    record_scopes: Vec<RecordScope>,
     imports: Option<crate::libraries::SharedImports>,
     globals: BTreeSet<String>,
     global_slots: BTreeMap<String, String>,
@@ -1254,19 +1257,16 @@ async fn compile_with_imports_sliced(
         initializers: BTreeMap::new(),
         reentrant: executor.is_some(),
         executor,
-        record_scopes: vec![
-            crate::conditions::DEFINITIONS
-                .iter()
-                .map(|d| (d.name.into(), (d.name.into(), String::new())))
-                .collect(),
-        ],
+        record_scopes: vec![RecordScope::default()],
     };
     if let Some(session) = session {
         c.imports = Some(session.imports);
+        c.fresh = session.next_generated_identifier;
         c.globals = session.globals;
         c.macro_scopes[0] = session.syntax;
-        c.record_scopes[0].extend(session.records);
+        c.record_scopes[0] = session.records;
     }
+    c.record_scopes[0].include_conditions(c.expansion)?;
     let syntax = input_syntax::program(
         forms,
         &c.expansion.locations,
@@ -1296,7 +1296,7 @@ async fn compile_with_imports_sliced(
     }
     if let Some(imports) = &c.imports {
         if !interactive {
-            c.record_scopes[0].clear();
+            c.record_scopes[0] = RecordScope::default();
         }
         for (name, binding) in imports.iter() {
             c.expansion.cancellation.check()?;
@@ -1317,6 +1317,7 @@ async fn compile_with_imports_sliced(
     c.validate_frozen(steps).await?;
     if interactive {
         let next = InteractionBindings {
+            next_generated_identifier: c.fresh,
             imports: c.imports.take().unwrap_or_default(),
             globals: c.globals,
             syntax: core::mem::take(&mut c.macro_scopes[0]),
@@ -1664,7 +1665,7 @@ impl Compiler<'_> {
         let mut records = BTreeMap::new();
         for scope in &self.record_scopes {
             copy_work::charge(self, 0, 1)?;
-            for (name, pair) in scope {
+            for (name, pair) in scope.iter() {
                 copy_work::entry(self, name)?;
                 copy_work::text(self, &pair.0)?;
                 copy_work::text(self, &pair.1)?;
@@ -1791,7 +1792,7 @@ impl Compiler<'_> {
         self.expansion.reserve_frame(&mut self.macro_scopes)?;
         self.scopes.push(bindings);
         self.locals_function = None;
-        self.record_scopes.push(BTreeMap::new());
+        self.record_scopes.push(RecordScope::default());
         self.macro_scopes.push(SyntaxScope {
             runtime: Some(self.scopes.len() - 1),
             bindings: BTreeMap::new(),
@@ -2109,7 +2110,7 @@ impl Compiler<'_> {
             rcd: rcd.clone(),
             type_expression,
             constructor_expression,
-            initializer_records: self.record_scopes.clone(),
+            initializer_records: RecordScope::snapshot(&self.record_scopes)?,
         };
         let mut out = vec![
             Datum::RecordSetup(crate::syntax::share(setup)?),
@@ -3209,11 +3210,16 @@ impl Compiler<'_> {
                         }
                         self.reserve_name(setup.rtd.clone(), body)?;
                         self.reserve_name(setup.rcd.clone(), body)?;
-                        let descriptor = (self.slot(&setup.rtd), self.slot(&setup.rcd));
-                        self.record_scopes
-                            .last_mut()
-                            .unwrap()
-                            .insert(setup.name.clone(), descriptor);
+                        let descriptor = (
+                            crate::syntax::identifier_text(self.slot_ref(&setup.rtd))?,
+                            crate::syntax::identifier_text(self.slot_ref(&setup.rcd))?,
+                        );
+                        self.record_scopes.last_mut().unwrap().set(
+                            &setup.name,
+                            &descriptor.0,
+                            &descriptor.1,
+                            &self.expansion.cancellation,
+                        )?;
                     }
                     self.expand_body(&expanded, body, nesting + 1, None)?;
                     continue;
@@ -3966,17 +3972,21 @@ impl Compiler<'_> {
             return Err(error("Record definition outside body"));
         }
         // 名称先登记供后续宏引用，初始化表达式仍使用声明前的记录环境。
-        let records =
-            core::mem::replace(&mut self.record_scopes, setup.initializer_records.clone());
+        let records = core::mem::replace(
+            &mut self.record_scopes,
+            RecordScope::snapshot(&setup.initializer_records)?,
+        );
         let result = self.compile_record_initializers(f, setup, depth);
         self.record_scopes = records;
         result?;
         let rtd = self.slot(&setup.rtd);
         let rcd = self.slot(&setup.rcd);
-        self.record_scopes
-            .last_mut()
-            .unwrap()
-            .insert(setup.name.clone(), (rtd, rcd));
+        self.record_scopes.last_mut().unwrap().set(
+            &setup.name,
+            &rtd,
+            &rcd,
+            &self.expansion.cancellation,
+        )?;
         Ok(())
     }
     fn compile_record_initializers(

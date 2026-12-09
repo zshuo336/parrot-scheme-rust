@@ -798,7 +798,7 @@ impl Compiler<'_> {
         let mut records = BTreeSet::new();
         for scope in &self.record_scopes {
             charge(self, 0, 1)?;
-            for binding in scope.values() {
+            for (_, binding) in scope.iter() {
                 entry(self, &binding.0)?;
                 text(self, &binding.1)?;
                 records.insert(binding.clone());
@@ -1411,14 +1411,19 @@ mod transformer_export_budget_tests {
                 ..Expansion::default()
             };
             let mut c = compiler(&limits, &mut expansion);
-            c.record_scopes[0].insert("key".into(), ("outer".into(), "outer".into()));
+            c.record_scopes[0]
+                .set("key", "outer", "outer", &c.expansion.cancellation)
+                .unwrap();
             let fields = if large_rtd {
                 ("t".repeat(65536), "inner".into())
             } else {
                 ("inner".into(), "c".repeat(65536))
             };
-            c.record_scopes
-                .push(BTreeMap::from([("key".into(), fields.clone())]));
+            let mut inner = RecordScope::default();
+            inner
+                .set("key", &fields.0, &fields.1, &c.expansion.cancellation)
+                .unwrap();
+            c.record_scopes.push(inner);
             assert!(matches!(c.syntax_context(), Err(e) if e.kind == ErrorKind::Resource));
             c.expansion.budget = None;
             assert_eq!(c.syntax_context().unwrap().records["key"], fields);
