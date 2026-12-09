@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T10:01:41.977034+00:00",
-  "scope_change": "新增小步 T00-03.18。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "回收已归档版本的远端构建空间",
-  "current_task_id": "T00-03",
-  "current_detail": "清理 6 个已通过 19 道软件发行检查的历史 SDK 的 Cargo debug 缓存，清理前所占 21.48 GiB。并发构建期间文件系统可用空间由 28.65 升至 50.13 GiB。6 份 SDK 归档和原始验收报告清理前后摘要一致。",
+  "updated": "2026-12-09T10:08:58.064106+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.939。移除 0，父任务新增及移除均为 0。",
+  "headline": "核验两种块注释预读窗口的 M7 堆容量",
+  "current_task_id": "T04-03",
+  "current_detail": "Cortex-M7 仿真在 1 MiB 堆上分别运行 48 个列表及向量场景。基线、256 字节、较大窗口成功读取 42/46/46 组，其余输入返回资源条件。两个候选相对基线的可读组新增 4/4，容量回退 0/0。逐项检查布尔值、源码跨度、销毁后活跃字节和栈保护。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 行注释预读版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "231aaa38bc1b1510bc1a85059228c2d19b81b4eac3321377d1af631891841e23"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-soak",
+      "title": "从0.3.0 行注释预读版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9b11a9b9a402c945cf774361706a694d17e757a645aab7e73c57e0c2f9cbebfd"
+    },
+    {
+      "id": "power-strict-e97107c-r01-block-hint-window-m7",
+      "title": "核验两种块注释预读窗口的 M7 堆容量",
+      "detail": "Cortex-M7 仿真在 1 MiB 堆上分别运行 48 个列表及向量场景。基线、256 字节、较大窗口成功读取 42/46/46 组，其余输入返回资源条件。两个候选相对基线的可读组新增 4/4，容量回退 0/0。逐项检查布尔值、源码跨度、销毁后活跃字节和栈保护。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-block-hint-window-m7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c4260bc9e2613e372832b66306bb25d6ad2ada0ffd1a18ca0b1c4cb3087bbe0a"
+    },
     {
       "id": "power-strict-e97107c-r01-release-debug-cache-cleanup",
       "title": "回收已归档版本的远端构建空间",
