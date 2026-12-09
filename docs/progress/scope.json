@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-model-all-4944df6-r01-library-input-promoted",
+  "revision": "jvm-complex-power-e97107c-r01-source",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "079073ba50ec0927bc103d2a4b9aa2c1276985a2fe3d67c7b17e361a6416ec08"
+  "current_jvm_archive_sha256": "865816071bda33acc2c4ca99e86cd8ff198eed9950edba9485598537db4f646d"
 }

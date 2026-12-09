@@ -894,10 +894,12 @@ fn unrounded_log_product(positive: &BigRational, multiplier: &BigRational) -> Bi
             &(offset * multiplier),
         )
     } else {
-        unrounded_product(
-            crate::numeric::log_positive(&Number::Exact(positive.clone())),
-            multiplier,
-        )
+        let shift = positive.numer().bits() as i64 - positive.denom().bits() as i64;
+        let offset = crate::numeric::scale(positive, -shift) - BigRational::one();
+        let mantissa = libm::log1p(crate::binary_float::binary64(&offset));
+        let logarithm = crate::exact_complex_trig::fixed_ln2() * num_bigint::BigInt::from(shift)
+            + BigRational::from_float(mantissa).expect("finite normalized logarithm");
+        logarithm * multiplier
     }
 }
 fn log_product(positive: &BigRational, multiplier: &BigRational) -> f64 {
@@ -912,6 +914,20 @@ fn unrounded_angle_product(
     if b.is_positive() && a.abs() <= b {
         let ratio = a / b;
         let t = Number::Exact(ratio.clone()).as_f64();
+        if t.abs() >= 0.25 {
+            // Reduce about atan(1/2), retaining the fixed-point term through multiplication.
+            let n = ratio.numer().abs();
+            let d = ratio.denom();
+            let residual = BigRational::new((&n << 1) - d, (d << 1) + &n);
+            let half_angle = BigRational::new(
+                num_bigint::BigInt::from(0x76b19c1586ed3da2b7f222f65e1d4681_u128),
+                num_bigint::BigInt::one() << 128,
+            );
+            let correction = libm::atan(crate::binary_float::binary64(&residual));
+            let angle =
+                half_angle + BigRational::from_float(correction).expect("finite reduced angle");
+            return Ok(if ratio.is_negative() { -angle } else { angle } * multiplier);
+        }
         Ok(unrounded_product(
             if t == 0.0 { 1.0 } else { libm::atan(t) / t },
             &(ratio * multiplier),
@@ -1134,11 +1150,11 @@ fn exact_axis_power(
     .exp()
     .number()
 }
-pub(crate) fn power(base: &Number, exponent: &Number) -> Result<Number> {
+pub(crate) fn power(vm: &Vm, base: &Number, exponent: &Number) -> Result<Number> {
     if let (Number::Complex(parts), Number::Exact(q)) = (base, exponent) {
         let (x, y) = (parts.0.as_f64(), parts.1.as_f64());
         if !base.is_exact() && q.is_integer() && x.is_finite() && x > 0.0 && y == 0.0 {
-            let real = power(&Number::Inexact(x), exponent)?;
+            let real = power(vm, &Number::Inexact(x), exponent)?;
             let imaginary = if q.is_zero() {
                 0.0
             } else if q.is_negative() {
@@ -1188,6 +1204,37 @@ pub(crate) fn power(base: &Number, exponent: &Number) -> Result<Number> {
             );
         }
     }
+    if !base.is_exact() {
+        let z = Approx::from(base);
+        let w = Approx::from(exponent);
+        if z.re.is_finite() && z.im.is_finite() {
+            let complex_exponent = matches!(exponent, Number::Complex(_));
+            if exponent.is_exact()
+                && (z.im != 0.0 || exponent.as_integer().is_err())
+                && (complex_exponent || loses_component(exponent))
+            {
+                return exact_base_power(vm, &base.converted(true)?, exponent);
+            }
+            if complex_exponent
+                && !exponent.is_exact()
+                && w.re.is_finite()
+                && w.im.is_finite()
+                && w.im != 0.0
+            {
+                if z.re != 0.0 && z.im != 0.0 {
+                    return exact_base_power(vm, &base.converted(true)?, exponent);
+                }
+                if w.re == 0.0 && z.re.abs().max(z.im.abs()) == 1.0 {
+                    let angle = libm::atan2(z.im, z.re);
+                    return Approx {
+                        re: libm::exp(-angle * w.im),
+                        im: w.re * angle,
+                    }
+                    .number();
+                }
+            }
+        }
+    }
     if base.real().is_ok() && exponent.real().is_ok() {
         let (a, b) = (base.as_f64(), exponent.as_f64());
         if !base.is_exact()
@@ -1207,40 +1254,56 @@ pub(crate) fn power(base: &Number, exponent: &Number) -> Result<Number> {
             .iter()
             .all(|n| n.is_exact() || n.as_f64().is_finite())
     {
-        let (p, q) = (crate::numeric::exact(p)?, crate::numeric::exact(q)?);
-        let (a, b) = base.parts();
-        if a.is_zero() || b.is_zero() {
-            let axis = if b.is_zero() { a } else { b };
-            let magnitude = crate::numeric::exact(axis)?.abs();
-            let phase = if b.is_zero() {
-                if a.compare(&Number::integer(0)) == Some(Ordering::Less) {
-                    BigRational::one()
-                } else {
-                    BigRational::zero()
-                }
-            } else {
-                BigRational::new(
-                    if b.compare(&Number::integer(0)) == Some(Ordering::Less) {
-                        (-1).into()
-                    } else {
-                        1.into()
-                    },
-                    2.into(),
-                )
-            };
-            return exact_axis_power(&magnitude, &phase, &p, &q);
-        }
-        let norm = crate::numeric::exact(&norm(base)?)?;
-        let half_p = crate::numeric::scale(&p, -1);
-        let half_q = crate::numeric::scale(&q, -1);
-        return Approx {
-            re: log_product(&norm, &half_p) - angle_product(b, a, &q)?,
-            im: log_product(&norm, &half_q) + angle_product(b, a, &p)?,
-        }
-        .exp()
-        .number();
+        return exact_base_power(vm, base, exponent);
     }
     logarithm(base)?.mul(Approx::from(exponent)).exp().number()
+}
+
+fn exact_base_power(vm: &Vm, base: &Number, exponent: &Number) -> Result<Number> {
+    let (p, q) = exponent.parts();
+    let (p, q) = (crate::numeric::exact(p)?, crate::numeric::exact(q)?);
+    let (a, b) = base.parts();
+    if a.is_zero() || b.is_zero() {
+        let axis = if b.is_zero() { a } else { b };
+        let magnitude = crate::numeric::exact(axis)?.abs();
+        let phase = if b.is_zero() {
+            if a.compare(&Number::integer(0)) == Some(Ordering::Less) {
+                BigRational::one()
+            } else {
+                BigRational::zero()
+            }
+        } else {
+            BigRational::new(
+                if b.compare(&Number::integer(0)) == Some(Ordering::Less) {
+                    (-1).into()
+                } else {
+                    1.into()
+                },
+                2.into(),
+            )
+        };
+        return exact_axis_power(&magnitude, &phase, &p, &q);
+    }
+    let norm = crate::numeric::exact(&norm(base)?)?;
+    let half_p = crate::numeric::scale(&p, -1);
+    let half_q = crate::numeric::scale(&q, -1);
+    let growth = unrounded_log_product(&norm, &half_p) - unrounded_angle_product(b, a, &q)?;
+    let phase = unrounded_log_product(&norm, &half_q) + unrounded_angle_product(b, a, &p)?;
+    let angle = crate::binary_float::binary64(&phase);
+    if angle.abs() <= core::f64::consts::TAU && !phase.is_zero() {
+        let reduced = crate::reduced_angle::ReducedAngle::new(
+            &Number::Exact(phase),
+            vm.heap.budget.as_ref(),
+            Some(&vm.cancellation),
+        )?;
+        return crate::exact_complex_trig::project(vm, "exp", &Number::Exact(growth), &reduced);
+    }
+    Approx {
+        re: crate::binary_float::binary64(&growth),
+        im: angle,
+    }
+    .exp()
+    .number()
 }
 fn logarithm(n: &Number) -> Result<Approx> {
     if n.is_exact() && !n.is_zero() {

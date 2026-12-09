@@ -339,7 +339,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
             && ns[0].compare(&Number::integer(0)) == Some(core::cmp::Ordering::Less);
     let exact_power = name == "expt" && ns[0].is_exact() && ns[1].as_integer().is_ok();
     if name == "expt" && !exact_power {
-        return Action::return_values([vm.num(crate::complex::power(&ns[0], &ns[1])?)?]);
+        return Action::return_values([vm.num(crate::complex::power(vm, &ns[0], &ns[1])?)?]);
     }
     if complex && !exact_power {
         if matches!(ns[0], Number::Complex(_))

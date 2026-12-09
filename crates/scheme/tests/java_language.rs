@@ -22431,3 +22431,43 @@ fn java_1571_logarithmbasetest_divisionrecoversthesmallcomponentandthesideoftheb
         "(#t #t #t #t)",
     );
 }
+
+#[test]
+fn java_1572_complexnumbertest_finitecomplexpowerskeepexactexponentsoutsidebinary64_1() {
+    check(
+        "ComplexNumberTest#finiteComplexPowersKeepExactExponentsOutsideBinary64/1",
+        "(import (rnrs)) (define n (expt 2 1050)) (define z (make-rectangular 1.0 (inexact (/ n)))) (define (near? x y) (< (magnitude (- x y)) 1e-14)) (list (near? (expt z n) (exp +i)) (near? (expt z (- n)) (exp -i)) (near? (expt z (make-rectangular 0 n)) (exp -1)) (near? (expt z (make-rectangular n n)) (exp -1+i)))",
+        "write",
+        "(#t #t #t #t)",
+    );
+}
+
+#[test]
+fn java_1573_complexnumbertest_pureimaginarypowerspreservethesignofthezerophaseontheunitaxes_1() {
+    check(
+        "ComplexNumberTest#pureImaginaryPowersPreserveTheSignOfTheZeroPhaseOnTheUnitAxes/1",
+        "(import (rnrs)) (define (neg? z p) (eqv? (imag-part (expt z p)) -0.0)) (list (neg? -1.0i 0.0+2.0i) (neg? +1.0i -0.0+2.0i) (not (neg? -1.0i -0.0+2.0i)) (not (neg? +1.0i 0.0+2.0i)))",
+        "write",
+        "(#t #t #t #t)",
+    );
+}
+
+#[test]
+fn java_1574_complexnumbertest_floatingexponentkeepsthesmallimaginarycomponentnearone_1() {
+    check(
+        "ComplexNumberTest#floatingExponentKeepsTheSmallImaginaryComponentNearOne/1",
+        "(import (rnrs)) (define n (expt 2 900)) (define d (inexact (/ n))) (define z (make-rectangular 1.0 d)) (define exponent (make-rectangular 0.0 (inexact n))) (< 0.1839397205857211 (/ (imag-part (expt z exponent)) d) 0.1839397205857213)",
+        "write",
+        "#t",
+    );
+}
+
+#[test]
+fn java_1575_complexnumbertest_imaginarypowersscalethephasebeforesubnormalrounding_1() {
+    check(
+        "ComplexNumberTest#imaginaryPowersScaleThePhaseBeforeSubnormalRounding/1",
+        "(import (rnrs)) (define n (expt 2 1074)) (define d (inexact (/ n))) (define z (make-rectangular 1.0 (- d))) (list (eqv? (imag-part (expt z (make-rectangular 0 n))) d) (eqv? (imag-part (expt z (make-rectangular 0 (- n)))) -0.0))",
+        "write",
+        "(#t #t)",
+    );
+}

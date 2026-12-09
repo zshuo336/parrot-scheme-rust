@@ -16,7 +16,7 @@
     "core/src/test/java/parrot/lang/scheme/CompilationCancellationTest.java": "ac2509414b8415fe002f484c2399a829854c55f8d66609937f67c804c57a1bf9",
     "core/src/test/java/parrot/lang/scheme/CompilationInspectorTest.java": "fecf8a27415d7449ab311940d916884b926f8af6643fe845dab3213312ae9775",
     "core/src/test/java/parrot/lang/scheme/CompilationResourceTest.java": "59455e49f5fdfed361a1ca738a506d714ae3036c4ff1aa0e9991b130e38fcffc",
-    "core/src/test/java/parrot/lang/scheme/ComplexNumberTest.java": "9ff0d6e8620900a98525bf7b569154ad52d8440df5aa6dc226c36595c3b6cd4c",
+    "core/src/test/java/parrot/lang/scheme/ComplexNumberTest.java": "5b14a384a8badc09ee5bc5350151edb34db8a4449f64203207a42fad6711f778",
     "core/src/test/java/parrot/lang/scheme/ConditionContractTest.java": "7b2eb58c4108e247f3d2fe2e5e8a1b09592893b5770b3ce3279438aab0449cb5",
     "core/src/test/java/parrot/lang/scheme/ContinuationStackIsolationTest.java": "e3720f8f86809102266b2bef739208fc5869f0ccc24ea28e0d7625d1484eafe4",
     "core/src/test/java/parrot/lang/scheme/ControlDepthTest.java": "9b75a585026610453a3248264012480c847f1736f4a6dcfe31e39ef5f77fb998",

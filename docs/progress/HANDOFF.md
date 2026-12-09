@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 复数幂极端指数与相位验收
+
+e97107c 的四个复数幂回归从全部失败修复至全部通过。原版和确定性 JVM 各 1,450 个方法、Rust std 3,551 项、no_std 2,972 项、迁移断言 4,637 项、规范义务 493 项和共享程序 1,374 个全部通过。 [合批验收](evidence/jvm-complex-power-e97107c-r01-accepted/report.json)
+
 ## 库登记取消、交互重试和宿主参数边界
 
 当前候选对齐外部取消信号、库登记重试和 UTF-8 程序参数上限。std 3,547 项、no_std 2,968 项、迁移断言 4,633 项、规范义务 493 项和共享程序 1,374 个均通过。 [合批验收](evidence/jvm-model-all-4944df6-r01-library-input-accepted/report.json) · [故障复现](evidence/jvm-model-all-4944df6-r01-library-input-before/report.json) · [修复验证](evidence/jvm-model-all-4944df6-r01-library-input-focused/report.json)

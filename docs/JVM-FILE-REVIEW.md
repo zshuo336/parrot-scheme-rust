@@ -1,5 +1,9 @@
 # JVM 实现文件逐项审查
 
+## e97107c 的语言与测试复核
+
+e97107c 的四个复数幂回归从全部失败修复至全部通过。原版和确定性 JVM 各 1,450 个方法、Rust std 3,551 项、no_std 2,972 项、迁移断言 4,637 项、规范义务 493 项和共享程序 1,374 个全部通过。 [合批验收](progress/evidence/jvm-complex-power-e97107c-r01-accepted/report.json)
+
 ## 4944df6 的语言与 SDK 复核
 
 按指定 JVM 上游 4944df6 的 602 个文件核对语言基线。两版 JVM 各通过 1,446 个 JUnit 方法，Rust 核验 4,633 个迁移断言、493 条规范义务和 1,374 个双 VM 共享程序。官方模型的 338 个源行中，315 个指定终态全部通过 Rust 与 JVM 核对，22 个未指定，1 个发散。 [合批验收](progress/evidence/jvm-model-all-4944df6-r01-accepted/report.json)

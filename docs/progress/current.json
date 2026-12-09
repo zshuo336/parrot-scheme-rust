@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T05:14:36.566658+00:00",
-  "scope_change": "新增小步 T04-03.237。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "启用已验收的库登记与引擎修订",
-  "current_task_id": "T04-03",
-  "current_detail": "远端已启用七个已验收源码文件，新登记库、交互状态、取消和程序参数边界随源码及索引一起核验。",
+  "updated": "2026-12-09T05:23:36.055385+00:00",
+  "scope_change": "新增小步 T00-02.48。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "启用 e97107c 复数幂语义与当前 JVM 快照",
+  "current_task_id": "T00-02",
+  "current_detail": "指定 JVM 目录的 e97107c 和 Rust 四个变更文件已启用，迁移映射、规范索引、数学参考配方及 11 份合批记录已逐件校验。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,175 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-complex-power-e97107c-r01-source",
+      "title": "启用 e97107c 复数幂语义与当前 JVM 快照",
+      "detail": "指定 JVM 目录的 e97107c 和 Rust 四个变更文件已启用，迁移映射、规范索引、数学参考配方及 11 份合批记录已逐件校验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2b5d6a50250dca878ed402607ad6896d8c3bbe1ce901238e5f7fcaffc26bad51"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-accepted",
+      "title": "合批验收 0.2.8-rc.1 的复数幂与上游全量语言测试",
+      "detail": "e97107c 的四个复数幂回归从全部失败修复至全部通过。原版和确定性 JVM 各 1,450 个方法、Rust std 3,551 项、no_std 2,972 项、迁移断言 4,637 项、规范义务 493 项和共享程序 1,374 个全部通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ac5cf0f78988e1c6cf4f5ce1a6651fae32066139df63c3aa3871ce4d36403622"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-modelkit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "4944df6 版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-modelkit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "508cbdc00f8a504f10965edb070d45d68ca52da9aa19136c7654028a60e9554c"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-sdk-offline",
+      "title": "离线构建 0.2.8-rc.1 的三个 SDK 示例",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-sdk-offline/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d8703f50762ad2e8b889db3f7cd42f6685b2c01143501f9c0f46e576ff966c0d"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-differential",
+      "title": "复验新 JVM 快照的双 VM 共享程序",
+      "detail": "差分 1374/1374 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ad0e62b6c9d520aa8cb424dee712592aa45ac0d7948dee46ba4d322165fea4e6"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-modelkit-soak",
+      "title": "从4944df6 版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-modelkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5257d25a696dd669db087b7e5382058b2f6dd99620771e8af0a82975c46bb51a"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-standard",
+      "title": "核对新快照的 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b9df65a7693f3015830dcd00456096897569944c68330b9b7215001ae5dcb63c"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-migration",
+      "title": "核对新上游的 4,637 条迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3bf57525c51df5a79d6fb87b1cece0776e45c59f1cdae06a40b8728aac126023"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-models",
+      "title": "逐行核对 R6RS 附录 A 全部 338 个模型程序",
+      "detail": "附录 A 的 13 个分组共 338 个独立源行，315 个指定终态通过 Rust 与 JVM 逐项验证，另外 22 个未指定终态和 1 个发散程序均保留了源行。Chez 偏离模型的源行为 [305, 308, 434]。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-models/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e0b4cfb0e436aa9b47aaba41843fac813fddff1592510a9a3054dc6aede35b82"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-core",
+      "title": "逐名核对复数幂修订的 core 回归",
+      "detail": "自动测试 2972/2972 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bdda81973e29c244eced9da376e96e800e1cbfaee8ea26546ac42de55bf67011"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-std",
+      "title": "逐名核对复数幂修订的 std 回归",
+      "detail": "自动测试 3551/3551 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c5add29997bf1e2055c450c4ac103ce46fd1e58e05289205a30f16966c959d2e"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-power-fixed",
+      "title": "修复复数幂的相位精度和有符号零",
+      "detail": "修复复数幂的相位精度和有符号零。已逐一核对四个迁移方法的原始输入、预期结果和执行名称。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-power-fixed/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "426c4597f7b718ad31c249d8fd57746c2ca0b662553c03fe1ccaba008e7c9dd4"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-power-before",
+      "title": "复现四个新 JVM 用例与 Rust 的差异",
+      "detail": "复现四个新 JVM 用例与 Rust 的差异。已逐一核对四个迁移方法的原始输入、预期结果和执行名称。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-power-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "524751e0ce5ecc95971fba4104fbf0c7ab4b99a3850e82555cf32295471276cb"
+    },
     {
       "id": "jvm-model-all-4944df6-r01-library-input-promoted",
       "title": "启用已验收的库登记与引擎修订",

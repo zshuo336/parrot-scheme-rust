@@ -44,6 +44,14 @@ fn negate(vm: &Vm, value: &BigRational) -> Result<BigRational> {
     Ok(-value)
 }
 
+/// floor(ln(2) * 2^128) / 2^128, shared by logarithm and exponential reduction.
+pub(crate) fn fixed_ln2() -> BigRational {
+    BigRational::new(
+        BigInt::from(0xb17217f7d1cf79abc9e3b39803f2f6af_u128),
+        BigInt::one() << 128,
+    )
+}
+
 fn exp_times(vm: &Vm, growth: &BigRational, factor: &BigRational, shift: i64) -> Result<f64> {
     if factor.is_zero() {
         return Ok(0.0);
@@ -59,11 +67,7 @@ fn exp_times(vm: &Vm, growth: &BigRational, factor: &BigRational, shift: i64) ->
         return Ok(0.0_f64.copysign(sign));
     }
     let k = libm::rint(x / core::f64::consts::LN_2) as i64;
-    // floor(log(2)*2^128)/2^128 retains the residual when exp(x) alone would overflow.
-    let ln2 = BigRational::new(
-        BigInt::from(0xb17217f7d1cf79abc9e3b39803f2f6af_u128),
-        BigInt::one() << 128,
-    );
+    let ln2 = fixed_ln2();
     let integral = product(vm, &BigRational::from_integer(k.into()), &ln2)?;
     charge(vm, growth, &integral)?;
     let residual = rounded(&(growth - integral));
