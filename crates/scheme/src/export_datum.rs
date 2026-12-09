@@ -176,7 +176,25 @@ pub(super) fn export(vm: &Vm, value: &Value, eval: bool) -> Result<Datum> {
     let mut frames = Vec::new();
     let mut path = super::printer::ActivePath::default();
     let mut work = 0;
-    const CYCLE: &str = "Cyclic value cannot cross datum boundary";
+    fn invalid_eval_datum() -> Error {
+        Error::try_message(
+            ErrorKind::Assertion,
+            "Value has no eval datum representation",
+        )
+    }
+    let enter = |path: &mut super::printer::ActivePath, id| {
+        if eval {
+            path.enter(id, None, "Cyclic eval datum")
+                .map_err(|mut error| {
+                    if error.kind == ErrorKind::Assertion {
+                        error.kind = ErrorKind::Syntax;
+                    }
+                    error
+                })
+        } else {
+            path.enter(id, None, "Cyclic value cannot cross datum boundary")
+        }
+    };
     // Builders preserve left-to-right traversal and keep cdr chains at one depth.
     'visit: loop {
         let (value, depth) = next;
@@ -194,12 +212,7 @@ pub(super) fn export(vm: &Vm, value: &Value, eval: bool) -> Result<Datum> {
             ));
         }
         let mut result = match &value {
-            Value::Unspecified if eval => {
-                return Err(Error::try_message(
-                    ErrorKind::Assertion,
-                    "Value has no eval datum representation",
-                ));
-            }
+            Value::Unspecified if eval => return Err(invalid_eval_datum()),
             Value::Unspecified => Datum::Unspecified,
             Value::Nil => Datum::list(Vec::new()),
             Value::Boolean(b) => Datum::Boolean(*b),
@@ -215,7 +228,7 @@ pub(super) fn export(vm: &Vm, value: &Value, eval: bool) -> Result<Datum> {
             }
             Value::Object(id) => {
                 vm.export_workspace(0, 64)?;
-                path.enter(*id, None, CYCLE)?;
+                enter(&mut path, *id)?;
                 let result = match vm.heap.get(&value)? {
                     Object::Number(n) => Datum::Number(if vm.running {
                         crate::runtime_costs::copy_number(vm, n)?
@@ -294,6 +307,7 @@ pub(super) fn export(vm: &Vm, value: &Value, eval: bool) -> Result<Datum> {
                         next = (car.clone(), depth + 1);
                         continue 'visit;
                     }
+                    _ if eval => return Err(invalid_eval_datum()),
                     _ => {
                         return Err(Error::try_message(
                             ErrorKind::Type,
@@ -304,6 +318,7 @@ pub(super) fn export(vm: &Vm, value: &Value, eval: bool) -> Result<Datum> {
                 path.leave(*id);
                 result
             }
+            _ if eval => return Err(invalid_eval_datum()),
             _ => {
                 return Err(Error::try_message(
                     ErrorKind::Type,
@@ -363,7 +378,7 @@ pub(super) fn export(vm: &Vm, value: &Value, eval: bool) -> Result<Datum> {
                                 .saturating_add(core::mem::size_of::<usize>())
                                 .saturating_add(core::mem::size_of::<Datum>()),
                         )?;
-                        path.enter(id, None, CYCLE)?;
+                        enter(&mut path, id)?;
                         ids.try_reserve(1).map_err(|_| allocation())?;
                         values.try_reserve(1).map_err(|_| allocation())?;
                         ids.push(id);

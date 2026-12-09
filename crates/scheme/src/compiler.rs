@@ -4224,7 +4224,7 @@ impl Compiler<'_> {
             }
             Some("define") => {
                 if !definition {
-                    return Err(error("Definition is not allowed in expression context"));
+                    return Err(error("Definition outside a body definition context"));
                 }
                 let (name, rhs) = self.definition(args)?;
                 self.expr(f, &rhs, false, depth + 1)?;
@@ -4266,7 +4266,10 @@ impl Compiler<'_> {
                             .as_ref()
                             .is_some_and(|imports| imports.contains_key(&name))
                 {
-                    return Err(error("Cannot assign imported binding"));
+                    return Err(Error::try_formatted_message(
+                        ErrorKind::Compile,
+                        format_args!("Cannot assign an imported binding: {name}"),
+                    ));
                 }
                 self.expr(f, &args[1], false, depth + 1)?;
                 let slot = if let Datum::Identifier(_) = &args[0] {

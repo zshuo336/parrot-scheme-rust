@@ -1632,6 +1632,29 @@ impl Vm {
             state: SubmissionState::Reading,
         })
     }
+    pub(crate) fn condition_error_text(&self, failure: Error) -> Result<Vec<char>> {
+        use core::fmt::{self, Write};
+        struct Characters(Vec<char>);
+        impl Write for Characters {
+            fn write_str(&mut self, text: &str) -> fmt::Result {
+                self.0
+                    .try_reserve(text.chars().count())
+                    .map_err(|_| fmt::Error)?;
+                self.0.extend(text.chars());
+                Ok(())
+            }
+        }
+        let failure = self.locate_error(failure);
+        let mut output = Characters(Vec::new());
+        if let Some(span) = &failure.span {
+            write!(output, "{span} [{}] ", failure.kind.code())
+                .map_err(|_| Error::allocation_failed("Condition location allocation failed"))?;
+        }
+        output
+            .write_str(&failure.message)
+            .map_err(|_| Error::allocation_failed("Condition message allocation failed"))?;
+        Ok(output.0)
+    }
     fn locate_error(&self, failure: Error) -> Error {
         if failure.span.is_some() || failure.diagnostic_allocation_failed {
             return failure;
@@ -2202,14 +2225,8 @@ impl Vm {
                 let condition = if let Some(condition) = &error.condition {
                     self.roots.get(condition)?
                 } else {
-                    let error = self.locate_error(error);
-                    let message = match &error.span {
-                        Some(span) => {
-                            alloc::format!("{span} [{}] {}", error.kind.code(), error.message)
-                        }
-                        None => error.message,
-                    };
-                    self.failure_condition(kind, &message, None, &[])?
+                    let chars = self.condition_error_text(error)?;
+                    self.failure_condition_chars(kind, chars, None, &[])?
                 };
                 self.raise(condition, false)?;
                 self.diagnostic_frame = None;

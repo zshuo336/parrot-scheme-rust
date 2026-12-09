@@ -3,7 +3,7 @@ use crate::{
     heap::{Object, Value},
     libraries::{self, Imports},
     primitives::Action,
-    vm::Vm,
+    vm::{Vm, return_bundle},
 };
 use alloc::{vec, vec::Vec};
 
@@ -19,13 +19,7 @@ fn datum(vm: &Vm, v: &Value) -> Result<Datum> {
     vm.cancellation
         .check()
         .map_err(|error| error.with_span(vm.debug_event().source))?;
-    vm.export_eval(v).map_err(|e| {
-        if e.message == "Cyclic value cannot cross datum boundary" {
-            Error::try_message(ErrorKind::Syntax, "Cyclic eval datum")
-        } else {
-            e
-        }
-    })
+    vm.export_eval(v)
 }
 
 #[cfg(all(test, feature = "std"))]
@@ -221,36 +215,47 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         });
         return Action::return_values([vm.heap.alloc(Object::EvaluationEnvironment(all))?]);
     }
-    let imports = match vm.heap.get(&args[1])? {
-        Object::EvaluationEnvironment(imports) => imports.clone(),
+    let imports = match vm.heap.get_optional(&args[1]) {
+        Some(Object::EvaluationEnvironment(imports)) => imports.clone(),
         _ => {
             return Err(Error::try_message(
                 ErrorKind::Assertion,
-                "Expected evaluation environment",
+                "Expected eval environment",
             ));
         }
     };
-    let expression = datum(vm, &args[0])?;
-    let mut expansion = vm.expansion.take_for_compilation();
-    let limits = vm.limits.clone();
-    let realm = vm.realm.clone();
-    let program = compiler::compile_expression(
-        &expression,
-        &limits,
-        imports,
-        realm,
-        &mut expansion,
-        Some(vm),
-    );
-    vm.expansion = expansion;
+    let program = datum(vm, &args[0]).and_then(|expression| {
+        let mut expansion = vm.expansion.take_for_compilation();
+        let limits = vm.limits.clone();
+        let realm = vm.realm.clone();
+        let compiled = compiler::compile_expression(
+            &expression,
+            &limits,
+            imports,
+            realm,
+            &mut expansion,
+            Some(vm),
+        );
+        vm.expansion = expansion;
+        compiled
+    });
     let program = match program {
         Ok(program) => program,
-        Err(e) if matches!(e.kind, ErrorKind::Compile | ErrorKind::Syntax) => {
-            let failure =
-                vm.failure_condition("&syntax", &e.message, Some(Value::symbol("eval")?), &[])?;
-            let syntax = vm.condition("&syntax", vec![args[0].clone(), Value::Boolean(false)])?;
-            let failure = vm.heap.alloc(Object::Condition(vec![syntax, failure]))?;
-            return Ok(Action::Raise(failure, false));
+        Err(e)
+            if e.condition.is_none()
+                && matches!(e.kind, ErrorKind::Compile | ErrorKind::Syntax) =>
+        {
+            let chars = vm.condition_error_text(e)?;
+            let message = vm.heap.alloc(Object::String(chars, false))?;
+            let message = vm.condition("&message", return_bundle([message])?)?;
+            let syntax = vm.condition(
+                "&syntax",
+                return_bundle([args[0].clone(), Value::Boolean(false)])?,
+            )?;
+            let failure = vm
+                .heap
+                .alloc(Object::Condition(return_bundle([syntax, message])?))?;
+            return Ok(Action::RaiseCoded(failure, ErrorKind::Syntax));
         }
         Err(e) => return Err(e),
     };

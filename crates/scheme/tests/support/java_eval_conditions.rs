@@ -120,3 +120,59 @@ fn nested_eval_preserves_syntax_classification() {
         "(#f #t)"
     );
 }
+
+#[test]
+fn eval_preserves_simple_syntax_and_message_components_and_original_form() {
+    let mut vm = Vm::default();
+    for expr in [
+        "'(if #t)",
+        "'(set! + 42)",
+        "'(define x 1)",
+        "(let ((v (vector 0))) (vector-set! v 0 v) v)",
+        "(let ((p (list 0))) (set-cdr! p p) p)",
+    ] {
+        let code = format!("(import (rnrs) (rnrs eval) (rnrs mutable-pairs))
+          (let ((expr {expr}) (env (environment '(rnrs))))
+            (guard (c (else
+              (let ((parts (simple-conditions c)))
+               (list (length parts) (syntax-violation? (car parts))
+                     (message-condition? (cadr parts)) (who-condition? c)
+                     (irritants-condition? c) (eq? expr (syntax-violation-form c))
+                     (syntax-violation-subform c) (positive? (string-length (condition-message c)))))))
+              (eval expr env)))");
+        assert_eq!(
+            vm.eval(&code).unwrap().values,
+            ["(2 #t #t #f #f #t #f #t)"],
+            "{expr}"
+        );
+        let failure = vm.eval(&format!("(import (rnrs) (rnrs eval) (rnrs mutable-pairs)) (eval {expr} (environment '(rnrs)))")).unwrap_err();
+        assert_eq!(
+            failure.kind,
+            parrot_scheme_rust::ErrorKind::Syntax,
+            "{expr}"
+        );
+    }
+}
+
+#[test]
+fn invalid_eval_objects_and_environments_raise_assertions() {
+    let mut vm = Vm::default();
+    for call in [
+        "(eval 7 #f)",
+        "(eval 7 (list 1))",
+        "(eval + env)",
+        "(eval (list 'quote (vector env)) env)",
+    ] {
+        let failure = vm
+            .eval(&format!(
+                "(import (rnrs) (rnrs eval)) (let ((env (environment '(rnrs)))) {call})"
+            ))
+            .unwrap_err();
+        assert_eq!(
+            failure.kind,
+            parrot_scheme_rust::ErrorKind::Assertion,
+            "{call}"
+        );
+    }
+    assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+}

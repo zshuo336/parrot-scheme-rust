@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T18:22:31.587887+00:00",
-  "scope_change": "更新 T06-04.1143 为已移除，其 19 项验收归入 T06-04.1164。父任务无增删。",
-  "headline": "合并条件分片和记录名修订的制品回归",
+  "updated": "2026-12-09T18:43:21.646395+00:00",
+  "scope_change": "新增小步 T06-04.1184。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "安排 eval 源码接入远端构建根",
   "current_task_id": "T06-04",
-  "current_detail": "条件列表分片版尚在排队，其 19 项制品检查并入包含该修订的记录类型名候选，保留两个候选各自的工作区、仿真及正文摘要。",
+  "current_detail": "eval 源码已通过两种工作区及 JVM 复验。等待前一批记录类型名的制品验收释放源码锁后接入。后续制品检查与仍在推进的可靠性修订合批。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,188 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-eval-syntax-queue",
+      "title": "安排 eval 源码接入远端构建根",
+      "detail": "eval 源码已通过两种工作区及 JVM 复验。等待前一批记录类型名的制品验收释放源码锁后接入。后续制品检查与仍在推进的可靠性修订合批。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-syntax-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eb3fc4ac9d24a873a7213c7d92717c6a19d46914d54329441774489990b82689"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-syntax-candidate",
+      "title": "验收 eval 的条件分量、位置和宿主错误码",
+      "detail": "指定 JVM 的 36 个专项程序与 Rust 输出、错误码及全部返回值相符，原有 21 项差异已修复。工作区 std 3,588 项、no_std 3,008 项通过，1,380 个共享程序一致。本批另核对 4,637 个迁移断言、493 条规范义务和五项质量检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-syntax-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e1af415cb99203201461f7fa64007179017ccb0ea79250df09de935da1ec6a42"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-syntax-replay",
+      "title": "重放 eval 修订后的共享语言程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-syntax-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "85e7156328a059a9d0b5ba60ab5e75a44b6cc37b3d13f7ed991688e18d8d09cc"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-syntax-standard",
+      "title": "核对 eval 修订所用 JVM 与 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-syntax-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "42d758c4969d56eb0d790449f871cd161639e0851cd6d442524598279374ac63"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-syntax-m7-full-r01",
+      "title": "验证 Cortex-M7 16 MiB 堆的 eval 异常与原 VM 重试",
+      "detail": "16 MiB 堆中，36/36 个程序的结果或未捕获错误码与指定 JVM 一致。每个程序结束后原 VM 可重新求值，销毁后活跃堆归零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-syntax-m7-full-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1c5d1e630baf167f60c18535073ca126307ed212278427b829f5f2d629542c9e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-syntax-m7-small-r01",
+      "title": "验证 Cortex-M7 1 MiB 堆的 eval 异常与原 VM 重试",
+      "detail": "1 MiB 堆中，36/36 个程序的结果或未捕获错误码与指定 JVM 一致。每个程序结束后原 VM 可重新求值，销毁后活跃堆归零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-syntax-m7-small-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "377fcacc9fdf6ad315108edf4bfebd6e7bbef08088d3069339237bf579c5150f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-syntax-migration",
+      "title": "逐项核对 eval 修订后的 JVM 断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-syntax-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3f08b65c31e106fe8131b2fd34535b974b0720b992e29ec2b90cc359755bc396"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-syntax-core",
+      "title": "核对 eval 修订后的 core 工作区",
+      "detail": "自动测试 3008/3008 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-syntax-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1e9e2fffa25e3dc55edcfbfd1db0b1366cf62f73e8463e157f61b90efcaa24cd"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-syntax-std",
+      "title": "核对 eval 修订后的 std 工作区",
+      "detail": "自动测试 3588/3588 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-syntax-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8fb6b2c7287c6c3cff9cf82a761ce8f0223ad9fbf1b2e621b6d4552a3556870f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-syntax-identity",
+      "title": "逐项核验 eval 可观察的条件对象",
+      "detail": "eval 36 个程序的修复复验归入 T06-04.1177，另保留启动记录名制品的 T06-04.1165。两份差分原件可分别核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-syntax-identity/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e31584ccca4355d0f910d6cff0710c5318f5db0ec469407fa1d60ecdfe3ad2a6"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-syntax-after",
+      "title": "逐项核验 eval 可观察的条件对象",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-syntax-after/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "51a2fdd682b80197d4bc2cc7c4063bf13fbec63728340f7f754ebaa497f25f93"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-syntax-before",
+      "title": "逐项核验 eval 可观察的条件对象",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-syntax-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2891d06e8229dfc4a4da5de1c16941a82a61c6bcd0501a852861a0b6e075c231"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-name-value-coverage",
+      "title": "核对所有内建条件类型名的值位置、描述符及遮蔽",
+      "detail": "28 个内建条件类型分别核对 9 种源码形式，另含 3 项自定义记录。JVM 与本次 Rust 逐项符合预期 255/255，旧 Rust 有 112 个结果不同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-name-value-coverage/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b11498bfad1c4d029f53832edd31c0840f251f8f30bdeea6550dcf2200628af2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-sdk-debug-cache-dec10",
+      "title": "回收旧 SDK 验收后的调试编译缓存",
+      "detail": "已核对原源码 SDK 归档及其成功收据，清理 91 个闲置 Cargo 调试依赖目录中的 7,274 个可重建文件，按实际占用块合计 41.46 GiB。结束时构建机可用 75.74 GiB。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-sdk-debug-cache-dec10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b0512d75c2545d4ce61326693443c5596eaf88dde826d487e62b48e836bbb349"
+    },
     {
       "id": "power-strict-e97107c-r01-record-name-release-merged",
       "title": "移除条件列表分片版单独打包",

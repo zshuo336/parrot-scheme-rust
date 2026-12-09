@@ -1,5 +1,11 @@
 # JVM 对标与 Rust 验收交接
 
+## 动态求值的条件对象
+
+`eval` 在编译输入或转换循环输入时遇到语法错误，会按顺序提供 `&syntax` 和 `&message` 两个简单条件。`syntax-violation-form` 返回原始输入对象。宿主可以用 `syntax` 错误码识别未捕获的条件。无效环境和不可作为 datum 的过程返回 `assertion`。[修复前的 21 项差异](evidence/power-strict-e97107c-r01-eval-syntax-before/report.json) · [36 个程序的修复复验](evidence/power-strict-e97107c-r01-eval-syntax-after/report.json)
+
+本轮在指定 JVM 的同一快照上核对了 4,637 个迁移断言和 493 条规范义务。Cortex-M7 仿真的 1 MiB 与 16 MiB 两种堆配置各通过 36 个程序，每项均在原 VM 重试并检查销毁后的活跃堆。[候选验收](evidence/power-strict-e97107c-r01-eval-syntax-candidate/report.json) · [1 MiB 堆](evidence/power-strict-e97107c-r01-eval-syntax-m7-small-r01/report.json) · [16 MiB 堆](evidence/power-strict-e97107c-r01-eval-syntax-m7-full-r01/report.json)
+
 ## 记录类型名与条件访问器
 
 类型名 `&warning` 用于记录语法。以普通表达式求值会产生编译错误，读取描述符应写 `(record-type-descriptor &warning)`。词法变量可以遮蔽同名类型。指定 JVM 与 Rust 的 53 个比较程序中，旧 Rust 的 16 个差异已修复。向 `condition-accessor` 传入非法过程时，现在直接检查类型并借用刺激物。双配置在前置运行时修订上完成 72 次内存拒绝。合并候选另在 Cortex-M7 的 1 MiB 与 16 MiB 堆上逐分配点验证资源错误、原 VM 重试与释放。[编译与语义](evidence/power-strict-e97107c-r01-record-name-language-edges/report.json) · [内存恢复](evidence/power-strict-e97107c-r01-record-accessor-focused/report.json)
