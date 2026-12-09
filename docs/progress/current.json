@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T04:07:44.646337+00:00",
-  "scope_change": "新增小步 0。更新小步 T04-04.22。移除 0，父任务新增及移除均为 0。",
-  "headline": "合批重放五组复制测试并核对当前 SDK 调用清单",
-  "current_task_id": "T04-04",
-  "current_detail": "在同一发行包上合批重跑五组类型复制测试。std 执行 112 次、no_std 执行 109 次，零堆申请，十个独立进程各命中一次对照拒绝。逐位置关联本版 MIR 后，默认配置待核验从 674 降至 532，无默认特性从 642 降至 500。",
+  "updated": "2026-12-09T04:43:26.472948+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.809。移除 0，父任务新增及移除均为 0。",
+  "headline": "复现库登记和引擎创建时的取消顺序差异",
+  "current_task_id": "T04-03",
+  "current_detail": "Rust 复现库源计量和读取忽略取消、Fiber 先解析无效库，以及预取消交互会话仍成功初始化。分别在原版及确定性 JVM 运行同一包外宿主，核对取消、参数优先级和 UTF-8 边界六种结果。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,162 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "错误消息恢复版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "18f0491cee2514e96656e6c4b518540c18105764187829790762ff64552e9894"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-soak",
+      "title": "从错误消息恢复版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "721e029b11a9d864bfd43464feb5f740a66f044240581e961f54aec448a96c45"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-library-input-before",
+      "title": "复现库登记和引擎创建时的取消顺序差异",
+      "detail": "Rust 复现库源计量和读取忽略取消、Fiber 先解析无效库，以及预取消交互会话仍成功初始化。分别在原版及确定性 JVM 运行同一包外宿主，核对取消、参数优先级和 UTF-8 边界六种结果。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-library-input-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6f1491566cebee758c5e5c482e1d20b29bcfece436e670d6c34e7ed5c5b46bef"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-vm-constructor-flag-denial",
+      "title": "复现 VM 初始化取消令牌时的分配中止",
+      "detail": "从公开 Vm::with_libraries 对首个 24 字节、指针对齐的申请注入拒绝。单次及持续拒绝都导致进程中止，GDB 将退出定位到 Vm::build 创建 Cancellation 的标准 Arc 分配。更早的 11 字节绑定名称拒绝已能返回资源条件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-vm-constructor-flag-denial/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "afe818554d1b0543b81f9056bdc71f8e33e1e7da9f459c3f3cca6a9dcbfdd1df"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "端口读取修订版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3c6668567ab552374143764b809341916a999c777a3bfa25bb9adb10e0f0b118"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "561dc925558a2726a71ec8f67caa35d7b802e116bcb3ab2037c608f1f0e95d28"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-rk3576",
+      "title": "生成可独立执行的端口读取修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dd5c98437ffe7f53ed0c9ab96c69823653d301426fda4ba006a62df08acc9782"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-arm",
+      "title": "端口读取修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "46e9aa137b31a5ded6564fcf2920398fdf23ffe2d06d8909504c0bbc28502731"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "端口读取修订版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c00a87dd340cde17c51bc9ac070c3b658ea3f5564a96c8dcd303c93fb874ca36"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-mcu-full-internal",
+      "title": "端口读取修订版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a5158bfb5af37a17d2558aa14466ea0804dc9a685e360ba258cde223afb65203"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-mcu-full",
+      "title": "端口读取修订版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7e2cad73b8907e6ebb46aae549a24ea6cf3f3334ecef249d81a6c1484421bc73"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-cortex-m7-qemu",
+      "title": "端口读取修订版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b045944784b207272c71294ecfff4046432a5cc02bd05ceef1af4c9ca0913c40"
+    },
     {
       "id": "jvm-model-all-4944df6-r01-portkit-copy-matrix",
       "title": "合批重放五组复制测试并核对当前 SDK 调用清单",
