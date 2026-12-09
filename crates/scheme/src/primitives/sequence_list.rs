@@ -2,9 +2,11 @@ use super::{Action, Value, Vm, bytevector, string, vector};
 use crate::{Number, Result, gc_work::TraceSink, heap::Object, native_work::PendingWork};
 
 const CHUNK: usize = 64;
+const CONDITION_CHUNK: usize = 256;
 
 pub(crate) enum Source {
     Vector,
+    Condition,
     String,
     Bytevector,
     IntegerFields {
@@ -26,6 +28,7 @@ impl SequenceList {
     pub(crate) fn start(vm: &mut Vm, kind: Source, source: Value) -> Result<Action> {
         let remaining = match kind {
             Source::Vector => vector(vm, &source)?.len(),
+            Source::Condition => crate::conditions::components(vm, &source)?.len(),
             Source::String => string(vm, &source)?.len(),
             Source::Bytevector => bytevector(vm, &source)?.len(),
             Source::IntegerFields { width, .. } => {
@@ -59,6 +62,7 @@ impl SequenceList {
     pub(crate) fn name(&self) -> &'static str {
         match self.kind {
             Source::Vector => "vector->list",
+            Source::Condition => "simple-conditions",
             Source::String => "string->list",
             Source::Bytevector => "bytevector->u8-list",
             Source::IntegerFields { signed: true, .. } => "bytevector->sint-list",
@@ -69,6 +73,7 @@ impl SequenceList {
     fn chunk(&self) -> usize {
         match self.kind {
             Source::IntegerFields { width, .. } => (256 / width).clamp(1, CHUNK),
+            Source::Condition => CONDITION_CHUNK,
             _ => CHUNK,
         }
     }
@@ -85,6 +90,7 @@ impl SequenceList {
             let i = self.remaining - 1;
             let item = match self.kind {
                 Source::Vector => vector(vm, &self.source)?[i].clone(),
+                Source::Condition => crate::conditions::components(vm, &self.source)?[i].clone(),
                 Source::String => Value::Character(string(vm, &self.source)?[i]),
                 Source::Bytevector => {
                     let byte = bytevector(vm, &self.source)?[i];
@@ -110,10 +116,13 @@ impl SequenceList {
                     )))?
                 }
             };
-            self.tail = if self.paged {
+            // simple-conditions returns an immutable spine, including across slice boundaries.
+            let mutable = !matches!(self.kind, Source::Condition);
+            self.tail = if self.paged && mutable {
                 vm.heap.sequence_pair(item, self.tail.clone())?
             } else {
-                vm.heap.alloc(Object::Pair(item, self.tail.clone(), true))?
+                vm.heap
+                    .alloc(Object::Pair(item, self.tail.clone(), mutable))?
             };
             self.remaining = i;
         }

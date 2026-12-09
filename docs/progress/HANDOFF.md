@@ -1,5 +1,11 @@
 # JVM 对标与 Rust 验收交接
 
+## 复合条件分量列表的分片
+
+对标上游为 `../languages/parrot-scheme-jvm`，提交 `e97107c7`。`simple-conditions` 在分量超过 256 项时分片构造不可变列表。在 32,768 个交替分量的热 VM 样本中，最长片 CPU 时间中位数从 1.885 降至 0.568 毫秒。一次给足预算时，CPU 总时间从 3.355 增至 5.774 毫秒。四个版本在同一 CPU 交错运行，记录 1,536 次冷热测量。[成本对照](evidence/power-strict-e97107c-r01-condition-list-cost/report.json)
+
+43 个边界程序在 JVM 与前后两版 Rust 上逐项一致。std 与 no_std 工作区分别通过 3,584 和 3,004 项，逐名核对了新增的三项测试。4,637 项迁移断言、493 条标准义务及 1,380 个共享程序均已在当前源码核对。Cortex-M7 的两种堆配置分别通过 8 和 10 个宽度、取消或恢复场景。两套真机的时延仍待实测。[候选验收](evidence/power-strict-e97107c-r01-condition-list-candidate/report.json) · [发行队列](evidence/power-strict-e97107c-r01-condition-list-release-queue/report.json)
+
 ## 语法异常的构造与内存恢复
 
 原先在构造 `syntax-violation` 条件时，48 字节的分配失败会终止宿主进程。异常的表单、子表单、消息和可选过程名现在通过可报告资源错误的值数组构造。显式、推断及匿名过程名三种情况下，std 和 no_std 共通过 84 次分配拒绝，每次均验证已有绑定和同一 VM 的重试。指定 JVM 与前后两版 Rust 的 24 个程序逐项一致。[故障记录](evidence/power-strict-e97107c-r01-syntax-condition-before/report.json) · [构造及语义验证](evidence/power-strict-e97107c-r01-syntax-condition-focused/report.json)

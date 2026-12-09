@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T17:23:39.689805+00:00",
-  "scope_change": "更新 T06-04.1118 为已移除，其 19 项验收归入 T06-04.1130。父任务无增删。",
-  "headline": "捕获存储版制品回归并入语法异常修订版",
+  "updated": "2026-12-09T17:56:14.112471+00:00",
+  "scope_change": "新增小步 T06-04.1143。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "安排复合条件分片的合批发行验收",
   "current_task_id": "T06-04",
-  "current_detail": "撤回尚在排队的捕获存储版单独打包，19 项发行门槛并入语法异常修订版。前一版两小时长稳及在途源码接入继续运行。",
+  "current_detail": "三个候选完成成本比较后，选定每片至多 256 项的普通 pair 方案执行一次制品回归。等待前批长稳和源码共享锁释放，随后核对本版的 19 道发行条件。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,578 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-condition-list-release-queue",
+      "title": "安排复合条件分片的合批发行验收",
+      "detail": "三个候选完成成本比较后，选定每片至多 256 项的普通 pair 方案执行一次制品回归。等待前批长稳和源码共享锁释放，随后核对本版的 19 道发行条件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-condition-list-release-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "984f3272a675b9df4d61ca0646fdb32748c7b08b530e982e724e22d57285071b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-condition-list-core",
+      "title": "登记复合条件分片修订的 core 工作区逐名结果",
+      "detail": "自动测试 3004/3004 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-condition-list-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "131b5b246f4ff501980b9fbf16dff083d6b89a7d929946ab0e1f845f19b6725b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-condition-list-std",
+      "title": "登记复合条件分片修订的 std 工作区逐名结果",
+      "detail": "自动测试 3584/3584 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-condition-list-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0e7bc4721ae68cdf8afce69481b96f4279212f4ebaaced478b02798b695e13c8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-condition-list-candidate",
+      "title": "合批核验复合条件分片和低内存恢复",
+      "detail": "复合条件分量列表每片最多处理 256 项。43 个程序在指定 JVM 与两版 Rust 上逐项一致。Cortex-M7 的 1 MiB 与 16 MiB 堆仿真共通过 18 个宽度与取消组合。工作区 std/no_std 全部 3,584/3,004 项、4,637 个迁移断言、493 条标准义务及 1,380 个共享程序均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-condition-list-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a3e28d193a54946f5715a23d9de8ac8a5807d9cca270d0814a1880d6700fcf6b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-condition-list-replay",
+      "title": "重放复合条件分片修订的共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-condition-list-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "712b8d9f027f48e6b165aa3d4f0c160becde70e5ca6e581d4093cb931797cd3a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-condition-list-m7-full",
+      "title": "在 Cortex-M7 仿真验证复合条件的分片和回收",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-condition-list-m7-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "072263f25db9e438d92e120f0aa1e9c54e3f5242ac3295dc63d1e23f08fdeb12"
+    },
+    {
+      "id": "power-strict-e97107c-r01-condition-list-m7-small",
+      "title": "在 Cortex-M7 仿真验证复合条件的分片和回收",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-condition-list-m7-small/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "78ac01127fe3e47ab15f39c70cf6bb72d8884cead9c55c830ea71910ab2075ac"
+    },
+    {
+      "id": "power-strict-e97107c-r01-condition-list-standard",
+      "title": "核对当前 JVM 快照及 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-condition-list-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a691f1fde90f9b37d20c0c1f382d6e11c9bb9e7cde3ecc6caa52984bee8b5831"
+    },
+    {
+      "id": "power-strict-e97107c-r01-condition-list-migration",
+      "title": "逐项核对复合条件分片修订后的 JVM 断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-condition-list-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f8a67deda6513de4d9b0d24e63eb2af4743bfed2f50ae97e990371ac2f0027ee"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-gates-14",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 语法匹配、模板及异常构造版已有 14/19 道发行检查取得同源码通过证据。待验收项目为分配清单、AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-gates-14/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3b3d66ade6e85cc2f995ac8d95646b80edc204626eca57187f134eee5072b43e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-mcu-full-internal",
+      "title": "0.3.0 语法匹配、模板及异常构造版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d2557b9289e5b27d85d7e1d0a9ebc25644e4f7690bf05740ece471a83dfb37a9"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-mcu-full",
+      "title": "0.3.0 语法匹配、模板及异常构造版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aaa6a19f8f10d03d7aa98b06a594952867a13b8daa42f1e11534e7659d8dd99a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-cortex-m7-qemu",
+      "title": "0.3.0 语法匹配、模板及异常构造版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ef85b4facdc75f877f7afc4760ff4276e05fecb7ec1bc1699f285b8de1fad228"
+    },
+    {
+      "id": "power-strict-e97107c-r01-condition-list-open-latency",
+      "title": "其余原语及长操作交叉核对",
+      "detail": "同一 CPU 交错做了 768 次进程测量，每次分别测冷、热 VM。选用普通不可变 pair 每片至多 256 项。32,768 项不同分量周期输入，热 VM 的最长片 CPU 中位数从 1.885 降至 0.568 毫秒，一次大预算运行的 CPU 从 3.355 增至 5.774 毫秒。64 项和不可变分页方案保留对照。板上时延待实测。 其余长操作和目标板预算仍按本项跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-condition-list-open-latency/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "11b9d2eef0cef8a94f5c391d19a72933bc49830959cd5423bb4aa4e31ac066a7"
+    },
+    {
+      "id": "power-strict-e97107c-r01-condition-list-cost",
+      "title": "比较两种分片及不可变分页对最长片和吞吐的影响",
+      "detail": "同一 CPU 交错做了 768 次进程测量，每次分别测冷、热 VM。选用普通不可变 pair 每片至多 256 项。32,768 项不同分量周期输入，热 VM 的最长片 CPU 中位数从 1.885 降至 0.568 毫秒；一次大预算运行的 CPU 从 3.355 增至 5.774 毫秒。64 项和不可变分页方案保留对照。板上时延待实测。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-condition-list-cost/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e9fc49879b2f7d1371a015ab7e4626e8c2448c9af3a1c50ee457c4a49414b21d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-condition-list-slice-trial",
+      "title": "测量复合条件列表构造的暂停粒度与总耗时",
+      "detail": "旧版单片完成 32,768 个异常分量，固定 CPU 的最长分片中位数 5.22 毫秒。分片候选每次最多 64 项，最长片降为 0.95 毫秒，累计时间从 5.22 增至 11.49 毫秒。43 个 JVM 边界程序一致，M7 小堆及完整库通过 8/10 个用例。下一候选比较不可变列表分页。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-condition-list-slice-trial/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "73bc761946438ffef49d5f6bb1d423a0cbaecdf1a32cf3661355c5c9d01136ed"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 语法匹配、模板及异常构造版已有 11/19 道发行检查取得同源码通过证据。待验收项目为分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9db40716214bef9877ee9bc0daa823b39b25fc99c9ebcfe4d843e6e6f3557b23"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "042d3b7c85d2e77c361d4d83994808d46e30a646c8046c3f3af3cd13cfb9e5ea"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 语法匹配、模板及异常构造版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "009a95f3dfc97e627be17918fc20dc3677e817227b566eb3a4b4bc1021d5f396"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-sdk",
+      "title": "交付0.3.0 语法匹配、模板及异常构造版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "843e3a0244c51014df54ae850e343af1edcde8cfbe6ed964a6bcf2beb0216071"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 语法匹配、模板及异常构造版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "db0ad23210b23432715e6a2b3a8425aa5da58bcb8a99fe4c8c4a62f093b7bdbd"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 20 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8e57881d018e62782697efc70c3c383ab98ffd86fe93bc0d6743cef5a42c8faf"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-install",
+      "title": "0.3.0 语法匹配、模板及异常构造版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5b3a99b1f9ea3fc7ad32ecd1117ccaa59de4ad6061f36e7fb1c460adec97ddf8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 语法匹配、模板及异常构造版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e7158fbf441487251411c42d4844a1e6179d84619ce2c03a2e6d1b1f5a4bd3b2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-linux-repeat",
+      "title": "核验0.3.0 语法匹配、模板及异常构造版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e6b544b9e4b7a36e1728b925205e803a2463c7276faf95079084bf937eaa3313"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 语法匹配、模板及异常构造版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "14e698dbd6d992c3e23f632d1977cc32ab8c7ff580bf246a5afda9e719460f25"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-workspace",
+      "title": "0.3.0 语法匹配、模板及异常构造版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,581 项、排除 CLI 的无默认特性配置 3,001 项，核验了0.3.0 语法匹配、模板及异常构造候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9ca7b37fe75767ad6808612cac13acbf1b458c1c76e669d22e52ef7bbc3514c8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9d1d381fe749e7dd8cf045f74ae38bf87912193dbb140146a93f0b31df003253"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 语法匹配、模板及异常构造版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "abd094a3f1fd90d8381043580024b24bfb9742c9b8b4176c9441512f3f55303a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-migration",
+      "title": "绑定 4637 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "616d9eafb88392deddf8a88e7bcd26ba63e395f2c55d8911b955f25629a8c49e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntaxconditionkit-differential",
+      "title": "绑定 1380 个共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntaxconditionkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b67b0509685fbd2975fd45a5dae179b692e4fa1f2f82e95ff0b928ea93b69cfb"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-condition-release",
+      "title": "开始语法匹配、模板及异常构造修订的制品验收",
+      "detail": "构建根已切换到通过故障注入、JVM 对照及双配置工作区回归的源码，开始本次四份制品、交叉平台和两小时长稳验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-condition-release/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a0774c3dfc4067715f5643adf26da6c6451120e7cc47e63511f6274911b83704"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-condition-integrated",
+      "title": "在远端构建根接入语法异常分配修正",
+      "detail": "构建根已核对全部语言源码、公开 API 故障回归和规范索引。语法异常的构造与原 VM 重试已通过双配置和两种 M7 目标仿真。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-condition-integrated/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1cc6193e6587a91a18b76276bcfa5bd3f2bd6dad52ac7d99eee6dda5bec76ace"
+    },
+    {
+      "id": "power-strict-e97107c-r01-capture-storage-integrated",
+      "title": "在远端构建根接入捕获和渲染存储修正",
+      "detail": "构建根已核对全部语言源码、公开 API 故障回归和规范索引。捕获和渲染已通过双配置和两种 M7 目标仿真。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-capture-storage-integrated/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "615a565395b2861ea9437c0a2768bb43b1c6ad83bac8d629a324a629a8df9288"
+    },
+    {
+      "id": "power-strict-e97107c-r01-vector-cursor-integrated",
+      "title": "在远端构建根接入向量游标修正",
+      "detail": "构建根已核对全部语言源码、公开 API 故障回归和规范索引。向量匹配已通过双配置和两种 M7 目标仿真。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-vector-cursor-integrated/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c48815fb83645006a6f5a09d68d1ae2530096695c75ce2ee5aa5f18a1afb412a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-spine-integrated",
+      "title": "在远端构建根接入列表匹配遍历修订",
+      "detail": "远端构建根已核对全部语言源码和规范索引，与通过 双配置 48 次分配拒绝恢复和 112 个边界程序、双配置测试和共享程序重放的候选一致。旧版的失败保留在原始记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-spine-integrated/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4fc093976150ff8386676b37e9589c1ddbbef8271249773a6d294832f8b3a150"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-subtree-integrated",
+      "title": "在远端构建根接入子树匹配内存恢复修订",
+      "detail": "远端构建根已核对全部语言源码和规范索引，与通过 96 次运行时匹配子树复制失败恢复、双配置测试和共享程序重放的候选一致。旧版的失败保留在原始记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-subtree-integrated/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2fe41dd760a67407484cdf0eef67c12208fc4e558f1f672b96d0c230a7d6ae87"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-clone-integrated",
+      "title": "在远端构建根接入模板和宏的内存修订",
+      "detail": "远端构建根已核对全部语言源码和规范索引，与通过 156 次形参、语法模板和宏内存拒绝恢复、双配置测试和共享程序重放的候选一致。旧版的失败保留在原始记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-clone-integrated/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ea3c15c83ca17a31ea9000d7d6b5e4d82bedf5b0840d74438a8de300d4fd5755"
+    },
+    {
+      "id": "power-strict-e97107c-r01-identifier-binding-integrated",
+      "title": "在远端正式构建根接入形参内存修订",
+      "detail": "远端构建根已核对全部语言源码和规范索引，与通过 36 次长形参内存恢复、双配置测试和共享程序重放的候选一致。模板和宏的失败保留在原始记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-identifier-binding-integrated/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d3e2b88d43b051feaa0ef91368a2413dc80c38492936677e81a025d4483a3530"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datumcommentskit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 编译输入复制与 datum 注释版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datumcommentskit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f27e63e5fd9033db09b9e58829a3cf9c2ca27e949003330f06f67def0700ba85"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datumcommentskit-soak",
+      "title": "从0.3.0 编译输入复制与 datum 注释版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datumcommentskit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a076e62422fa38012385cd7c60143252dd4fe958fc7a62ad9f0861c1de1f0386"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-condition-persistent-coverage",
+      "title": "每个未覆盖入口持续拒绝",
+      "detail": "持续拒绝方面，语法异常在 std、no_std、1 MiB 和 16 MiB 的 Cortex-M7 仿真各通过 21 次故障；旧绑定保留，原 VM 可重试。已登记的 Reader、宏匹配、宿主 I/O 与原生注册证据按原批次保存。其余可达分配点及板上验收仍待完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-condition-persistent-coverage/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c8256019ec5edeff835b5dbf8f9c5d5eb2bee4539a9f99886767b6988c617845"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-condition-once-coverage",
+      "title": "每个未覆盖入口单次拒绝",
+      "detail": "单次拒绝方面，语法异常在 std、no_std、1 MiB 和 16 MiB 的 Cortex-M7 仿真各通过 21 次故障；旧绑定保留，原 VM 可重试。已登记的 Reader、宏匹配、宿主 I/O 与原生注册证据按原批次保存。其余可达分配点及板上验收仍待完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-condition-once-coverage/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f41f4cb206736b6f4e3b9b24418b160851a8b861c4a64d9eaf46996883b1f685"
+    },
+    {
+      "id": "power-strict-e97107c-r01-older-incremental-dec10",
+      "title": "清理历史候选的 Rust 增量编译缓存",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-older-incremental-dec10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ba1566e2f50f529a22e319c717f07686bc0479c9ec4bb12b5519df0afbac84b0"
+    },
     {
       "id": "power-strict-e97107c-r01-syntax-condition-release-merged",
       "title": "移除捕获存储版单独打包",

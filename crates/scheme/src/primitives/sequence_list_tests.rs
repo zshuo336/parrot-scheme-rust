@@ -178,3 +178,92 @@ fn integer_field_lists_cancel_wide_fields_and_reuse_vm() {
         assert_eq!(vm.eval("result").unwrap().values, ["(0 0 0 0 0 0 0 0)"]);
     }
 }
+
+#[test]
+fn simple_conditions_keeps_immutable_pairs_and_component_identity_at_each_width() {
+    let mut vm = Vm::default();
+    vm.eval("(define part (make-warning)) (define pieces #f)")
+        .unwrap();
+    for width in [0usize, 1, 63, 64, 65, 129, 255, 256, 257, 512, 513] {
+        vm.eval(&alloc::format!(
+            "(define input (apply condition (vector->list (make-vector {width} part))))"
+        ))
+        .unwrap();
+        vm.start("(set! pieces (simple-conditions input))").unwrap();
+        let mut pending_steps = 0;
+        loop {
+            pending_steps += usize::from(vm.native_work.is_some());
+            if matches!(vm.run_slice(1).unwrap(), RunState::Complete(_)) {
+                break;
+            }
+        }
+        assert_eq!(
+            pending_steps,
+            if width <= 256 { 0 } else { width.div_ceil(256) }
+        );
+        assert_eq!(
+            vm.eval("(length pieces)").unwrap().values,
+            [alloc::format!("{width}")]
+        );
+        if width > 0 {
+            let index = width - 1;
+            let check = alloc::format!(
+                "(let ((end (list-tail pieces {index})))
+                (and (eq? part (car pieces)) (eq? part (car end))
+                     (guard (c (else #t)) (set-car! end #f) #f)
+                     (guard (c (else #t)) (set-cdr! pieces '()) #f)
+                     (= (length pieces) {width})))"
+            );
+            assert_eq!(vm.eval(&check).unwrap().values, ["#t"]);
+        }
+    }
+}
+
+#[test]
+fn simple_conditions_slices_trace_roots_and_release_partial_lists_on_error() {
+    use crate::{ResourceLimits, resources::ResourceBudget};
+    let mut vm = Vm::default();
+    vm.eval("(define saved 'old) (define (new-condition)
+       (let ((first (make-message-condition \"first\")) (last (make-message-condition \"last\")))
+         (apply condition first (append (vector->list (make-vector 511 (make-warning))) (list last)))))").unwrap();
+    let program = "(set! saved (simple-conditions (new-condition)))";
+    for cancel in [false, true] {
+        until_conversion(&mut vm, program, "simple-conditions");
+        if !cancel {
+            vm.attach_budget(Some(
+                ResourceBudget::new(ResourceLimits {
+                    work_units: 300,
+                    ..ResourceLimits::default()
+                })
+                .unwrap(),
+            ));
+        }
+        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        vm.try_collect_garbage().unwrap();
+        if cancel {
+            vm.cancel();
+        }
+        assert_eq!(
+            vm.run_slice(1).unwrap_err().kind,
+            if cancel {
+                ErrorKind::Cancelled
+            } else {
+                ErrorKind::Resource
+            }
+        );
+        vm.attach_budget(None);
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.eval("saved").unwrap().values, ["old"]);
+    }
+    until_conversion(&mut vm, program, "simple-conditions");
+    let mut steps = 0;
+    while vm.native_work.is_some() {
+        vm.try_collect_garbage().unwrap();
+        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+        steps += 1;
+    }
+    assert_eq!(steps, 3);
+    while matches!(vm.run_slice(8).unwrap(), RunState::Yielded) {}
+    assert_eq!(vm.eval("(and (= (length saved) 513) (string=? (condition-message (car saved)) \"first\")
+                    (warning? (list-ref saved 256)) (string=? (condition-message (list-ref saved 512)) \"last\"))").unwrap().values,["#t"]);
+}

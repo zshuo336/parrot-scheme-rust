@@ -234,7 +234,7 @@ fn field_count(name: &str) -> usize {
             field_count(d.parent)
         }
 }
-fn components<'a>(vm: &'a Vm, value: &'a Value) -> Result<&'a [Value]> {
+pub(crate) fn components<'a>(vm: &'a Vm, value: &'a Value) -> Result<&'a [Value]> {
     crate::records::condition_components(vm, value)
         .ok_or_else(|| Error::try_message(ErrorKind::Assertion, "Expected condition"))
 }
@@ -291,6 +291,12 @@ pub(crate) fn initialize(vm: &mut Vm) -> Result<()> {
     vm.record_uids = Vec::new();
     Ok(())
 }
+pub(crate) fn simple_conditions(vm: &mut Vm, args: &[Value]) -> Result<crate::primitives::Action> {
+    use crate::primitives::sequence_list::{SequenceList, Source};
+    check_count(args, 1)?;
+    SequenceList::start(vm, Source::Condition, args[0].clone())
+}
+
 pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Value> {
     if name == "condition" {
         let mut parts = Vec::new();
@@ -314,17 +320,6 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: &Bundle) -> Result<Value> {
             ));
         }
         return vm.heap.alloc(Object::Condition(parts));
-    }
-    if name == "simple-conditions" {
-        check_count(args, 1)?;
-        let count = components(vm, &args[0])?.len();
-        let mut tail = Value::Nil;
-        for index in (0..count).rev() {
-            let part = components(vm, &args[0])?[index].clone();
-            vm.charge_work(1)?;
-            tail = vm.heap.alloc(Object::Pair(part, tail, false))?;
-        }
-        return Ok(tail);
     }
     for d in DEFINITIONS {
         if name == d.constructor {

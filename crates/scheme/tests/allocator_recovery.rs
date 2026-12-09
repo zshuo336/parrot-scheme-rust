@@ -6588,3 +6588,25 @@ fn syntax_violation_recovers_at_each_condition_allocation() {
         &expected,
     );
 }
+
+#[test]
+fn simple_conditions_recovers_from_allocations_after_yielding() {
+    const TEST: &str = "simple_conditions_recovers_from_allocations_after_yielding";
+    const CHILD: &str = "PARROT_SCHEME_CONDITION_LIST_RECOVERY";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["resumed"]);
+        return;
+    };
+    limit_injection_to_current_thread();
+    assert_eq!(allocation_mode(&mode), "resumed");
+    let resumed = check_call_recovery(
+        "simple-conditions",
+        "(define part (make-warning)) (define saved 'old)
+         (define (repeat c n) (if (= n 0) c (repeat (condition c c) (- n 1))))
+         (define input (repeat part 10))",
+        "(set! saved (simple-conditions input))",
+        "(eq? saved 'old)",
+        "(and (= (length saved) 1024) (eq? (list-ref saved 1023) part))",
+    );
+    assert!(resumed > 0);
+}

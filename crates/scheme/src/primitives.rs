@@ -1160,6 +1160,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         _ if crate::bytevectors::NAMES.contains(&name) => {
             return crate::bytevectors::call(vm, name, a);
         }
+        "simple-conditions" => return crate::conditions::simple_conditions(vm, &a),
         _ if crate::conditions::names().any(|n| n == name) => {
             crate::conditions::call(vm, name, &a)?
         }
