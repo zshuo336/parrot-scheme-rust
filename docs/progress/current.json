@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T01:03:07.609448+00:00",
-  "scope_change": "新增小步 T04-03.212。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "核对 Reader 的格式、最低版本和静态检查",
+  "updated": "2026-12-09T01:13:39.350496+00:00",
+  "scope_change": "新增小步 T04-03.215。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "合批验收 Reader 的嵌套列表预读及宽向量分片",
   "current_task_id": "T04-03",
-  "current_detail": "五项检查均通过。",
+  "current_detail": "嵌套向量预读修订通过 std 3,532 项、no_std 2,955 项、4,633 个迁移断言、493 项 R6RS 义务和 1,374 个共享程序。1 MiB Cortex-M7 仿真 20 组输入的容量与回收复验一致。32,768 项嵌套向量消除了五次大块扩容，两个 CPU 上最长片 CPU 用时中位数均降低。平坦字符串的部分样本用时增加，主机时延和仿真容量分别记录。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,149 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-log-f9c4ca8-r01-nested-window-accepted",
+      "title": "合批验收 Reader 的嵌套列表预读及宽向量分片",
+      "detail": "嵌套向量预读修订通过 std 3,532 项、no_std 2,955 项、4,633 个迁移断言、493 项 R6RS 义务和 1,374 个共享程序。1 MiB Cortex-M7 仿真 20 组输入的容量与回收复验一致。32,768 项嵌套向量消除了五次大块扩容，两个 CPU 上最长片 CPU 用时中位数均降低。平坦字符串的部分样本用时增加，主机时延和仿真容量分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-nested-window-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "51824cb1356b18be50a6c3ad33c509ddb188c9f9715b00b6bf540dd361ffe10d"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-nested-window-differential",
+      "title": "比较 Reader 修订后的共享程序",
+      "detail": "差分 1374/1374 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-nested-window-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7caff6d91f5786da02694ed253427892e3f5c808f2a5885a2afa0b609dd81a53"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-nested-window-standard",
+      "title": "复核 Reader 修订后的 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-nested-window-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "895df6de9b4569e67b91b37610f3b2ebba420e4df6ce39bd1d82a60312cd201d"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-nested-window-migration",
+      "title": "复核 Reader 修订后的 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-nested-window-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "682c6ae779c5ad6a6cae03ae4ecab2e01a870e989a25790b3098a2e2fe0450cc"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-nested-window-core",
+      "title": "逐名核对 core 的完整测试工作区",
+      "detail": "自动测试 2955/2955 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-nested-window-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "748bb9869d243b7495ec80dfc44d8810cc23ce7a4587bc48ead719ff6e08bd09"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-nested-window-std",
+      "title": "逐名核对 std 的完整测试工作区",
+      "detail": "自动测试 3532/3532 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-nested-window-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d4303d376b93905451d9147663fc2c677efd6c26d14b720e01b003b12b18bb32"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-complexlogkit-shared-clones",
+      "title": "在两种配置逐位置核对源码与账本句柄的复制",
+      "detail": "按本版 SDK 的编译器中间表示逐字段核对 SourceSpan、SourceText、SourceName、NameStorage 和 ResourceBudget 的 Clone。std 有 77 处、no_std 有 76 处调用只复制标量与共享引用。该结论只覆盖 Clone，自身创建和最终析构另验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-complexlogkit-shared-clones/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "040b8c961f6821fa689369a011e9b7043cd67cc5b1e4dcff29dbaa2a6efef6fa"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-complexlogkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "复数换底版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-complexlogkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eb007cf07a6bf1b1c1e3cd48220460f7b1d034c6d9bd751ddfc089dac619bfc9"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-complexlogkit-allocation-corrected",
+      "title": "复核流式 Reader 的封装调用与实际分配点",
+      "detail": "同一 SDK 重新生成 MIR。两个流式 Reader 的封装调用与底层 String::try_reserve_exact、Arc::try_new 各按源码和实际被调函数验证。98 项位置检查通过，原失败报告另存。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-complexlogkit-allocation-corrected/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a3c8e6e058258af812b75b83a7f78b6eecb4d8b38b88cd31003da030eef8e16a"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-complexlogkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 36,082 / 33,022 条 MIR 调用。98 项源码位置检查通过，另对 33 个来源元数据、Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-complexlogkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "271f5014d960bcf934bec11b70b1237cfc8b6b32fc684d673061ce6d8c9aae90"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-complexlogkit-allocation-before",
+      "title": "保留发行 SDK 的四个 MIR 归类失败原件",
+      "detail": "固定工具链从同版离线归档编译的两种配置。逐行索引带语言核心源码位置、赋值结果及参数列表的 MIR 调用。候选类别是审查线索，容器预留、类型、间接回调和依赖内部可能改变实际分配；逐入口注入与恢复单独验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-complexlogkit-allocation-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6518aa821d9af57ebed34153dff7060ee5cfdde3913823ebc68d15fcbe5b7d3f"
+    },
     {
       "id": "jvm-log-f9c4ca8-r01-nested-window-quality",
       "title": "核对 Reader 的格式、最低版本和静态检查",

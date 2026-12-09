@@ -2757,6 +2757,29 @@ mod stream_tests {
     }
 
     #[test]
+    fn nested_list_hint_moves_the_outer_vector_and_preserves_locations() {
+        let element = r#"((#t) "中)\"(")"#;
+        let text = format!("#({}) 42", format!("{element} ").repeat(8193));
+        let mut sliced = DatumReader::new("stream.ss", &text, Limits::default()).unwrap();
+        let mut moved = false;
+        let result = loop {
+            let value = sliced.read_slice(NonZeroUsize::new(7).unwrap()).unwrap();
+            if let Poll::Ready(item) = value {
+                break item.unwrap();
+            }
+            moved |= sliced
+                .pending
+                .as_ref()
+                .is_some_and(|(_, state)| state.prefix_move.is_some());
+        };
+        assert!(moved, "outer vector should move a counted prefix");
+        let mut stream = reader(&text, Limits::default());
+        same_tree(&stream.read_next().unwrap().unwrap(), &result);
+        assert_eq!(sliced.read_next().unwrap().unwrap().value.write(), "42");
+        assert!(sliced.read_next().unwrap().is_none());
+    }
+
+    #[test]
     fn cancelled_prefix_move_retires_located_and_discarded_elements_in_steps() {
         for prefix in ["", "#;"] {
             let text = format!(

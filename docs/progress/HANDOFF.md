@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 嵌套列表组成的宽向量
+
+嵌套向量预读修订通过 std 3,532 项、no_std 2,955 项、4,633 个迁移断言、493 项 R6RS 义务和 1,374 个共享程序。1 MiB Cortex-M7 仿真 20 组输入的容量与回收复验一致。32,768 项嵌套向量消除了五次大块扩容，两个 CPU 上最长片 CPU 用时中位数均降低。平坦字符串的部分样本用时增加，主机时延和仿真容量分别记录。 [合批验收](evidence/jvm-log-f9c4ca8-r01-nested-window-accepted/report.json) · [逐片线程计时](evidence/jvm-log-f9c4ca8-r01-nested-window-thread-clock/report.json) · [仿真内存复验](evidence/jvm-log-f9c4ca8-r01-nested-window-m7/report.json)
+
 ## 宿主入口来源名的内存恢复
 
 同一候选合并修复库注册、VM 提交、主程序检查与库检查的来源名。四个入口的定向故障测试和双配置工作区均已通过，std 3,531 项、无默认特性 2,954 项，另有 1,374 个共享程序、4,633 个迁移断言及 493 项规范义务通过。 Cortex-M7 仿真通过同源码的 29 项固件检查。[同源码验收](evidence/jvm-log-f9c4ca8-r01-names-accepted/report.json) · [仿真固件](evidence/jvm-log-f9c4ca8-r01-names-m7/report.json)

@@ -14,13 +14,21 @@ enum Token {
     Escape,
 }
 
-/// Counts simple, flat tokens ahead of the text reader. Each attached element
+/// Counts simple tokens and parenthesized lists ahead of the reader. Each outer element
 /// permits one bounded scan without consuming input, budget or a parser step.
 pub(super) struct SequenceHint {
     frame_start: usize,
     cursor: usize,
     total: usize,
+    list_depth: usize,
+    nested_lists: bool,
     token: Token,
+}
+
+enum Scan {
+    More,
+    Complete,
+    Unsupported,
 }
 
 impl SequenceHint {
@@ -40,6 +48,13 @@ impl SequenceHint {
             *active = None;
             return;
         };
+        if let Some(hint) = active.as_ref() {
+            if hint.frame_start < frame.start {
+                return;
+            }
+        } else if values.len() != START_WIDTH {
+            return;
+        }
         if values.len() == START_WIDTH
             && reader.input.is_none()
             && reader.source.len().saturating_sub(reader.at) >= 4096
@@ -48,6 +63,8 @@ impl SequenceHint {
                 frame_start: frame.start,
                 cursor: reader.at,
                 total: START_WIDTH,
+                list_depth: 0,
+                nested_lists: matches!(values.last(), Some(Datum::List(..))),
                 token: Token::Between,
             });
         }
@@ -58,28 +75,14 @@ impl SequenceHint {
         }
         let bytes = reader.source.as_bytes();
         let end = hint.cursor.saturating_add(SCAN_BYTES).min(bytes.len());
-        for &byte in &bytes[hint.cursor..end] {
-            match hint.token {
-                Token::Escape => {
-                    hint.token = Token::String;
-                    continue;
-                }
-                Token::String => {
-                    hint.token = match byte {
-                        b'\\' => Token::Escape,
-                        b'"' => Token::Between,
-                        _ => Token::String,
-                    };
-                    continue;
-                }
-                Token::Between if byte == b'"' => {
-                    hint.total += 1;
-                    hint.token = Token::String;
-                    continue;
-                }
-                _ => {}
-            }
-            if byte == *close as u8 {
+        let window = &bytes[hint.cursor..end];
+        let scanned = if hint.nested_lists {
+            hint.scan::<true>(window, *close as u8)
+        } else {
+            hint.scan::<false>(window, *close as u8)
+        };
+        match scanned {
+            Scan::Complete => {
                 let additional = hint.total.saturating_sub(values.len());
                 let located = !frame.children.is_empty();
                 if additional > 0 && Self::fits(reader, additional, located) {
@@ -94,18 +97,11 @@ impl SequenceHint {
                 *active = None;
                 return;
             }
-            if byte.is_ascii_whitespace() {
-                hint.token = Token::Between;
-            } else if byte.is_ascii_alphanumeric() || b"#$%&*+-/:<=>?@^_~".contains(&byte) {
-                if hint.token == Token::Between {
-                    hint.total += 1;
-                    hint.token = Token::Atom;
-                }
-            } else {
-                // Dotted tails, directives and nested forms use normal growth.
+            Scan::Unsupported => {
                 *active = None;
                 return;
             }
+            Scan::More => {}
         }
         hint.cursor = end;
         if end == bytes.len()
@@ -114,6 +110,56 @@ impl SequenceHint {
         {
             *active = None;
         }
+    }
+
+    fn scan<const LISTS: bool>(&mut self, bytes: &[u8], close: u8) -> Scan {
+        for &byte in bytes {
+            match self.token {
+                Token::Escape => {
+                    self.token = Token::String;
+                    continue;
+                }
+                Token::String => {
+                    self.token = match byte {
+                        b'\\' => Token::Escape,
+                        b'"' => Token::Between,
+                        _ => Token::String,
+                    };
+                    continue;
+                }
+                Token::Between if byte == b'"' => {
+                    self.total += usize::from(!LISTS || self.list_depth == 0);
+                    self.token = Token::String;
+                    continue;
+                }
+                _ => {}
+            }
+            if LISTS && byte == b'(' && self.token == Token::Between {
+                self.total += usize::from(!LISTS || self.list_depth == 0);
+                self.list_depth += 1;
+                continue;
+            }
+            if LISTS && byte == b')' && self.list_depth != 0 {
+                self.list_depth -= 1;
+                self.token = Token::Between;
+                continue;
+            }
+            if byte == close && (!LISTS || self.list_depth == 0) {
+                return Scan::Complete;
+            }
+            if byte.is_ascii_whitespace() {
+                self.token = Token::Between;
+            } else if byte.is_ascii_alphanumeric() || b"#$%&*+-/:<=>?@^_~".contains(&byte) {
+                if self.token == Token::Between {
+                    self.total += usize::from(!LISTS || self.list_depth == 0);
+                    self.token = Token::Atom;
+                }
+            } else {
+                // Dotted tails, directives and unsupported delimiters use normal growth.
+                return Scan::Unsupported;
+            }
+        }
+        Scan::More
     }
 
     fn fits(reader: &Reader<'_>, additional: usize, located: bool) -> bool {
