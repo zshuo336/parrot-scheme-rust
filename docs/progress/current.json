@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T03:31:10.081436+00:00",
-  "scope_change": "新增小步 T04-04.757。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "验收输入状态检查修订的故障恢复和语言行为",
-  "current_task_id": "T04-04",
-  "current_detail": "Vm::inspect_input 的输入名称分配失败可以返回资源条件并重用同一 VM。两种故障模式在 std、no_std 均通过，完整工作区分别通过 3,537 和 2,960 项。4,633 个迁移断言、493 项规范义务和 1,374 个共享程序均已核验。",
+  "updated": "2026-12-09T03:35:56.140437+00:00",
+  "scope_change": "新增小步 T04-03.223。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "复现长端口输入忽略取消的问题",
+  "current_task_id": "T04-03",
+  "current_detail": "8192 个希腊字母构成一个合法标识符。当前实现的三条回归在端口标记收尾、原子解析和缓冲端口 get-datum 中都未返回预期取消。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-model-all-4944df6-r01-port-cancel-before",
+      "title": "复现长端口输入忽略取消的问题",
+      "detail": "8192 个希腊字母构成一个合法标识符。当前实现的三条回归在端口标记收尾、原子解析和缓冲端口 get-datum 中都未返回预期取消。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-port-cancel-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "73156859521a5229023358fa8349ae43a08679d98534f04c954113458016d303"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-hostnameskit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宿主来源名版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-hostnameskit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ec3a283464afd01ee9404643d73d8b0ab736db51302bd2f5cb45b0561490aaf7"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-hostnameskit-soak",
+      "title": "从宿主来源名版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-hostnameskit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "71caf6b7904c50c08e9f70f27eac87f2b24977dfcc0f2a1a20bab0a2d894eb98"
+    },
     {
       "id": "jvm-model-all-4944df6-r01-inspect-name-accepted",
       "title": "验收输入状态检查修订的故障恢复和语言行为",
