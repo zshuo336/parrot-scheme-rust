@@ -6,13 +6,19 @@
 
 Rust 语言最近合批提交为 `7fa8617a`。未知长度序列的分段存储候选在两种输入上均消除了 5 次大扩容，但峰值内存分别增加 7.01 MiB 和 7.00 MiB。现有数据来自两颗逻辑 CPU 上的 160 次运行。该候选留在远端 `.env/reader-bounded-pages-e97107c-r01`。[实测记录](evidence/power-strict-e97107c-r01-reader-pages-before/report.json)
 
-续接时在指定构建机的 `~/parrot/lang/scheme` 运行以下命令。前两条读取两个较早 SDK 的长稳样本，验收以同一 SDK 的两小时最终报告为准。第三条核对登记状态。当前库导出修订的制品和设备验收分别跟踪，MCU、RK3576 真机和发布方签名仍待提供。
+续接时在指定构建机的 `~/parrot/lang/scheme` 运行以下命令。前两条读取两个较早 SDK 的长稳样本，验收以同一 SDK 的两小时最终报告为准。第三条核对登记状态。库导出修订的实测见下段。MCU、RK3576 真机和发布方签名仍待提供。
 
 ```sh
 tail -n 1 .env/power-strict-e97107c-r01-linecommentkit-soak/events.out
 tail -n 1 .env/power-strict-e97107c-r01-identifierkit-soak/events.out
 bash tools/env-run.sh python3 tools/progress_tracker.py --root . check
 ```
+
+## 当前 SDK 与 Reader 隔离候选
+
+库导出名称修订使用指定 JVM 的 `e97107c` 和 Rust 语言提交 `7fa8617a`。源码 SDK 两次制包的 SHA-256 均为 `84962371fdb92506e87f7e8c295323de020932ba523b995ded938bb8784a4112`。空缓存重建逐名通过 std 3,559 项和 no_std 2,979 项。包外宿主的 41 项检查已通过。远端的 `.runtime/library-exports-e97107c-r01/package-release.log` 记录各发行作业退出结果，`.env/power-strict-e97107c-r01-exportkit-soak/events.out` 记录这份归档的长稳样本。发行检查按收据陆续登记。[SDK 重建](evidence/power-strict-e97107c-r01-exportkit-sdk/report.json) · [包外宿主](evidence/power-strict-e97107c-r01-exportkit-host/report.json)
+
+块注释预读的两个候选分别保存在远端 `.env/reader-block-hint-e97107c-r01` 和 `.env/reader-block-hint-e97107c-r02`。两者均在 std 和 no_std 各通过 57 个 Reader 用例。两颗逻辑 CPU 上的 240 次交错测量使用同一个基线可执行文件。32,768 项块注释向量的峰值内存，基线为 8.22 MiB，256 字节窗口为 9.09 MiB，较大窗口为 8.66 MiB。下一项验收是比较两种窗口在 Cortex-M7 堆限制下的容量、位置和取消行为。[对比记录](evidence/power-strict-e97107c-r01-block-hint-window-comparison/report.json)
 
 ## 库导出名的内存恢复
 
