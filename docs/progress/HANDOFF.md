@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 库导出名的内存恢复
+
+JVM 参考为 `../languages/parrot-scheme-jvm` 的 `e97107c`。普通导出保留一份拼写，重命名时保存独立的公开名。双配置的 20 次名字分配故障全部恢复，同一 VM 重试得到 42。工作区 3,559/2,979 项、4,637 个迁移断言和 493 项规范义务通过，1,380 个程序在 Rust 重放后与已验 JVM 结果一致。新版 SDK 与设备包待下一批制包验收。[源码与证据](evidence/power-strict-e97107c-r01-export-names-integrated/report.json)
+
 ## 编译器对库名称和宏捕获名称的处理
 
 当前 JVM 来源仍为 `../languages/parrot-scheme-jvm` 的 `e97107c`。库查询与宏匹配借用输入名称。库声明保留独立名称，分配失败时可用同一 VM 重试。双配置工作区通过 3,558/2,978 项，1,380 个共享程序已用最终 Rust 执行并核对固定 JVM 的结果。设备包及新 SDK 的长期压力测试按下一批次跟踪。 [名称复制与故障恢复](evidence/power-strict-e97107c-r01-identifier-final-candidate/report.json) · [合入记录](evidence/power-strict-e97107c-r01-identifier-final-integrated/report.json)

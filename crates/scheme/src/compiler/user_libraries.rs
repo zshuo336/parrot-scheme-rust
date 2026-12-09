@@ -12,9 +12,31 @@ struct Declaration {
     native: bool,
     name: Vec<String>,
     version: Vec<BigInt>,
-    exports: Vec<(String, String)>,
+    exports: Vec<ExportName>,
     body: Vec<RuntimeDatum>,
 }
+struct ExportName {
+    local: String,
+    renamed: Option<String>,
+}
+
+impl ExportName {
+    fn append(exports: &mut Vec<Self>, local: &str, renamed: Option<&str>) -> Result<()> {
+        exports
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("Cannot retain library exports"))?;
+        exports.push(Self {
+            local: crate::syntax::identifier_text(local)?,
+            renamed: renamed.map(crate::syntax::identifier_text).transpose()?,
+        });
+        Ok(())
+    }
+
+    fn external(&self) -> &str {
+        self.renamed.as_deref().unwrap_or(&self.local)
+    }
+}
+
 fn library_error(message: &str) -> Error {
     Error::try_message(ErrorKind::Library, message)
 }
@@ -225,28 +247,19 @@ impl Realm {
             }
             let mut bindings = Vec::new();
             for export in &exports[1..] {
-                let aliases = if let RuntimeDatum::Symbol(s) = export {
-                    vec![(s.clone(), s.clone())]
-                } else {
-                    let aliases = proper(export)?;
-                    if aliases.first().map(name).transpose()? != Some("rename") {
-                        return Err(library_error("Invalid export form"));
-                    }
-                    let mut result = Vec::new();
-                    for alias in &aliases[1..] {
-                        let pair = proper(alias)?;
-                        if pair.len() != 2 {
-                            return Err(library_error("Invalid export rename"));
-                        }
-                        result.push((
-                            crate::syntax::identifier_text(name(&pair[0])?)?,
-                            crate::syntax::identifier_text(name(&pair[1])?)?,
-                        ));
-                    }
-                    result
-                };
-                for (local, external) in aliases {
-                    bindings.push((local, external));
+                if let RuntimeDatum::Symbol(local) = export {
+                    ExportName::append(&mut bindings, local, None)?;
+                    continue;
+                }
+                let aliases = proper(export)?;
+                if aliases.first().map(name).transpose()? != Some("rename") {
+                    return Err(library_error("Invalid export form"));
+                }
+                for alias in &aliases[1..] {
+                    let [local, external] = proper(alias)? else {
+                        return Err(library_error("Invalid export rename"));
+                    };
+                    ExportName::append(&mut bindings, name(local)?, Some(name(external)?))?;
                 }
             }
             if proper(&xs[3])?.first().map(name).transpose()? != Some("import") {
@@ -503,7 +516,8 @@ impl Compiler<'_> {
         compiled?;
         self.emit(function, Op::Return)?;
         let mut exported = Imports::new();
-        for (local, external) in &declaration.exports {
+        for export in &declaration.exports {
+            let local = &export.local;
             let record = self.record_scopes[0].get(local);
             let binding = if let Some(id) = self.macro_scopes[0].bindings.get(local) {
                 Binding {
@@ -529,7 +543,11 @@ impl Compiler<'_> {
                     .export_record(&binding.canonical, record, self.expansion)?;
             }
             self.freeze_binding(&binding)?;
-            libraries::insert(&mut exported, external.clone(), binding)?;
+            libraries::insert(
+                &mut exported,
+                crate::syntax::identifier_text(export.external())?,
+                binding,
+            )?;
         }
         self.imports = saved_imports;
         self.globals = saved_globals;

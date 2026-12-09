@@ -6008,3 +6008,63 @@ fn retained_source_identity_allocation_recovers_at_public_entries() {
     assert_eq!(retry.source().identity().slice(&item.span).unwrap(), "42");
     assert_eq!(vm.eval("(+ kept 1)").unwrap().values, ["42"]);
 }
+
+#[test]
+fn library_exports_recover_before_publishing_partial_names() {
+    const TEST: &str = "library_exports_recover_before_publishing_partial_names";
+    const CHILD: &str = "PARROT_SCHEME_EXPORT_STORAGE";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["plain", "local", "external", "table"]);
+        return;
+    };
+    let long = "z".repeat(239);
+    let kind = allocation_mode(&mode);
+    let (export, defined, visible) = match kind {
+        "plain" => (long.clone(), long.as_str(), long.as_str()),
+        "local" => (format!("(rename ({long} answer))"), long.as_str(), "answer"),
+        "external" => (format!("(rename (answer {long}))"), "answer", long.as_str()),
+        "table" => {
+            let aliases = (0..65)
+                .map(|i| format!(" (answer a{i})"))
+                .collect::<String>();
+            (format!("(rename{aliases})"), "answer", "a64")
+        }
+        _ => unreachable!(),
+    };
+    let source = format!(
+        "(library (kit) (export {export}) (import (rnrs)) (define {defined} 42))          (import (rnrs) (kit)) {visible}"
+    );
+    let mut vm = Vm::default();
+    let mut input = vm.prepare_named("exports.ss", &source).unwrap();
+    assert!(
+        input
+            .read_slice(std::num::NonZeroUsize::MAX)
+            .unwrap()
+            .is_ready()
+    );
+    limit_injection_to_current_thread();
+    if kind == "table" {
+        EXACT_BYTES.store(
+            128 * std::mem::size_of::<(String, Option<String>)>(),
+            Ordering::Relaxed,
+        );
+        PAYLOAD_ALIGNMENT.store(std::mem::align_of::<String>(), Ordering::Relaxed);
+    } else {
+        EXACT_BYTES.store(long.len(), Ordering::Relaxed);
+        PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    }
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = input.start();
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Resource);
+    assert_ne!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    let expected = if kind == "table" {
+        "Cannot retain library exports"
+    } else {
+        "Syntax identifier text allocation failed"
+    };
+    check_diagnostic(&error, Some(expected));
+    assert_eq!(vm.eval(&source).unwrap().values, ["42"]);
+    assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
+}
