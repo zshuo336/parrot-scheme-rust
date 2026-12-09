@@ -24,13 +24,14 @@ def digests(root):
 
 
 def main():
-    if ROOT != (Path.home() / 'parrot/lang/scheme'):
+    from current_jvm import is_review_workspace
+    if not is_review_workspace(ROOT):
         raise SystemExit('只允许在指定远端执行')
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report', type=Path, help='新证据文件，默认由当前快照和修订类型确定')
     parser.add_argument('--java-patch', type=Path)
     parser.add_argument('--historical-reference', action='store_true', help='复现指定的历史批次')
-    parser.add_argument('--deterministic-reference', action='store_true', help='对当前快照应用已批准的确定性数学修正')
+    parser.add_argument('--deterministic-reference', action='store_true', help='按当前修正清单构建 JVM 兼容参考')
     parser.add_argument('--runtime-update', action='store_true',
                         help='在批准的确定性数学参考之上核验运行时增量')
     parser.add_argument('--reader-update', action='store_true', help='包含 11 月 27 日 Reader 增量及其父修订')
@@ -65,7 +66,7 @@ def main():
     parser.add_argument('--candidate-snapshot', type=Path, help='独立审查同一上游的新工作树，在独立批次运行原版测试')
     args = parser.parse_args()
     if args.deterministic_reference and args.historical_reference:
-        parser.error('当前数学修正与历史参考不可同时选择')
+        parser.error('当前修正清单与历史参考不可同时选择')
     args.cons_star |= args.equal_periods
     args.port_range |= args.cons_star
     args.language_update |= args.port_range

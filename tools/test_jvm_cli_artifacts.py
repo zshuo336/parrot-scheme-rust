@@ -51,3 +51,47 @@ class JvmCliArtifacts(unittest.TestCase):
         self.assertIsNone(self.verify(required=False))
         with self.assertRaises(ValueError):
             self.verify()
+
+
+class ReferenceRecipeTests(unittest.TestCase):
+    def setUp(self):
+        from hashlib import sha256
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        directory = self.root / 'patches/jvm'
+        directory.mkdir(parents=True)
+        self.entries = []
+        for name, before, after in [('first', 'old', 'middle'), ('second', 'middle', 'new')]:
+            patch = directory / (name + '.patch')
+            patch.write_text(name)
+            self.entries.append(dict(patch=str(patch.relative_to(self.root)),
+                                     sha256=sha256(patch.read_bytes()).hexdigest(),
+                                     files={'Compiler.java': [before, after]}))
+
+    def resolve(self, recipe):
+        from current_jvm import reference_inputs
+        return reference_inputs(self.root, recipe, {'Compiler.java': 'old', 'Engine.java': 'same'})
+
+    def test_legacy_single_patch(self):
+        patches, files = self.resolve(self.entries[0])
+        self.assertEqual([p.name for p in patches], ['first.patch'])
+        self.assertEqual(files, {'Compiler.java': 'middle', 'Engine.java': 'same'})
+
+    def test_multiple_patches_change_the_same_file_in_order(self):
+        patches, files = self.resolve({'patches': self.entries})
+        self.assertEqual([p.name for p in patches], ['first.patch', 'second.patch'])
+        self.assertEqual(files, {'Compiler.java': 'new', 'Engine.java': 'same'})
+
+    def test_changed_second_patch_is_rejected(self):
+        (self.root / self.entries[1]['patch']).write_text('different')
+        with self.assertRaisesRegex(ValueError, '补丁摘要'):
+            self.resolve({'patches': self.entries})
+
+    def test_wrong_source_or_patch_order_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, '修订前源码'):
+            self.resolve({'patches': self.entries[::-1]})
+
+    def test_empty_recipe_is_rejected(self):
+        with self.assertRaisesRegex(ValueError, '缺少补丁'):
+            self.resolve({'patches': []})

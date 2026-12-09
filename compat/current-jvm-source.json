@@ -5,5 +5,5 @@
   "manifest_sha256": "b7e7008e91747126a1eabeb1548d4695924feb0e0c6eeea00000237d7044b0cd",
   "regression_corpus": "compat/regression-corpus-e97107c.json",
   "regression_corpus_sha256": "c632820c06e867ed79d2cf6389c32e51feac0a6f8461dbcd335de87eb2704d83",
-  "math_recipe": "compat/jvm-math-e97107c-power.json"
+  "reference_recipe": "compat/jvm-reference-e97107c-records.json"
 }

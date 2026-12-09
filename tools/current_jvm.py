@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import subprocess
 import tarfile
@@ -58,32 +59,57 @@ def current_corpus_identity(report):
 
 def math_recipe_path():
     config = json.loads(CONFIG.read_bytes())
-    path = (ROOT / config.get('math_recipe', 'compat/current-jvm-math.json')).resolve(strict=True)
+    name = config.get('reference_recipe') or config.get('math_recipe', 'compat/current-jvm-math.json')
+    path = (ROOT / name).resolve(strict=True)
     path.relative_to((ROOT / 'compat').resolve())
     return path
 
 
+def reference_inputs(root, recipe, manifest):
+    """按应用顺序核对补丁原件并计算修正后的完整文件清单。旧批次使用单补丁。"""
+    entries = recipe.get('patches', [recipe])
+    if not entries:
+        raise ValueError('JVM 修正清单缺少补丁')
+    expected = dict(manifest)
+    patches = []
+    for entry in entries:
+        patch = (root / entry['patch']).resolve(strict=True)
+        patch.relative_to((root / 'patches/jvm').resolve())
+        if hashlib.sha256(patch.read_bytes()).hexdigest() != entry['sha256']:
+            raise ValueError('JVM 参考补丁摘要不符：' + patch.name)
+        for name, (before, after) in entry['files'].items():
+            if expected.get(name) != before:
+                raise ValueError('JVM 修订前源码不符：' + name)
+            expected[name] = after
+        patches.append(patch)
+    return patches, expected
+
+
+def is_review_workspace(root):
+    build_root = Path.home() / 'parrot/lang/scheme'
+    return root == build_root or (
+        root.parent == build_root / '.env' and Path.cwd() == root
+        and os.environ.get('CARGO_TARGET_DIR') == str(root / 'target')
+    )
+
+
 def apply_math_reference(source, manifest):
     source = source.resolve(strict=True)
-    if ROOT != (Path.home() / 'parrot/lang/scheme') or not any(
+    if not is_review_workspace(ROOT) or not any(
             source.is_relative_to(ROOT / area) for area in ('.env/jvm-review', '.runtime/compat')):
-        raise ValueError('正式数学补丁仅能应用于远端独立构建副本')
+        raise ValueError('JVM 参考补丁仅能应用于远端独立构建副本')
     recipe = json.loads(math_recipe_path().read_bytes())
-    patch = ROOT / recipe['patch']
-    def sha(path):
-        return hashlib.sha256(path.read_bytes()).hexdigest()
-    if sha(patch) != recipe['sha256']:
-        raise ValueError('确定性数学补丁摘要不符')
-    expected = dict(manifest)
-    for name, (before, after) in recipe['files'].items():
-        if expected[name] != before or sha(source / name) != before:
-            raise ValueError(f'数学参考修订与上游文件不匹配: {name}')
-        expected[name] = after
-    subprocess.run(['patch', '--batch', '--fuzz=0', '--no-backup-if-mismatch',
-                    '-p1', '-i', str(patch)], cwd=source, check=True)
-    actual = {str(p.relative_to(source)): sha(p) for p in source.rglob('*') if p.is_file()}
-    if actual != expected:
-        raise ValueError('应用数学补丁后的源码与逐文件清单不符')
+    patches, expected = reference_inputs(ROOT, recipe, manifest)
+    def tree_hashes():
+        return {str(p.relative_to(source)): hashlib.sha256(p.read_bytes()).hexdigest()
+                for p in source.rglob('*') if p.is_file()}
+    if tree_hashes() != manifest:
+        raise ValueError('JVM 补丁输入目录与原始快照不同')
+    for patch in patches:
+        subprocess.run(['patch', '--batch', '--fuzz=0', '--no-backup-if-mismatch',
+                        '-p1', '-i', str(patch)], cwd=source, check=True)
+    if tree_hashes() != expected:
+        raise ValueError('应用 JVM 补丁后的源码与逐文件清单不符')
     return recipe, expected
 
 

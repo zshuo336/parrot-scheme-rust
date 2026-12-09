@@ -5,7 +5,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from current_jvm import current_manifest, math_recipe_path
+from current_jvm import current_manifest, math_recipe_path, reference_inputs
 
 
 def review_receipt(root, manifest, flavor):
@@ -14,7 +14,10 @@ def review_receipt(root, manifest, flavor):
     selection = manifest.with_name('accepted-reviews.json')
     if not selection.exists():
         return directory / (prefix + '.json')
-    entry = json.loads(selection.read_bytes())[flavor]
+    selections = json.loads(selection.read_bytes())
+    if flavor not in selections:
+        return directory / (prefix + '.json')
+    entry = selections[flavor]
     name = entry['name']
     if Path(name).name != name or not name.startswith(prefix + '-') or not name.endswith('.json'):
         raise ValueError('选定的 JUnit 复验报告与快照或构建类型不符')
@@ -40,14 +43,14 @@ def current_cli(root, receipt=None):
         raise ValueError('JVM JUnit 制品与当前上游快照不一致')
     files = dict(snapshot['files'])
     correction = review.get('current_reference_correction')
-    if correction is not None:
+    if correction is None:
+        if receipt != review_receipt(root, manifest, 'original').resolve():
+            raise ValueError('JVM 参考报告缺少当前修正清单')
+    else:
         recipe = json.loads(math_recipe_path().read_bytes())
-        if correction != recipe or hashlib.sha256((root / recipe['patch']).read_bytes()).hexdigest() != recipe['sha256']:
-            raise ValueError('JVM 确定性补丁与当前配置不符')
-        for name, (before, after) in recipe['files'].items():
-            if files.get(name) != before:
-                raise ValueError('JVM 修订前源码不符：' + name)
-            files[name] = after
+        if correction != recipe:
+            raise ValueError('JVM 参考报告与当前修正清单不符')
+        _, files = reference_inputs(root, recipe, files)
     if files != review['source_before'] or files != review['source_after']:
         raise ValueError('JVM 编译输入与当前工作区快照不一致')
     jar = root / '.env/jvm-review' / receipt.stem / 'scheme-cli.jar'

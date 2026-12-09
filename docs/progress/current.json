@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T20:36:08.628043+00:00",
-  "scope_change": "新增小步 T06-04.1255。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "安排记录作用域和交互描述符源码接入",
+  "updated": "2026-12-09T21:01:08.955254+00:00",
+  "scope_change": "新增小步 T06-04.1283。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "安排正式构建根切换双补丁参考",
   "current_task_id": "T06-04",
-  "current_detail": "交互记录修订的八份源码和 R6RS 索引完成验收。更新作业等待前序分页导入表接入，再持独占锁逐份核对。",
+  "current_detail": "修正版的常规参考入口已在独立目录验收；切换作业将在同版全量差分通过且前序四包释放构建锁后，重建正式参考 JAR、核对原版和修正版，再切换选择清单。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-reference-record-queue",
+      "title": "安排正式构建根切换双补丁参考",
+      "detail": "修正版的常规参考入口已在独立目录验收；切换作业将在同版全量差分通过且前序四包释放构建锁后，重建正式参考 JAR、核对原版和修正版，再切换选择清单。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-reference-record-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ec535fb99701e8f4723888f3432b5120ad063935625d3b368fa1fe2486ded9b2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-reference-foundation-aligned",
+      "title": "让基础和全量入口共用当前快照的程序与预期",
+      "detail": "差分 250/250 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-reference-foundation-aligned/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "29a78bb01214f8d1f35d132fc1d20f1250b6e5d9fbe16a148204e17c27db343c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-reference-record-consumer",
+      "title": "核验原版和修正版 JAR 的正常取用入口",
+      "detail": "同一 JVM 上游的 602 个文件分别重建原版与修正版，两版各通过同名 JUnit 1450 项。常规工具验证补丁及 JAR 后，复验 9 组交互会话的 34 次求值，旧格式与补丁篡改等 11 项工具回归通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-reference-record-consumer/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5cdbb7cc392b8585ee8b6ef730135337ccfa61fa5b95980acd58738ca39d9b9c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-reference-foundation-before",
+      "title": "定位三个过时的记录字段错误预期",
+      "detail": "差分 247/250 通过，3 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-reference-foundation-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cf42243e75a66a00182529d50f3a8c8918252aca83fccc6625bc59221ee87262"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-session-release-queue",
+      "title": "按同一份源码安排四包与两小时长稳",
+      "detail": "将导入相位、分页导入表与交互记录的修订合并为一轮四包发行。待前序两小时长稳和三个源码接入作业结束，统一核对 19 道发行检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-session-release-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fb6fe10cc54ccefd647d457d8187d645400851113a1539130aae13526b8bd96d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-session-reader-realloc",
+      "title": "测量未知长度 Reader 大块扩容的实际地址变化和耗时",
+      "detail": "主机未知长度流式普通向量 32,768 项，单次读取中位数有 9 次至少 256 KiB 的扩容，其中 9 次地址改变。单次读取中最慢的大块 realloc 的线程 CPU 中位数为 0.032 ms。共 192 次读取与文本对照，逐项验证值、位置、后续 datum 和释放。地址改变的旧容量单独存证，实际搬运字节数和板上时延仍需实测。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-session-reader-realloc/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "85e28ac9f7089b9ca54bacd8ec0216216668d70044c0e03ef98e4f182af4dc9e"
+    },
     {
       "id": "power-strict-e97107c-r01-record-session-integration-queue",
       "title": "安排记录作用域和交互描述符源码接入",

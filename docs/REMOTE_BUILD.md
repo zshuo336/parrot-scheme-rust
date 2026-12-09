@@ -51,6 +51,12 @@ Rust 1.85 首次官方下载缓慢，安装时临时使用 RUSTUP_DIST_SERVER=ht
 
 ## 当前宿主与标准验收
 
+提交 `e97107c7` 的参考 JVM 在源码快照上依次应用确定性数学和交互记录描述符补丁。`compat/current-jvm-source.json` 的 `reference_recipe` 指定补丁的顺序、补丁摘要以及四个 Java 文件修改前后的 SHA-256。构建入口会核对解包后的完整文件清单，运行 `bash tools/env-run.sh python3 tools/run_jvm_review.py --deterministic-reference` 可从快照重建。对照旧行为时可读取本次快照的原版 JUnit 报告。
+
+当前基础差分按 `compat/language.json` 选择程序 ID，程序正文和四项预期结果取自当前快照绑定的回归语料。使用 `--full` 时还会读入 JVM 的 R6RS 测试。这样同一 ID 在基础与全量入口使用同一版程序和预期。当前语料的 SHA-256、补丁顺序以及编译使用的文件均记入差分报告。
+
+同一快照需要复验时，用 `--report docs/evidence/<快照名>-reference-<新批次>.json` 写入新报告。验收后可在快照目录的 `accepted-reviews.json` 中填写 `reference` 的报告文件名和摘要。未指定的类型使用快照同名的默认报告。读取修正参考时，SDK 和差分工具会检查补丁清单、编译前后源码、JUnit 结果及运行时 JAR。
+
 远端项目根目录的 `tools/run_sdk_host_suite.py --sdk <SDK报告名> --batch <新批次>` 默认从选定 JVM 快照重放公开嵌入示例，再从同一 Rust SDK 运行包外宿主合同。SDK 报告须绑定当前 JVM 归档。旧 host-api 模块的独立重放使用 `--historical-reference`。
 
 `tools/build_standard_traceability.py --migration docs/progress/evidence/<迁移批次>/raw.json --report docs/evidence/<新报告>.json` 使用该快照的标准验证器、原版 JUnit XML 和同源码的 Rust 逐断言报告，输出条款到测试以及测试到条款的索引。两条命令均通过 `bash tools/env-run.sh python3` 执行。

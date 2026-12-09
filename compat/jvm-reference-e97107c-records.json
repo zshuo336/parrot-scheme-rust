@@ -1,0 +1,20 @@
+{
+  "patches": [
+    {
+      "patch": "patches/jvm/deterministic-power-e97107c.patch",
+      "sha256": "4c0b2adb24a5c2075534cee9d2b3a54eec32664b65c308f6464c0138c7580c45",
+      "files": {
+        "core/src/main/java/parrot/lang/scheme/ComplexNumbers.java": ["7678caa8d0a52d90bc986588332b51ecb144f4758b564a9765150e749e7a2690", "a63723b47868422b99866ab17c41743828525f490ee420e9cb60a1bcd38362eb"],
+        "core/src/main/java/parrot/lang/scheme/NumericLibrary.java": ["b3ecfb300ceec27128fae796effe074944601dfc06be00025dee31fe93e3e970", "766fb691f85d85c55ecda394a487a15c29e360042e855894e8522dda210109b5"]
+      }
+    },
+    {
+      "patch": "patches/jvm/interaction-record-descriptors-e97107c.patch",
+      "sha256": "951a7bc984fed369d98113ad7a46f8a217b6080a85db82a74491c15d0997e2e3",
+      "files": {
+        "core/src/main/java/parrot/lang/scheme/RecordSyntax.java": ["b525550e7e37ca556f275899a3a663e87a2a935b17fae3cca761ddf15720b2fa", "ca932e35f0e649bfb770b591ec985e23c8d0c85e612c1d2462ff974903b183a0"],
+        "core/src/main/java/parrot/lang/scheme/Compiler.java": ["b4056bae29c136f569946bdb99a6af8bee7cc6ccf88116b8a23f01506f8958f8", "0bc964e555db078292d2600dff4b13bc935fe871f3c387243b6339c4ccc56f25"]
+      }
+    }
+  ]
+}

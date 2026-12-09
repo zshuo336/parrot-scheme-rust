@@ -208,7 +208,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--java-root", type=Path)
     parser.add_argument("--historical-reference", action="store_true", help="按指定的旧基线与补丁复现实验")
-    parser.add_argument("--deterministic-reference", action="store_true", help="使用当前上游和已批准的数学补丁")
+    parser.add_argument("--deterministic-reference", action="store_true", help="对当前上游应用已批准的参考补丁")
     parser.add_argument("--frozen", action="store_true", help="校验并使用项目内冻结源码和依赖，不访问原 Java 路径")
     parser.add_argument("--java-home", type=Path, required=True)
     parser.add_argument("--maven-repo", type=Path, default=Path.home() / ".m2/repository")
@@ -249,7 +249,7 @@ def main():
     current = not args.historical_reference
     current_math = None
     if args.deterministic_reference and not current:
-        parser.error("当前数学修正与历史参考不可同时选择")
+        parser.error("当前修正清单与历史参考不可同时选择")
     if current:
         if args.java_root or args.java_patch or args.freeze or args.snapshot_only:
             parser.error("当前参考由 compat/current-jvm-source.json 指定，冻结用 tools/current_jvm.py")
@@ -328,9 +328,10 @@ def main():
         java_root, source_snapshot = extract_current(runtime)
         effective = source_snapshot['files']
         if args.deterministic_reference:
-            from current_jvm import apply_math_reference, math_recipe_path
+            from current_jvm import apply_math_reference, math_recipe_path, reference_inputs
             current_math, effective = apply_math_reference(java_root, effective)
-            harness_paths.extend([math_recipe_path(), ROOT / current_math['patch']])
+            patches, _ = reference_inputs(ROOT, current_math, source_snapshot['files'])
+            harness_paths.extend([math_recipe_path(), *patches])
         baseline = dict(baseline, java_root=str(java_root), source_files=effective)
         harness_paths.extend([CONFIG, manifest, ROOT / "tools/current_jvm.py"])
     elif args.java_patch or args.runtime_update:
@@ -502,12 +503,14 @@ def main():
         corpus_ref = {"upstream": source_snapshot["upstream"], "revision": source_snapshot["base_commit"],
                       "archive_sha256": source_snapshot["archive_sha256"]}
         current_full = args.full
+        corpus = ROOT / config["regression_corpus"]
+        if digest(corpus) != config["regression_corpus_sha256"]:
+            raise ValueError("独立回归程序的来源摘要不匹配")
+        prior = json.loads(corpus.read_bytes())
+        isolated = set(prior["isolated_cases"])
+        harness_paths.append(corpus)
+        corpus_ref["regression_corpus_sha256"] = config["regression_corpus_sha256"]
         if current_full:
-            corpus = ROOT / config["regression_corpus"]
-            if digest(corpus) != config["regression_corpus_sha256"]:
-                raise ValueError("独立回归程序的来源摘要不匹配")
-            prior = json.loads(corpus.read_bytes())
-            isolated = set(prior["isolated_cases"])
             cases = []
             for row in prior["cases"]:
                 if not row["id"].startswith("java/"):
@@ -518,8 +521,17 @@ def main():
                 for case in json.loads(path.read_bytes())["cases"]:
                     cases.append(dict(case, id=f"java/{path.stem}/{case['id']}"))
             index_cases(cases)
-            harness_paths.append(corpus)
-            corpus_ref["regression_corpus_sha256"] = config["regression_corpus_sha256"]
+        else:
+            # 基础集规定要执行哪些程序。当前快照的语料规定这批程序的语义。
+            foundation = index_cases(cases)
+            catalog = index_cases(prior["cases"])
+            cases = []
+            for name in foundation:
+                if name not in catalog:
+                    raise ValueError("当前快照的语料缺少基础程序: " + name)
+                row = catalog[name]
+                cases.append(dict(id=name, program=row["program"], expect=row["java"],
+                                  file_workspace=name in isolated))
         harness = {str(p.relative_to(ROOT)): digest(p) for p in harness_paths}
     else:
         cases = json.loads((ROOT / "compat/language.json").read_text())["cases"]
