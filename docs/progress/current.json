@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T08:02:46.233801+00:00",
+  "updated": "2026-12-09T08:09:30.091372+00:00",
   "scope_change": "新增小步 0。更新小步 T06-04.939。移除 0，父任务新增及移除均为 0。",
   "headline": "逐项核对当前发行包的 19 道软件检查",
   "current_task_id": "T06-04",
-  "current_detail": "0.3.0 行注释预读版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "current_detail": "0.3.0 行注释预读版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,110 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 行注释预读版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "338f82893f474214bea96d35e4d00ff4ef046a70766add636f11e78f33b4ada6"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d9bb2d8c64921d6dbed31d5967cc3b019d0b524620df4be158881cf5e8fcf4df"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 行注释预读版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "24c36c063fd125e50a2ec6733674092845dbf4e73c785c83cbb59cb15c6d8ff1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-copy-matrix",
+      "title": "核对最新 SDK 六组类型复制与同包 MIR 清单",
+      "detail": "当前 SDK 六组类型复制验证，std 155 次、no_std 152 次，两配置各六个进程的对照拒绝均命中。按同包 MIR 中的调用类型去重归类，std 690 处、no_std 643 处关联本次实测，其余 595/523 处单列。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-copy-matrix/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4d1905f49ba51254fb621394bc9d68a0667e031cb7dff31bb15230fad088ae72"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-source-copy-types",
+      "title": "验证 SDK 源码位置、修订引用和取消令牌的复制",
+      "detail": "归档 SDK 的独立消费者在两种配置各执行 43 次复制，复制窗口零堆请求，对照分配各实际拒绝一次。包含两种源码存储、位置来源及宏展开的组合、取消令牌的三个构造入口。按类型与当前 MIR 关联 std 76 处和 no_std 70 处。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-source-copy-types/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8ddd463a48829afc9a76ac345152f1645e36301f90440f6dac76e5b65769dd55"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 36,348 / 33,289 条 MIR 调用。108 项源码位置检查通过，另对 38 个来源元数据、Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8f7d24973e22109d1edc136c9b626f223ac7ba15d3900265ddb8cf6014beb36b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 行注释预读版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aa2c48878b8be4deff7a0176fbbe0f5cd8c32f2bdaac8c9d8286fa0320d650e9"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-sdk",
+      "title": "交付0.3.0 行注释预读版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "459630e18e551a1278521b81575995b515d789a09bda82f031728eb193178c8e"
+    },
     {
       "id": "power-strict-e97107c-r01-linecommentkit-gates-9",
       "title": "核对该源码版本的 19 道软件发行检查",
