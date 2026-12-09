@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T21:38:24.107267+00:00",
-  "scope_change": "新增小步 0。更新小步 T04-04.1023、T04-04.1024、T06-04.1280。移除 0，父任务新增及移除均为 0。",
-  "headline": "按复验原件更新三项旧任务状态",
-  "current_task_id": "T06-04",
-  "current_detail": "已核对两项 Cortex-M7 记录程序和基础差分的前后两批原件。原始失败记录可查，三个原任务随复验更新为已验证。",
+  "updated": "2026-12-09T21:44:13.483246+00:00",
+  "scope_change": "新增小步 0。更新小步 T04-04.08、T04-04.09。移除 0，父任务新增及移除均为 0。",
+  "headline": "更新单次与持续内存拒绝的实测覆盖",
+  "current_task_id": "T04-04",
+  "current_detail": "同一 Rust 源码完成主机 400 次实际分配拒绝，两种 Cortex-M7 仿真另各完成 12 次，原 VM 均可重试。此前 72 个导入故障用例的旧分配均已消除。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-current-persistent-coverage",
+      "title": "每个未覆盖入口持续拒绝",
+      "detail": "当前同一 Rust 源码，主机 std 与 no_std 合计覆盖导入存储 168 次、记录作用域 20 次、绑定编译 12 次持续拒绝。两种 Cortex-M7 堆配置分别完成 6 次绑定编译持续拒绝。逐项验证解除故障后同 VM 重试。此前 72 次导致中止的导入树节点申请已消除。其余可达分配入口、正式制品和板测仍在验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-current-persistent-coverage/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cf13fd0a776d7225371024d7eb34215d01e5641de4c56faa597fb6dc5656dfdc"
+    },
+    {
+      "id": "power-strict-e97107c-r01-current-once-coverage",
+      "title": "每个未覆盖入口单次拒绝",
+      "detail": "当前同一 Rust 源码，主机 std 与 no_std 合计覆盖导入存储 168 次、记录作用域 20 次、绑定编译 12 次单次拒绝。两种 Cortex-M7 堆配置分别完成 6 次绑定编译单次拒绝。逐项验证解除故障后同 VM 重试。此前 72 次导致中止的导入树节点申请已消除。其余可达分配入口、正式制品和板测仍在验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-current-once-coverage/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3a08bc3e1090696caa76ee52f1056f64392562d7129f774244c8bcc60741c686"
+    },
+    {
+      "id": "power-strict-e97107c-r01-reader-pages-decision",
+      "title": "核对未知长度分段候选的峰值内存和最长片",
+      "detail": "已从原始 160 次测量独立重算两颗 CPU、四种输入的中位数。分段候选让两类输入的大扩容片从 5 减至 0，但峰值分别从 8.22 增至 15.23 MiB、7.38 增至 14.38 MiB，同一颗 CPU 的最长片均变慢。完成该候选评估并弃用此实现。当前源码不含该分页模块。一般扩容与板测继续由 .127、.19、.07 跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-reader-pages-decision/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "55ae3cc731cd8d31e1aa7f51407ae4249d8f0ed142533db019bb41aa722dd1f0"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-storage-current-resolved",
+      "title": "复核先前导致导入操作中止的树节点分配",
+      "detail": "同一份当前 Rust 源码逐项重放旧版 72 次导入树节点分配中止。72 次原序号不再分配，其余成功返回。另以调用栈确认当前导入表和记录作用域实际申请，在 std 与 no_std 共拒绝 376 次，全部返回资源错误、保留旧绑定并可在原会话重试。旧失败原件见 power-strict-e97107c-r01-import-tree-node-before。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-storage-current-resolved/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ea3d39c1e9ac9bcf9be260dc7c6ba2bf5d8d9869c0712bf6ff7da95e71bfa524"
+    },
     {
       "id": "power-strict-e97107c-r01-reference-foundation-resolved",
       "title": "定位三个过时的记录字段错误预期",
