@@ -5,20 +5,19 @@ use crate::{
     primitives::Action,
     vm::{Vm, return_bundle},
 };
-#[cfg(test)]
-use alloc::vec;
 use alloc::{
     boxed::Box,
     collections::{BTreeMap, BTreeSet},
     format,
     string::String,
-    sync::Arc,
     vec::Vec,
 };
+#[cfg(test)]
+use alloc::{sync::Arc, vec};
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Context {
-    pub imports: Option<Arc<crate::libraries::Imports>>,
+    pub imports: Option<crate::libraries::SharedImports>,
     pub bindings: BTreeMap<String, IdentifierBinding>,
     pub local_slots: BTreeSet<String>,
     pub epoch: usize,

@@ -114,7 +114,7 @@ impl MacroSlots {
 
 #[derive(Clone, Default)]
 struct InteractionBindings {
-    imports: Arc<crate::libraries::Imports>,
+    imports: crate::libraries::SharedImports,
     globals: BTreeSet<String>,
     syntax: SyntaxScope,
     records: BTreeMap<String, (String, String)>,
@@ -160,14 +160,14 @@ impl Expansion {
 }
 impl InteractionBindings {
     fn mutable_imports<'a>(
-        imports: &'a mut Arc<crate::libraries::Imports>,
+        imports: &'a mut crate::libraries::SharedImports,
         expansion: &Expansion,
     ) -> Result<&'a mut crate::libraries::Imports> {
         expansion.cancellation.check()?;
-        if Arc::strong_count(imports) > 1 {
+        if !imports.is_unique() {
             expansion.reserve_import_copy(imports)?;
         }
-        Ok(Arc::make_mut(imports))
+        Ok(triomphe::Arc::make_mut(imports))
     }
     fn publish(self, expansion: &Expansion) -> Result<Arc<Self>> {
         expansion.cancellation.check()?;
@@ -717,7 +717,7 @@ pub(crate) struct Program {
     pub functions: Vec<Function>,
     pub instructions: usize,
     pub realm: Realm,
-    pub imports: Option<crate::libraries::Imports>,
+    pub imports: Option<crate::libraries::SharedImports>,
     pub initializers: BTreeMap<usize, usize>,
     cancellation: crate::Cancellation,
     verification_budget: Option<crate::resources::ResourceBudget>,
@@ -759,7 +759,7 @@ pub(crate) struct Compiler<'a> {
     macro_expansions: usize,
     binding_uses: Vec<ExpansionUses>,
     record_scopes: Vec<BTreeMap<String, (String, String)>>,
-    imports: Option<Arc<crate::libraries::Imports>>,
+    imports: Option<crate::libraries::SharedImports>,
     globals: BTreeSet<String>,
     global_slots: BTreeMap<String, String>,
     namespace: Option<String>,
@@ -1063,7 +1063,8 @@ pub(crate) async fn compile_interaction_sliced(
     if realm.interaction.is_none() {
         let mut bindings = InteractionBindings::default();
         if !realm.library_set.is_full() {
-            bindings.imports = Arc::new(realm.library_set.implicit_imports()?);
+            bindings.imports =
+                crate::libraries::share_imports(realm.library_set.implicit_imports()?)?;
         } else {
             for name in [
                 vec!["rnrs"],
@@ -1073,7 +1074,7 @@ pub(crate) async fn compile_interaction_sliced(
                 vec!["rnrs", "mutable-strings"],
             ] {
                 let spec = RuntimeDatum::list(name.into_iter().map(RuntimeDatum::symbol).collect());
-                Arc::make_mut(&mut bindings.imports)
+                triomphe::Arc::make_mut(&mut bindings.imports)
                     .extend(crate::libraries::import_set(&spec, 0)?);
             }
         }
@@ -1096,7 +1097,7 @@ pub(crate) async fn compile_interaction_sliced(
 pub(crate) fn compile_expression(
     form: &RuntimeDatum,
     limits: &Limits,
-    imports: crate::libraries::Imports,
+    imports: crate::libraries::SharedImports,
     realm: Realm,
     expansion: &mut Expansion,
     executor: Option<&mut crate::vm::Vm>,
@@ -1139,7 +1140,7 @@ enum CompileMode {
 fn compile_with_imports(
     forms: &[RuntimeDatum],
     limits: &Limits,
-    imports: Option<crate::libraries::Imports>,
+    imports: Option<crate::libraries::SharedImports>,
     mode: CompileMode,
     realm: Realm,
     expansion: &mut Expansion,
@@ -1181,7 +1182,7 @@ async fn collect_identifiers_sliced(
 async fn compile_with_imports_sliced(
     forms: &[RuntimeDatum],
     limits: &Limits,
-    imports: Option<crate::libraries::Imports>,
+    imports: Option<crate::libraries::SharedImports>,
     schedule: (CompileMode, core::num::NonZeroUsize),
     mut realm: Realm,
     expansion: &mut Expansion,
@@ -1232,7 +1233,7 @@ async fn compile_with_imports_sliced(
         expansion_work: 0,
         macro_expansions: 0,
         binding_uses: Vec::new(),
-        imports: imports.map(Arc::new),
+        imports,
         globals: BTreeSet::new(),
         global_slots: BTreeMap::new(),
         namespace: None,
@@ -1283,7 +1284,7 @@ async fn compile_with_imports_sliced(
                 }
             }
         } else {
-            c.imports = incoming.map(Arc::new);
+            c.imports = incoming.map(crate::libraries::share_imports).transpose()?;
         }
     }
     if let Some(imports) = &c.imports {
@@ -1317,16 +1318,11 @@ async fn compile_with_imports_sliced(
         c.realm.interaction = Some(next.publish(c.expansion)?);
     }
     c.realm.macros = c.macros;
-    if let Some(shared) = &c.imports {
-        if Arc::strong_count(shared) > 1 {
-            c.expansion.reserve_import_copy(shared)?;
-        }
-    }
     let program = Program {
         functions: c.functions,
         instructions: c.count,
         realm: c.realm,
-        imports: c.imports.map(Arc::unwrap_or_clone),
+        imports: c.imports,
         initializers: c.initializers,
         cancellation: c.expansion.cancellation.clone(),
         verification_budget: c.expansion.budget.clone(),

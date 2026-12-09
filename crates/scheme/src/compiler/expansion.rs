@@ -1249,7 +1249,7 @@ mod transformer_export_budget_tests {
             ..Expansion::default()
         };
         let mut c = compiler(&limits, &mut expansion);
-        c.imports = Some(Arc::new(Default::default()));
+        c.imports = Some(Default::default());
         for i in 0..2048 {
             c.identifiers
                 .insert_owned(alloc::format!("unused-{i}"), ())

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T18:43:21.646395+00:00",
-  "scope_change": "新增小步 T06-04.1184。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "安排 eval 源码接入远端构建根",
+  "updated": "2026-12-09T19:04:26.675784+00:00",
+  "scope_change": "新增小步 T06-04.1192。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "安排共享导入表接入远端构建根",
   "current_task_id": "T06-04",
-  "current_detail": "eval 源码已通过两种工作区及 JVM 复验。等待前一批记录类型名的制品验收释放源码锁后接入。后续制品检查与仍在推进的可靠性修订合批。",
+  "current_detail": "共享导入表接在 eval 条件修订之后。已验源码、规范索引、两个 M7 堆和性能证据按摘要固定，后续制品回归合批。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,227 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-eval-imports-queue",
+      "title": "安排共享导入表接入远端构建根",
+      "detail": "共享导入表接在 eval 条件修订之后。已验源码、规范索引、两个 M7 堆和性能证据按摘要固定，后续制品回归合批。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-imports-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d44d3ccbfb98e0d987b421345d8b3ed78a20561f5b8cb47aae91ee7bb1752b9c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-imports-quality-resolved",
+      "title": "复验共享导入表工作区的质量检查",
+      "detail": "仅在测试配置导入所需的 Arc。五项检查均已通过，包括 lint。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-imports-quality-resolved/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7893b35e217eb20ba6305cddb83d85911680207a240a2a4e8241bec453780458"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-imports-release-queue",
+      "title": "安排动态求值两项修订的合批发行",
+      "detail": "eval 的条件对象和共享导入表合并为一次制品验收。共享表接入正式构建根后，验证四份制品、完整性与两小时长稳。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-imports-release-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f969aee012d04ef124fbe50841656367c83fc38d9cfdc4d9277666b49ca9275c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-imports-compile-resolved",
+      "title": "复验共享导入表结构及调用方",
+      "detail": "默认及精简工作区新增的导入表身份、引用计数和释放断言通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-imports-compile-resolved/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b42bf0fe91ff3fffd2eeb2b1384044662f859b91db0873879a08e2628730b24b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-imports-candidate",
+      "title": "验收 eval 的共享导入表",
+      "detail": "共享导入表通过 34 个 JVM 双向对照程序、1,380 个共享程序、3,589 个 std 和 3,009 个 no_std 测试。两种 M7 堆配置的 29 和 34 个程序分别完成原 VM 重试、回收与栈检查。完整 (rnrs) 环境的有效 eval 指令累计分配量中位数降至 15,556 字节。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-imports-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a776baa8eb63351ef3583fe2125d8d1a2d38eb0d6a1e53dda92280d97b7e63c9"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-imports-replay",
+      "title": "重放共享导入表修订后的语言程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-imports-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "779c3027ace98a9dbf6c6cc01037f87557581b487f7add0e6eb3aa786a45e535"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-imports-standard",
+      "title": "核对共享导入表修订后的 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-imports-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2d2c3cb427d639aa9d326beac1dba13b75e641107e7dd05e3c0a56bff2c78b4a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-imports-migration",
+      "title": "逐项核对共享导入表修订后的 JVM 断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-imports-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7d902615b8bebc5baf9c5aa41db3c8c2767ceb2d9e97c269fb9d6bb40a54cdb4"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-imports-core",
+      "title": "核对共享导入表的 core 工作区",
+      "detail": "自动测试 3009/3009 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-imports-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1833835973114378da006ef5cac2705034772b9c4f06d13d688794208a1abcb2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-imports-std",
+      "title": "核对共享导入表的 std 工作区",
+      "detail": "自动测试 3589/3589 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-imports-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "78a7b307027299d3a32b23c1653827ff7fb98b287415115f3587948ca082869f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-imports-m7-full-r01",
+      "title": "验证 Cortex-M7 16 MiB 堆的环境复用、闭包及重试",
+      "detail": "16 MiB 堆中，34/34 个程序的结果或未捕获错误码与指定 JVM 一致。每个程序结束后原 VM 可重新求值，销毁后活跃堆归零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-imports-m7-full-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "80e60538cd24488bf29de5920e79b9a29bb3747a9a9e6a6b80fb62d05a20b596"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-imports-cost-final",
+      "title": "实测复用 eval 环境的单条指令分配量",
+      "detail": "使用完整 (rnrs) 环境时，一次有效 eval 指令的分配调用中位数从 2,330 降至 153，累计请求字节从 390,602 降至 15,556。共 270 条样本，9 种组合逐次核对原 VM 返回值。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-imports-cost-final/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fc3421afb43dc00eedee07a6c0ed49567c428fa03e46229b03987d49b4dab98c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-imports-m7-small-r01",
+      "title": "验证 Cortex-M7 1 MiB 堆的环境复用、闭包及重试",
+      "detail": "1 MiB 堆中，29/29 个程序的结果或未捕获错误码与指定 JVM 一致。每个程序结束后原 VM 可重新求值，销毁后活跃堆归零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-imports-m7-small-r01/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "869788a78c489420eff86ec58622808c91e1b7eabacfbd99bd0b0df6ae555980"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-imports-edges",
+      "title": "核对共享导入环境的作用域与复用行为",
+      "detail": "34/34 个程序在指定 JVM、旧 Rust 和共享表候选的输出、错误码和返回值均符合预期。覆盖前缀、重命名、排除、闭包、宏、缓存库、异常恢复及重复 eval。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-imports-edges/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e96d607b47fc1d443c537769a846a4c049027f4b4c46bf8a532372528c0fa5dc"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-imports-quality-before",
+      "title": "验证共享导入表的工作区质量检查",
+      "detail": "编译器结构测试已通过。首次 lint 在普通构建中检测到仅在测试代码使用的 Arc 导入。保留原始结果并在修正版运行五项质量检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-imports-quality-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e00a5cd790cfe9f556b95c20b98c0509c98962418d5952b9d36dd35c94f9ad14"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-imports-cost",
+      "title": "实测复用 eval 环境的单条指令分配量",
+      "detail": "使用完整 (rnrs) 环境时，一次有效 eval 指令的分配调用中位数从 2,330 降至 153，累计请求字节从 390,602 降至 15,556。共 270 条样本，9 种组合逐次核对原 VM 返回值。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-imports-cost/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5a6f14b93b4fddf1bd2dad9f3ce4e34bbea06a04dce4df752c8b22cf7c195a74"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-imports-compile-before",
+      "title": "核对导入表改为共享所有权后的调用方",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-imports-compile-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5fc67aec7593c7b3382b6c68172ab4ccf060cd95e9a4ed88a09087c0d989a18e"
+    },
     {
       "id": "power-strict-e97107c-r01-eval-syntax-queue",
       "title": "安排 eval 源码接入远端构建根",

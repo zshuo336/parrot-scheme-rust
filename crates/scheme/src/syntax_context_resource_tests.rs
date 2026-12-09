@@ -4,7 +4,8 @@ use crate::{
     resources::ResourceBudget,
     syntax::{Context, Plan, Template, Wrapped},
 };
-use alloc::{boxed::Box, sync::Arc};
+use alloc::boxed::Box;
+use triomphe::Arc;
 
 #[test]
 fn captured_imports_keep_their_original_bindings_after_shadowing_and_reimport() {

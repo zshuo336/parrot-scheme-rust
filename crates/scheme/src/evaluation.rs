@@ -78,7 +78,7 @@ mod tests {
                 .collect::<BTreeSet<_>>(),
             expected
         );
-        for (name, binding) in &syntax {
+        for (name, binding) in syntax.iter() {
             assert_eq!(report.get(name), Some(binding), "{name}");
         }
         let base = libraries::import_set(
@@ -161,7 +161,10 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
                 failure
             }
         })?;
-        let imports = program.imports.take().unwrap_or_default();
+        let imports = match program.imports.take() {
+            Some(imports) => imports,
+            None => libraries::share_imports(Imports::new())?,
+        };
         let function = vm.retain_program(program, false)?;
         let environment = vm.heap.alloc(Object::EvaluationEnvironment(imports))?;
         let env = vm.heap.alloc(Object::Env {
@@ -213,7 +216,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
                                 .chars()
                                 .all(|c| matches!(c, 'a' | 'd')))
         });
-        return Action::return_values([vm.heap.alloc(Object::EvaluationEnvironment(all))?]);
+        return Action::return_values([vm.heap.alloc(Object::EvaluationEnvironment(
+            libraries::share_imports(all)?,
+        ))?]);
     }
     let imports = match vm.heap.get_optional(&args[1]) {
         Some(Object::EvaluationEnvironment(imports)) => imports.clone(),

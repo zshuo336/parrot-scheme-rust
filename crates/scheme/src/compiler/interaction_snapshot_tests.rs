@@ -25,7 +25,7 @@ fn rejects_then_recovers(bindings: InteractionBindings, bytes: u64, work: u64) {
     } else {
         let retained = &realm.interaction.as_ref().unwrap().imports;
         let read_only = compile_again(&realm, bytes, work, "0").expect("read-only submission");
-        assert!(Arc::ptr_eq(
+        assert!(triomphe::Arc::ptr_eq(
             &read_only.realm.interaction.as_ref().unwrap().imports,
             retained
         ));
@@ -41,7 +41,7 @@ fn rejects_then_recovers(bindings: InteractionBindings, bytes: u64, work: u64) {
 #[test]
 fn interaction_snapshot_import_canonical_bytes() {
     let mut session = InteractionBindings::default();
-    Arc::make_mut(&mut session.imports).insert(
+    triomphe::Arc::make_mut(&mut session.imports).insert(
         "name".into(),
         crate::libraries::Binding {
             canonical: "x".repeat(65536),
@@ -78,7 +78,7 @@ fn interaction_snapshot_record_descriptor_bytes() {
 fn exported_record_realm(import: bool) -> Realm {
     let mut session = InteractionBindings::default();
     if import {
-        Arc::make_mut(&mut session.imports).insert(
+        triomphe::Arc::make_mut(&mut session.imports).insert(
             "alias".into(),
             crate::libraries::Binding {
                 canonical: "record-key".into(),
@@ -188,7 +188,7 @@ fn exported_record_reexport_checks_comparison_work_without_copying() {
 #[test]
 fn interaction_snapshot_phase_magnitude_work() {
     let mut session = InteractionBindings::default();
-    Arc::make_mut(&mut session.imports).insert(
+    triomphe::Arc::make_mut(&mut session.imports).insert(
         "phase".into(),
         crate::libraries::Binding {
             canonical: "p".into(),

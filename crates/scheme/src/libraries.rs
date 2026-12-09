@@ -30,6 +30,12 @@ pub(crate) struct Binding {
     pub phases: BTreeSet<BigInt>,
 }
 pub(crate) type Imports = BTreeMap<String, Binding>;
+pub(crate) type SharedImports = triomphe::Arc<Imports>;
+
+pub(crate) fn share_imports(imports: Imports) -> Result<SharedImports> {
+    SharedImports::try_new(imports)
+        .map_err(|_| Error::allocation_failed("Cannot retain import bindings"))
+}
 pub(crate) fn library_slot(name: &str) -> Option<usize> {
     name.strip_prefix("\0library:")?
         .split(':')

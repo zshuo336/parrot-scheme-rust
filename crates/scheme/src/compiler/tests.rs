@@ -40,7 +40,7 @@ pub(super) fn compiler<'a>(limits: &'a Limits, expansion: &'a mut Expansion) -> 
     }
 }
 
-fn imports(libraries: &str, specs: &str) -> crate::libraries::Imports {
+fn imports(libraries: &str, specs: &str) -> crate::libraries::SharedImports {
     let limits = Limits::default();
     let source = format!("{libraries}(import {specs}) 0");
     let mut expansion = Expansion::default();
@@ -544,4 +544,34 @@ fn frozen_scan_yields_and_checks_a_late_assignment_after_retry() {
     }
     c.functions[1].code = vec![Op::Set("local".into())].into();
     crate::arithmetic_slice::finish(c.validate_frozen(width)).unwrap();
+}
+
+#[test]
+fn dynamic_compilation_shares_the_environment_import_table() {
+    let spec = RuntimeDatum::list(vec![
+        RuntimeDatum::symbol("rnrs"),
+        RuntimeDatum::symbol("base"),
+    ]);
+    let imports =
+        crate::libraries::share_imports(crate::libraries::import_set(&spec, 0).unwrap()).unwrap();
+    let original_len = imports.len();
+    let mut expansion = Expansion::default();
+    for value in [1, 42] {
+        let form = RuntimeDatum::Number(crate::Number::integer(value));
+        let program = compile_expression(
+            &form,
+            &Limits::default(),
+            imports.clone(),
+            Realm::default(),
+            &mut expansion,
+            None,
+        )
+        .unwrap();
+        assert!(triomphe::Arc::ptr_eq(
+            &imports,
+            program.imports.as_ref().unwrap()
+        ));
+    }
+    assert_eq!(imports.len(), original_len);
+    assert_eq!(triomphe::Arc::strong_count(&imports), 1);
 }

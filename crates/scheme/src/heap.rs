@@ -59,7 +59,7 @@ pub(crate) enum Object {
     Native(crate::records::Native),
     Condition(Vec<Value>),
     Hashtable(crate::hashtables::Table),
-    EvaluationEnvironment(crate::libraries::Imports),
+    EvaluationEnvironment(crate::libraries::SharedImports),
     Port(crate::ports::Port),
     ReaderToken(crate::port_token::Token),
     Eof,

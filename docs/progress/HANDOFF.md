@@ -1,5 +1,11 @@
 # JVM 对标与 Rust 验收交接
 
+## 复用动态环境的导入表
+
+多次在同一个环境里调用 `eval` 时，编译器、语法上下文和环境共同持有导入表。已初始化的用户库也可复用导出表。交互环境添加绑定时按需复制。在前缀、改名、遮蔽、闭包、宏与错误恢复等 34 个程序上，指定 JVM 与两版 Rust 的结果一致。[语言对照](evidence/power-strict-e97107c-r01-eval-imports-edges/report.json)
+
+构建机上同一 VM 复用完整 `(rnrs)` 环境，求值 `(+ 20 22)` 的单条 `eval` 指令实际分配次数中位数由 2,330 降至 153，累计请求字节由 390,602 降至 15,556。测量包括三种导入范围、三种输入，每个组合每版 15 次，按各组后 12 次计算中位数。Cortex-M7 仿真的 1 MiB 精简库配置通过 29 个程序，16 MiB 完整库配置通过 34 个，每项都在同一 VM 重试并验证销毁后活跃堆归零。[分配测量](evidence/power-strict-e97107c-r01-eval-imports-cost-final/report.json) · [1 MiB 仿真](evidence/power-strict-e97107c-r01-eval-imports-m7-small-r01/report.json) · [16 MiB 仿真](evidence/power-strict-e97107c-r01-eval-imports-m7-full-r01/report.json)
+
 ## 动态求值的条件对象
 
 `eval` 在编译输入或转换循环输入时遇到语法错误，会按顺序提供 `&syntax` 和 `&message` 两个简单条件。`syntax-violation-form` 返回原始输入对象。宿主可以用 `syntax` 错误码识别未捕获的条件。无效环境和不可作为 datum 的过程返回 `assertion`。[修复前的 21 项差异](evidence/power-strict-e97107c-r01-eval-syntax-before/report.json) · [36 个程序的修复复验](evidence/power-strict-e97107c-r01-eval-syntax-after/report.json)

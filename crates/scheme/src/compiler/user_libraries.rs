@@ -5,7 +5,7 @@ use num_bigint::BigInt;
 #[derive(Clone)]
 pub(super) struct Library {
     declaration: triomphe::Arc<Declaration>,
-    loaded: Option<triomphe::Arc<Imports>>,
+    loaded: Option<crate::libraries::SharedImports>,
 }
 struct Declaration {
     native: bool,
@@ -111,7 +111,7 @@ impl Realm {
         &self,
         specs: &[RuntimeDatum],
         vm: &crate::Vm,
-    ) -> Result<Option<Imports>> {
+    ) -> Result<Option<crate::libraries::SharedImports>> {
         let [RuntimeDatum::List(items, None)] = specs else {
             return Ok(None);
         };
@@ -144,8 +144,7 @@ impl Realm {
                 "Import binding limit exceeded",
             ));
         }
-        vm.expansion.reserve_import_copy(exports)?;
-        Ok(Some(exports.as_ref().clone()))
+        Ok(Some(exports.clone()))
     }
 
     fn mutable_libraries(&mut self, expansion: &Expansion) -> Result<&mut Vec<Library>> {
@@ -521,7 +520,9 @@ impl Compiler<'_> {
         let imported = self
             .resolve_import_forms(&declaration.body, &declaration.body_syntax, function, work)?
             .unwrap_or_default();
-        let saved_imports = self.imports.replace(Arc::new(imported));
+        let saved_imports = self
+            .imports
+            .replace(crate::libraries::share_imports(imported)?);
         let saved_globals = core::mem::take(&mut self.globals);
         let saved_slots = core::mem::take(&mut self.global_slots);
         let saved_namespace = self.namespace.replace(alloc::format!("\0library:{index}:"));
