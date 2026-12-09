@@ -6399,3 +6399,63 @@ fn compiler_identifier_allocation_failures_preserve_the_vm() {
         assert_eq!(vm.eval(&program).unwrap().values, ["42"]);
     }
 }
+
+#[test]
+fn syntax_case_child_allocation_failures_preserve_the_vm() {
+    const TEST: &str = "syntax_case_child_allocation_failures_preserve_the_vm";
+    const CHILD: &str = "PARROT_SCHEME_SYNTAX_CHILD_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["list", "vector", "remainder"]);
+        return;
+    };
+    const BYTES: usize = 4099;
+    let name = "x".repeat(BYTES);
+    let (input, program) = match allocation_mode(&mode) {
+        "list" => (
+            format!("#'({name})"),
+            "(syntax-case input () ((head) (if (identifier? #'head) (+ saved 1) 0)))",
+        ),
+        "vector" => (
+            format!("#'#({name})"),
+            "(syntax-case input () (#(head) (if (identifier? #'head) (+ saved 1) 0)))",
+        ),
+        "remainder" => (
+            format!("#'(a {name})"),
+            "(syntax-case input () ((a . rest) (if (pair? (syntax->datum #'rest)) (+ saved 1) 0)))",
+        ),
+        _ => unreachable!(),
+    };
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(BYTES, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    for skip in 0.. {
+        let mut vm = Vm::default();
+        vm.eval("(define saved 41)").unwrap();
+        vm.eval(&format!("(define input {input})")).unwrap();
+        vm.start(program).unwrap();
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        SKIP_EXACT_MATCHES.store(skip, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let outcome = loop {
+            match vm.run_slice(4096) {
+                Ok(parrot_scheme_rust::RunState::Yielded) => continue,
+                result => break result,
+            }
+        };
+        ACTIVE.store(false, Ordering::Relaxed);
+        let denied = FAILED_BYTES.load(Ordering::Relaxed);
+        if denied == 0 {
+            assert!(skip > 0);
+            let parrot_scheme_rust::RunState::Complete(value) = outcome.unwrap() else {
+                panic!("unexpected wait in syntax-case");
+            };
+            assert_eq!(value.values, ["42"]);
+            return;
+        }
+        assert_eq!(denied, BYTES);
+        assert_eq!(outcome.unwrap_err().kind, ErrorKind::Resource);
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.eval("(+ saved 1)").unwrap().values, ["42"]);
+        assert_eq!(vm.eval(program).unwrap().values, ["42"]);
+    }
+}

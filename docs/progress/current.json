@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T15:43:25.043408+00:00",
-  "scope_change": "新增小步 T06-04.1066。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "安排模板与宏合批发行",
+  "updated": "2026-12-09T15:57:01.754296+00:00",
+  "scope_change": "更新小步 T06-04.1066，标记为已移除。其全部发行验收并入 T06-04.1078。父任务无增删。",
+  "headline": "模板版单独打包已并入子树匹配版",
   "current_task_id": "T06-04",
-  "current_detail": "长形参、语法模板和局部宏合并执行一次制品回归。前序 Reader 的发行持有源码共享锁，本批在取得构建根接入收据后启动 19 项验收。两种 M7 故障注入配置已单独验证。",
+  "current_detail": "已将中间模板版的单独打包并入子树匹配版，保留原 156 次编译期恢复和双配置 M7 证据。下一版一次核对 19 项发行条件。进行中的 Reader 长稳和两次源码切换照常执行。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,201 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-syntax-subtree-release-merged",
+      "title": "将模板版单独发行合并到子树匹配版",
+      "detail": "已将中间模板版的单独打包并入子树匹配版，保留原 156 次编译期恢复和双配置 M7 证据。下一版一次核对 19 项发行条件。进行中的 Reader 长稳和两次源码切换照常执行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-subtree-release-merged/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2e86d9c7427f4126a13945c7ab90f9dec592e5f555b4287665419d7f4951b8af"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-subtree-release-queue",
+      "title": "安排模板与运行时匹配合批发行",
+      "detail": "长形参、语法模板和运行时匹配合并执行一次制品回归。前序 Reader 的发行持有源码共享锁，本批在取得构建根接入收据后启动 19 项验收。两种 M7 故障注入配置已单独验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-subtree-release-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "95fd6f73a0d8f68aa05f16f8c99293541ec3592f8dd540cd2f1b8ac53ff955ad"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-subtree-core",
+      "title": "登记模板修订的 core 工作区逐名结果",
+      "detail": "自动测试 2997/2997 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-subtree-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dd0744f7c4b14c7ab22cd61e22963b0c0697fd5b7afdb34485991ea821a1228b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-subtree-std",
+      "title": "登记模板修订的 std 工作区逐名结果",
+      "detail": "自动测试 3577/3577 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-subtree-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0c8689a2574ec40e902c0e0271ae0554226648d377ca0c0164b4c1191403a2bf"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-subtree-m7-full",
+      "title": "复验 M7 仿真上匹配语法子树时的内存拒绝恢复",
+      "detail": "Cortex-M7 仿真使用16 MiB 堆和完整库，对运行时匹配列表、向量和剩余列表执行 48 次分配拒绝。每个真实标识符分配点分别测试单次和持续拒绝，返回资源错误，原 VM 保留旧绑定并重试得到 42。每次销毁后活跃堆为零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-subtree-m7-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eb7436c1a5aa31c020f0a2103ed8eb8cf7d37749f4866729998e9759c1a6d4bf"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-subtree-m7-small",
+      "title": "复验 M7 仿真上匹配语法子树时的内存拒绝恢复",
+      "detail": "Cortex-M7 仿真使用1 MiB 堆和语法扩展库，对运行时匹配列表、向量和剩余列表执行 48 次分配拒绝。每个真实标识符分配点分别测试单次和持续拒绝，返回资源错误，原 VM 保留旧绑定并重试得到 42。每次销毁后活跃堆为零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-subtree-m7-small/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "504a15eb1598932820b4faaafe2cfd9c8281ee0cdef5787c7b54e8e76eb863e1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-subtree-replay",
+      "title": "重放语法子树修订的共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-subtree-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "05095f6b1182b00a6b6581cf46499efc541c1543c6fbabd2196c27689db2f02c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-subtree-candidate",
+      "title": "运行时匹配复制子标识符遇到内存拒绝",
+      "detail": "运行 syntax-case 匹配列表、向量及剩余列表时，4,099 字节的子标识符共有 24 个实际分配点。std 和 no_std 各 48 次单次或持续拒绝均返回 Resource，在同一 VM 中保留旧绑定并重试得到 42。原两种配置共 96 次进程终止的报告保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-subtree-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c44d9d1bc9ed85847137a171ebd88b784fb81a4b82bd5fe2ce67214af6ace4d4"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-subtree-standard",
+      "title": "核对当前 JVM 快照及 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-subtree-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a1952374c1b27dafb5a09630dde39a5efeb8d3776afa8cfe2fdc1602af20cf3f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-subtree-migration",
+      "title": "逐项核对模板修订后的 JVM 断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-subtree-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "29d776987f1fb02cda783e197e04c72508f02702ad2c4b2ad36cb9cc7e2a1f4e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-subtree-before",
+      "title": "运行时匹配复制子标识符遇到内存拒绝",
+      "detail": "上一批修复了编译模板。本次在运行 syntax-case 匹配时拒绝复制 4,099 字节的子标识符。列表、向量、点对剩余列表三种输入在 std 与 no_std 各触发 48 次进程终止。保留原进程退出码，修订后须逐分配点核对原 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-subtree-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3ab318972bc87d2e32a048533d13f4d2afd10a64fe97d3bafdab9b4a8d8acec2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datumcommentskit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 编译输入复制与 datum 注释版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datumcommentskit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7b50907f0cca87b1a6614aecbcc0991c5873eb9fc1197e95e2f3f93eb43d289e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datumcommentskit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datumcommentskit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "63ffbbed3489589c04d37644116141b55c3ffae1c0bed47e09d8666c3e1bf866"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datumcommentskit-rk3576",
+      "title": "生成可独立执行的0.3.0 编译输入复制与 datum 注释版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datumcommentskit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6bdb75f713060e745722caefe1fb9901a9b209ed9fdd8234b5d29e1bd2ab461f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datumcommentskit-arm",
+      "title": "0.3.0 编译输入复制与 datum 注释版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datumcommentskit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "759116df340dbaa28fdc9e9560cd4f34b45b06db5127fec92d1cdbf3b50c00ae"
+    },
     {
       "id": "power-strict-e97107c-r01-syntax-clone-release-queue",
       "title": "安排模板与宏合批发行",

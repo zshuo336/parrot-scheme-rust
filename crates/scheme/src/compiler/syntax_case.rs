@@ -356,7 +356,7 @@ impl Compiler<'_> {
             // 生成的 let、lambda、if、匹配调用及其列表槽位。分支结果、守卫和名字另计。
             self.reserve_wrapper_nodes(32)?;
             copy_work::forms(self, &parts[1..], None)?;
-            let plan = Datum::SyntaxPlan(boxed_node(Plan::Pattern {
+            let plan = Datum::SyntaxPlan(crate::syntax::share(Plan::Pattern {
                 pattern,
                 variables: plan_names,
             })?);
@@ -391,7 +391,7 @@ impl Compiler<'_> {
                     ),
                 ]));
             }
-            let expression = Datum::PatternBody(boxed_node(Body {
+            let expression = Datum::PatternBody(crate::syntax::share(Body {
                 variables,
                 expression,
             })?);
@@ -466,7 +466,9 @@ impl Compiler<'_> {
         let mut state = TemplateState::default();
         let template = self.template(d, &mut state, 0, false, 0)?;
         let variables = state.variables;
-        let mut args = vec![Datum::SyntaxPlan(boxed_node(Plan::Template(template))?)];
+        let mut args = vec![Datum::SyntaxPlan(crate::syntax::share(Plan::Template(
+            template,
+        ))?)];
         copy_work::reserve_slots(self, &mut args, variables.len())?;
         for (name, _) in variables {
             self.reserve_wrapper_nodes(1)?;

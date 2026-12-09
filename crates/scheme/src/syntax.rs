@@ -1214,10 +1214,10 @@ fn child(vm: &mut Vm, d: &Datum, parent: &Wrapped) -> Result<Value> {
             .unwrap_or_else(|| parent.context.clone()),
         _ => parent.context.clone(),
     };
-    vm.heap.alloc(Object::Syntax(triomphe::Arc::new(Wrapped {
-        datum: crate::syntax::share(d.clone())?,
+    vm.heap.alloc(Object::Syntax(share(Wrapped {
+        datum: share(d.try_copy(&vm.cancellation)?)?,
         context,
-    })))
+    })?))
 }
 pub(crate) fn share<T>(value: T) -> Result<triomphe::Arc<T>> {
     triomphe::Arc::try_new(value)

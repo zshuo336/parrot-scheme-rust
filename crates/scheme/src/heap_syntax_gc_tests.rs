@@ -26,7 +26,7 @@ fn wrapped_syntax_retains_values_inside_a_nested_plan() {
     )))));
     let root = heap
         .alloc(Object::Syntax(triomphe::Arc::new(wrapped(
-            Datum::SyntaxPlan(Box::new(plan)),
+            Datum::SyntaxPlan(plan.into()),
         ))))
         .unwrap();
     heap.collect(vec![root]);

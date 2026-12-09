@@ -1,5 +1,11 @@
 # JVM 对标与 Rust 验收交接
 
+## 运行时语法匹配的内存恢复
+
+以指定 JVM 仓库 `../languages/parrot-scheme-jvm` 的 `e97107c7` 为参考。运行 `syntax-case` 时，列表、向量及剩余列表中的长标识符原先在双配置各 48 次内存拒绝下导致进程终止。修订在复制子标识符和剩余列表时检查分配结果，编译器合成的不可变记录、模式体与语法计划可共享。相同 96 次拒绝全部返回资源错误，同一 VM 的旧绑定及原程序重试均得到 42。[修复复验](evidence/power-strict-e97107c-r01-syntax-subtree-candidate/report.json) · [原始故障](evidence/power-strict-e97107c-r01-syntax-subtree-before/report.json)
+
+远端 std、no_std 工作区逐名通过 3,577 和 2,997 项，4,637 项 JVM 断言、493 条规范义务和 1,380 个共享程序均已核对。Cortex-M7 的 1 MiB 语法库和 16 MiB 完整库各完成 48 次单次或持续拒绝，栈保护完好，销毁后的活跃堆均为零。制品发行已将编译模板和运行时匹配合批。续接时查看远端构建根的 `.runtime/syntax-subtree-e97107c-r01/release-queue.log`。[小堆仿真](evidence/power-strict-e97107c-r01-syntax-subtree-m7-small/report.json) · [完整库仿真](evidence/power-strict-e97107c-r01-syntax-subtree-m7-full/report.json) · [发行排程](evidence/power-strict-e97107c-r01-syntax-subtree-release-queue/report.json)
+
 ## 语法模板、局部宏与内存拒绝恢复
 
 当前 JVM 取自 `../languages/parrot-scheme-jvm` 的 `e97107c7`。Rust 语法对象共享不可变 datum，局部宏借用编译输入。对需要保留的列表、点对和向量模板，编译器使用显式栈并检查分配结果。在 4,099 字节标识符上，std 和 no_std 各完成 78 次编译期分配拒绝，全部返回资源错误。每次都在原 VM 中核对旧绑定并重试。原先每种配置有 38 次进程终止。[修复复验](evidence/power-strict-e97107c-r01-syntax-clone-candidate/report.json) · [原始失败](evidence/power-strict-e97107c-r01-identifier-binding-pending/report.json)

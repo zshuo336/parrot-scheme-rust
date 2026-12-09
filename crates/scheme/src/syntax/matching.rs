@@ -683,21 +683,21 @@ impl Cursor {
                 };
                 if *index < items.len() {
                     vm.reserve_syntax_children(&items[*index..], tail.as_deref())?;
-                    vm.heap.alloc(Object::Syntax(triomphe::Arc::new(Wrapped {
-                        datum: crate::syntax::share(Datum::List(
-                            items[*index..].to_vec(),
-                            tail.clone(),
-                            None,
-                        ))?,
+                    vm.heap.alloc(Object::Syntax(crate::syntax::share(Wrapped {
+                        datum: crate::syntax::share(Datum::copy_list_tail(
+                            &items[*index..],
+                            tail.as_deref(),
+                            &vm.cancellation,
+                        )?)?,
                         context: parent.context.clone(),
-                    })))
+                    })?))
                 } else if let Some(tail) = tail {
                     child(vm, tail, parent)
                 } else {
-                    vm.heap.alloc(Object::Syntax(triomphe::Arc::new(Wrapped {
+                    vm.heap.alloc(Object::Syntax(crate::syntax::share(Wrapped {
                         datum: crate::syntax::share(Datum::List(Vec::new(), None, None))?,
                         context: parent.context.clone(),
-                    })))
+                    })?))
                 }
             }
             Self::Items(items, index) => vm.list(&items[*index..], Value::Nil, true),

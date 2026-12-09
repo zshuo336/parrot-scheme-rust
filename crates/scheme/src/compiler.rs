@@ -237,13 +237,13 @@ pub(crate) enum Datum {
     Core(&'static str),
     Builtin(&'static str),
     Constant(RuntimeDatum),
-    RecordSetup(Box<RecordSetup>),
+    RecordSetup(triomphe::Arc<RecordSetup>),
     List(Vec<Datum>, Option<Box<Datum>>, Option<crate::SourceSpan>),
     Vector(Vec<Datum>, Option<crate::SourceSpan>),
     Literal(RuntimeDatum, Option<crate::SourceSpan>),
     Embedded(crate::heap::Value),
-    SyntaxPlan(Box<crate::syntax::Plan>),
-    PatternBody(Box<syntax_case::Body>),
+    SyntaxPlan(triomphe::Arc<crate::syntax::Plan>),
+    PatternBody(triomphe::Arc<syntax_case::Body>),
 }
 impl Clone for Datum {
     fn clone(&self) -> Self {
@@ -376,6 +376,92 @@ pub(crate) struct ReferenceBoundary {
     pub context: triomphe::Arc<crate::syntax::Context>,
 }
 impl Datum {
+    // 用显式栈复制子树，避免深列表占用宿主调用栈。
+    pub(crate) fn try_copy(&self, cancellation: &crate::Cancellation) -> Result<Datum> {
+        let storage = |_| Error::allocation_failed("Cannot copy syntax data");
+        let mut pending = Vec::new();
+        let mut output = Vec::new();
+        pending.try_reserve(1).map_err(storage)?;
+        pending.push((self, false));
+        while let Some((node, finish)) = pending.pop() {
+            cancellation.check()?;
+            let sequence = match node {
+                Datum::List(items, tail, _) => Some((items.as_slice(), tail.as_deref())),
+                Datum::Vector(items, _) => Some((items.as_slice(), None)),
+                _ => None,
+            };
+            let value = if let Some((items, tail)) = sequence {
+                if !finish {
+                    pending
+                        .try_reserve(items.len().saturating_add(2))
+                        .map_err(storage)?;
+                    pending.push((node, true));
+                    if let Some(tail) = tail {
+                        pending.push((tail, false));
+                    }
+                    pending.extend(items.iter().rev().map(|child| (child, false)));
+                    continue;
+                }
+                let tail = tail
+                    .map(|_| crate::syntax::syntax_box(output.pop().expect("dotted tail")))
+                    .transpose()?;
+                let mut children = Vec::new();
+                children.try_reserve_exact(items.len()).map_err(storage)?;
+                children.extend(output.drain(output.len() - items.len()..));
+                if matches!(node, Datum::Vector(_, _)) {
+                    Datum::Vector(children, node.source().cloned())
+                } else {
+                    Datum::List(children, tail, node.source().cloned())
+                }
+            } else {
+                match node {
+                    Datum::Symbol(name, span) => {
+                        Datum::Symbol(crate::syntax::identifier_text(name)?, span.clone())
+                    }
+                    Datum::Identifier(id) => {
+                        Datum::Identifier(crate::syntax::copy_output_identifier(id, &id.key)?)
+                    }
+                    Datum::Literal(value, span) => {
+                        Datum::Literal(value.copy_for_location(Some(cancellation))?, span.clone())
+                    }
+                    Datum::Constant(value) => {
+                        Datum::Constant(value.copy_for_location(Some(cancellation))?)
+                    }
+                    Datum::Boolean(value, span) => Datum::Boolean(*value, span.clone()),
+                    Datum::Unspecified => Datum::Unspecified,
+                    Datum::Core(name) => Datum::Core(name),
+                    Datum::Builtin(name) => Datum::Builtin(name),
+                    Datum::Embedded(value) => Datum::Embedded(value.clone()),
+                    Datum::PatternBody(body) => Datum::PatternBody(body.clone()),
+                    Datum::RecordSetup(setup) => Datum::RecordSetup(setup.clone()),
+                    Datum::SyntaxPlan(plan) => Datum::SyntaxPlan(plan.clone()),
+                    Datum::List(..) | Datum::Vector(..) => unreachable!(),
+                }
+            };
+            output.try_reserve(1).map_err(storage)?;
+            output.push(value);
+        }
+        Ok(output.pop().expect("syntax root"))
+    }
+
+    pub(crate) fn copy_list_tail(
+        items: &[Self],
+        tail: Option<&Self>,
+        cancellation: &crate::Cancellation,
+    ) -> Result<Self> {
+        let mut children = Vec::new();
+        children
+            .try_reserve_exact(items.len())
+            .map_err(|_| Error::allocation_failed("Cannot copy syntax list"))?;
+        for item in items {
+            children.push(item.try_copy(cancellation)?);
+        }
+        let tail = tail
+            .map(|d| crate::syntax::syntax_box(d.try_copy(cancellation)?))
+            .transpose()?;
+        Ok(Self::List(children, tail, None))
+    }
+
     pub(crate) fn trace_roots(
         &self,
         out: &mut impl crate::gc_work::TraceSink<crate::heap::Value>,
@@ -2015,7 +2101,7 @@ impl Compiler<'_> {
             initializer_records: self.record_scopes.clone(),
         };
         let mut out = vec![
-            Datum::RecordSetup(Box::new(setup)),
+            Datum::RecordSetup(crate::syntax::share(setup)?),
             list(vec![
                 core_form("define"),
                 s(&constructor),
@@ -3918,7 +4004,9 @@ impl Compiler<'_> {
             f,
             match d {
                 Datum::Builtin(name) => Op::Builtin(name),
-                Datum::SyntaxPlan(plan) => Op::SyntaxPlan(plan.clone()),
+                Datum::SyntaxPlan(plan) => {
+                    Op::SyntaxPlan(crate::syntax::syntax_box((**plan).clone())?)
+                }
                 Datum::Symbol(n, _) => self.reference(n)?,
                 Datum::Identifier(_) => match &self.identifier_binding(d) {
                     IdentifierBinding::Runtime(slot) if slot.starts_with("\0native:") => {
