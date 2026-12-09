@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T21:21:04.465211+00:00",
-  "scope_change": "新增小步 T06-04.1293。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "核验绑定初始化优化并排入构建根",
+  "updated": "2026-12-09T21:38:24.107267+00:00",
+  "scope_change": "新增小步 0。更新小步 T04-04.1023、T04-04.1024、T06-04.1280。移除 0，父任务新增及移除均为 0。",
+  "headline": "按复验原件更新三项旧任务状态",
   "current_task_id": "T06-04",
-  "current_detail": "编译三个绑定形式的源码优化已在独立构建机通过 3596 项 std、3016 项 no_std、4637 个迁移断言和 493 项 R6RS 义务。1380 个共享程序逐项一致。两份 Rust 文件与新索引待同组源码在独占锁内接入；端侧发行与真机仍保留独立验收。",
+  "current_detail": "已核对两项 Cortex-M7 记录程序和基础差分的前后两批原件。原始失败记录可查，三个原任务随复验更新为已验证。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-reference-foundation-resolved",
+      "title": "定位三个过时的记录字段错误预期",
+      "detail": "基础差分已修正三个记录字段索引 1048576 的旧预期。三个程序在 JVM 和 Rust 均返回 assertion，修正后 250/250 逐项通过。首次 247/250 及三个失败项继续保存在 power-strict-e97107c-r01-reference-foundation-before，复验见 power-strict-e97107c-r01-reference-foundation-aligned。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-reference-foundation-resolved/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fba28912e239e8701df4fe7e873fef2774c05de29b6864b4066aef53c2be3deb"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-scope-resolved-full",
+      "title": "验证 Cortex-M7 交互记录作用域",
+      "detail": "16 MiB 堆前次运行 8/10，原件见 power-strict-e97107c-r01-record-scope-m7-full。修订后在同一 JVM 快照下完成 10/10 个记录程序，逐名核对构造、继承、遮蔽、错误恢复及旧绑定，退出活跃堆为零。复验见 power-strict-e97107c-r01-record-session-m7-full。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-scope-resolved-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c3c31d38819d09299837626a9a8c265a338066beb4ca757fe302a1916521af39"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-scope-resolved-small",
+      "title": "验证 Cortex-M7 交互记录作用域",
+      "detail": "1 MiB 堆前次运行 0/10，原件见 power-strict-e97107c-r01-record-scope-m7-small。修订后在同一 JVM 快照下完成 10/10 个记录程序，逐名核对构造、继承、遮蔽、错误恢复及旧绑定，退出活跃堆为零。复验见 power-strict-e97107c-r01-record-session-m7-small。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-scope-resolved-small/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ebb96d22c70e64acf049c6057f3506694edeae9de5cf91f2819b34b1ab7c5b2c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-borrow-m7-small",
+      "title": "验证 Cortex-M7 1 MiB 堆绑定编译恢复",
+      "detail": "Cortex-M7 1 MiB 堆仿真，核对三种绑定形式的两处临时表、单次及持续拒绝，另测六个对照。完成 18/18 个场景。逐例检查旧绑定、记录构造器、同 VM 重试和销毁后活跃堆归零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-borrow-m7-small/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7441a659a17504a592a054a0baff0a075c1a27d6eb9b0915a97ddf24a698a4e8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-borrow-m7-full",
+      "title": "验证 Cortex-M7 16 MiB 堆绑定编译恢复",
+      "detail": "Cortex-M7 16 MiB 堆仿真，核对三种绑定形式的两处临时表、单次及持续拒绝，另测六个对照。完成 18/18 个场景。逐例检查旧绑定、记录构造器、同 VM 重试和销毁后活跃堆归零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-borrow-m7-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aafe5cfdb5a57297885cf4c5c8e2a44b9e4357bcc1c8e9f2bda553e4d14347d2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-borrow-allocation-recovery",
+      "title": "复验三种绑定形式的两处临时表分配拒绝",
+      "detail": "在 std 与 no_std 上逐一定位 let*、letrec、letrec* 的名称表和初始化表达式表两处申请，单次和持续拒绝共 24 次。每次均返回资源错误，原有会话能继续访问旧绑定、调用旧构造器并重试同一程序。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-borrow-allocation-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ac9d66dc8856bb81275a12fe231c7f49e7ab544206248c3ca09f196b84185e2d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-borrow-combined-queue",
+      "title": "合并两批已验源码的下一轮四包发行",
+      "detail": "将交互记录和绑定初始化的两批源码并入同一轮四包、19 项软件验收和两小时长稳，取代尚在排队的独立记录版发行。前序已启动的导入版长稳继续完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-borrow-combined-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dc09ddb13da0d1f4effe49ff1b7c5d1edabd2b4c8298dbe17de7a67432c51841"
+    },
     {
       "id": "power-strict-e97107c-r01-let-borrow-accepted",
       "title": "核验绑定初始化优化并排入构建根",
