@@ -1,0 +1,14 @@
+{
+  "patch": "patches/jvm/deterministic-power-e97107c.patch",
+  "files": {
+    "core/src/main/java/parrot/lang/scheme/ComplexNumbers.java": [
+      "7678caa8d0a52d90bc986588332b51ecb144f4758b564a9765150e749e7a2690",
+      "a63723b47868422b99866ab17c41743828525f490ee420e9cb60a1bcd38362eb"
+    ],
+    "core/src/main/java/parrot/lang/scheme/NumericLibrary.java": [
+      "b3ecfb300ceec27128fae796effe074944601dfc06be00025dee31fe93e3e970",
+      "766fb691f85d85c55ecda394a487a15c29e360042e855894e8522dda210109b5"
+    ]
+  },
+  "sha256": "4c0b2adb24a5c2075534cee9d2b3a54eec32664b65c308f6464c0138c7580c45"
+}

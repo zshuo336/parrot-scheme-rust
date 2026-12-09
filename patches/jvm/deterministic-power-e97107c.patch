@@ -1,0 +1,71 @@
+--- a/core/src/main/java/parrot/lang/scheme/ComplexNumbers.java
++++ b/core/src/main/java/parrot/lang/scheme/ComplexNumbers.java
+@@ -36,6 +36,33 @@
+         return Primitives.exactReal(number);
+     }
+     private static Complex approximate(Value v) { return Complex.ofCartesian(Primitives.real(realPart(v)),Primitives.real(imaginaryPart(v))); }
++    private static Complex exponential(Complex z) {
++        double real=z.getReal(),imaginary=z.getImaginary();
++        if(!Double.isFinite(real) || !Double.isFinite(imaginary))return z.exp();
++        if(real<=709.782712893384) {
++            double magnitude=StrictMath.exp(real);
++            if(imaginary==0.0)return Complex.ofCartesian(magnitude,imaginary);
++            return Complex.ofCartesian(magnitude*StrictMath.cos(imaginary),
++                magnitude*StrictMath.sin(imaginary));
++        }
++        return Complex.ofCartesian(exponentialComponent(real,StrictMath.cos(imaginary)),
++            exponentialComponent(real,StrictMath.sin(imaginary)));
++    }
++    private static double exponentialComponent(double real,double factor) {
++        if(factor==0.0)return factor;
++        if(real>=1500.0)return Math.copySign(Double.POSITIVE_INFINITY,factor);
++        int scale=(int)StrictMath.floor(real/0.6931471805599453);
++        double remainder=(real-scale*6.93147180369123816490e-1)
++            -scale*1.90821492927058770002e-10;
++        int exponent=Math.getExponent(factor);
++        double fraction=Math.scalb(factor,-exponent);
++        if(Math.abs(fraction)<1.0) {
++            int residual=Math.getExponent(fraction);
++            exponent+=residual;
++            fraction=Math.scalb(fraction,-residual);
++        }
++        return Math.scalb(StrictMath.exp(remainder)*(fraction*0.5),scale+exponent+1);
++    }
+     private static Complex logarithm(Value v) {
+         if (Primitives.exact(v) && !zero(v)) {
+             BigInteger n = Primitives.numerator(v);
+@@ -248,7 +275,11 @@
+             // 在相邻象限中保留有理相位的低位，向实部、虚部分别施加幅值再舍入。
+             return ExactComplexTrig.exponential(growth, ReducedAngle.of(phase, span));
+         }
+-        return value(Complex.ofCartesian(radiusLog, angle).exp());
++        Complex projection = Complex.ofCartesian(radiusLog, angle);
++        if (Double.isFinite(radiusLog) && radiusLog <= 709.782712893384
++                && Double.isFinite(angle) && angle != 0.0)
++            return value(exponential(projection));
++        return value(projection.exp());
+     }
+     static Value calculate(Value x,Value y,char op,Source.Span s) {
+         require(x,s); require(y,s);
+@@ -481,7 +512,7 @@
+                     if(input instanceof Value.Cpx)return squareRoot(input);
+                 }
+                 Complex z = approximate(input);
+-                Complex result = op.equals("exp") ? z.exp() : op.equals("log") ? logarithm(input) : op.equals("sin") ? z.sin()
++                Complex result = op.equals("exp") ? exponential(z) : op.equals("log") ? logarithm(input) : op.equals("sin") ? z.sin()
+                     : op.equals("cos") ? z.cos() : op.equals("tan") ? z.tan() : op.equals("asin") ? z.asin()
+                     : op.equals("acos") ? z.acos() : op.equals("atan") ? z.atan() : z.sqrt();
+                 if (a.size()==2) return changeLogBase(input, a.get(1), result);
+--- a/core/src/main/java/parrot/lang/scheme/NumericLibrary.java
++++ b/core/src/main/java/parrot/lang/scheme/NumericLibrary.java
+@@ -146,8 +146,8 @@
+                     // Keep the input near unity until after sqrt; its result may fit even when the input does not.
+                     return new Value.Real(scaledSqrt(input));
+                 }
+-                return new Value.Real(mode.equals("exp") ? Math.exp(x) : mode.equals("log") ? logPositive(a.get(0))
+-                    : mode.equals("sin") ? Math.sin(x) : mode.equals("cos") ? Math.cos(x) : mode.equals("tan") ? Math.tan(x)
++                return new Value.Real(mode.equals("exp") ? StrictMath.exp(x) : mode.equals("log") ? logPositive(a.get(0))
++                    : mode.equals("sin") ? StrictMath.sin(x) : mode.equals("cos") ? StrictMath.cos(x) : mode.equals("tan") ? Math.tan(x)
+                     : mode.equals("atan") ? Math.atan(x) : Math.sqrt(x));
+             }));
+         bitwise(bindings);

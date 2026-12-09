@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-complex-power-e97107c-r01-cancel-storage-promoted",
+  "revision": "power-strict-e97107c-r01-strictkit-gates-9",
   "active_task_ids": [
     "T00-01",
     "T00-02",

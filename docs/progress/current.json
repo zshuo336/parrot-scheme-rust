@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T05:52:13.764231+00:00",
-  "scope_change": "新增小步 T04-04.780。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "启用已验收的取消令牌与 VM 创建修订",
-  "current_task_id": "T04-04",
-  "current_detail": "远端项目已启用可失败的取消令牌分配。回读核对八个文件、规范索引和六份验收收据，默认令牌及平台预分配标志继续支持标准 Arc 身份。",
+  "updated": "2026-12-09T05:56:12.517638+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.879。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐项核对当前发行包的 19 道软件检查",
+  "current_task_id": "T06-04",
+  "current_detail": "取消与确定性指数修订版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,253 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-strictkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "取消与确定性指数修订版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7814388c640506f09ff5353da3989502ce0fabb04fbc7a2ec9be9b6ec5d893eb"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 20 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "87d5cda6d0bd3a3ae973f5a2455720865364294523e60548cdcf129bb2f18341"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-install",
+      "title": "取消与确定性指数修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e5c9abf3d8f0de3b44132633fb1f0ce4891b193c099bc5d30acc8f46a06fab5a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "取消与确定性指数修订版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c10c2a01b1b89cc868aac954bc49698e2244fb72864715fec7c2ecdb3df89e3f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-linux-repeat",
+      "title": "核验取消与确定性指数修订版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d8ff40dfb048c8bb0a67bef32fad34cff44d7fe39826c47cea79876e39a82e23"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "取消与确定性指数修订版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5a83558f412b381518df8b2ba1f8fe1a455ecc3a55c1a0f0f5adb9870753ceb7"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-workspace",
+      "title": "取消与确定性指数修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,554 项、排除 CLI 的无默认特性配置 2,974 项，核验了已合批复数幂候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8de4b246549ea24fd5c45727fe32052c4d3334a5b899d0377249ba9ef4c14da8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6c0e3f80837c108f422688e83e738ff9067fd861c2a0b1faf96158ec12647c4a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "取消与确定性指数修订版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d5e21a00e9782ad7d90ca98e8319f33898fafc88ecaf08e4a87b10658264e6ab"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-migration",
+      "title": "绑定 4637 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "70b0df2a12d8e8b332d8aeaac7fefa3880e731bd88f296566032314d003b0188"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-differential",
+      "title": "绑定 1380 个共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a7e1dccf8ef3444d78dc670a66aaac672fee21e374a6890c7c744751f44507eb"
+    },
+    {
+      "id": "power-strict-e97107c-r01-accepted",
+      "title": "绑定最新语言源码及发行入口",
+      "detail": "本次发行绑定 1,380 个共享程序与 4,637 条 JVM 迁移断言，同一 Rust 源码的 std 3,554 项、no_std 2,974 项已逐件核验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "494912207399700f54485674b794c12aae81b2c6e63371b1b3b79bbf095e9437"
+    },
+    {
+      "id": "power-strict-e97107c-r01-std",
+      "title": "绑定本次发行 std 记录",
+      "detail": "自动测试 3554/3554 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "801c6bef575db3d21005ad24897a81a26d4056a8cd50402b8f61dd2172d34113"
+    },
+    {
+      "id": "power-strict-e97107c-r01-core",
+      "title": "绑定本次发行 core 记录",
+      "detail": "自动测试 2974/2974 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "590d4cee47839ce43aab92bbb04fc1b233b1b94b481ae0fc1d91eb5ae6940260"
+    },
+    {
+      "id": "power-strict-e97107c-r01-standard",
+      "title": "绑定本次发行 standard 记录",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6bb31eb38eb0690742fdaabbd2a87668543082f9e768f5511c6187fea5d0bf4e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-differential",
+      "title": "绑定本次发行 differential 记录",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0164585da312cf265f4432743f8c2816c282247e0191a399383ed66cfd7d5e26"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "复数幂修订版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6a6d27b35e53a845db904c11a069bc25373e81c9a6ba97e5c87b9b6553b8afe3"
+    },
+    {
+      "id": "power-strict-e97107c-r01-migration",
+      "title": "绑定本次发行 migration 记录",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "489c22bd341ea3285717c143f5fe45989806d4cacec8ff8f22f98854c4f9a761"
+    },
+    {
+      "id": "power-strict-e97107c-r01-source",
+      "title": "启用复数幂投影参考及更新的共享语料",
+      "detail": "已启用 e97107c 的独立确定性指数修正，六个末位案例进入常规共享语料，1,380 个程序的结果与新配置一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2ad3201c36211a22420882b8f0a2875302b94875fb5a7fde2ab48fe58b3686c0"
+    },
     {
       "id": "jvm-complex-power-e97107c-r01-cancel-storage-promoted",
       "title": "启用已验收的取消令牌与 VM 创建修订",

@@ -1,5 +1,9 @@
 # JVM 实现文件逐项审查
 
+## 复数幂的确定性指数投影
+
+独立指数投影修订通过 216 组逐位对照、1,450 个参考 JVM 方法、4,637 个迁移断言、493 项规范义务和 1,380 个共享程序。保留原版 JVM 的 6 个末位差异。采用已验证的相同 Rust 源码，std/no_std 为 3,554/2,974 项。 [合批证据](progress/evidence/jvm-complex-power-e97107c-r01-strict-accepted/report.json)
+
 ## e97107c 的语言与测试复核
 
 e97107c 的四个复数幂回归从全部失败修复至全部通过。原版和确定性 JVM 各 1,450 个方法、Rust std 3,551 项、no_std 2,972 项、迁移断言 4,637 项、规范义务 493 项和共享程序 1,374 个全部通过。 [合批验收](progress/evidence/jvm-complex-power-e97107c-r01-accepted/report.json)

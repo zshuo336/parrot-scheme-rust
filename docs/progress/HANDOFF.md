@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 复数幂的逐位回归
+
+独立指数投影修订通过 216 组逐位对照、1,450 个参考 JVM 方法、4,637 个迁移断言、493 项规范义务和 1,380 个共享程序。保留原版 JVM 的 6 个末位差异。采用已验证的相同 Rust 源码，std/no_std 为 3,554/2,974 项。 [合批证据](evidence/jvm-complex-power-e97107c-r01-strict-accepted/report.json)
+
 ## VM 初始化的内存拒绝恢复
 
 取消令牌、VM 创建和默认命令行的内存拒绝通过 12 个子进程验证。标准及核心工作区 3,554/2,974 项、迁移断言 4,637 项、规范义务 493 项及共享程序 1,374 个全部通过。 平台持有原子标志时可调用 Cancellation::try_with_shared_flag，分配失败会返回资源错误。Cancellation::default() 和已传入标志的令牌导出同一标准 Arc 时只增加引用计数。Cancellation::try_new() 首次调用 shared_flag() 时会为标准 Arc 申请内存。 [验收](evidence/jvm-complex-power-e97107c-r01-cancel-storage-accepted/report.json)
