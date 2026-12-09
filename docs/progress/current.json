@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T11:35:45.751169+00:00",
-  "scope_change": "新增小步 T04-04.860。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "合入编译原生库名称的内存恢复",
-  "current_task_id": "T04-04",
-  "current_detail": "原生库名称分配失败的恢复修订已合入。两种配置下的 12 次拒绝均可在原 VM 重试，完整工作区通过 3,562/2,982 项，4,637 个迁移断言、493 条规范义务和 1,380 个共享程序复验通过。制品和两小时长稳按源码版本验收。",
+  "updated": "2026-12-09T11:50:20.177276+00:00",
+  "scope_change": "新增小步 T00-02.53。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "验证快照证据登记和变动缺失拒绝",
+  "current_task_id": "T00-02",
+  "current_detail": "远端 11 项单元测试通过。用真实双快照清单删除一个变动项后，正式登记入口拒绝写入；旧版双快照报告也可明确指定来源复核。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,292 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-inventory-registration-checks",
+      "title": "验证快照证据登记和变动缺失拒绝",
+      "detail": "远端 11 项单元测试通过。用真实双快照清单删除一个变动项后，正式登记入口拒绝写入；旧版双快照报告也可明确指定来源复核。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-inventory-registration-checks/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d2fdd57deb78f4c8dda7b7099cd814b7c4b1d73ad9f28ff44f95b1a61ddfed08"
+    },
+    {
+      "id": "power-strict-e97107c-r01-inventory-registration",
+      "title": "复核当前 JVM 清单并登记到进度页",
+      "detail": "JVM e97107c78f59 的 602 个文件已核对，与上一快照相比有 11 项变化。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-inventory-registration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1b8ceb977e499527c47db8eb516a0b21ac908bf47acf3e5dfd98d1503693ce80"
+    },
+    {
+      "id": "power-strict-e97107c-r01-realmnamekit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 原生库名称恢复版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-realmnamekit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "213412fe485d027338215ecf0abc0137f24b8562a71d5ad0c2768049028a9e23"
+    },
+    {
+      "id": "power-strict-e97107c-r01-realmnamekit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-realmnamekit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6754ae605ecf8349ac26af92d886961620cef8dd5aa459f530dccd765da09f13"
+    },
+    {
+      "id": "power-strict-e97107c-r01-realmnamekit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 原生库名称恢复版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-realmnamekit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "caddbaf5e33c1be62785a3a491ecfa5f1ab46d775421daca4aecccd803250d46"
+    },
+    {
+      "id": "power-strict-e97107c-r01-realmnamekit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 36,433 / 33,374 条 MIR 调用。112 项源码位置检查通过，另对 40 个来源元数据、Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-realmnamekit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a0b95592c654d1b9bbb743e604c7f54a6ee3cca06c9ba450a298520853d4cf48"
+    },
+    {
+      "id": "power-strict-e97107c-r01-realmnamekit-sdk",
+      "title": "交付0.3.0 原生库名称恢复版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-realmnamekit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a69257d87bc74363ae93721b1d7c9d31c436d800405edf3825a6e0b32cb7ce7d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-archived-engineering-debug",
+      "title": "回收已验收旧工程的 Cargo 调试缓存",
+      "detail": "回收四份旧工程验收的八个 Cargo 调试缓存，目录合计 34.08 GiB。各工程的 23 项成功记录及原件摘要已复核，根分区可用空间从 32.8 增至 66.9 GiB。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-archived-engineering-debug/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cb7fdbbaae0db1a10d321181ab1731b60f3b504d319d918a021a3d8e1897a430"
+    },
+    {
+      "id": "power-strict-e97107c-r01-realmnamekit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 原生库名称恢复版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-realmnamekit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "db00ff9644678376e4b9e780a252ab6c179896434b60ae33ec0e41965cde0c83"
+    },
+    {
+      "id": "power-strict-e97107c-r01-realmnamekit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 20 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-realmnamekit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b146da7cf6a07b177a111c0bf590417911648374790df67bb1f18e871251f47c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-realmnamekit-install",
+      "title": "0.3.0 原生库名称恢复版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-realmnamekit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "43f650bb8841bc18795ffc39143e63f74e4b0e8d5276571fec7a5b8e185431d2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-realmnamekit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 原生库名称恢复版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-realmnamekit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2054d061bc34bfcfa2a1c4b6e5b3f3895b6a4da8ec17c007173f3de132e0cccf"
+    },
+    {
+      "id": "power-strict-e97107c-r01-realmnamekit-linux-repeat",
+      "title": "核验0.3.0 原生库名称恢复版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-realmnamekit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "df15a491c7e34ca5a06d1ea92d0a9c7050d74e1007af3042af8cc2d6cc55f7b3"
+    },
+    {
+      "id": "power-strict-e97107c-r01-realmnamekit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 原生库名称恢复版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-realmnamekit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "47f31ec4048be220eed16a04b1207335964b2aeb4e5e3c7ec89baab8195f174e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-realmnamekit-workspace",
+      "title": "0.3.0 原生库名称恢复版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,562 项、排除 CLI 的无默认特性配置 2,982 项，核验了0.3.0 原生库名称恢复候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-realmnamekit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "47db2d182a67ade444d0d1f86c1a8467957adc12696846409f3451170b331870"
+    },
+    {
+      "id": "power-strict-e97107c-r01-realmnamekit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-realmnamekit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6fb400164ad44793467127cdd16fa034d1ad78dd250d24b3c4b6cc7c62c9d2d8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-realmnamekit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 原生库名称恢复版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-realmnamekit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "aee2c36c7189081ad810817a920fe3703ea7c193b8c68a9ef518dcdcfd6462ee"
+    },
+    {
+      "id": "power-strict-e97107c-r01-realmnamekit-migration",
+      "title": "绑定 4637 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-realmnamekit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "432f8e30d20e2b35e1d51d6c8082a7886ff083178084688250d6f64e8e3afcf7"
+    },
+    {
+      "id": "power-strict-e97107c-r01-realmnamekit-differential",
+      "title": "绑定 1380 个共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-realmnamekit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2070eb0ba06e32669af000dcfe00644e2536639f81cea0e0fc5e211f003ddd74"
+    },
+    {
+      "id": "power-strict-e97107c-r01-native-realm-names-release",
+      "title": "开始原生库名称恢复修订的发行验收",
+      "detail": "已验的原生库名称修订开始软件发行检查。基于同一 Rust 源码和 JVM 归档验证制品、交叉目标与长稳。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-native-realm-names-release/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3daeb34d15ce862f600ad03919f0fc37dce32eadb70c78a11f512b0231945cf1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-native-realm-names-core",
+      "title": "逐名核对原生库名称修订的 core 工作区",
+      "detail": "自动测试 2982/2982 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-native-realm-names-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "22cd003df692a85732d42f019972b921f888535871d76185054aa5ace4dd7f85"
+    },
+    {
+      "id": "power-strict-e97107c-r01-native-realm-names-std",
+      "title": "逐名核对原生库名称修订的 std 工作区",
+      "detail": "自动测试 3562/3562 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-native-realm-names-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e151e3a1d354918561dd3a594be7973bcc8532306ca0595085b1cfc1b52d1c4e"
+    },
     {
       "id": "power-strict-e97107c-r01-native-realm-names-integrated",
       "title": "合入编译原生库名称的内存恢复",

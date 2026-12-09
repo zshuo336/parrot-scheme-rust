@@ -5,9 +5,11 @@ import json
 from pathlib import Path
 import tarfile
 import tempfile
+import shutil
 import unittest
 from unittest.mock import patch
 
+import progress_evidence as evidence
 import review_jvm_update as review
 
 
@@ -66,6 +68,32 @@ class SnapshotInventoryTest(unittest.TestCase):
                 self.snapshot(names)
                 with self.assertRaises(ValueError):
                     review.inventory(self.path)
+
+
+    def test_registration_rechecks_both_archives_and_all_delta_fields(self):
+        self.snapshot()
+        previous = self.path.parent.with_name('previous') / 'input.json'
+        shutil.copytree(self.path.parent, previous.parent)
+        old = json.loads(previous.read_bytes())
+        old['base_commit'] = 'previous-fixture'
+        previous.write_text(json.dumps(old))
+        root = self.path.parents[2]
+        with patch.object(review, 'current_manifest', return_value=self.path), patch.object(evidence, 'ROOT', root):
+            report = review.compare_snapshots(previous)
+            self.assertEqual(evidence.verify_inventory(report, previous)['files'], 1)
+            report['previous_snapshot'] = str(previous.relative_to(root))
+            self.assertEqual(evidence.verify_inventory(report)['changes'], 0)
+            for key, value in [('previous', report['current']), ('current', old), ('tests', True),
+                               ('changes', [{}]), ('total_changes', False), ('schema_version', 1), ('success', 1)]:
+                with self.subTest(field=key), self.assertRaises(ValueError):
+                    evidence.verify_inventory(dict(report, **{key: value}))
+            with self.assertRaises(ValueError):
+                evidence.verify_inventory(report, self.path)
+            with self.assertRaises(ValueError):
+                review.compare_snapshots(self.path)
+            previous.with_name('input.tar').write_bytes(b'changed')
+            with self.assertRaises(ValueError):
+                evidence.verify_inventory(report)
 
 
 if __name__ == '__main__':

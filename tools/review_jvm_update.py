@@ -52,6 +52,22 @@ def changes(before, after):
     return rows
 
 
+def compare_snapshots(previous_snapshot):
+    active = current_manifest()
+    if previous_snapshot.resolve(strict=True) == active.resolve(strict=True):
+        raise ValueError('上一份快照与当前快照指向同一份清单')
+    previous, before = inventory(previous_snapshot)
+    current, after = inventory(active)
+    if previous['upstream'] != current['upstream']:
+        raise ValueError('两个快照必须来自同一 JVM 上游')
+    delta = changes(before, after)
+    if current_manifest() != active or hashlib.sha256(active.read_bytes()).hexdigest() != current['manifest_sha256']:
+        raise ValueError('核对期间当前 JVM 快照发生变化')
+    return dict(schema_version=2, success=True, previous=previous, current=current,
+                tests=len(after), total_changes=len(delta), changes=delta,
+                scope='逐文件核对 JVM 归档、内容和执行权限。语言兼容性由对应执行报告验收。')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--previous-snapshot', required=True, type=Path, help='同一 JVM 上游的上一份 input.json')
@@ -62,22 +78,15 @@ def main():
     try:
         target = (ROOT / args.report).resolve()
         target.relative_to(ROOT / 'docs/evidence')
-        active = current_manifest()
-        previous, before = inventory(ROOT / args.previous_snapshot)
-        current, after = inventory(active)
-        if previous['upstream'] != current['upstream']:
-            raise ValueError('两个快照必须来自同一 JVM 上游')
-        delta = changes(before, after)
-        if current_manifest() != active or hashlib.sha256(active.read_bytes()).hexdigest() != current['manifest_sha256']:
-            raise ValueError('核对期间当前 JVM 快照发生变化')
-        report = dict(schema_version=2, success=True, previous=previous, current=current,
-                      tests=len(after), total_changes=len(delta), changes=delta,
-                      scope='逐文件核对 JVM 归档、内容和执行权限。语言兼容性由对应执行报告验收。')
+        previous_snapshot = (ROOT / args.previous_snapshot).resolve(strict=True)
+        report = compare_snapshots(previous_snapshot)
+        report['previous_snapshot'] = str(previous_snapshot.relative_to(ROOT))
         with target.open('x', encoding='utf-8') as output:
             output.write(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
     except (KeyError, OSError, ValueError, tarfile.TarError) as exc:
         parser.exit(1, f'JVM 更新清单生成失败 {exc}\n')
-    print(f"{previous['base_commit'][:8]} → {current['base_commit'][:8]}，当前 {len(after)} 个文件，变化 {len(delta)} 个")
+    print(f"{report['previous']['base_commit'][:8]} → {report['current']['base_commit'][:8]}，"
+          f"当前 {report['tests']} 个文件，变化 {report['total_changes']} 个")
 
 
 if __name__ == '__main__':
