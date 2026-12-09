@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T16:19:06.589956+00:00",
-  "scope_change": "更新 T06-04.1078 为已移除，其 19 项验收归入 T06-04.1092。父任务无增删。",
-  "headline": "子树版制品回归并入列表匹配版",
+  "updated": "2026-12-09T16:29:57.730373+00:00",
+  "scope_change": "新增小步 T06-04.1104。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "核对 Git 全部存储对象与指定 JVM 快照",
   "current_task_id": "T06-04",
-  "current_detail": "撤回尚在排队的子树版单独打包，19 项发行门槛并入列表匹配版。前一版两小时长稳及两个在途源码接入继续运行。",
+  "current_detail": "Rust 提交 286f993b 的本地旧对象已清理，分支引用完整。远端从独立 Git 包回读 26,079 个对象及 397 个提交，校验作者和提交者。公开配置中的相对 JVM 路径可重建同一快照清单，602 个文件的内容及权限逐项符合 e97107c7。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,19 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-public-origin-objects",
+      "title": "核对 Git 全部存储对象与指定 JVM 快照",
+      "detail": "Rust 提交 286f993b 的本地旧对象已清理，分支引用完整。远端从独立 Git 包回读 26,079 个对象及 397 个提交，校验作者和提交者。公开配置中的相对 JVM 路径可重建同一快照清单，602 个文件的内容及权限逐项符合 e97107c7。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-public-origin-objects/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "89fb5d58128d630f152fe43e2f6b265ef739af97ec814a0007536b2d3dd45f05"
+    },
     {
       "id": "power-strict-e97107c-r01-syntax-spine-release-merged",
       "title": "移除子树版单独打包",
