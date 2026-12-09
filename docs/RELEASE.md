@@ -4,6 +4,10 @@
 
 创建源码修订的共享句柄时，字节 Reader 和 VM 提交都可以返回资源错误。保留的源码切片在 Reader 释放后仍然有效。工作区三个包同步升为 0.3.0，直接依赖 `Arc<SourceIdentity>` 的宿主需要迁移。 [宿主迁移示例](SOURCE-SDK.md) · [内存拒绝与双配置验收](progress/evidence/power-strict-e97107c-r01-source-revision-workspace/report.json)
 
+## 动态求值修订的合批发行
+
+记录类型名、条件访问器、动态求值的异常对象和共享导入表共用一轮四包制品检查。各版按验收时的源码摘要顺序接入。升级与回滚使用前一版语法异常 SDK 的二进制和安装收据。在远端完成 19 项检查后，可按同批生成的 SHA256SUMS 核对制品。[合批范围](progress/evidence/power-strict-e97107c-r01-eval-imports-merged-queue/report.json) · [发行队列](progress/evidence/power-strict-e97107c-r01-eval-imports-release-queue-amended/report.json)
+
 ## 12 月 10 日发行验收（JVM e97107c7）
 
 Reader 的 datum 注释修订已通过 19 项软件发行检查。构建机上四份归档对应保存点 `20261209T154538Z-ff98668c`。在构建根可以这样复核归档。[发行验收](progress/evidence/power-strict-e97107c-r01-datumcommentskit-gates-19/report.json) · [四包摘要](progress/evidence/power-strict-e97107c-r01-datumcommentskit-checksums/report.json)

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T19:04:26.675784+00:00",
-  "scope_change": "新增小步 T06-04.1192。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "安排共享导入表接入远端构建根",
+  "updated": "2026-12-09T19:08:54.261083+00:00",
+  "scope_change": "新增小步 T06-04.1206。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "回收 11 月隔离候选的测试编译缓存",
   "current_task_id": "T06-04",
-  "current_detail": "共享导入表接在 eval 条件修订之后。已验源码、规范索引、两个 M7 堆和性能证据按摘要固定，后续制品回归合批。",
+  "current_detail": "清理 11 月历史候选内 649 个可重建的 Cargo 调试测试程序，共回收 32.02 GiB。均核对测试源码、依赖清单、ELF 头与链接数，避开在用构建目录。结束时可用 99.74 GiB。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,58 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-idle-november-test-cache",
+      "title": "回收 11 月隔离候选的测试编译缓存",
+      "detail": "清理 11 月历史候选内 649 个可重建的 Cargo 调试测试程序，共回收 32.02 GiB。均核对测试源码、依赖清单、ELF 头与链接数，避开在用构建目录。结束时可用 99.74 GiB。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-idle-november-test-cache/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "385c9f4a795eb0cd1c593dd25eecf658779adf3d0022bbf442f0179d385e7572"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-syntax-install-amended",
+      "title": "接入已验记录名源码后应用 eval 条件修订",
+      "detail": "记录名版独立制品验收已并入共享导入表版，省去一次重复的 7,200 秒长稳和四包重建。已验源码按条件列表、记录名、eval 条件、共享导入表的顺序接入。当前长稳继续，升级检查以前一已发行 SDK 为对照。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-syntax-install-amended/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "153334e7478fec4902189cd6c8f901eedcba5413b5b5808bdf94f50369a1b4d0"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-imports-release-queue-amended",
+      "title": "安排动态求值两项修订的合批发行",
+      "detail": "记录类型名、条件访问器、eval 异常与共享导入表合并为一次制品验收。共享表接入正式构建根后，验证四份制品、完整性与两小时长稳。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-imports-release-queue-amended/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "35bd6b266953d221a9b7120f20dc713fcf33af4a96d668c912744756778e2d7e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-eval-imports-merged-queue",
+      "title": "移除已被合批覆盖的记录名独立发行",
+      "detail": "记录名版独立制品验收已并入共享导入表版，省去一次重复的 7,200 秒长稳和四包重建。已验源码按条件列表、记录名、eval 条件、共享导入表的顺序接入。当前长稳继续，升级检查以前一已发行 SDK 为对照。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-eval-imports-merged-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2b1204dd34d6f1d24134415c8400cb6bee98834028237ab035e2fa1e220e59ec"
+    },
     {
       "id": "power-strict-e97107c-r01-eval-imports-queue",
       "title": "安排共享导入表接入远端构建根",
