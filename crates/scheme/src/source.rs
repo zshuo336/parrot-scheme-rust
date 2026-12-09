@@ -11,6 +11,49 @@ pub struct SourceIdentity {
     content: SourceContent,
 }
 
+/// 可克隆的源码修订引用。各个位置共享同一份名称、原文和摘要。
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct SourceRevision(triomphe::Arc<SourceIdentity>);
+
+impl SourceRevision {
+    /// 建立共享修订。内存不足时返回资源条件。
+    pub fn try_new(identity: SourceIdentity) -> crate::Result<Self> {
+        triomphe::Arc::try_new(identity)
+            .map(Self)
+            .map_err(|_| crate::Error::allocation_failed("Cannot retain source identity"))
+    }
+
+    /// 当前仍持有此修订的强引用数。并发克隆和释放可以改变此读数。
+    pub fn strong_count(&self) -> usize {
+        triomphe::Arc::strong_count(&self.0)
+    }
+
+    /// 判断是否引用同一次读入创建的修订对象。
+    pub fn ptr_eq(left: &Self, right: &Self) -> bool {
+        triomphe::Arc::ptr_eq(&left.0, &right.0)
+    }
+}
+
+impl core::ops::Deref for SourceRevision {
+    type Target = SourceIdentity;
+
+    fn deref(&self) -> &SourceIdentity {
+        &self.0
+    }
+}
+
+impl AsRef<SourceIdentity> for SourceRevision {
+    fn as_ref(&self) -> &SourceIdentity {
+        self
+    }
+}
+
+impl fmt::Display for SourceRevision {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt::Display::fmt(self.as_ref(), f)
+    }
+}
+
 #[derive(Clone)]
 enum SourceContent {
     Shared(Arc<str>),
@@ -149,7 +192,7 @@ impl fmt::Display for SourceIdentity {
 #[derive(Clone, PartialEq, Eq)]
 pub struct SourceSpan {
     pub name: crate::SourceName,
-    pub source: Option<Arc<SourceIdentity>>,
+    pub source: Option<SourceRevision>,
     pub start_byte: usize,
     pub end_byte: usize,
     pub line: usize,
@@ -305,7 +348,7 @@ impl fmt::Display for SourceSpan {
 }
 #[derive(Clone)]
 pub struct SourceText {
-    identity: Arc<SourceIdentity>,
+    identity: SourceRevision,
     index: triomphe::Arc<Vec<PositionBlock>>,
 }
 
@@ -576,16 +619,16 @@ impl SourceText {
             index.push(block);
         }
         Ok(Self {
-            identity: Arc::new(SourceIdentity::try_from_hash(
+            identity: SourceRevision::try_new(SourceIdentity::try_from_hash(
                 name,
                 text,
                 &hash.finalize().into(),
-            )?),
+            )?)?,
             index: triomphe::Arc::try_new(index)
                 .map_err(|_| crate::Error::allocation_failed("Cannot retain source index"))?,
         })
     }
-    pub fn identity(&self) -> &Arc<SourceIdentity> {
+    pub fn identity(&self) -> &SourceRevision {
         &self.identity
     }
     pub fn text(&self) -> &str {

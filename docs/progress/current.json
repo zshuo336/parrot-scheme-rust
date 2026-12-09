@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T06:34:01.129886+00:00",
-  "scope_change": "新增小步 T06-04.880。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "绑定谓词遍历修正的发行验收输入",
-  "current_task_id": "T06-04",
-  "current_detail": "以谓词遍历修正后的 Rust 源码启动 Linux、源码 SDK、ARM64、M7、安装与长稳验收，沿用 e97107c 的已核验快照。",
+  "updated": "2026-12-09T07:12:12.704702+00:00",
+  "scope_change": "新增小步 0。更新小步 T04-04.716。移除 0，父任务新增及移除均为 0。",
+  "headline": "核销源码身份分配导致宿主中止的反例",
+  "current_task_id": "T04-04",
+  "current_detail": "0.3.0 的源码修订句柄已通过 8 个真实拒绝、std 3,556 项、no_std 2,976 项、1,380 个双 VM 程序、4,637 个迁移断言和 493 项 R6RS 义务。宕机反例已对照现行源码修复，三项包外宿主及交叉编译验证通过。实际设备、发行制品和全域内存恢复继续按各自任务验收。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,448 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-source-revision-accepted",
+      "title": "核销源码身份分配导致宿主中止的反例",
+      "detail": "0.3.0 的源码修订句柄已通过 8 个真实拒绝、std 3,556 项、no_std 2,976 项、1,380 个双 VM 程序、4,637 个迁移断言和 493 项 R6RS 义务。宕机反例已对照现行源码修复，三项包外宿主及交叉编译验证通过。实际设备、发行制品和全域内存恢复继续按各自任务验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-source-revision-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1adefdfb5f361f9e01f1140c5aa397551575f545afedd3a5526ffd244f0a217a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-source-revision-standard",
+      "title": "验收源码修订句柄的标准义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-source-revision-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "55d3417e5ebc138239bf20fbd9eab9f28fbdd5f3d47fa8c5d44ad3263022f6f8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-source-revision-migration",
+      "title": "复核源码修订句柄的 JVM 断言迁移",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-source-revision-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4e43e290b0e8dca676c9c94bf33795a9a60b96e7d457f7694ed285effbc797b1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-source-revision-workspace",
+      "title": "复核源码修订句柄的双配置与独立宿主",
+      "detail": "0.3.0 候选在 std 3,556 项、no_std 2,976 项中各仅新增一项故障注入测试。已迁移 GC 测试中的六处引用计数调用，首轮编译失败日志保留。最终源码的 8 个定点拒绝均可恢复。独立宿主通过 Rust 1.85 默认配置、1.93 无默认特性运行和 Cortex-M7 裸机交叉编译。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-source-revision-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c04cb1c2eccdf8483b1156220d669f1215eaa74c21c6d460ccf225bb73c847bc"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "谓词遍历修订版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "df630a1bb8deab37900c1bb5b329ae34b6becae1a41a66c7f40fee80d1151a09"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8b177b859ef835013b1588747eec99da14aace1486ae22f102f08deb9bce3df4"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-rk3576",
+      "title": "生成可独立执行的谓词遍历修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "44af1a81b40c698bd6e6ca619d211181026aa38bba30d8ab20e3637649c1cdeb"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-arm",
+      "title": "谓词遍历修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f76d0af71b6742b8ee4e23402d4912148a289fca1e1133579a19bd0515aa26a8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-source-revision-focused",
+      "title": "验证当前源码修订句柄的内存恢复",
+      "detail": "0.3.0 隔离候选在 8 个故障子进程中均返回资源错误，原 VM 的绑定和再次读取均通过。SourceText::identity 和 SourceSpan::source 改用 SourceRevision，宿主可用 ptr_eq 检查对象身份。双配置全量回归和制品另行验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-source-revision-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3df8274c1dd54d26c7b9e214d3a556d99c950b2adb7b2ffa58f252b394f346aa"
+    },
+    {
+      "id": "power-strict-e97107c-r01-source-revision-before",
+      "title": "复现当前发行源码的身份分配中止",
+      "detail": "在当前 0.2.0 发行源码加入定点探针，字节 Reader 和 VM 提交的两种内存拒绝在 std、no_std 共 8 次均终止进程。初次探针命中较早的分配，校正为摘要的 64 字节且对齐为 1 后再复现。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-source-revision-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1b14255625d16853c4e17cc1ad98a3373374f57992f1c7be110efa34efc89d31"
+    },
+    {
+      "id": "power-strict-e97107c-r01-recheck-vm-token",
+      "title": "核销公开 VM 初始化令牌时的内存拒绝反例",
+      "detail": "原始反例、修复专项和当前源码的完整日志已逐项关联。std 的 4 个及 no_std 的 2 个具名回归全部通过。原失败批次为 jvm-model-all-4944df6-r01-vm-constructor-flag-denial。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-recheck-vm-token/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6f4d8a8a219acba34483068e3f6414aab427921add44ad42563db47d057a1595"
+    },
+    {
+      "id": "power-strict-e97107c-r01-recheck-library-cancel",
+      "title": "核销库登记和交互初始化的取消顺序反例",
+      "detail": "原始反例、修复专项和当前源码的完整日志已逐项关联。std 的 7 个及 no_std 的 5 个具名回归全部通过。原失败批次为 jvm-model-all-4944df6-r01-library-input-before。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-recheck-library-cancel/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5420ab98ce11a8ba7d6e436b683dd561691adc7a9538a69586b7213fd5afbad1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-recheck-port-cancel",
+      "title": "核销长端口输入取消的三个反例",
+      "detail": "原始反例、修复专项和当前源码的完整日志已逐项关联。std 的 4 个及 no_std 的 4 个具名回归全部通过。原失败批次为 jvm-model-all-4944df6-r01-port-cancel-before。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-recheck-port-cancel/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "258a80b47fc76c299ae8e9ba540d5eee2192b242b1f5898d619aa8dc647469e0"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "谓词遍历修订版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a53f9f8fd11b24df9c3b8c45adbe4c2d992b057b83a7f9b0b242c1e2995431cb"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-mcu-full-internal",
+      "title": "谓词遍历修订版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2b24ad92d54acb40483c3ea5a1278b6d15ee78f4913c492d4e46aa65a005f697"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-mcu-full",
+      "title": "谓词遍历修订版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "58c3d05c6ed82d54dde49eb0126c35e2629ea821b8b8c75c47e48e3f078a8e1b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-cortex-m7-qemu",
+      "title": "谓词遍历修订版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cb19907eb77511309309f38f85d8163efc227d75365d6d69aa62adc2e25c75bf"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "谓词遍历修订版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1d67234ed19ccec541a8ab63aa9c6de8845fca8c0650339f6150b0f82e8538fa"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c0bca4f105747492c0020297a9233028a7e22cd9a7e7d6a87881ca3b0df876e6"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "谓词遍历修订版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c3200696834a2f3a4da93c713edf67ebe41cff81660c7816c10bf9d946588e40"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 36,324 / 33,267 条 MIR 调用。106 项源码位置检查通过，另对 37 个来源元数据、Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f2b69e3eb7868faf2832df9188e7bd60ae417fbafdb3b98e5fc2c6c98fd46fad"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "谓词遍历修订版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d97b0710427534fea10427c391fe312f98d9a1027de880c6082a4eb801ef28b8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-sdk",
+      "title": "交付谓词遍历修订版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "90a2151523cf205f5368ca1b4822289175d9aa595276cfd432c0de3c02866157"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "谓词遍历修订版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "179df9e7f05dc8497fc7e5712b3c0b660933b9772c7d3a8c6130926c4c3f24e9"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 20 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "29da436c8d38ab4357b70e72e7aab4f6cdd223e4a32e8577d050d4062502b100"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-install",
+      "title": "谓词遍历修订版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4d14b5fbf31d2e9cc5d129a90efaeddf9f7b2a6ebe9b234e3c57402b49eccbcb"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "谓词遍历修订版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "52164c2ba20127dea3ae3676b8d9d6d6c3ce92702998b699406680d1d2f95c1f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-linux-repeat",
+      "title": "核验谓词遍历修订版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "38df091368051981c8a90c74d8b5f9c5e1f36561a8a51ef7987a8b614d6ec7b4"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "谓词遍历修订版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "53760979eb74b41744917cb1ddd06d2ed475668a2e97212d1a386a80a6e0beec"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-workspace",
+      "title": "谓词遍历修订版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,555 项、排除 CLI 的无默认特性配置 2,975 项，核验了谓词遍历候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f9320084a8e8a840198b6c14b35ba232f9241b6cd3d68f984b29d42e80cbf582"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e3bf8bc30fd3b22ddb1ffdec9b82ae926ea14dc71a2d01ea8a6c6e085b79d3fe"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "谓词遍历修订版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "349d476455a54032f82261441a5dd4496304371653d6d05fb5b744005cca5e24"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-migration",
+      "title": "绑定 4637 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "47a34b72e418fee2e6c75caec19855442617e80206aeb1f82870d9523034bbba"
+    },
+    {
+      "id": "power-strict-e97107c-r01-traversalkit-differential",
+      "title": "绑定 1380 个共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-traversalkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d709cf533b5669f508b355716d2dc7ae9c9c42cbaf82950018c74bc3fbadd658"
+    },
     {
       "id": "power-strict-e97107c-r01-current-traversal-release",
       "title": "绑定谓词遍历修正的发行验收输入",

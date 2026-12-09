@@ -183,7 +183,7 @@ dependencies = [
 
 [[package]]
 name = "parrot-scheme-host-metadata"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "parrot-scheme-rust",
  "serde_json",
@@ -191,7 +191,7 @@ dependencies = [
 
 [[package]]
 name = "parrot-scheme-rust"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fallible_collections",
  "hashbrown",
@@ -209,7 +209,7 @@ dependencies = [
 
 [[package]]
 name = "parrot-scheme-rust-cli"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "parrot-scheme-rust",
  "serde",

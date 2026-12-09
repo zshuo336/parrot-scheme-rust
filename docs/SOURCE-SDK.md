@@ -2,6 +2,26 @@
 
 源码包内的中文 R6RS 手册位于 `docs/R6RS-LANGUAGE-REFERENCE.md`。声明索引、标准库用例、多库版本选择和端口示例均可离线查阅。先在包根目录运行 `cargo build --offline --locked --release --workspace`，再执行手册中的多库示例。使用自定义 `CARGO_TARGET_DIR` 时，按实际输出目录替换命令中的 `./target`。
 
+## 从 0.2 迁移源码位置句柄
+
+0.3.0 将 `SourceSpan::source` 改为 `Option<SourceRevision>`，`SourceText::identity()` 返回 `&SourceRevision`。读取名称、摘要、行和切片的代码可继续使用原表达式。显式声明 `Arc<SourceIdentity>` 的宿主改用 `SourceRevision`，构造修订时用 `SourceRevision::try_new(identity)?` 处理内存不足。
+
+```rust
+use parrot_scheme_rust::{DatumReader, Limits, Result, SourceRevision};
+
+fn read_span() -> Result<()> {
+    let mut reader = DatumReader::from_utf8("example.ss", b"42", Limits::default())?;
+    let datum = reader.read_next()?.unwrap();
+    let revision = reader.source().identity().clone();
+    assert!(SourceRevision::ptr_eq(&revision, datum.span.source.as_ref().unwrap()));
+    drop(reader);
+    assert_eq!(revision.slice(&datum.span)?, "42");
+    Ok(())
+}
+```
+
+`SourceRevision::ptr_eq` 判断两个句柄是否共享同一个修订对象。`==` 按源码名称和内容摘要比较，相同文本读入两次也可相等。使用 `revision.strong_count()` 获取当前强引用数。并发持有者可以随时改变该值。
+
 ## 每个 VM 的堆上限
 
 当前 `Limits::default()` 允许最多 1,100,000 个 Scheme 堆对象、512 MiB 的堆计量字节。先前默认值分别为 1,000,000 和 256 MiB。增加上限是为了让默认 VM 能在同一次求值中保存百万元素向量、由它生成的正规表及异常处理器，达到 JVM 的语言边界。VM 按需分配。两个数值都不能用来估算进程 RSS 或板上实际可用内存。

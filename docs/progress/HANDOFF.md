@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 0.3.0 源码修订的内存拒绝恢复
+
+JVM 参考为 `../languages/parrot-scheme-jvm` 的 `e97107c`。0.3.0 的字节 Reader 和 VM 提交在源码身份分配失败后返回资源错误。两个入口、两种拒绝方式和两种配置共八次均能重试。std 3,556 项、no_std 2,976 项、1,380 个共享程序、4,637 项迁移断言和 493 项 R6RS 义务通过。[原始反例](evidence/power-strict-e97107c-r01-source-revision-before/report.json) · [合批证据](evidence/power-strict-e97107c-r01-source-revision-accepted/report.json) · [宿主迁移](../SOURCE-SDK.md)
+
 ## 谓词遍历与 JVM 专项入口
 
 从 `../languages/parrot-scheme-jvm` 采集的 `e97107c` 包含 602 个文件。专项回放发现 `for-all` 和 `exists` 的条件消息带有内部源码位置。修正后两种谓词、两种列表顺序均与 JVM 相符。谓词遍历修正版在 std 与 no_std 逐名通过 3,555/2,975 项，完整双 VM 差分通过 1,380 个共享程序。4,637 项 JVM 迁移断言和 493 项规范义务均已按修正版复核。该修订的设备与发行证据单列。 [语言验收](evidence/power-strict-e97107c-r01-current-traversal-accepted/report.json) · [专项回放](evidence/power-strict-e97107c-r01-current-probes-accepted/report.json)

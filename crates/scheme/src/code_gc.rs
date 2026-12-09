@@ -395,11 +395,10 @@ mod tests {
 
     #[test]
     fn retirement_budget_spans_fields_and_short_functions() {
-        use alloc::sync::Arc;
         let mut vm = Vm::default();
         let span = crate::SourceText::new("retire.ss", "x").span(0, 1);
         let identity = span.source.clone().unwrap();
-        let before = Arc::strong_count(&identity);
+        let before = identity.strong_count();
         let base = vm.functions.len();
         let end = base.next_multiple_of(64) + 64;
         vm.insert_code(base, vec![Function::default(); end - base - 2]);
@@ -424,10 +423,10 @@ mod tests {
         );
         let pending = vm.retiring_function.as_ref().unwrap();
         assert_eq!(pending.code.len(), 21);
-        assert_eq!(Arc::strong_count(&identity), before + 25);
+        assert_eq!(identity.strong_count(), before + 25);
         live.truncate(vm.functions.len());
         vm.sweep_code(&live, None).unwrap();
-        assert_eq!(Arc::strong_count(&identity), before);
+        assert_eq!(identity.strong_count(), before);
     }
 
     #[test]
@@ -445,7 +444,7 @@ mod tests {
         ]);
         let span = crate::SourceText::new("retire.ss", "x").span(0, 1);
         let identity = span.source.clone().unwrap();
-        let baseline = Arc::strong_count(&identity);
+        let baseline = identity.strong_count();
         let slots = vm.functions.len();
         vm.insert_code(
             slots,
@@ -474,7 +473,7 @@ mod tests {
             ErrorKind::Cancelled
         );
         assert_eq!(Arc::strong_count(&marker), 1025);
-        assert_eq!(Arc::strong_count(&identity), baseline + 960);
+        assert_eq!(identity.strong_count(), baseline + 960);
         live.pop();
         let token = crate::Cancellation::after_polls(17).0;
         assert_eq!(
@@ -498,7 +497,7 @@ mod tests {
         let pending = vm.retiring_function.as_ref().unwrap();
         assert_eq!((pending.params.len(), pending.locals.len()), (0, 192));
         vm.sweep_code(&live, None).unwrap();
-        assert_eq!(Arc::strong_count(&identity), baseline);
+        assert_eq!(identity.strong_count(), baseline);
         assert_eq!(vm.functions[slots].code.len(), 1024);
         live[slots] = false;
         vm.sweep_code(&live, None).unwrap();

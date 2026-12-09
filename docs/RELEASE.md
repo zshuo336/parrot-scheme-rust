@@ -1,5 +1,9 @@
 # 发布材料与验收
 
+## 0.3.0 宿主 API 迁移
+
+创建源码修订的共享句柄时，字节 Reader 和 VM 提交都可以返回资源错误。保留的源码切片在 Reader 释放后仍然有效。工作区三个包同步升为 0.3.0，直接依赖 `Arc<SourceIdentity>` 的宿主需要迁移。 [宿主迁移示例](SOURCE-SDK.md) · [内存拒绝与双配置验收](progress/evidence/power-strict-e97107c-r01-source-revision-workspace/report.json)
+
 ## 12 月 8 日候选交付（JVM b25c9e2）
 
 这四份归档含宽指数的内存拒绝恢复和复平方根舍入修正。它们绑定 JVM 提交 `b25c9e2` 和保存点 `20261207T192438Z-a34a5c5c`。核对构建机上的交付目录可执行下列命令。[四件归档验收](progress/evidence/jvm-release-tag-b25c9e2-r01-combined-checksums/report.json)

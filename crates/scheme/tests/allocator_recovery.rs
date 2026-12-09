@@ -5972,3 +5972,39 @@ fn preallocated_signal_flags_export_without_allocating() {
     supplied.cancel();
     assert!(flag.load(Ordering::Acquire));
 }
+
+#[test]
+fn retained_source_identity_allocation_recovers_at_public_entries() {
+    use parrot_scheme_rust::{DatumReader, Limits};
+    const TEST: &str = "retained_source_identity_allocation_recovers_at_public_entries";
+    const CHILD: &str = "PARROT_SCHEME_SOURCE_IDENTITY_DENIAL";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["reader", "submission"]);
+        return;
+    };
+    let site = allocation_mode(&mode);
+    let mut vm = Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.eval("(define kept 41)").unwrap();
+    let name = "identity.ss".to_owned();
+    limit_injection_to_current_thread();
+    // 源码摘要有 64 个十六进制字节。其后的第一次分配用于共享完整源码修订。
+    PRELUDE_ALIGNMENT.store(1, Ordering::Relaxed);
+    PRELUDE_BYTES.store(64, Ordering::Relaxed);
+    PRELUDE_REMAINING.store(1, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = if site == "reader" {
+        DatumReader::from_utf8(name, b"42", Limits::default()).map(drop)
+    } else {
+        vm.prepare_named(&name, "(set! kept 0)").map(drop)
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some("Cannot retain source identity"));
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+    let mut retry = DatumReader::from_utf8("identity.ss", b"42", Limits::default()).unwrap();
+    let item = retry.read_next().unwrap().unwrap();
+    assert_eq!(retry.source().identity().slice(&item.span).unwrap(), "42");
+    assert_eq!(vm.eval("(+ kept 1)").unwrap().values, ["42"]);
+}

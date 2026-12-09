@@ -3852,7 +3852,7 @@ mod submitted_source_tests {
         let error = vm.start_named("unicode.ss", ";汉字\r\n(1 ]").unwrap_err();
         let span = error.span.as_ref().unwrap();
         assert_eq!(span.line, 2);
-        assert!(alloc::sync::Arc::ptr_eq(
+        assert!(crate::SourceRevision::ptr_eq(
             span.source.as_ref().unwrap(),
             vm.source.as_ref().unwrap().identity()
         ));

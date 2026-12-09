@@ -1,5 +1,6 @@
 use parrot_scheme_rust::{
-    Cancellation, Datum, DatumReader, ErrorKind, Limits, SourceIdentity, SourceSpan, SourceText,
+    Cancellation, Datum, DatumReader, ErrorKind, Limits, SourceIdentity, SourceRevision,
+    SourceSpan, SourceText,
 };
 use std::{
     collections::hash_map::DefaultHasher,
@@ -140,7 +141,10 @@ fn nested_spans_share_immutable_identity() {
         &root.children[1].children[1],
         &root.children[2].children[0],
     ] {
-        assert!(Arc::ptr_eq(identity, node.span.source.as_ref().unwrap()));
+        assert!(SourceRevision::ptr_eq(
+            identity,
+            node.span.source.as_ref().unwrap()
+        ));
     }
     assert_eq!(root.children[0].span.start_byte, 1);
     assert_eq!(root.children[0].span.end_byte, 2);
@@ -339,9 +343,9 @@ fn source_revisions_retain_original_text_and_exact_utf8_slices() {
 
 #[test]
 fn source_slices_reject_revisions_bounds_and_partial_scalars() {
-    let source = Arc::new(SourceIdentity::text("same.ss", "中😀"));
-    let newer = Arc::new(SourceIdentity::text("same.ss", "中😃"));
-    let position = |owner: Option<Arc<SourceIdentity>>, start, end| SourceSpan {
+    let source = SourceRevision::try_new(SourceIdentity::text("same.ss", "中😀")).unwrap();
+    let newer = SourceRevision::try_new(SourceIdentity::text("same.ss", "中😃")).unwrap();
+    let position = |owner: Option<SourceRevision>, start, end| SourceSpan {
         source: owner,
         ..SourceSpan::synthetic("same.ss", start, end, 1, 1)
     };

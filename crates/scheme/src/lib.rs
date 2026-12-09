@@ -149,7 +149,8 @@ pub use reader::{
 pub use references::{HostReference, HostType};
 pub use resources::{ResourceLimits, ResourceUsage};
 pub use source::{
-    ExpansionTrace, SourceExpansion, SourceIdentity, SourceSpan, SourceText, expansion_trace,
+    ExpansionTrace, SourceExpansion, SourceIdentity, SourceRevision, SourceSpan, SourceText,
+    expansion_trace,
 };
 pub use source_name::SourceName;
 pub use values::{Root, ValueKind};
