@@ -262,7 +262,7 @@ impl Realm {
                     program
                         .try_reserve(1)
                         .map_err(|_| Error::allocation_failed("Cannot retain program forms"))?;
-                    program.push(form.clone());
+                    program.push(slice.copy_input(form, &expansion.cancellation).await?);
                     continue;
                 }
             };
@@ -347,7 +347,7 @@ impl Realm {
                 .map_err(|_| Error::allocation_failed("Cannot retain library body"))?;
             for datum in &xs[3..] {
                 slice.step(&expansion.cancellation).await?;
-                body.push(datum.clone());
+                body.push(slice.copy_input(datum, &expansion.cancellation).await?);
             }
             let mut body_syntax = Vec::new();
             body_syntax
@@ -355,7 +355,15 @@ impl Realm {
                 .map_err(|_| Error::allocation_failed("Cannot retain located library body"))?;
             for child in node.children.iter().skip(3) {
                 slice.step(&expansion.cancellation).await?;
-                body_syntax.push(Datum::from_located(child));
+                body_syntax.push(
+                    input_syntax::convert(
+                        &child.value,
+                        Some(child),
+                        &mut slice,
+                        &expansion.cancellation,
+                    )
+                    .await?,
+                );
             }
             let libraries = self.mutable_libraries(expansion)?;
             libraries

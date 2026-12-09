@@ -6289,3 +6289,47 @@ fn native_binding_storage_failure_discards_compilation_and_vm_can_retry() {
     vm.try_collect_garbage().unwrap();
     assert_eq!(vm.eval(program).unwrap().values, ["42"]);
 }
+
+#[test]
+fn compiler_input_copy_rejects_payload_allocation_and_retries() {
+    const TEST: &str = "compiler_input_copy_rejects_payload_allocation_and_retries";
+    const CHILD: &str = "PARROT_SCHEME_COMPILER_INPUT_COPY";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            TEST,
+            CHILD,
+            &["program", "program-syntax", "library", "library-syntax"],
+        );
+        return;
+    };
+    let kind = allocation_mode(&mode);
+    const SIZE: usize = 16_391;
+    let text = "p".repeat(SIZE);
+    let value = format!("(if #t 42 \"{text}\")");
+    let program = if kind.starts_with("library") {
+        format!("(library (hold) (export x) (import (rnrs)) (define x {value})) (import (hold)) x")
+    } else {
+        value
+    };
+    let mut vm = Vm::default();
+    let mut input = vm.prepare_named("copy.ss", &program).unwrap();
+    assert!(
+        input
+            .read_slice(std::num::NonZeroUsize::MAX)
+            .unwrap()
+            .is_ready()
+    );
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(SIZE, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    SKIP_EXACT_MATCHES.store(usize::from(kind.ends_with("syntax")), Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = input.start();
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Resource);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), SIZE);
+    check_diagnostic(&error, Some("Reader location value allocation failed"));
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval(&program).unwrap().values, ["42"]);
+}

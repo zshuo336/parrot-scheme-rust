@@ -10,6 +10,7 @@ use alloc::{
 };
 mod bindings;
 mod expansion;
+mod input_syntax;
 #[cfg(test)]
 mod interaction_snapshot_tests;
 mod realm_bindings;
@@ -420,51 +421,6 @@ impl Datum {
             Self::Identifier(id) => id.source.as_ref(),
             Self::RecordSetup(setup) => setup.source.as_ref(),
             _ => None,
-        }
-    }
-    fn from_located(node: &crate::LocatedDatum) -> Self {
-        let span = Some(node.span.clone());
-        match &node.value {
-            RuntimeDatum::Symbol(name) => Self::Symbol(name.clone(), span),
-            RuntimeDatum::List(items, tail) => {
-                let mut children = node.children.iter();
-                let mut elements: Vec<_> = items
-                    .iter()
-                    .map(|value| {
-                        children
-                            .next()
-                            .map(Self::from_located)
-                            .unwrap_or_else(|| Self::from_runtime(value))
-                    })
-                    .collect();
-                let mut tail = tail.as_ref().map(|value| {
-                    children
-                        .next()
-                        .map(Self::from_located)
-                        .unwrap_or_else(|| Self::from_runtime(value))
-                });
-                while let Some(Self::List(more, next, _)) = tail {
-                    elements.extend(more);
-                    tail = next.map(|value| *value);
-                }
-                Self::List(elements, tail.map(Box::new), span)
-            }
-            RuntimeDatum::Vector(items) => Self::Vector(
-                items
-                    .iter()
-                    .enumerate()
-                    .map(|(i, value)| {
-                        node.children
-                            .get(i)
-                            .map(Self::from_located)
-                            .unwrap_or_else(|| Self::from_runtime(value))
-                    })
-                    .collect(),
-                span,
-            ),
-            RuntimeDatum::Boolean(value) => Self::Boolean(*value, span),
-            RuntimeDatum::Unspecified => Self::Unspecified,
-            value => Self::Literal(value.clone(), span),
         }
     }
     pub(crate) fn from_runtime(d: &RuntimeDatum) -> Self {
@@ -1212,16 +1168,14 @@ async fn compile_with_imports_sliced(
         c.macro_scopes[0] = session.syntax;
         c.record_scopes[0].extend(session.records);
     }
-    let nodes=c.expansion.locations.iter().filter(|node|!matches!(&node.value,RuntimeDatum::List(xs,None) if matches!(xs.first(),Some(RuntimeDatum::Symbol(name)) if name=="library"))).collect::<Vec<_>>();
-    let syntax =
-        if !expression && !matches!(mode, CompileMode::Environment) && nodes.len() == forms.len() {
-            nodes
-                .into_iter()
-                .map(Datum::from_located)
-                .collect::<Vec<_>>()
-        } else {
-            forms.iter().map(Datum::from_runtime).collect::<Vec<_>>()
-        };
+    let syntax = input_syntax::program(
+        forms,
+        &c.expansion.locations,
+        !expression && !matches!(mode, CompileMode::Environment),
+        steps,
+        &c.expansion.cancellation,
+    )
+    .await?;
     if !expression {
         let incoming = c.resolve_import_forms(
             forms,

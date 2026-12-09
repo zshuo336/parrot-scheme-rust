@@ -4,7 +4,7 @@ use alloc::{boxed::Box, string::String, vec::Vec};
 use core::task::Poll;
 
 #[derive(Default)]
-pub(super) struct LocationCopy {
+pub(crate) struct LocationCopy {
     frames: Vec<CopyFrame>,
     leaf: Option<LeafBuffer>,
 }
@@ -84,7 +84,7 @@ impl LocationCopy {
         Ok(())
     }
 
-    pub(super) fn read(
+    pub(crate) fn read(
         &mut self,
         root: &Datum,
         cancellation: Option<&Cancellation>,

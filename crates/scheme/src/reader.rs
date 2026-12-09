@@ -8,7 +8,7 @@ mod retirement;
 mod sequence_hint;
 use alloc::{borrow::Cow, boxed::Box, format, string::String, vec::Vec};
 use core::{num::NonZeroUsize, task::Poll};
-use location_copy::LocationCopy;
+pub(crate) use location_copy::LocationCopy;
 
 /// datum 的源位置树。缩写的合成关键字与其原始符号共享来源。
 #[derive(Clone, Debug, PartialEq)]
