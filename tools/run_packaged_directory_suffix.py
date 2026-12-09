@@ -56,6 +56,7 @@ def main():
     parser.add_argument("--plain-delete", action="store_true", help="同时检查七种无目录后缀的删除操作")
     parser.add_argument("--nondirectory-prefix", action="store_true", help="同时核对非目录前缀、目录链接及打开错误")
     parser.add_argument("--package-report", type=Path, help="已验收且与当前 Rust 源码一致的归档，使用选定的 JVM 快照")
+    parser.add_argument("--historical-reference", action="store_true", help="复现显式选定的旧批次")
     args = parser.parse_args()
     if ROOT != (Path.home() / 'parrot/lang/scheme') or Path.cwd() != ROOT or not re.fullmatch("[a-z0-9-]+", args.batch):
         parser.error("需要在指定远端以有效的批次名执行")
@@ -65,9 +66,13 @@ def main():
         parser.error("批次报告已存在")
     arm = args.target == "arm"
     package_report = base/(args.batch + ("-rk3576.json" if arm else "-cli-archive.json"))
+    if args.jvm_reference and not args.historical_reference:
+        parser.error("--jvm-reference 仅用于显式复现历史证据")
+    if args.historical_reference and args.package_report:
+        parser.error("旧批次复现按批次名选择归档")
     if args.package_report:
         package_report = args.package_report.resolve(strict=True)
-        if package_report.parent != base or args.jvm_reference:
+        if package_report.parent != base:
             parser.error("指定归档时须使用项目证据目录和当前 JVM 参考")
     owner = json.loads(package_report.read_bytes())
     sources = source_digests()
@@ -75,7 +80,7 @@ def main():
     archive.resolve(strict=True).relative_to(ROOT/"dist")
     assert owner["success"] and owner["source_unchanged"] and owner["source_digests"] == sources
     assert digest(archive) == owner["archive_sha256"]
-    if args.package_report:
+    if not args.historical_reference:
         manifest, junit_path, jar, artifacts = current_cli(ROOT)
         blocked_operations = True
     else:
@@ -172,7 +177,7 @@ def main():
                   binary_sha256=elf_sha,junit_sha256=digest(junit_path),jar_sha256=jar_sha,
                   target=args.target,emulator_sha256=digest(emulator) if arm else None,tool_sha256=digest(Path(__file__)),
                   execution=context(),scope="解包 CLI 与 JVM JAR 在独立工作目录执行，并逐项核对流、普通文件字节、目录项及符号链接目标。")
-    if args.package_report:
+    if not args.historical_reference:
         assert current_cli(ROOT)[3] == artifacts
         record["jvm_archive_sha256"] = manifest["archive_sha256"]
     with report.open("x") as out:

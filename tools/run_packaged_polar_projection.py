@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 
 from evidence_context import context
+from jvm_cli_artifacts import current_cli_identity
 from run_update_regression import source_digests
 
 ROOT = (Path.home() / 'parrot/lang/scheme')
@@ -20,6 +21,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch", required=True)
     parser.add_argument("--attempt", required=True, type=int)
+    parser.add_argument("--sdk-report", type=Path, help="从已验收归档复验当前 SDK")
+    parser.add_argument("--historical-reference", action="store_true", help="复现显式选定的旧批次")
     args = parser.parse_args()
     batch = args.batch
     assert Path.cwd() == ROOT and re.fullmatch("[a-z0-9-]+", batch)
@@ -27,18 +30,46 @@ def main():
     assert args.attempt > 0
     output = evidence / (batch+f"-packaged-r{args.attempt:02d}.json")
     archive = ROOT / "dist" / ("parrot-scheme-"+batch+"-sdk.tar.gz")
-    assert not output.exists() and not archive.exists()
+    assert not output.exists()
+    before = source_digests()
     license_file = ROOT / "docs/progress/evidence" / (batch+"-license") / "raw.json"
-    junit_file = evidence / (batch+"-junit.json")
-    junit = json.loads(junit_file.read_bytes())
-    jar = ROOT / ".env/jvm-review" / (batch+"-junit") / "scheme-cli.jar"
-    assert junit["success"] and any(s["exit_code"] == 0 and "-Dcli.jar="+str(jar) in s["command"] for s in junit["steps"])
+    if args.historical_reference:
+        if args.sdk_report:
+            parser.error("历史复现按批次名构建 SDK")
+        junit_file = evidence / (batch+"-junit.json")
+        junit = json.loads(junit_file.read_bytes())
+        jar = ROOT / ".env/jvm-review" / (batch+"-junit") / "scheme-cli.jar"
+        assert junit["success"] and any(s["exit_code"] == 0 and "-Dcli.jar="+str(jar) in s["command"] for s in junit["steps"])
+    else:
+        identity = current_cli_identity(ROOT)
+        junit_file = ROOT / identity["java_reference_report"]
+        jar = ROOT / identity["java_jar"]
+    if args.sdk_report:
+        sdk_file = args.sdk_report.resolve(strict=True)
+        if sdk_file.parent != evidence:
+            parser.error("SDK 报告须来自原始证据目录")
+        sdk = json.loads(sdk_file.read_bytes())
+        archive = (ROOT / sdk["archive"]).resolve(strict=True)
+        archive.relative_to(ROOT / "dist")
+        assert sdk["success"] and sdk["source_unchanged"] and sdk["source_digests"] == before
+        assert sdk["archive_sha256"] == digest(archive)
+        shared = sdk["shared_examples"]
+        assert shared["archive_sha256"] == identity["archive_sha256"] and shared["revision"] == identity["revision"]
+        assert shared["java_reference_sha256"] == identity["java_reference_report_sha256"]
+        assert shared["cli_artifacts"] == identity["cli_artifacts"]
+    else:
+        assert not archive.exists()
     corpus = ROOT / "compat/polar-projection-cases.json"
     cases = json.loads(corpus.read_bytes())["cases"]
-    before = source_digests()
     report = dict(success=False, execution=context(), source_digests=before, cases=[], steps=[],
                   junit_sha256=digest(junit_file), jar_sha256=digest(jar), corpus_sha256=digest(corpus),
-                  tool_sha256=digest(Path(__file__)), license_sha256=digest(license_file))
+                  tool_sha256=digest(Path(__file__)))
+    if args.sdk_report:
+        report["sdk_report_sha256"] = digest(sdk_file)
+    else:
+        report["license_sha256"] = digest(license_file)
+    if not args.historical_reference:
+        report["jvm_reference"] = identity
 
     def run(argv, cwd, env=None):
         result = subprocess.run(list(map(str,argv)), cwd=cwd, env=env, capture_output=True, timeout=900)
@@ -50,11 +81,14 @@ def main():
     try:
         with tempfile.TemporaryDirectory(dir=ROOT/".env") as tmp:
             work = Path(tmp)
-            first, second = work/"first.tar.gz", work/"second.tar.gz"
-            for target in (first,second):
-                run(["bash","tools/build_source_sdk.sh",license_file,target], ROOT)
-            assert digest(first) == digest(second)
-            run(["tar","-xzf",first,"-C",work], ROOT)
+            packaged = archive
+            if not args.sdk_report:
+                packaged, second = work/"first.tar.gz", work/"second.tar.gz"
+                for target in (packaged, second):
+                    run(["bash","tools/build_source_sdk.sh",license_file,target], ROOT)
+                assert digest(packaged) == digest(second)
+                report["second_archive_sha256"] = digest(second)
+            run(["tar","-xzf",packaged,"-C",work], ROOT)
             kit = work/"parrot-scheme-sdk"
             assert all(digest(kit/k) == v for k,v in before.items())
             cache = work/"cargo"
@@ -78,10 +112,15 @@ def main():
                     row[name] = dict(stdout=result.stdout.hex(),stderr=result.stderr.hex(),code=result.returncode)
                     assert result.stdout == expected and not result.stderr, (name,case["id"],result.stdout,result.stderr)
             assert not (cache/"registry/src").exists() and before == source_digests()
-            os.link(first, archive)
+            if not args.historical_reference:
+                assert current_cli_identity(ROOT) == identity
+            if args.sdk_report:
+                assert digest(archive) == sdk["archive_sha256"]
+            else:
+                os.link(packaged, archive)
             report.update(success=True, tests=len(cases)+2, source_unchanged=True,
                           archive=str(archive.relative_to(ROOT)), archive_sha256=digest(archive),
-                          second_archive_sha256=digest(second), binary_sha256=digest(cli), migrated_test=test)
+                          binary_sha256=digest(cli), migrated_test=test)
     finally:
         with output.open("x") as stream:
             json.dump(report,stream,ensure_ascii=False,indent=2)

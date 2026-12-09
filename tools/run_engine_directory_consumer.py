@@ -100,18 +100,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch", required=True)
     parser.add_argument("--sdk-report", type=Path, help="本次验收的 SDK 原始报告，使用当前 JVM 参考")
+    parser.add_argument("--historical-reference", action="store_true", help="复现显式选定的旧批次")
     args = parser.parse_args()
     assert Path.cwd() == ROOT and Path(args.batch).name == args.batch
     evidence = ROOT/"docs/evidence"
     batch = args.batch
     before = source_digests()
+    if args.historical_reference and args.sdk_report:
+        parser.error("旧批次复现按批次名选择 SDK")
+    sdk_file = evidence/(batch+"-sdk.json")
     if args.sdk_report:
         sdk_file = args.sdk_report.resolve(strict=True)
         if sdk_file.parent != evidence:
             parser.error("SDK 报告须来自项目的原始证据目录")
+    if not args.historical_reference:
         snapshot, junit_file, jar, artifacts = current_cli(ROOT)
     else:
-        sdk_file = evidence/(batch+"-sdk.json")
         junit_file = evidence/(batch+"-junit.json")
         jar = ROOT/".env/jvm-review"/(batch+"-junit")/"scheme-cli.jar"
     sdk, junit = (json.loads(p.read_bytes()) for p in (sdk_file, junit_file))
@@ -119,7 +123,7 @@ def main():
     assert sdk["success"] and sdk["source_digests"] == before and sha(archive) == sdk["archive_sha256"]
     shared = sdk["shared_examples"]
     assert junit["success"] and shared["java_reference_sha256"] == sha(junit_file)
-    if args.sdk_report:
+    if not args.historical_reference:
         assert shared["revision"] == snapshot["base_commit"] and shared["archive_sha256"] == snapshot["archive_sha256"]
         assert shared["jar_sha256"] == sha(jar) and shared["cli_artifacts"] == artifacts
     with tempfile.TemporaryDirectory(dir=ROOT/".env") as tmp:
@@ -149,7 +153,7 @@ def main():
             cases=rust[0], tests=len(rust[0]), rust=rust[1], java=java[1], expected=rust[2],
             tree=rust[3], same_tree=rust[3]==java[3], archive_sha256=sha(archive), sdk_sha256=sha(sdk_file),
             junit_sha256=sha(junit_file), jar_sha256=sha(jar), tool_sha256=sha(Path(__file__)))
-        if args.sdk_report:
+        if not args.historical_reference:
             assert current_cli(ROOT)[3] == artifacts
             report["jvm_archive_sha256"] = snapshot["archive_sha256"]
         with (evidence/(batch+"-consumer.json")).open("x") as output:

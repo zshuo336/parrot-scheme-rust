@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T13:13:15.204707+00:00",
-  "scope_change": "新增小步 T00-03.23。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "验证同步等待期间的进度保护",
-  "current_task_id": "T00-03",
-  "current_detail": "真实 rsync 接收端在独占锁后复查进度摘要。等待期间新增批次时传输被拒绝，目标无写入；取到新摘要后同一文件传输成功。原有内容校验和接收时间参数保留。",
+  "updated": "2026-12-09T13:31:03.493239+00:00",
+  "scope_change": "新增小步 T00-04.564。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "核对制品验收的四个 JVM 来源入口",
+  "current_task_id": "T00-04",
+  "current_detail": "对标目录的 602 个文件、内容和权限与远端当前 JVM 快照相同。四个制品验收入口默认使用该快照，通过宿主工作目录 14 项、Linux 路径 46 项、行尾 8 项和 SDK 极坐标 5 项。历史批次的入口改为显式选择。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-packaged-current-reference",
+      "title": "核对制品验收的四个 JVM 来源入口",
+      "detail": "对标目录的 602 个文件、内容和权限与远端当前 JVM 快照相同。四个制品验收入口默认使用该快照，通过宿主工作目录 14 项、Linux 路径 46 项、行尾 8 项和 SDK 极坐标 5 项。历史批次的入口改为显式选择。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-packaged-current-reference/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "49e46f1707c2ef3de9b46dfa6f2218b54d1641fb8f3693b6cbaa0110cd8c3be8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-librarywalkkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 库注册和导出宏版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-librarywalkkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ac08a4b22cbf7d03584518e65d193b42944ecf399a1577cd709b4f1767fd541d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-librarywalkkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-librarywalkkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "831eeda101d134efb6542aaf7f3f042d3d0bf633b0083a399ce4d7fa2276e8bf"
+    },
+    {
+      "id": "power-strict-e97107c-r01-librarywalkkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 库注册和导出宏版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-librarywalkkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dda96b411e1b6c9c61005c9f539dd2bbd7e52ca4b172d505679acca25e54acd7"
+    },
+    {
+      "id": "power-strict-e97107c-r01-librarywalkkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 36,577 / 33,518 条 MIR 调用。112 项源码位置检查通过，另对 40 个来源元数据、Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-librarywalkkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "84cb26f4c1df6142b49c5b9dbed55e2143babe1cf452abec92f5c13aafddeff8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-librarywalkkit-sdk",
+      "title": "交付0.3.0 库注册和导出宏版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-librarywalkkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e4126fcbcf9a454d1552e86de8c9d821c3a04a4d7a70e9198feb1547a0d975aa"
+    },
     {
       "id": "power-strict-e97107c-r01-release-sync-recheck",
       "title": "验证同步等待期间的进度保护",
