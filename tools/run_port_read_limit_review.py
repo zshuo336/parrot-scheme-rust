@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 import subprocess
 
-from compat import build_java, parse_probe
+from compat import parse_probe
 from evidence_context import context
-from jvm_reference_patch import frozen_unchanged, prepare
+from jvm_cli_artifacts import build_current_probe, current_cli_identity
 from run_update_regression import source_digests
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -80,10 +80,8 @@ def main():
     work = ROOT / '.env/port-read-limit-review' / destination.stem
     work.mkdir(parents=True, exist_ok=False)
     before = source_digests()
-    reference = prepare(Path('patches/jvm/assert-upstream-worktree-20261124.patch'), work / 'jvm')
-    baseline = json.loads((ROOT / 'compat/java-baseline.json').read_text())
-    baseline['source_files'] = reference['source_digests']
-    cp, java_build, _ = build_java(Path(reference['source_root']), baseline, ROOT / '.env/jdk', work / 'build')
+    reference = current_cli_identity(ROOT)
+    cp, java_build = build_current_probe(ROOT, work, reference)
     profile = ['--release'] if args.release else []
     target_dir = ROOT / '.env/target' / ('release' if args.release else 'debug')
     command = ['cargo', 'build', '--offline', '--locked', *profile, '--bin', 'scheme-probe']
@@ -135,13 +133,13 @@ def main():
             row['passed'] = all(row[key] == expected for key in ['java', 'rust'])
             records.append(row)
             print(json.dumps(row, ensure_ascii=False), flush=True)
-    unchanged, frozen = before == source_digests(), frozen_unchanged()
+    unchanged, frozen = before == source_digests(), (reference == current_cli_identity(ROOT))
     report = dict(schema_version=1, success=len(records) == len(planned)
                   and all(r['passed'] for r in records) and unchanged and frozen,
                   tests=len(planned), passed=sum(r['passed'] for r in records), cases=records,
-                  steps=steps, java_build=java_build, java_reference_patch=reference,
+                  steps=steps, java_build=java_build, jvm_reference=reference,
                   source_digests=before, source_unchanged=unchanged,
-                  frozen_source_unchanged=frozen, execution=context(),
+                  jvm_reference_unchanged=frozen, execution=context(),
                   tool_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                   expanded_budget=args.expanded_budget,
                   profile='release' if args.release else 'debug',

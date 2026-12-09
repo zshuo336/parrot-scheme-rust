@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import subprocess
 from pathlib import Path
 
 from current_jvm import current_manifest, math_recipe_path
@@ -76,6 +77,20 @@ def current_cli_identity(root):
 def probe_classpath(root, identity):
     """宿主探针使用 JUnit 制包时验证的 JAR 与同一组依赖。"""
     return os.pathsep.join(str(root / name) for name in identity['cli_artifacts'])
+
+
+def build_current_probe(root, work, identity):
+    """用当前 JUnit 已核验的类路径构建独立 Scheme 求值探针。"""
+    classes = work / 'java-probe'
+    classes.mkdir()
+    source = root / 'tools/JavaProbe.java'
+    classpath = probe_classpath(root, identity)
+    command = [str(root / '.env/jdk/bin/javac'), '--release', '11', '-encoding', 'UTF-8',
+               '-cp', classpath, '-d', str(classes), str(source)]
+    subprocess.run(command, check=True)
+    build = {'command': command, 'source_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
+             'class_sha256': hashlib.sha256((classes / 'JavaProbe.class').read_bytes()).hexdigest()}
+    return os.pathsep.join((str(classes), classpath)), build
 
 
 def reviewed_artifacts(root, jar, review, *, required=True):

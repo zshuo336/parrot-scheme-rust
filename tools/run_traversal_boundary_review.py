@@ -7,9 +7,9 @@ from pathlib import Path
 import subprocess
 import sys
 
-from compat import build_java, parse_probe
+from compat import parse_probe
 from evidence_context import context
-from jvm_reference_patch import frozen_unchanged, prepare
+from jvm_cli_artifacts import build_current_probe, current_cli_identity
 from run_update_regression import source_digests
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,17 +26,20 @@ def cases():
             ('length', f"({name} values '(1) '())", '(#f "Lists must have equal lengths" ())'),
         ]:
             result.append((name + '/' + suffix, call, expected))
-    for name, first, rest in [
-        ('vector-map', "'#(1)", "'#()"),
-        ('vector-for-each', "'#(1)", "'#()"),
-        ('string-for-each', '"a"', '""'),
-    ]:
+    result.extend([
+        ('vector-map/missing-input', '(vector-map values)', '(#f "Expected at least one list" ())'),
+        ('vector-map/invalid-procedure', "(vector-map #f '#(1))", '(map "Expected procedure" (#f))'),
+        ('vector-map/length-before-procedure', "(vector-map #f '#(1) '#())",
+         '(#f "Lists must have equal lengths" ())'),
+    ])
+    for name, first, rest in [('vector-for-each', "'#(1)", "'#()"), ('string-for-each', '"a"', '""')]:
+        invalid = f'({name} "Expected procedure" (#f))'
         result.extend([
-            (name + '/missing-input', f'({name} values)', '(#f "Expected at least one list" ())'),
-            (name + '/invalid-procedure', f'({name} #f {first})',
-             f'({"map" if name == "vector-map" else "for-each"} "Expected procedure" (#f))'),
-            (name + '/length-before-procedure', f'({name} #f {first} {rest})',
-             '(#f "Lists must have equal lengths" ())'),
+            (name + '/missing-input', f'({name} values)',
+             '(#f "differential.ss:1:187 [arity] Procedure argument count mismatch" ())'),
+            (name + '/invalid-procedure', f'({name} #f {first})', invalid),
+            (name + '/procedure-before-length', f'({name} #f {first} {rest})', invalid),
+            (name + '/length', f'({name} values {first} {rest})', f'({name} "Inputs must have equal lengths" ())'),
         ])
     for name in ['find', 'filter', 'partition', 'remp', 'memp', 'assp', 'for-all', 'exists']:
         for label, value in [('empty', "'()"), ('nonempty', "'((1))")]:
@@ -85,11 +88,8 @@ def run_review(planned, scope, workspace):
     work = ROOT / '.env' / workspace / target.stem
     work.mkdir(parents=True, exist_ok=False)
     before = source_digests()
-    reference = prepare(Path('patches/jvm/assert-r6rs-return.patch'), work / 'jvm-sources')
-    baseline = json.loads((ROOT / 'compat/java-baseline.json').read_text())
-    baseline['source_files'] = reference['source_digests']
-    cp, java_build, _ = build_java(Path(reference['source_root']), baseline,
-                                 ROOT / '.env/jdk', work / 'java-build')
+    reference = current_cli_identity(ROOT)
+    cp, java_build = build_current_probe(ROOT, work, reference)
     command = ['cargo', 'build', '--offline', '--locked', '--bin', 'scheme-probe']
     build = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=600)
     steps = [dict(command=command, exit_code=build.returncode,
@@ -115,12 +115,12 @@ def run_review(planned, scope, workspace):
                 row[language] = parse_probe(run.stdout) if run.returncode == 0 else None
             row['passed'] = all(row[key] == expected for key in ['java', 'rust'])
             rows.append(row)
-    unchanged, frozen = before == source_digests(), frozen_unchanged()
+    unchanged, frozen = before == source_digests(), (reference == current_cli_identity(ROOT))
     report = dict(schema_version=1, tests=len(rows), passed=sum(r['passed'] for r in rows),
                   success=len(rows) == len(planned) and all(r['passed'] for r in rows)
                   and unchanged and frozen,
                   cases=rows, steps=steps, source_digests=before, source_unchanged=unchanged,
-                  frozen_source_unchanged=frozen, java_reference_patch=reference,
+                  jvm_reference_unchanged=frozen, jvm_reference=reference,
                   java_build=java_build, execution=context(),
                   tool_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                   case_tool_sha256=hashlib.sha256(Path(sys.argv[0]).read_bytes()).hexdigest(),

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T06:02:36.609751+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.879。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
+  "updated": "2026-12-09T06:34:01.129886+00:00",
+  "scope_change": "新增小步 T06-04.880。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "绑定谓词遍历修正的发行验收输入",
   "current_task_id": "T06-04",
-  "current_detail": "取消与确定性指数修订版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "current_detail": "以谓词遍历修正后的 Rust 源码启动 Linux、源码 SDK、ARM64、M7、安装与长稳验收，沿用 e97107c 的已核验快照。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,214 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-current-traversal-release",
+      "title": "绑定谓词遍历修正的发行验收输入",
+      "detail": "以谓词遍历修正后的 Rust 源码启动 Linux、源码 SDK、ARM64、M7、安装与长稳验收，沿用 e97107c 的已核验快照。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-current-traversal-release/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "171e31cbfbe26ba11e4c5f53291039110998b4696f46aa1ca51cc85be1ab72c2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-current-traversal-accepted",
+      "title": "验收谓词遍历修正的语言回归",
+      "detail": "谓词遍历修正版在 std 与 no_std 逐名通过 3,555/2,975 项，完整双 VM 差分通过 1,380 个共享程序。4,637 项 JVM 迁移断言和 493 项规范义务均已按修正版复核。该修订的设备与发行证据单列。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-current-traversal-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cf03bd40b1dfe003071b8b0dee9e1b0d65c421342da59d6906c1cff517cabe84"
+    },
+    {
+      "id": "power-strict-e97107c-r01-current-traversal-standard",
+      "title": "核对谓词遍历修订后的 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-current-traversal-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8d1a116c63e68ef9f743ad304dae919949ac2506421b5d4ebb3c2d530eb0fc13"
+    },
+    {
+      "id": "power-strict-e97107c-r01-current-traversal-migration",
+      "title": "复验修正版的 JVM 断言迁移",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-current-traversal-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e0136508600a503776aa7c25e7c3ef601aaaf11243107404e62d8b9590b59f2a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-current-probes-accepted",
+      "title": "核验改用当前 JVM 的独立专项",
+      "detail": "18 个专项入口的 28 份通过报告已关联唯一 JVM 提交 e97107c 和同一套 JUnit 制品。保留四类旧预期的失败报告，以及谓词遍历修正前的双 VM 反例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-current-probes-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4f3b36596a30510ac5a58ca43ce6c3d65e0a834e75fd8da96612c6067b881490"
+    },
+    {
+      "id": "power-strict-e97107c-r01-current-traversal-fixed",
+      "title": "校正谓词遍历的四个条件消息差异",
+      "detail": "遍历与列表工具的输入缺失、检查顺序、who/message/irritants及非法列表回调副作用；具体载荷属于JVM兼容合同，不声称R6RS规定全部诊断文字。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-current-traversal-fixed/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "637f7f60b65ea2f95d70851c7fa4ca96420247abf9679f6a24210a61b934fb13"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "取消与确定性指数修订版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c129710ee5da67a122cb55f3cd53c43c05a3b894082a53c2ba1de68fae2b0f81"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5a575b48094ab43fb3d91718506c131e13b9f23b464cc76fe6462805bfd47115"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-rk3576",
+      "title": "生成可独立执行的取消与确定性指数修订版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3fbf715fb248db942a5b27088e5ff57ea6dc1542bc2d2d1c1cc34ba36056e716"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-arm",
+      "title": "取消与确定性指数修订版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "134e8f8ff5093765a34dbe6171a1cbc9cbc3621c20ab19d431c5135fa62ca60d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "取消与确定性指数修订版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7be2e52a933033aa90e55e6fc37903304bb928ec8115dc206c96184e7f8aaea8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-mcu-full-internal",
+      "title": "取消与确定性指数修订版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bb380a480bd1cbb923fece0aebcc83e081706b62c8f4014a689f73f9caa3239f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-mcu-full",
+      "title": "取消与确定性指数修订版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "71c08e19f998897778a147317888c0c447428d102015461c94707413d7c86609"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-cortex-m7-qemu",
+      "title": "取消与确定性指数修订版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "459c465f0bc9ca955be8f9d4498afd20576120e769f8ab62e4ff8f05dd4195dd"
+    },
+    {
+      "id": "power-strict-e97107c-r01-current-traversal-before",
+      "title": "复现谓词遍历的四个条件消息差异",
+      "detail": "在两种谓词遍历和两种不等长列表顺序上，Rust 条件消息多出了内部源码位置。四个差异均保存了两端的原始条件值。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-current-traversal-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "62cafc49d18135ddfabef406d4dc36e5aaf4ead9d9bf1c0688e8512e535e8758"
+    },
+    {
+      "id": "power-strict-e97107c-r01-current-probe-origin",
+      "title": "核实指定 JVM 目录和十四个专项入口",
+      "detail": "唯一 JVM 上游 e97107c 的 602 个文件、模式和归档已逐项核对。公开相对路径与构建机清单解析到已指定的同一份源码，当前 JUnit 的 JAR 与依赖摘要吻合。14 个原先自行选择旧源码的专项已接入该 JAR，双 VM 回放逐项登记。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-current-probe-origin/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "414038e240ca038242dfb92a1a0ab31b616129914b73f04301d8a89a12e70cb2"
+    },
     {
       "id": "power-strict-e97107c-r01-strictkit-gates-12",
       "title": "核对该源码版本的 19 道软件发行检查",

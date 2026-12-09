@@ -817,6 +817,29 @@ fn list_utility_failures_preserve_callback_identity_and_validate_before_side_eff
 }
 
 #[test]
+fn predicate_traversal_preserves_list_mismatch_conditions() {
+    let mut vm = Vm::default();
+    for procedure in ["for-all", "exists"] {
+        for (arguments, message) in [
+            ("'() '(1)", "Lists must have equal lengths"),
+            ("'(1) '()", "Expected pair in list traversal"),
+        ] {
+            let source = format!(
+                "(import (rnrs))
+                 (guard (c ((assertion-violation? c)
+                            (list (who-condition? c) (condition-message c) (condition-irritants c))))
+                   ({procedure} values {arguments}))"
+            );
+            assert_eq!(
+                vm.eval(&source).unwrap().values,
+                [format!("(#f \"{message}\" ())")]
+            );
+        }
+    }
+    assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+}
+
+#[test]
 fn ordered_callbacks_read_each_position_when_reached() {
     check(
         "(let ((v (vector 1 2)) (seen '()))

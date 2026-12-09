@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 import subprocess
 
-from compat import build_java, parse_probe
+from compat import parse_probe
 from evidence_context import context
-from jvm_reference_patch import frozen_unchanged, prepare
+from jvm_cli_artifacts import build_current_probe, current_cli_identity
 from run_update_regression import source_digests
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,14 +27,16 @@ def cases():
             source = ('(guard (c ((implementation-restriction-violation? c) (quote restriction)) '
                       '((assertion-violation? c) (quote assertion)) (else (quote other))) '
                       + body + ' (quote accepted))')
-            rows.append((kind + '/' + suffix + '/field-limit', source, 'restriction'))
+            # 正宽度合法。读写须适合实际缓冲区，空序列转换无需分配字段。
+            expected = 'assertion' if suffix in ('ref', 'set') else 'accepted'
+            rows.append((kind + '/' + suffix + '/wide-field', source, expected))
         body = (f'({kind}-list->bytevector (vector->list (make-vector 129 0)) '
                 '(endianness big) 8192)')
         rows.append((kind + '/output-limit',
                      '(guard (c ((implementation-restriction-violation? c) (quote restriction)) '
                      '(else (quote other))) ' + body + ' (quote accepted))', 'restriction'))
-        rows.append((kind + '/largest-field',
-                     f'(bytevector-{kind}-ref (make-bytevector 8192 0) 0 (endianness big) 8192)', '0'))
+        rows.append((kind + '/wide-value',
+                     f'(bytevector-{kind}-ref (make-bytevector 8193 0) 0 (endianness big) 8193)', '0'))
         rows.append((kind + '/largest-output',
                      f'(bytevector-length ({kind}-list->bytevector '
                      '(vector->list (make-vector 128 0)) (endianness little) 8192))', '1048576'))
@@ -54,11 +56,8 @@ def main():
     work = ROOT / '.env/bytevector-limit-review' / destination.stem
     work.mkdir(parents=True, exist_ok=False)
     before = source_digests()
-    reference = prepare(Path('patches/jvm/assert-r6rs-return.patch'), work / 'jvm-sources')
-    baseline = json.loads((ROOT / 'compat/java-baseline.json').read_text())
-    baseline['source_files'] = reference['source_digests']
-    cp, java_build, _ = build_java(Path(reference['source_root']), baseline,
-                                 ROOT / '.env/jdk', work / 'java-build')
+    reference = current_cli_identity(ROOT)
+    cp, java_build = build_current_probe(ROOT, work, reference)
     command = ['cargo', 'build', '--offline', '--locked', '--bin', 'scheme-probe']
     build = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=600)
     steps = [dict(command=command, exit_code=build.returncode, stdout=build.stdout, stderr=build.stderr)]
@@ -80,15 +79,15 @@ def main():
                 row[language] = parse_probe(result.stdout) if result.returncode == 0 else None
             row['passed'] = all(row[key] == expected for key in ['java', 'rust'])
             records.append(row)
-    unchanged, frozen = before == source_digests(), frozen_unchanged()
+    unchanged, frozen = before == source_digests(), (reference == current_cli_identity(ROOT))
     report = dict(schema_version=1, tests=len(records), passed=sum(r['passed'] for r in records),
                   success=len(records) == len(cases()) and all(r['passed'] for r in records)
                   and unchanged and frozen, cases=records, steps=steps,
                   source_digests=before, source_unchanged=unchanged,
-                  frozen_source_unchanged=frozen, java_reference_patch=reference,
+                  jvm_reference_unchanged=frozen, jvm_reference=reference,
                   java_build=java_build, execution=context(),
                   tool_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-                  scope='有符号及无符号字节向量的8192字节字段、1048576字节结果上限与可捕获实现限制；限值属于冻结实现合同，不是R6RS统一容量要求。')
+                  scope='有符号及无符号字节向量的8193字节字段、空序列转换、实际缓冲区越界及1048576字节转换输出上限与可捕获实现限制；限值属于冻结实现合同，不是R6RS统一容量要求。')
     with destination.open('x') as stream:
         json.dump(report, stream, ensure_ascii=False, indent=2)
         stream.write('\n')

@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 import subprocess
 
-from compat import build_java, parse_probe
+from compat import parse_probe
 from evidence_context import context
-from jvm_reference_patch import frozen_unchanged, prepare
+from jvm_cli_artifacts import build_current_probe, current_cli_identity
 from run_update_regression import source_digests
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,11 +35,8 @@ def main():
     work = ROOT / '.env/hashtable-constructor-review' / report_path.stem
     work.mkdir(parents=True, exist_ok=False)
     before = source_digests()
-    reference = prepare(Path('patches/jvm/assert-r6rs-return.patch'), work / 'jvm-sources')
-    baseline = json.loads((ROOT / 'compat/java-baseline.json').read_text())
-    baseline['source_files'] = reference['source_digests']
-    cp, build, _ = build_java(Path(reference['source_root']), baseline, ROOT / '.env/jdk',
-                             ROOT / '.runtime/compat' / reference['patch_sha256'])
+    reference = current_cli_identity(ROOT)
+    cp, build = build_current_probe(ROOT, work, reference)
     command = ['cargo', 'build', '--offline', '--locked', '--bin', 'scheme-probe']
     build_rust = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=600)
     steps = [{'command': command, 'exit_code': build_rust.returncode,
@@ -69,7 +66,7 @@ def main():
                 row[k] is not None and row[k]['values'] == ['#t'] and row[k]['error'] is None
                 for k in ['java', 'rust'])
             records.append(row)
-    unchanged, parent_unchanged = before == source_digests(), frozen_unchanged()
+    unchanged, parent_unchanged = before == source_digests(), (reference == current_cli_identity(ROOT))
     report = {
         'schema_version': 1,
         'success': len(records) == len(CASES) and all(r['passed'] for r in records)
@@ -77,8 +74,8 @@ def main():
         'tests': len(records), 'passed': sum(r['passed'] for r in records),
         'cases': records, 'steps': steps, 'execution': context(),
         'source_digests': before, 'source_unchanged': unchanged,
-        'frozen_source_unchanged': parent_unchanged, 'java_build': build,
-        'java_reference_patch': reference,
+        'jvm_reference_unchanged': parent_unchanged, 'java_build': build,
+        'jvm_reference': reference,
         'tool_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         'scope': '公开make-hashtable的hash/equiv过程域及内部eq/eqv构造器六组双VM独立预期；不替代完整集合或工程验收。',
     }

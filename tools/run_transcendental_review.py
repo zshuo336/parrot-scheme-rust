@@ -9,6 +9,7 @@ import subprocess
 
 from compat import build_java, parse_probe
 from evidence_context import context
+from jvm_cli_artifacts import build_current_probe, current_cli_identity
 from jvm_reference_patch import frozen_unchanged, prepare
 from run_update_regression import source_digests
 
@@ -53,7 +54,7 @@ def main():
     parser.add_argument('--random-inputs', type=int, default=256)
     parser.add_argument('--functions', nargs='+', choices=[*FUNCTIONS, *GENERAL_FUNCTIONS], default=FUNCTIONS)
     parser.add_argument('--java-patch', type=Path,
-                        default=Path('patches/jvm/assert-r6rs-return.patch'))
+                        help='历史批次采用的独立补丁')
     parser.add_argument('--java-option', action='append', default=[],
                         help='显式JVM选项，仅用于实现差异诊断，写入原始命令及报告')
     parser.add_argument('--candidate-overlay', type=Path,
@@ -69,7 +70,10 @@ def main():
     work = ROOT / '.env/transcendental-review' / target.stem
     work.mkdir(parents=True, exist_ok=False)
     before = source_digests()
-    reference = prepare(args.java_patch, work / 'jvm-sources')
+    historical = args.java_patch or args.candidate_overlay
+    current = None if historical else current_cli_identity(ROOT)
+    reference = (prepare(args.java_patch or Path('patches/jvm/assert-r6rs-return.patch'),
+                         work / 'jvm-sources') if historical else None)
     candidate = None
     if args.candidate_overlay:
         overlay = (ROOT / args.candidate_overlay).resolve()
@@ -110,11 +114,14 @@ def main():
                      'changed_files': sorted(changed), 'patch_command': command,
                      'patch_stdout': result.stdout}
         reference['source_digests'] = effective
-    baseline = json.loads((ROOT / 'compat/java-baseline.json').read_text())
-    baseline['source_files'] = reference['source_digests']
-    cp, java_build, _ = build_java(Path(reference['source_root']), baseline,
-                                 ROOT / '.env/jdk', ROOT / '.runtime/compat' / reference['patch_sha256']
-                                 / (candidate['sha256'] if candidate else 'no-policy-overlay'))
+    if historical:
+        baseline = json.loads((ROOT / 'compat/java-baseline.json').read_text())
+        baseline['source_files'] = reference['source_digests']
+        cp, java_build, _ = build_java(Path(reference['source_root']), baseline,
+                                     ROOT / '.env/jdk', ROOT / '.runtime/compat' / reference['patch_sha256']
+                                     / (candidate['sha256'] if candidate else 'no-policy-overlay'))
+    else:
+        cp, java_build = build_current_probe(ROOT, work, current)
     command = ['cargo', 'build', '--offline', '--locked', '--bin', 'scheme-probe']
     if args.release:
         command.append('--release')
@@ -167,13 +174,13 @@ def main():
                            hashlib.sha256((ROOT / candidate['patch']).read_bytes()).hexdigest()
                            == candidate['sha256'])
     unchanged = before == source_digests() and candidate_unchanged
-    frozen = frozen_unchanged()
+    frozen = frozen_unchanged() if historical else current == current_cli_identity(ROOT)
     report = {'schema_version': 1, 'success': all(row['passed'] for row in cases) and unchanged and frozen,
               'tests': len(cases), 'passed': sum(row['passed'] for row in cases),
               'failed': sum(not row['passed'] for row in cases), 'cases': cases,
               'programs': programs, 'steps': steps,
               'seed': SEED, 'java_build': java_build, 'java_reference_patch': reference,
-              'java_policy_candidate': candidate,
+              'java_policy_candidate': candidate, 'jvm_reference': current,
               'random_inputs': args.random_inputs, 'functions': args.functions,
               'release': args.release,
               'java_options': args.java_option,

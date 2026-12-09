@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 import subprocess
 
-from compat import build_java, parse_probe
+from compat import parse_probe
 from evidence_context import context
-from jvm_reference_patch import frozen_unchanged, prepare
+from jvm_cli_artifacts import build_current_probe, current_cli_identity
 from run_update_regression import source_digests
 
 ROOT = (Path.home() / 'parrot/lang/scheme')
@@ -139,10 +139,8 @@ def main():
     work = ROOT / '.env/syntax-pattern-review' / target.stem
     work.mkdir(parents=True, exist_ok=False)
     sources = source_digests()
-    reference = prepare(Path('patches/jvm/assert-upstream-worktree-20261124.patch'), work / 'jvm-sources')
-    baseline = json.loads((ROOT / 'compat/java-baseline.json').read_text())
-    baseline['source_files'] = reference['source_digests']
-    cp, java_build, _ = build_java(Path(reference['source_root']), baseline, ROOT / '.env/jdk', work / 'runtime')
+    reference = current_cli_identity(ROOT)
+    cp, java_build = build_current_probe(ROOT, work, reference)
     build = subprocess.run(['cargo', 'build', '--offline', '--locked', '--bin', 'scheme-probe'],
                            capture_output=True, text=True, timeout=600)
     records = []
@@ -169,13 +167,13 @@ def main():
                                       'passed': parsed == expected}
             records.append({'name': name, 'source': source, 'expected': expected,
                             'observed': observed, 'passed': all(r['passed'] for r in observed.values())})
-    unchanged, frozen = sources == source_digests(), frozen_unchanged()
+    unchanged, frozen = sources == source_digests(), (reference == current_cli_identity(ROOT))
     report = {'schema_version': 1, 'tests': len(selected), 'executed': len(records),
               'passed': sum(row['passed'] for row in records), 'cases': records,
               'success': len(records) == len(selected) and all(row['passed'] for row in records)
               and unchanged and frozen, 'source_digests': sources, 'source_unchanged': unchanged,
-              'frozen_source_unchanged': frozen, 'execution': context(), 'java_build': java_build,
-              'java_reference_patch': reference, 'build_exit_code': build.returncode,
+              'jvm_reference_unchanged': frozen, 'execution': context(), 'java_build': java_build,
+              'jvm_reference': reference, 'build_exit_code': build.returncode,
               'build_stdout': build.stdout, 'build_stderr': build.stderr,
               'tool_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
               'scope': ('syntax->datum与datum->syntax动态构造列表/vector四个深度的十六组独立预期；固定结构深度限额及错误后继续，不代替全域OOM或全部宏卫生。'

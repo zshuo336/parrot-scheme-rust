@@ -53,8 +53,8 @@
       (if (null? rest) #t
           (begin
             (if empty?
-                (if (null? (car rest)) #t (%fail #f "Lists must have equal lengths"))
-                (if (pair? (car rest)) #t (%fail #f "Expected pair in list traversal")))
+                (if (null? (car rest)) #t (assertion-violation #f "Lists must have equal lengths"))
+                (if (pair? (car rest)) #t (assertion-violation #f "Expected pair in list traversal")))
             (check (cdr rest)))))
     empty?))
 (define (%all-empty? lists)

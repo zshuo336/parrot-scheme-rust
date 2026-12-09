@@ -22,6 +22,8 @@ bash tools/env-run.sh python3 tools/verify_jvm_offline_embedding.py --maven "$MA
 
 唯一上游为 `../languages/parrot-scheme-jvm`。本机只读采集，快照更新步骤见[独立远端环境](REMOTE_BUILD.md)。远端的原版 JUnit、确定性参考、逐断言迁移和双 VM 差分默认读取[JVM 来源配置](../compat/current-jvm-source.json)。同一快照已有合格的 JUnit 报告时，专项复验可直接复用该报告绑定的 JAR 和依赖。
 
+哈希表构造、文件策略、库限制、核心算术、复数网格、语法模式、字节向量限制、语法模板、记录身份、数值谓词、遍历、临时标识符、条件和端口限额这 14 个专项均从当前 JUnit 的 JAR 与依赖编译独立探针。断言、超越函数和确定性指数回放也默认使用该制品。显式提供旧补丁时可以复现历史实验。每份当前报告的 `jvm_reference` 记录上游提交及源码、JUnit 报告和制品的摘要。
+
 从 Rust 项目根目录运行当前快照的完整双 VM 对照，报告名使用新的批次名。
 
 ```sh

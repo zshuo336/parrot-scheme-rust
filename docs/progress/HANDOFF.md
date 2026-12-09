@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 谓词遍历与 JVM 专项入口
+
+从 `../languages/parrot-scheme-jvm` 采集的 `e97107c` 包含 602 个文件。专项回放发现 `for-all` 和 `exists` 的条件消息带有内部源码位置。修正后两种谓词、两种列表顺序均与 JVM 相符。谓词遍历修正版在 std 与 no_std 逐名通过 3,555/2,975 项，完整双 VM 差分通过 1,380 个共享程序。4,637 项 JVM 迁移断言和 493 项规范义务均已按修正版复核。该修订的设备与发行证据单列。 [语言验收](evidence/power-strict-e97107c-r01-current-traversal-accepted/report.json) · [专项回放](evidence/power-strict-e97107c-r01-current-probes-accepted/report.json)
+
 ## 复数幂的逐位回归
 
 独立指数投影修订通过 216 组逐位对照、1,450 个参考 JVM 方法、4,637 个迁移断言、493 项规范义务和 1,380 个共享程序。保留原版 JVM 的 6 个末位差异。采用已验证的相同 Rust 源码，std/no_std 为 3,554/2,974 项。 [合批证据](evidence/jvm-complex-power-e97107c-r01-strict-accepted/report.json)

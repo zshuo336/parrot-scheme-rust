@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 import subprocess
 
-from compat import build_java, parse_probe
+from compat import parse_probe
 from evidence_context import context
-from jvm_reference_patch import frozen_unchanged, prepare
+from jvm_cli_artifacts import build_current_probe, current_cli_identity
 from run_update_regression import source_digests
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -93,12 +93,8 @@ def main():
     work = ROOT / '.env/core-boundary-review' / destination.stem
     work.mkdir(parents=True, exist_ok=False)
     before = source_digests()
-    reference = prepare(Path('patches/jvm/assert-upstream-worktree-20261124.patch'),
-                        work / 'jvm-sources')
-    baseline = json.loads((ROOT / 'compat/java-baseline.json').read_text())
-    baseline['source_files'] = reference['source_digests']
-    cp, java_build, _ = build_java(Path(reference['source_root']), baseline, ROOT / '.env/jdk',
-                                 work / 'java-build')
+    reference = current_cli_identity(ROOT)
+    cp, java_build = build_current_probe(ROOT, work, reference)
     command = ['cargo', 'build', '--offline', '--locked', '--bin', 'scheme-probe']
     build = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=600)
     steps = [{'command': command, 'exit_code': build.returncode,
@@ -124,14 +120,14 @@ def main():
                     row[implementation] = None
             row['passed'] = all(row[k] == expected for k in ['java', 'rust'])
             records.append(row)
-    unchanged, frozen = before == source_digests(), frozen_unchanged()
+    unchanged, frozen = before == source_digests(), (reference == current_cli_identity(ROOT))
     report = {'schema_version': 1, 'execution': context(),
               'success': len(records) == len(planned) and all(r['passed'] for r in records)
               and unchanged and frozen, 'tests': len(planned), 'executed': len(records),
               'passed': sum(r['passed'] for r in records), 'cases': records, 'steps': steps,
               'source_digests': before, 'source_unchanged': unchanged,
-              'frozen_source_unchanged': frozen, 'java_build': java_build,
-              'java_reference_patch': reference,
+              'jvm_reference_unchanged': frozen, 'java_build': java_build,
+              'jvm_reference': reference,
               'suite': 'complex' if args.complex else 'core',
               'tool_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
               'scope': ('复数反三角、log/sqrt/exp及除法的极大/极小分量；以有限性、符号及非零的解析预期核对两实现，不用相互一致代替数学正确，也不裁定全部复数分支和逐位舍入。'

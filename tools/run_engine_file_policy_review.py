@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 import subprocess
 
-from compat import build_java, parse_probe
+from compat import parse_probe
 from evidence_context import context
-from jvm_reference_patch import frozen_unchanged, prepare
+from jvm_cli_artifacts import build_current_probe, current_cli_identity
 from run_update_regression import source_digests
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,11 +27,8 @@ def main():
     work = ROOT / '.env/engine-file-policy' / target.stem
     work.mkdir(parents=True, exist_ok=False)
     before = source_digests()
-    reference = prepare(Path('patches/jvm/assert-upstream-worktree-20261124.patch'), work / 'jvm')
-    baseline = json.loads((ROOT / 'compat/java-baseline.json').read_text())
-    baseline['source_files'] = reference['source_digests']
-    cp, java_build, _ = build_java(Path(reference['source_root']), baseline,
-                                 ROOT / '.env/jdk', work / 'java-build')
+    reference = current_cli_identity(ROOT)
+    cp, java_build = build_current_probe(ROOT, work, reference)
     commands = [
         ['cargo', 'build', '--offline', '--locked', '-p', 'parrot-scheme-rust', '--lib'],
         ['rustc', '--edition=2024', '--crate-name', 'engine_file_policy_probe',
@@ -76,12 +73,12 @@ def main():
                                          passed=observed == mode_expected)
         row['passed'] = all(value['passed'] for value in row['observed'].values())
         records.append(row)
-    unchanged, frozen = before == source_digests(), frozen_unchanged()
+    unchanged, frozen = before == source_digests(), (reference == current_cli_identity(ROOT))
     report = dict(schema_version=1, tests=3, cases=records,
                   passed=sum(row['passed'] for row in records), steps=steps,
                   success=len(records) == 3 and all(row['passed'] for row in records) and unchanged and frozen,
                   source_digests=before, source_unchanged=unchanged,
-                  frozen_source_unchanged=frozen, java_reference_patch=reference,
+                  jvm_reference_unchanged=frozen, jvm_reference=reference,
                   java_build=java_build, execution=context(),
                   tool_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                   probe_sha256=hashlib.sha256((ROOT / 'tools/EngineFilePolicyProbe.rs').read_bytes()).hexdigest(),

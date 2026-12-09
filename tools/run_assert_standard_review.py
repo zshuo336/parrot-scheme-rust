@@ -8,6 +8,7 @@ import subprocess
 
 from compat import build_java, parse_probe
 from evidence_context import context
+from jvm_cli_artifacts import build_current_probe, current_cli_identity
 from run_update_regression import source_digests
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -40,18 +41,18 @@ def main():
     work = ROOT / '.env/assert-standard-review' / target.stem
     work.mkdir(parents=True, exist_ok=False)
     before = source_digests()
-    manifest = ROOT / 'compat/java-baseline.json'
-    baseline = json.loads(manifest.read_text())
+    reference = None
     reference_patch = None
-    java_root = None
-    runtime = ROOT / '.runtime/compat'
     if args.java_patch:
         from jvm_reference_patch import prepare
         reference_patch = prepare(args.java_patch, work / 'jvm-sources')
-        java_root = Path(reference_patch['source_root'])
-        baseline = dict(baseline, source_files=reference_patch['source_digests'])
-        runtime = runtime / reference_patch['patch_sha256']
-    java_cp, build, sources = build_java(java_root, baseline, ROOT / '.env/jdk', runtime)
+        baseline = json.loads((ROOT / 'compat/java-baseline.json').read_bytes())
+        baseline['source_files'] = reference_patch['source_digests']
+        java_cp, build, sources = build_java(Path(reference_patch['source_root']), baseline,
+                                             ROOT / '.env/jdk', work / 'runtime')
+    else:
+        reference = current_cli_identity(ROOT)
+        java_cp, build = build_current_probe(ROOT, work, reference)
     command = ['cargo', 'build', '--offline', '--locked', '--bin', 'scheme-probe']
     run = subprocess.run(command, cwd=ROOT, text=True, capture_output=True, timeout=600)
     steps = [{'command': command, 'exit_code': run.returncode, 'stdout': run.stdout, 'stderr': run.stderr}]
@@ -79,11 +80,13 @@ def main():
                     (expected is None or (observed['values'] == expected and observed['error'] is None)))
             record['equivalent'] = record['java'] is not None and record['java'] == record['rust']
             records.append(record)
-    frozen_unchanged = all(hashlib.sha256((sources / name).read_bytes()).hexdigest() == digest
-                           for name, digest in baseline['source_files'].items())
     if reference_patch:
         from jvm_reference_patch import frozen_unchanged as parent_unchanged
-        frozen_unchanged &= parent_unchanged()
+        frozen_unchanged = parent_unchanged() and all(
+            hashlib.sha256((sources / name).read_bytes()).hexdigest() == digest
+            for name, digest in baseline['source_files'].items())
+    else:
+        frozen_unchanged = reference == current_cli_identity(ROOT)
     unchanged = before == source_digests()
     report = {'schema_version': 1, 'success': len(records) == len(CASES) and unchanged and frozen_unchanged
               and all(r['equivalent'] and r['java_standard_passed'] and r['rust_standard_passed'] for r in records),
@@ -94,7 +97,7 @@ def main():
               'execution': context(), 'source_digests': before, 'source_unchanged': unchanged,
               'frozen_source_unchanged': frozen_unchanged, 'java_build': build,
               'java_reference_patch': reference_patch,
-              'baseline_sha256': hashlib.sha256(manifest.read_bytes()).hexdigest(),
+              'jvm_reference': reference,
               'normative_quote': 'If <expression> returns a true value, that value is returned from the assert expression.',
               'normative_url': 'https://www.r6rs.org/final/html/r6rs/r6rs-Z-H-14.html',
               'scope': 'assert十个独立场景；九项规范返回/条件/语法检查及一项who条件的跨实现观察。who有无不作为R6RS强制要求；错误分支irritant是项目已有合同。失败真实保留，不覆盖既有通过批次。'}

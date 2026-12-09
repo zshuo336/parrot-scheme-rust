@@ -6,9 +6,9 @@ import json
 from pathlib import Path
 import subprocess
 
-from compat import build_java, parse_probe
+from compat import parse_probe
 from evidence_context import context
-from jvm_reference_patch import frozen_unchanged, prepare
+from jvm_cli_artifacts import build_current_probe, current_cli_identity
 from run_update_regression import source_digests
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -152,10 +152,11 @@ for operation in ['hashtable-size', 'hashtable-mutable?', 'hashtable-keys',
 
 for kind, opener in [('string', '(open-string-input-port "x")'),
                      ('bytevector', '(open-bytevector-input-port #vu8(1))')]:
+    data = ['"x"' if kind == 'string' else '#vu8(1)']
     for identity, count, expected, error in [
-        ('at-limit', '1048576', ['"x"' if kind == 'string' else '#vu8(1)'], None),
-        ('over-limit', '1048577', [], 'restriction'),
-        ('huge', '18446744073709551616', [], 'restriction'),
+        ('at-limit', '1048576', data, None),
+        ('over-limit', '1048577', data, None),
+        ('huge', '18446744073709551616', data, None),
         ('negative', '-1', [], 'assertion'),
     ]:
         PORT_CASES.append((kind + '-read-' + identity,
@@ -204,7 +205,7 @@ for name in ['record-accessor', 'record-mutator']:
         [], 'assertion'))
 for name in ['record-accessor', 'record-mutator', 'record-field-mutable?']:
     for index, error in [('1', 'assertion'), ('2', 'assertion'),
-                         ('1048575', 'assertion'), ('1048576', 'range'),
+                         ('1048575', 'assertion'), ('1048576', 'assertion'),
                          ('-1', 'range'), ('0.0', 'type')]:
         RECORD_CASES.append((name + '-index-' + index,
             "(let ((t (make-record-type-descriptor 't #f #f #f #f '#((mutable x))))) "
@@ -263,11 +264,8 @@ def main():
     work = ROOT / '.env/condition-boundary-review' / report_path.stem
     work.mkdir(parents=True, exist_ok=False)
     before = source_digests()
-    reference = prepare(Path('patches/jvm/assert-r6rs-return.patch'), work / 'jvm-sources')
-    baseline = json.loads((ROOT / 'compat/java-baseline.json').read_text())
-    baseline['source_files'] = reference['source_digests']
-    cp, java_build, _ = build_java(Path(reference['source_root']), baseline, ROOT / '.env/jdk',
-                                 work / 'java-runtime')
+    reference = current_cli_identity(ROOT)
+    cp, java_build = build_current_probe(ROOT, work, reference)
     command = ['cargo', 'build', '--offline', '--locked', '--bin', 'scheme-probe']
     build = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=600)
     steps = [{'command': command, 'exit_code': build.returncode,
@@ -294,7 +292,7 @@ def main():
                     row[implementation] = None
             row['passed'] = all(row[k] == expected for k in ['java', 'rust'])
             records.append(row)
-    unchanged, frozen = before == source_digests(), frozen_unchanged()
+    unchanged, frozen = before == source_digests(), (reference == current_cli_identity(ROOT))
     report = {
         'schema_version': 1,
         'success': len(records) == len(cases) and all(r['passed'] for r in records)
@@ -302,8 +300,8 @@ def main():
         'tests': len(records), 'passed': sum(r['passed'] for r in records),
         'cases': records, 'steps': steps, 'execution': context(),
         'source_digests': before, 'source_unchanged': unchanged,
-        'frozen_source_unchanged': frozen, 'java_build': java_build,
-        'java_reference_patch': reference,
+        'jvm_reference_unchanged': frozen, 'java_build': java_build,
+        'jvm_reference': reference,
         'tool_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         'scope': ('哈希表缺键删除的回调版本、真实写重入拒绝、确定性自定义hash桶枚举、不可变检查消息及顺序、即时值域十三组双VM独立预期；桶次序为冻结兼容政策，不提升为R6RS统一顺序。'
                   if args.tables else

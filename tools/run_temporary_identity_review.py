@@ -9,9 +9,9 @@ import sys
 
 ROOT = (Path.home() / 'parrot/lang/scheme')
 sys.path.insert(0, str(ROOT / 'tools'))
-from compat import build_java, parse_probe
+from compat import parse_probe
 from evidence_context import context
-from jvm_reference_patch import frozen_unchanged, prepare
+from jvm_cli_artifacts import build_current_probe, current_cli_identity
 from run_update_regression import source_digests
 
 
@@ -85,11 +85,8 @@ def main():
     work = ROOT / '.env/temporary-identity-review' / destination.stem
     work.mkdir(parents=True, exist_ok=False)
     before = source_digests()
-    reference = prepare(Path('patches/jvm/assert-r6rs-return.patch'), work / 'jvm-sources')
-    baseline = json.loads((ROOT / 'compat/java-baseline.json').read_text())
-    baseline['source_files'] = reference['source_digests']
-    cp, java_build, _ = build_java(Path(reference['source_root']), baseline,
-                                 ROOT / '.env/jdk', work / 'java-build')
+    reference = current_cli_identity(ROOT)
+    cp, java_build = build_current_probe(ROOT, work, reference)
     command = ['cargo', 'build', '--offline', '--locked', '--bin', 'scheme-probe']
     build = subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=600)
     steps = [dict(command=command, exit_code=build.returncode, stdout=build.stdout, stderr=build.stderr)]
@@ -113,11 +110,11 @@ def main():
             row[language] = parse_probe(run.stdout) if run.returncode == 0 else None
         row['passed'] = all(row[key] == expected for key in ['java', 'rust'])
         results.append(row)
-    unchanged, frozen = before == source_digests(), frozen_unchanged()
+    unchanged, frozen = before == source_digests(), (reference == current_cli_identity(ROOT))
     report = dict(schema_version=1, tests=len(results), passed=sum(row['passed'] for row in results),
                   success=all(row['passed'] for row in results) and unchanged and frozen,
                   cases=results, steps=steps, source_digests=before, source_unchanged=unchanged,
-                  frozen_source_unchanged=frozen, java_reference_patch=reference, java_build=java_build,
+                  jvm_reference_unchanged=frozen, jvm_reference=reference, java_build=java_build,
                   binary_sha256=hashlib.sha256(binary.read_bytes()).hexdigest(), execution=context(),
                   tool_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                   include_implicit=args.include_implicit,

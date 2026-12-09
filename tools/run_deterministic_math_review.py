@@ -9,9 +9,9 @@ from pathlib import Path
 import struct
 import subprocess
 
-from compat import build_java, parse_probe
+from compat import parse_probe
 from evidence_context import context
-from jvm_reference_patch import frozen_unchanged, prepare, MATH_PATCH
+from jvm_cli_artifacts import build_current_probe, current_cli_identity
 from run_update_regression import source_digests
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -75,9 +75,7 @@ def main():
     work = ROOT / '.env/deterministic-math-review' / target.stem
     work.mkdir(parents=True, exist_ok=False)
     before = source_digests()
-    reference = prepare(Path('patches/jvm') / MATH_PATCH, work / 'jvm-sources')
-    baseline = json.loads((ROOT / 'compat/java-baseline.json').read_text())
-    baseline['source_files'] = reference['source_digests']
+    reference = current_cli_identity(ROOT)
     steps, cases = [], []
     groups = [('complex', parent['cases']), ('general', parent['general_cases']),
               ('special', special['cases'])]
@@ -95,8 +93,7 @@ def main():
         return result.stdout
 
     try:
-        cp, java_build, _ = build_java(Path(reference['source_root']), baseline,
-                                      ROOT / '.env/jdk', work / 'java-build')
+        cp, java_build = build_current_probe(ROOT, work, reference)
         commands = {'java': [ROOT / '.env/jdk/bin/java', '-cp', cp, 'JavaProbe']}
         for name, no_std in [('rust', False), ('rust_nostd', True)]:
             build_target = work / ('target-' + name)
@@ -152,13 +149,13 @@ def main():
                               'passed': sum(row['passed'] for row in cases if row['domain'] == domain)}), flush=True)
     except (RuntimeError, ValueError, subprocess.TimeoutExpired) as failure:
         error = str(failure)
-    unchanged = before == source_digests() and frozen_unchanged()
+    unchanged = before == source_digests() and reference == current_cli_identity(ROOT)
     totals = {domain: {'tests': len(inputs), 'passed': sum(
         row['passed'] for row in cases if row['domain'] == domain)} for domain, inputs in groups}
     success = error is None and unchanged and all(row['tests'] == row['passed'] for row in totals.values())
     report = {'schema_version': 1, 'success': success, 'tests': len(cases), 'domains': totals,
               'harness_error': error, 'cases': cases, 'steps': steps,
-              'java_reference_patch': reference, 'java_build': java_build,
+              'jvm_reference': reference, 'java_build': java_build,
               'source_digests': before, 'source_unchanged': unchanged,
               'binary_sha256': binaries, 'tool_sha256': sha(Path(__file__)), 'execution': context(),
               'parents': {'complex-exp-candidate-20261124-r04': parent_sha,
