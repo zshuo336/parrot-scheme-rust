@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T21:44:13.483246+00:00",
-  "scope_change": "新增小步 0。更新小步 T04-04.08、T04-04.09。移除 0，父任务新增及移除均为 0。",
-  "headline": "更新单次与持续内存拒绝的实测覆盖",
+  "updated": "2026-12-09T22:07:02.255940+00:00",
+  "scope_change": "新增小步 0。更新小步 T04-04.1047。移除 0，父任务新增及移除均为 0。",
+  "headline": "修复绑定名称临时集合的实际分配失败",
   "current_task_id": "T04-04",
-  "current_detail": "同一 Rust 源码完成主机 400 次实际分配拒绝，两种 Cortex-M7 仿真另各完成 12 次，原 VM 均可重试。此前 72 个导入故障用例的旧分配均已消除。",
+  "current_detail": "原版在 116 次单次及持续拒绝时终止宿主。修订版逐项重放后，这 116 次旧分配均已消除。真实拒绝修订版的临时表 24 次均能返回资源错误，原 VM 可继续调用旧构造器并重试。原件标识为 power-strict-e97107c-r01-binding-names-before 和 power-strict-e97107c-r01-binding-names-recovery。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,500 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-binding-names-resolved",
+      "title": "修复绑定名称临时集合的实际分配失败",
+      "detail": "原版在 116 次单次及持续拒绝时终止宿主。修订版逐项重放后，这 116 次旧分配均已消除。真实拒绝修订版的临时表 24 次均能返回资源错误，原 VM 可继续调用旧构造器并重试。原件标识为 power-strict-e97107c-r01-binding-names-before 和 power-strict-e97107c-r01-binding-names-recovery。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-binding-names-resolved/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dc783e1b93dea65da2443172acf990480694851a6c7f73a424a7b749d744a329"
+    },
+    {
+      "id": "power-strict-e97107c-r01-binding-names-accepted",
+      "title": "核验绑定名称修订并排入构建根",
+      "detail": "三种绑定形式的临时表修订已通过 3597 项 std、3017 项 no_std、4637 个迁移断言、493 项规范义务、1380 个共享程序及两类 M7 堆仿真。已排入下一次构建根独占锁，四包验收将与后续同批修订合并。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-binding-names-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "800db7f407b34a0707a79bd66650c19f6d0d4aceaca858e4d7175e2360bb667d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-binding-names-workspace-core",
+      "title": "核对绑定名称修订的 core 工作区",
+      "detail": "自动测试 3017/3017 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-binding-names-workspace-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "02a2bd540a309e59c845af3b4a2b8045f1098aa44fce9ed785a6df167f0c3e05"
+    },
+    {
+      "id": "power-strict-e97107c-r01-binding-names-standard",
+      "title": "复核绑定编译修订的 R6RS 规范索引",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-binding-names-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "88c5d58760013999d18bdc15be0ff92c181730c1810cabcdb7f11362e6fb16d0"
+    },
+    {
+      "id": "power-strict-e97107c-r01-binding-names-migration",
+      "title": "按当前绑定编译源码核对 JVM 语言测试迁移",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-binding-names-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e10fe9f4afd77b1acecd3538059f178ae09102dff14f7003fc230ee4d8dd42a2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-binding-names-cost",
+      "title": "测量三个绑定形式的名称存储开销",
+      "detail": "在固定线程 CPU 上交错执行三种绑定形式、1/17/96 个名称及正逆序。210 次测量中按组剔除预热后取中位数。全部 15 组的申请次数与累计字节均下降；96 个绑定每次减少 10056 至 29568 字节。完整耗时及峰值保存在原件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-binding-names-cost/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3a189da0fffa8952fd5354b824f31fe00d066efbcd62aca8a4cc22501379302b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-binding-names-workspace-std",
+      "title": "核对绑定名称修订的 std 工作区",
+      "detail": "自动测试 3597/3597 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-binding-names-workspace-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "99f0aaf2ee7bb2c7fcb4fef18dba10bb9f2058e47b44e2f1d948a04882f37642"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 记录描述符及绑定编译版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a246aa2937ffb35b9ba2f914acbc55e222b1a57fd14349d85ac6c30510e68e17"
+    },
+    {
+      "id": "power-strict-e97107c-r01-binding-names-m7-full",
+      "title": "验证 Cortex-M7 16 MiB 堆的临时绑定存储",
+      "detail": "Cortex-M7 16 MiB 堆仿真通过 18/18 个场景。三种绑定形式各有两处编译分配，以实际错误正文确认单次拒绝位置，同时核对持续拒绝、旧值与构造器、同 VM 重试、销毁活跃堆归零及栈保护。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-binding-names-m7-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e56f02d02a5f042fd0a076aeb8034827289cd196958e31e24082600423b379c9"
+    },
+    {
+      "id": "power-strict-e97107c-r01-binding-names-m7-small",
+      "title": "验证 Cortex-M7 1 MiB 堆的临时绑定存储",
+      "detail": "Cortex-M7 1 MiB 堆仿真通过 18/18 个场景。三种绑定形式各有两处编译分配，以实际错误正文确认单次拒绝位置，同时核对持续拒绝、旧值与构造器、同 VM 重试、销毁活跃堆归零及栈保护。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-binding-names-m7-small/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a7bf715cc26891a296c138df604421ebfe960585d90b2bd018cee92ca5d70ddf"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c6c80919dbe9f121f7f137328636b8436262e788b8e9d1c47546cb6b7a9e129e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 记录描述符及绑定编译版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "13dde2ada0a4e43d33a6c1670e89cd54e51a93e80efc73513e1b20bef2f5ebfc"
+    },
+    {
+      "id": "power-strict-e97107c-r01-binding-names-replay",
+      "title": "核对当前 JVM 所有共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-binding-names-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ae8a1c1675a3b558a07a580eaaf45834b9390c240df1d5f91ee9b99b9bcd0112"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 37,489 / 34,430 条 MIR 调用。114 项源码位置检查通过，另对 41 个来源元数据、Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0f13f05fc8ff8137d1182b2a99286a6510c389f1fd065d06fe808dbc7865fe1e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-binding-names-language",
+      "title": "核对绑定名称和初始化顺序的 JVM 边界",
+      "detail": "指定 JVM 与当前 Rust 逐项对比三种绑定形式的初始化顺序、重名、错误优先级、卫生宏和 127/128/129 个绑定边界。通过 54/54 个程序。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-binding-names-language/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "821fc868f72ff2a44e3c4b75b29ccc413b4e4fcab4144b7be45ca95960743d74"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 记录描述符及绑定编译版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c8d6be5b350ea0a53982ef94c1126dfae9158d9f29f659b1684efa0191bf95ac"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-sdk",
+      "title": "交付0.3.0 记录描述符及绑定编译版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "434931a351c2681b6ee417a7ce3c32667cce7b588230792d7488de9b6b1e4279"
+    },
+    {
+      "id": "power-strict-e97107c-r01-binding-names-recovery",
+      "title": "复验三种绑定编译的临时名称存储",
+      "detail": "替换三个绑定形式的临时名称集合和单变量集合。重放旧版 116 次分配中止。另通过符号栈定位当前初始化表、递归名称表和顺序函数索引的 12 个位置，单次及持续拒绝共 24 次，均返回资源错误，原 VM 保留绑定和构造器且可重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-binding-names-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "62295a3379cf40202120c0f028a9da5c0ccf775947a1ef0ec13a952294072294"
+    },
+    {
+      "id": "power-strict-e97107c-r01-binding-names-before",
+      "title": "定位绑定名称临时集合的真实分配失败",
+      "detail": "在当前源码上定位三种绑定形式的临时名称集合。两种 Rust 配置中共 58 个实测分配位置，在单次与持续拒绝时共 116 次终止宿主。待复验临时集合替换后的同 VM 恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-binding-names-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "404e0fcc055426f587792968b531774d62e9e010d5c47c5e706d668445aed180"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 记录描述符及绑定编译版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b5486e43e780e2681598ae88c868237b70be40e8303412a9f661f51cbd11d22e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 20 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c174ea40606246685e1bd866340b37e59da1691e248cf21f4c826b94b5c74a88"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-install",
+      "title": "0.3.0 记录描述符及绑定编译版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d518f94322039da9661ec8f4ad5625c1d0cb76cb10a67326931e45497e1de584"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 记录描述符及绑定编译版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "65b60744deef4590110f9aa6a20164c42c54b8834ce2ef89cc9be6c02d591b35"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-linux-repeat",
+      "title": "核验0.3.0 记录描述符及绑定编译版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bbfca49f18af2c5d95650d3063c8785cd98304c19c775eeddd870fc096736e38"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 记录描述符及绑定编译版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cd719c7d4bbed0b3f4783e5776008964d0fc8ca9e6effa55e1e94410da003922"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-workspace",
+      "title": "0.3.0 记录描述符及绑定编译版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,596 项、排除 CLI 的无默认特性配置 3,016 项，核验了0.3.0 记录描述符及绑定编译候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7209efe8f92732ba982217d6fc3a8ce8247f75b1c9fe296df90bcc4c0148760b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8d4bef906685e9eb00ce47762a17a2ec91eaa631cedb3cda3ccdf7bc29a38970"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 记录描述符及绑定编译版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0db3b71dc67f313bd1a76d0bfd6362f5e6043b0dae9fdfdd05cae2a4a1a5f2e0"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-migration",
+      "title": "绑定 4637 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cb7e3ba8898357350adfa3068e450b37ed3a781a779be61c5212a962c2ebec53"
+    },
+    {
+      "id": "power-strict-e97107c-r01-letborrowkit-differential",
+      "title": "绑定 1380 个共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-letborrowkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7b1a429ff159628deafddd3bd4397c15afe40b84b095a8a2be0749b5f70b8f89"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-borrow-release",
+      "title": "启动合并后的正式四包验收",
+      "detail": "正式构建根已接入两个候选的源码和双补丁 JVM 参考，开始合并版四包发行与两小时长稳。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-borrow-release/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4299bd11183dfac827d66d3f27fb017c7b6ac321a6f6e3a3db8eb6f33b1f4f93"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-borrow-active",
+      "title": "接入借用绑定初始化表达式的源码",
+      "detail": "正式构建根已核对前序源码，接入两份绑定编译文件和新标准索引。后续四包与设备验收按此源码清单核验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-borrow-active/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fd4022addeab8d5ca43cd23340063e2492904c6bcfe0ad079da6152a425d4df2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-session-integrated",
+      "title": "接入交互记录作用域和生成标识符修订",
+      "detail": "构建根的八份记录作用域和交互描述符修改及规范索引均已按摘要接入。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-session-integrated/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6b9e971a2c78871ae96eea69e5164780c7e28d760860ad656e6c5d7f5697ec29"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-paged-copy-integrated",
+      "title": "接入分页导入表和按页复制修订",
+      "detail": "构建根的九份修改和规范索引均已按摘要接入，包括新增的分页导入表模块。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-paged-copy-integrated/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5770ea633426893c208737d964084d50f09ecbaedc45fd056c9cd070ec3d24a5"
+    },
+    {
+      "id": "power-strict-e97107c-r01-reference-record-active",
+      "title": "正式构建根采用双补丁 JVM 参考",
+      "detail": "正式构建根已重新运行全部 1450 项 JUnit，并切换到数学和记录两份补丁共同生成的参考 JAR。原版和修正版的常规消费者分别核对报告身份，修正版在同一宿主重放 9 组、34 次交互求值。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-reference-record-active/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0b9af4e9c8e65d89aa1e61b22a29325faeefc2a833ffcfa35260f39774b1bc21"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-phase-integrated",
+      "title": "接入已验收的导入相位源码",
+      "detail": "构建根的十份修改和规范索引均已按摘要接入，包括新增的相位集合模块。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-phase-integrated/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9f9b02f83a9578282e2ecdb596d146078da523fbe758324c8928cb5b109274c3"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 交互与库导入名称恢复版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "68e74f7a6201035a4678fa0669866d6cfa287c01884dc33d2c1e865e932facfd"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-soak",
+      "title": "从0.3.0 交互与库导入名称恢复版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "675a4bcd244342aef80040eea9c9ac46bcf5964cc37e2c0484ec2e56bda476e2"
+    },
     {
       "id": "power-strict-e97107c-r01-current-persistent-coverage",
       "title": "每个未覆盖入口持续拒绝",

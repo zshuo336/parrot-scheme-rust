@@ -100,8 +100,8 @@ impl Compiler<'_> {
     pub(super) fn compile_recursive_bindings(
         &mut self,
         f: usize,
-        names: &[String],
-        values: &[&Datum],
+        scope: Vec<String>,
+        bindings: &[(&str, &Datum)],
         body: &[Datum],
         tail: bool,
         depth: usize,
@@ -109,13 +109,13 @@ impl Compiler<'_> {
     ) -> Result<()> {
         let id = self.functions.len();
         self.functions.push(Function::default());
-        self.push_scope(names.iter().cloned().collect::<BTreeSet<_>>())?;
-        for name in names {
+        self.push_scope(scope)?;
+        for &(name, _) in bindings {
             self.emit(id, Op::Declare(self.slot(name)))?;
         }
         let nesting = self.nesting;
         if sequential {
-            for (name, value) in names.iter().zip(values) {
+            for &(name, value) in bindings {
                 self.at_nesting(nesting + 3, |compiler| {
                     compiler.expr(id, value, false, depth + 1)
                 })?;
@@ -123,12 +123,12 @@ impl Compiler<'_> {
                 self.emit(id, Op::Pop)?;
             }
         } else {
-            for value in values {
+            for &(_, value) in bindings {
                 self.at_nesting(nesting + 1, |compiler| {
                     compiler.expr(id, value, false, depth + 1)
                 })?;
             }
-            for name in names.iter().rev() {
+            for &(name, _) in bindings.iter().rev() {
                 self.emit(id, Op::Initialize(self.slot(name)))?;
                 self.emit(id, Op::Pop)?;
             }
@@ -165,8 +165,7 @@ impl Compiler<'_> {
     pub(super) fn compile_sequential_bindings(
         &mut self,
         f: usize,
-        names: &[String],
-        values: &[&Datum],
+        bindings: &[(&str, &Datum)],
         body: &[Datum],
         tail: bool,
         depth: usize,
@@ -175,12 +174,15 @@ impl Compiler<'_> {
         let nesting = self.nesting;
         let result = (|| {
             let mut functions = Vec::new();
-            for (index, name) in names.iter().enumerate() {
+            functions.try_reserve_exact(bindings.len()).map_err(|_| {
+                Error::allocation_failed("Cannot retain sequential binding functions")
+            })?;
+            for (index, &(name, _)) in bindings.iter().enumerate() {
                 self.expansion_tick()?;
                 self.at_nesting(nesting + 2 * index + 2, |_| Ok(()))?;
                 let id = self.functions.len();
                 self.functions.push(Function::default());
-                self.push_scope(BTreeSet::from([name.clone()]))?;
+                self.push_scope([crate::syntax::identifier_text(name)?])?;
                 self.functions[id].params = vec![self.slot(name)];
                 self.push_scope(BTreeSet::new())?;
                 functions.push(id);
@@ -188,7 +190,7 @@ impl Compiler<'_> {
             let last = self.functions.len();
             self.functions.push(Function::default());
             self.push_scope(BTreeSet::new())?;
-            self.at_nesting(nesting + 2 * names.len() + 2, |compiler| {
+            self.at_nesting(nesting + 2 * bindings.len() + 2, |compiler| {
                 compiler.body(last, body, true)
             })?;
             self.emit(last, Op::Return)?;
@@ -197,7 +199,7 @@ impl Compiler<'_> {
             self.emit(parent, Op::Closure(last))?;
             self.emit(
                 parent,
-                Op::Call(0, if names.is_empty() { tail } else { true }),
+                Op::Call(0, if bindings.is_empty() { tail } else { true }),
             )?;
             for index in (0..functions.len()).rev() {
                 let id = functions[index];
@@ -207,7 +209,7 @@ impl Compiler<'_> {
                 let parent = if index == 0 { f } else { functions[index - 1] };
                 self.emit(parent, Op::Closure(id))?;
                 self.at_nesting(nesting + 2 * index + 1, |compiler| {
-                    compiler.expr(parent, values[index], false, depth + 1)
+                    compiler.expr(parent, bindings[index].1, false, depth + 1)
                 })?;
                 self.emit(parent, Op::Call(1, if index == 0 { tail } else { true }))?;
             }

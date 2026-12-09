@@ -6637,3 +6637,62 @@ fn invalid_condition_accessor_recovers_at_each_allocation() {
               (null? (cdr (condition-irritants saved))))",
     );
 }
+
+#[test]
+fn binding_compilation_recovers_after_temporary_storage_is_denied() {
+    const NAME: &str = "binding_compilation_recovers_after_temporary_storage_is_denied";
+    const CHILD: &str = "PARROT_SCHEME_BINDING_STORAGE";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &["initializers", "recursive-names", "sequential-functions"],
+        );
+        return;
+    };
+    const COUNT: usize = 17;
+    let (form, bytes, skip, diagnostic) = match allocation_mode(&mode) {
+        "initializers" => (
+            "letrec*",
+            COUNT * size_of::<(&str, &Datum)>(),
+            0,
+            "Cannot retain binding initializers",
+        ),
+        // On this ABI the names and initializer arrays request the same size.
+        "recursive-names" => (
+            "letrec",
+            COUNT * size_of::<String>(),
+            usize::from(size_of::<String>() == size_of::<(&str, &Datum)>()),
+            "Cannot retain recursive binding names",
+        ),
+        "sequential-functions" => (
+            "let*",
+            COUNT * size_of::<usize>(),
+            0,
+            "Cannot retain sequential binding functions",
+        ),
+        _ => unreachable!(),
+    };
+    let mut vm = Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.eval("(import (rnrs)) (define kept 40) (define-record-type (point make-point point?) (fields (immutable x point-x)))").unwrap();
+    let mut bindings = String::new();
+    for i in 0..COUNT {
+        use std::fmt::Write;
+        write!(bindings, "(v{i} 2) ").unwrap();
+    }
+    let source = format!("({form} ({bindings}) (+ kept v16))");
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(bytes, Ordering::Relaxed);
+    SKIP_EXACT_MATCHES.store(skip, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = vm.eval(&source);
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), bytes);
+    let error = result.unwrap_err();
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some(diagnostic));
+    assert_eq!(vm.eval("kept").unwrap().values, ["40"]);
+    assert_eq!(vm.eval("(point-x (make-point 42))").unwrap().values, ["42"]);
+    assert_eq!(vm.eval(&source).unwrap().values, ["42"]);
+}

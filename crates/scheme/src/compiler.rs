@@ -3776,30 +3776,41 @@ impl Compiler<'_> {
                 "Binding count limit exceeded",
             ));
         }
-        let (mut names, mut vals) = (Vec::new(), Vec::new());
-        let storage = |_| Error::allocation_failed("Cannot retain binding initializers");
-        names.try_reserve_exact(bindings.len()).map_err(storage)?;
-        vals.try_reserve_exact(bindings.len()).map_err(storage)?;
-        let mut unique = BTreeSet::new();
+        let sequential = kind == "let*";
+        let mut initializers = Vec::new();
+        initializers
+            .try_reserve_exact(bindings.len())
+            .map_err(|_| Error::allocation_failed("Cannot retain binding initializers"))?;
+        // Keep lexical order for generated slots and source order for evaluating initializers.
+        let mut scope = Vec::<String>::new();
+        if !sequential {
+            scope
+                .try_reserve_exact(bindings.len())
+                .map_err(|_| Error::allocation_failed("Cannot retain recursive binding names"))?;
+        }
         for binding in bindings {
             let pair = binding.proper()?;
             if pair.len() != 2 {
                 return Err(error("Invalid let binding"));
             }
-            let name = symbol(&pair[0])?;
-            if kind != "let*" && !unique.insert(name.clone()) {
-                return Err(error("Duplicate binding"));
+            let name = pair[0]
+                .as_symbol()
+                .ok_or_else(|| error("Expected identifier"))?;
+            if !sequential {
+                match scope.binary_search_by(|prior| prior.as_str().cmp(name)) {
+                    Ok(_) => return Err(error("Duplicate binding")),
+                    Err(at) => scope.insert(at, crate::syntax::identifier_text(name)?),
+                }
             }
-            names.push(name);
-            vals.push(&pair[1]);
+            initializers.push((name, &pair[1]));
         }
-        if kind == "let*" {
-            self.compile_sequential_bindings(f, &names, &vals, &args[1..], tail, depth)?;
+        if sequential {
+            self.compile_sequential_bindings(f, &initializers, &args[1..], tail, depth)?;
         } else {
             self.compile_recursive_bindings(
                 f,
-                &names,
-                &vals,
+                scope,
+                &initializers,
                 &args[1..],
                 tail,
                 depth,
