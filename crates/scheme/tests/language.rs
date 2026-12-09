@@ -1400,3 +1400,40 @@ fn syntax_cycle_detection_distinguishes_cycles_from_shared_subtrees() {
         ["((1 2) (1 2))"]
     );
 }
+
+#[test]
+fn environment_reports_version_errors_at_the_call_and_selects_the_highest_match() {
+    let libs = "(library (v (1)) (export x) (import (rnrs)) (define x 1))\n\
+                (library (v (2)) (export x) (import (rnrs)) (define x 2))\n\
+                (import (rnrs) (rnrs eval))\n";
+    for (spec, message) in [
+        ("(v (or () (unknown)))", "Invalid version reference"),
+        ("(rnrs ((not)))", "Subversion not requires one operand"),
+        (
+            "(v ((>= 1 2)))",
+            "Subversion comparison requires one integer",
+        ),
+        ("(v (-1))", "Expected nonnegative version number"),
+        (
+            "(rnrs base (7))",
+            "No matching standard library version: [rnrs, base]",
+        ),
+        (
+            "(missing group (unknown))",
+            "No matching library: [missing, group]",
+        ),
+    ] {
+        let source = format!(
+            "{libs}(guard (c (else (list (assertion-violation? c) (condition-message c))))\n  (environment '{spec}))"
+        );
+        let result = Vm::default().eval_named("versions.ss", &source).unwrap();
+        assert_eq!(
+            result.values,
+            [format!("(#t \"versions.ss:5:3 [library] {message}\")")],
+            "{spec}"
+        );
+    }
+    let source =
+        format!("{libs}(list (eval 'x (environment '(v))) (eval 'x (environment '(v (1)))))");
+    assert_eq!(result(&source), ["(2 1)"]);
+}

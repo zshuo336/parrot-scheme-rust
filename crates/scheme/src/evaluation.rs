@@ -145,7 +145,13 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         let program =
             compiler::compile_environment(specs, &limits, realm, &mut expansion, Some(vm));
         vm.expansion = expansion;
-        let mut program = program.map_err(|e| {
+        let mut program = program.map_err(|mut e| {
+            if e.kind == ErrorKind::Library {
+                // Runtime import specifications originate at the call to environment.
+                e.span = None;
+                e.offset = None;
+                return e;
+            }
             if matches!(
                 e.kind,
                 ErrorKind::Resource

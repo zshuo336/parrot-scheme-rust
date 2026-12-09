@@ -5,7 +5,7 @@ use alloc::{
     vec,
     vec::Vec,
 };
-use core::cell::Cell;
+use core::{cell::Cell, fmt};
 use num_bigint::BigInt;
 
 #[derive(Default)]
@@ -65,11 +65,31 @@ pub(crate) fn runs(spec: &Datum) -> Result<bool> {
 fn error(message: &str) -> Error {
     Error::try_message(ErrorKind::Library, message)
 }
+pub(crate) fn lookup_error(message: &str, name: &[&str]) -> Error {
+    struct Name<'a>(&'a [&'a str]);
+    impl fmt::Display for Name<'_> {
+        fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            let mut components = self.0.iter();
+            if let Some(first) = components.next() {
+                f.write_str(first)?;
+            }
+            for component in components {
+                f.write_str(", ")?;
+                f.write_str(component)?;
+            }
+            Ok(())
+        }
+    }
+    Error::try_formatted_message(
+        ErrorKind::Library,
+        format_args!("{message}: [{}]", Name(name)),
+    )
+}
 fn symbol(d: &Datum) -> Result<&str> {
     if let Datum::Symbol(s) = d {
         Ok(s)
     } else {
-        Err(error("Expected library identifier"))
+        Err(error("Expected identifier"))
     }
 }
 fn proper(d: &Datum) -> Result<&[Datum]> {
@@ -87,10 +107,15 @@ fn integer(d: &Datum) -> Result<BigInt> {
         Err(error("Expected version or phase integer"))
     }
 }
-fn nonnegative(d: &Datum) -> Result<BigInt> {
-    let n = integer(d)?;
-    if n < BigInt::from(0) {
-        Err(error("Version must be nonnegative"))
+fn nonnegative(d: &Datum) -> Result<&BigInt> {
+    let Datum::Number(number) = d else {
+        return Err(error("Expected exact integer"));
+    };
+    let n = number
+        .integer_ref()
+        .map_err(|_| error("Expected exact integer"))?;
+    if n.sign() == num_bigint::Sign::Minus {
+        Err(error("Expected nonnegative version number"))
     } else {
         Ok(n)
     }
@@ -98,27 +123,27 @@ fn nonnegative(d: &Datum) -> Result<BigInt> {
 fn version_component(form: &Datum, actual: &BigInt, depth: usize) -> Result<bool> {
     if depth > 128 {
         return Err(Error::try_message(
-            ErrorKind::Resource,
-            "Library version reference nesting exceeded",
+            ErrorKind::Restriction,
+            "Subversion constraint depth limit exceeded",
         ));
     }
-    if let Datum::Number(_) = form {
-        return Ok(nonnegative(form)? == *actual);
+    if !matches!(form, Datum::List(..)) {
+        return Ok(nonnegative(form)? == actual);
     }
     let xs = proper(form)?;
     let Some(head) = xs.first() else {
-        return Err(error("Empty version component reference"));
+        return Err(error("Empty subversion constraint"));
     };
     match symbol(head)? {
         ">=" | "<=" => {
             if xs.len() != 2 {
-                return Err(error("Invalid version comparison"));
+                return Err(error("Subversion comparison requires one integer"));
             }
             let bound = nonnegative(&xs[1])?;
             Ok(if symbol(head)? == ">=" {
-                *actual >= bound
+                actual >= bound
             } else {
-                *actual <= bound
+                actual <= bound
             })
         }
         "and" | "or" => {
@@ -136,18 +161,18 @@ fn version_component(form: &Datum, actual: &BigInt, depth: usize) -> Result<bool
         }
         "not" => {
             if xs.len() != 2 {
-                return Err(error("Invalid not version reference"));
+                return Err(error("Subversion not requires one operand"));
             }
             Ok(!version_component(&xs[1], actual, depth + 1)?)
         }
-        _ => Err(error("Unknown version component operator")),
+        _ => Err(error("Invalid subversion reference")),
     }
 }
 pub(crate) fn version_matches(form: &Datum, version: &[BigInt], depth: usize) -> Result<bool> {
     if depth > 128 {
         return Err(Error::try_message(
-            ErrorKind::Resource,
-            "Library version reference nesting exceeded",
+            ErrorKind::Restriction,
+            "Version constraint depth limit exceeded",
         ));
     }
     let xs = proper(form)?;
@@ -168,11 +193,11 @@ pub(crate) fn version_matches(form: &Datum, version: &[BigInt], depth: usize) ->
             }
             "not" => {
                 if xs.len() != 2 {
-                    return Err(error("Invalid not version reference"));
+                    return Err(error("not version constraint requires one operand"));
                 }
                 return Ok(!version_matches(&xs[1], version, depth + 1)?);
             }
-            _ => return Err(error("Unknown version reference operator")),
+            _ => return Err(error("Invalid version reference")),
         }
     }
     let mut answer = xs.len() <= version.len();
@@ -194,23 +219,34 @@ pub(crate) fn insert(out: &mut Imports, name: String, binding: Binding) -> Resul
     Ok(())
 }
 pub(crate) fn reference(form: &Datum) -> Result<Imports> {
-    let mut xs = proper(form)?;
-    if xs.is_empty() {
-        return Err(error("Empty library reference"));
+    let parts = proper(form)?;
+    let (names, version) = match parts.split_last() {
+        Some((form @ Datum::List(..), names)) => (names, Some(form)),
+        _ => (parts, None),
+    };
+    if names.is_empty() {
+        return Err(error(if parts.is_empty() {
+            "Empty library name"
+        } else {
+            "Library name requires an identifier"
+        }));
     }
-    if matches!(xs.last(), Some(Datum::List(..))) {
-        if !version_matches(xs.last().unwrap(), &[BigInt::from(6)], 0)? {
-            return Err(error("No matching standard library version"));
+    let names = names.iter().map(symbol).collect::<Result<Vec<_>>>()?;
+    let composite = names.as_slice() == ["rnrs"];
+    let standard = names.first() == Some(&"rnrs")
+        && (composite
+            || crate::standard_libraries::STANDARD
+                .iter()
+                .any(|(name, _, _)| name.split(' ').eq(names[1..].iter().copied())));
+    if !standard {
+        return Err(lookup_error("No matching library", &names));
+    }
+    if let Some(version) = version {
+        if !version_matches(version, &[BigInt::from(6)], 0)? {
+            return Err(lookup_error("No matching standard library version", &names));
         }
-        xs = &xs[..xs.len() - 1];
     }
-    let names = xs.iter().map(symbol).collect::<Result<Vec<_>>>()?;
-    if names.first() != Some(&"rnrs") {
-        return Err(error(&alloc::format!("Unknown library: {}", form.write())));
-    }
-    let composite = names.len() == 1;
     let mut out = Imports::new();
-    let mut found = composite;
     for &(library, values, syntax) in crate::standard_libraries::STANDARD {
         if composite
             && matches!(
@@ -223,7 +259,6 @@ pub(crate) fn reference(form: &Datum) -> Result<Imports> {
         if !composite && !library.split(' ').eq(names[1..].iter().copied()) {
             continue;
         }
-        found = true;
         for (is_syntax, names) in [(false, values), (true, syntax)] {
             for &name in names {
                 let phases = if composite || (library == "base" && name == "set!") {
@@ -247,11 +282,7 @@ pub(crate) fn reference(form: &Datum) -> Result<Imports> {
             }
         }
     }
-    if !found {
-        Err(error("Unknown standard library"))
-    } else {
-        Ok(out)
-    }
+    Ok(out)
 }
 pub(crate) fn import_set(form: &Datum, depth: usize) -> Result<Imports> {
     import_set_with_resources(

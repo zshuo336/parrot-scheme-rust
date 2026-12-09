@@ -77,18 +77,34 @@ fn parts(d: &RuntimeDatum) -> Result<(Vec<&str>, Option<&RuntimeDatum>)> {
     Ok((names, version))
 }
 impl Realm {
-    fn select_library(&self, name: &[&str], version: Option<&RuntimeDatum>) -> Option<usize> {
-        self.libraries
-            .iter()
-            .enumerate()
-            .filter(|(_, lib)| {
-                lib.declaration.name == name
-                    && version.is_none_or(|v| {
-                        libraries::version_matches(v, &lib.declaration.version, 0).unwrap_or(false)
-                    })
-            })
-            .max_by(|(_, a), (_, b)| a.declaration.version.cmp(&b.declaration.version))
-            .map(|(index, _)| index)
+    fn select_library(
+        &self,
+        name: &[&str],
+        version: Option<&RuntimeDatum>,
+    ) -> Result<Option<usize>> {
+        let mut best: Option<usize> = None;
+        for (index, library) in self.libraries.iter().enumerate() {
+            let declaration = &library.declaration;
+            if declaration.name != name {
+                continue;
+            }
+            if let Some(constraint) = version {
+                if !libraries::version_matches(constraint, &declaration.version, 0)? {
+                    if declaration.native {
+                        return Err(libraries::lookup_error(
+                            "No matching native library version",
+                            name,
+                        ));
+                    }
+                    continue;
+                }
+            }
+            if best.is_none_or(|old| declaration.version > self.libraries[old].declaration.version)
+            {
+                best = Some(index);
+            }
+        }
+        Ok(best)
     }
 
     pub(crate) fn initialized_environment(
@@ -113,7 +129,7 @@ impl Realm {
         }
         let (name, version) = parts(&specs[0])?;
         vm.charge_work(1)?;
-        let Some(index) = self.select_library(&name, version) else {
+        let Some(index) = self.select_library(&name, version)? else {
             return Ok(None);
         };
         if !vm.library_initialized(index) {
@@ -442,13 +458,8 @@ impl Compiler<'_> {
         }
         let index = self
             .realm
-            .select_library(&library_name, version)
-            .ok_or_else(|| {
-                Error::from_message(
-                    ErrorKind::Library,
-                    alloc::format!("No matching library: [{}]", library_name.join(", ")),
-                )
-            })?;
+            .select_library(&library_name, version)?
+            .ok_or_else(|| libraries::lookup_error("No matching library", &library_name))?;
         if let Some(exports) = &self.realm.libraries[index].loaded {
             self.expansion.reserve_import_copy(exports)?;
             return Ok((exports.as_ref().clone(), Some(index)));

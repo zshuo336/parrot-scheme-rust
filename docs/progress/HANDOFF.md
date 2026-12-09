@@ -4,6 +4,10 @@
 
 以 Rust 仓库根目录为起点，唯一 JVM 上游为 `../languages/parrot-scheme-jvm`。VM 入口为其中的 `core/src/main/java/parrot/lang/scheme/Engine.java`。工作区与上游 main 均为 `e97107c78f59285b4a52203c0f0a0d76e7c369b3`。已将工作区逐文件清单与远端实际归档比对，602 个文件的名称、内容及执行权限全部一致。归档 SHA-256 为 `865816071bda33acc2c4ca99e86cd8ff198eed9950edba9485598537db4f646d`。[来源配置](../../compat/current-jvm-source.json) · [本次核对](evidence/power-strict-e97107c-r01-canonical-checkout-confirmed/report.json)
 
+库版本约束的诊断修订已合入。使用 `environment` 查询非法版本时，标准库与用户库都保留实际错误、调用位置及可捕获条件的类型。按相同方式查询不存在的库时返回缺失的库名，合法多版本查询仍选择最高匹配版本。原先 27 个程序有 25 个差异。修订后以指定 JVM 和 Rust 分别执行 171 个程序，结果逐项相同。双配置工作区通过 3,561/2,981 项，逐项核对 4,637 个迁移断言、493 条规范义务及 1,380 个共享程序重放。该源码的发行验收按新批次跟踪。[原始差异](evidence/power-strict-e97107c-r01-version-message-before/report.json) · [双端实测](evidence/power-strict-e97107c-r01-version-message-focused/report.json) · [合入记录](evidence/power-strict-e97107c-r01-version-message-integrated/report.json)
+
+前一份嵌套块注释 SDK 的四份发行包已完成摘要回读，18/19 道软件检查已通过。两小时压力作业的进度可在构建机 `~/parrot/lang/scheme/.env/power-strict-e97107c-r01-nestedkit-soak/events.out` 查看。[发行检查](evidence/power-strict-e97107c-r01-nestedkit-gates-18/report.json)
+
 Rust 的 256 字节块注释预读已合入，默认配置与核心配置通过 3,560 和 2,980 项，4,637 项迁移断言与 493 条规范义务均通过。1,380 个共享程序在合入的 Rust 代码上重放，对照本快照已验的 JVM 输出。两颗 CPU 上，块注释宽向量的最长分片 CPU 中位数降低 71.1% 至 73.9%，整次读取 CPU 增加 1.6% 至 6.1%，宿主峰值从 8.22 升至 9.09 MiB。M7 的 1 MiB 堆仿真中，可读输入从 42/48 增至 46/48。[合入证据](evidence/power-strict-e97107c-r01-block256-integrated/report.json) · [候选实测](evidence/power-strict-e97107c-r01-block256-candidate/report.json)
 
 前一份库导出修订 SDK 已通过 18/19 道发行检查，四份归档均通过 SHA-256 回读。该 SDK 的最后一项为两小时长稳。续接时在构建机的 `~/parrot/lang/scheme` 查看 `.env/power-strict-e97107c-r01-exportkit-soak/events.out` 和 `.runtime/library-exports-e97107c-r01/package-release.log`。新的 Reader 制品、两类真机和生产签名按各自任务验收。[发行检查](evidence/power-strict-e97107c-r01-exportkit-gates-18/report.json)

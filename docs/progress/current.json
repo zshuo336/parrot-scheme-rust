@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T10:21:03.741407+00:00",
-  "scope_change": "新增小步 T04-03.258。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "合入按当前 JVM 验收的嵌套块注释预读",
-  "current_task_id": "T04-03",
-  "current_detail": "嵌套块注释的 256 字节分片预读已合入。语言源码和规范索引逐文件与远端验收候选一致。相同源码通过 std 3,560 项、no_std 2,980 项、4,637 个迁移断言、493 项规范义务和 1,380 个共享程序重放。两小时长稳及制品按各自源码批次跟踪。",
+  "updated": "2026-12-09T11:00:16.670123+00:00",
+  "scope_change": "新增小步 T06-04.981。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "合入标准库和用户库版本约束的行为修复",
+  "current_task_id": "T06-04",
+  "current_detail": "库版本约束的错误传播与诊断已合入。171 个程序直接双端核对，1,380 个程序重放已验 JVM 结果。std 3,561 项、no_std 2,981 项、4,637 项迁移断言、493 条规范义务和五项工程检查通过。该源码的发行包另行验收。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,474 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-version-message-integrated",
+      "title": "合入标准库和用户库版本约束的行为修复",
+      "detail": "库版本约束的错误传播与诊断已合入。171 个程序直接双端核对，1,380 个程序重放已验 JVM 结果。std 3,561 项、no_std 2,981 项、4,637 项迁移断言、493 条规范义务和五项工程检查通过。该源码的发行包另行验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-version-message-integrated/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "88740f55cad891715d86f0b3aa6fdd677348b26cba476348b700cbf411d75092"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 嵌套块注释预读版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "05799efd1f1b15042e134125dd61c75ff6534eef78cdfff973e48c3006d4d4bb"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "df99a15492115c4b8a713916b1ff43836d48acfecb561c902d8bdaf49fbf0578"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-rk3576",
+      "title": "生成可独立执行的0.3.0 嵌套块注释预读版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "868e0102f266b43388a53e6569ea1d93abb05df158eef4d676382e0b016fd4b9"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-arm",
+      "title": "0.3.0 嵌套块注释预读版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6e6dd63865202c936e7f6c4e52ddb89de0a23278933b444588d016f63ba1ed1d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 嵌套块注释预读版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "19f602188302274a79cc91a67e80491534b073f438d3f7a7192f3c9cacd49ade"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-mcu-full-internal",
+      "title": "0.3.0 嵌套块注释预读版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "74bd4b0cb4d5ceb233fae366f7b8d84db46571ab0ae70fb8b69cb8bfc2cc0e29"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-mcu-full",
+      "title": "0.3.0 嵌套块注释预读版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3b5df29697ebf50883d44805cd45dc6d5346372665a5e5baa6ad9b3c21b8f65b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-cortex-m7-qemu",
+      "title": "0.3.0 嵌套块注释预读版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dee07bac940cfe7047df5c76b559a6e5940f6b749d8ea7e5c1f6ab82aca5e36a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-version-message-native",
+      "title": "核对宿主注册原生库的版本约束诊断",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-version-message-native/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9d26b815a08543ad27f5c72d072c96287b9ecd81ac1a93a75f7f31cd2b65c0b8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-version-message-candidate",
+      "title": "合批验收动态环境的库版本错误诊断",
+      "detail": "库版本条件修订在 171 个直接双 VM 程序、1,380 个共享程序重放、3,561/2,981 项工作区回归、4,637 项迁移断言、493 条规范义务与五项工程检查均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-version-message-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "89d868bab7e3393a60c8dd0dd390c0bbde334d19005e8933c7b42691cfdae2b9"
+    },
+    {
+      "id": "power-strict-e97107c-r01-version-message-standard",
+      "title": "核对库版本修订的 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-version-message-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0563ea43dbbda4e919cd5f027b4b7ab91a2cc9d3ca1e9b6b879e9fe5eacfc4f1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-version-message-migration",
+      "title": "核对库版本修订的 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-version-message-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bfe4273cc751205ecf5f3cd4d372f6145d8a81a76cd16d2f4f64f2bbd7c6baf5"
+    },
+    {
+      "id": "power-strict-e97107c-r01-version-message-core",
+      "title": "逐名核对库版本修订的 core 工作区",
+      "detail": "自动测试 2981/2981 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-version-message-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f1a9afd69bf433c5b9710aa7b741dc17f03cd3744c5cd04857f90ac206b641e6"
+    },
+    {
+      "id": "power-strict-e97107c-r01-version-message-std",
+      "title": "逐名核对库版本修订的 std 工作区",
+      "detail": "自动测试 3561/3561 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-version-message-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2bb0bb0a51704feb68155d69070351cc7609018d6fa5450270beabb728b72110"
+    },
+    {
+      "id": "power-strict-e97107c-r01-version-message-replay",
+      "title": "重放库版本修订的全部共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-version-message-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ee3477e1109c03cd14a9f2d0cbbe295f21c926e03f81680b42acfcd6db8e6de4"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 嵌套块注释预读版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ad80f81b4e8fb7116ac81332d060a1e6d55d62ecf6cce043d67162e8a9492ba6"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8981be95ed2a02cc31c71c6c79bd817bdcf86c21ff20d5e81cb78a9dc600eec5"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 嵌套块注释预读版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "17c7791d457c69b68b8cc6784f217dcec064029d5969e6ed211de5943075c4b6"
+    },
+    {
+      "id": "power-strict-e97107c-r01-version-message-focused",
+      "title": "核对库版本错误的条件类型、消息和调用位置",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-version-message-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fe86f51f1b2992e712ba2fb208301578e97baf50915d24a8f9e53e9143912c1a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 36,388 / 33,329 条 MIR 调用。112 项源码位置检查通过，另对 40 个来源元数据、Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5201b511c80941804938c493b1312500b78ef74a5003c6ec4cca05363eda91fb"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 嵌套块注释预读版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e8fbe40e3b418d6d248430d2061a26f898d7ee73b5d728f3dc17fec9cda8623f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-sdk",
+      "title": "交付0.3.0 嵌套块注释预读版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "788053b881af9a6d976349933a31b3ffa79873813b19d2c6f1340134eab39363"
+    },
+    {
+      "id": "power-strict-e97107c-r01-version-message-before",
+      "title": "复现动态环境库版本约束的消息差异",
+      "detail": "对三类库各运行九种版本引用。当前 Rust 和指定 JVM 的 27 组程序有 25 组条件消息不同。已保存两端的原始返回值、源码和程序。后续修复环境错误类别、用户库约束验证及标准库错误消息。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-version-message-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5f24bbcd4a82e145bb2f4c62442d6b10714854ff8b4b00295edbf555ba27c5c0"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 嵌套块注释预读版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f5ffec7eb76cdb6e9d56adf3ed1bb2a5bc0b0fecc32c542c5c51ba22fb059f5d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 20 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f368cb1b20a40c11402e9b3e47d93edf65e06b4d25ab8ebfe6e26cc0343ee3e8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-install",
+      "title": "0.3.0 嵌套块注释预读版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fe85b25ab0b3a04fe75cbd051bb5eca569745e9858d5992d52187af02b6844c0"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 嵌套块注释预读版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "822c8afeac65f8af0d0cb827fe63530f443ab0937847c4706f3cf248385ce1ad"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-linux-repeat",
+      "title": "核验0.3.0 嵌套块注释预读版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ce040d71251bfd229308e84a92ac8bca91f3bcdeb6f525e4632e2880abb59711"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 嵌套块注释预读版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0fb9738b5d9e353c201914b8de8c89f68419a81635d180a91e622e3ab2c367b5"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-workspace",
+      "title": "0.3.0 嵌套块注释预读版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,560 项、排除 CLI 的无默认特性配置 2,980 项，核验了0.3.0 嵌套块注释预读候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2747b8245953f9af8ecab37da4dce66178700e2a2afb045760a57fc5a44facd3"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4c941e25bbc56aefaa3746738e274ebd329dde5df091c103fc9ad11b8c8dcc9a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 嵌套块注释预读版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "664bfe418b286daf20dab752f0877ba6e3fb4bf98a969206b84a08d4c613846d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-migration",
+      "title": "绑定 4637 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1ce1db315d61a091d5395603177b19ad660cf8a0af38fa944bac93f59e74b7b5"
+    },
+    {
+      "id": "power-strict-e97107c-r01-nestedkit-differential",
+      "title": "绑定 1380 个共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-nestedkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2ec273ec5d5b78230bd0ccb35ccda8f7ba5a305b1852787daaffd2c69a3b48fc"
+    },
+    {
+      "id": "power-strict-e97107c-r01-block256-release",
+      "title": "启动嵌套块注释合入版的发行验收",
+      "detail": "已核对当前源码、六份语言验收原件、规范索引和指定 JVM 的归档。发行批次复用已通过的工作区执行原件，独立重建源码 SDK、Linux CLI、M7 固件和 RK3576 板测包。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-block256-release/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "71d1ede3f6d3a54c25b55c4ad316134fbe115a1ce13c1185ec12170daf580cd0"
+    },
     {
       "id": "power-strict-e97107c-r01-block256-integrated",
       "title": "合入按当前 JVM 验收的嵌套块注释预读",
