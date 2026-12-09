@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T04:03:15.144280+00:00",
+  "updated": "2026-12-09T04:07:44.646337+00:00",
   "scope_change": "新增小步 0。更新小步 T04-04.22。移除 0，父任务新增及移除均为 0。",
-  "headline": "核验当前 SDK 的宿主流、授权及异步令牌复制",
+  "headline": "合批重放五组复制测试并核对当前 SDK 调用清单",
   "current_task_id": "T04-04",
-  "current_detail": "从当前端口修订版 SDK 解包，逐件核对 382 份源码输入。实测宿主流、授权句柄和异步完成令牌的复制，std 7 次、no_std 3 次，均为零堆申请，两次对照均成功拒绝。对应 MIR 调用 21 / 7 处。已按当前源码重建全表，默认和无默认特性配置仍待逐位置核验 674 / 642 处。",
+  "current_detail": "在同一发行包上合批重跑五组类型复制测试。std 执行 112 次、no_std 执行 109 次，零堆申请，十个独立进程各命中一次对照拒绝。逐位置关联本版 MIR 后，默认配置待核验从 674 降至 532，无默认特性从 642 降至 500。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,45 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-model-all-4944df6-r01-portkit-copy-matrix",
+      "title": "合批重放五组复制测试并核对当前 SDK 调用清单",
+      "detail": "在同一发行包上合批重跑五组类型复制测试。std 执行 112 次、no_std 执行 109 次，零堆申请，十个独立进程各命中一次对照拒绝。逐位置关联本版 MIR 后，默认配置待核验从 674 降至 532，无默认特性从 642 降至 500。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-portkit-copy-matrix/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5f0d0d656ba798bd5db69a97716938b0594e52532c2c01fe732744b83fb37281"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-hostrefkit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宿主引用版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-hostrefkit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "03fddd4ae0e939f9030fc4f8d879233dc1405767cc5323a4bee09b9d85b22285"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-hostrefkit-soak",
+      "title": "从宿主引用版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-hostrefkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2f188e59b5871ab55c9ae84bcd5407b9f0b149e12ad09fc2faf38011082c2372"
+    },
     {
       "id": "jvm-model-all-4944df6-r01-portkit-copy-branches",
       "title": "核验当前 SDK 的宿主流、授权及异步令牌复制",
