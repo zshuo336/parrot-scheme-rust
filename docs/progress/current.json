@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T16:43:58.358957+00:00",
-  "scope_change": "更新 T06-04.1005 为已移除，T06-04.1028 的失败处置为已验证。父任务无增删，原失败批次保留。",
-  "headline": "修正两条已结束发行作业的状态",
-  "current_task_id": "T06-04",
-  "current_detail": "旧标准库名称版停在 16/19，原生导出版的失败处置已复核。当前向量修订已进入合批队列。",
+  "updated": "2026-12-09T17:06:53.140820+00:00",
+  "scope_change": "新增小步 T04-03.302。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "测量捕获和模板展开的堆增长与单指令时延",
+  "current_task_id": "T04-03",
+  "current_detail": "固定主机 CPU 交错执行 144 次。512 次重复匹配的单指令申请从 490,736 降到 309,864 字节，中位时延从 429.1 到 418.8 微秒。8 个变量的短模式累计申请从 1,108 到 1,140 字节。板上时延待测。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,188 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-capture-storage-cost",
+      "title": "测量捕获和模板展开的堆增长与单指令时延",
+      "detail": "固定主机 CPU 交错执行 144 次。512 次重复匹配的单指令申请从 490,736 降到 309,864 字节，中位时延从 429.1 到 418.8 微秒。8 个变量的短模式累计申请从 1,108 到 1,140 字节。板上时延待测。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-capture-storage-cost/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5f4ad985725c0c629618b7d626698d0fcc2390ad65ec780d39cd521daa1d062a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-capture-storage-release-merged",
+      "title": "移除向量游标版单独打包",
+      "detail": "撤回尚在排队的向量游标版单独打包，19 项发行门槛并入捕获存储版。前一版两小时长稳及在途源码接入继续运行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-capture-storage-release-merged/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9d3eb5ba9770583ebeb51a7a5d5e16da62c221211118817ad768a2e40d8cd153"
+    },
+    {
+      "id": "power-strict-e97107c-r01-capture-storage-release-queue",
+      "title": "安排语法匹配与模板修订合批发行",
+      "detail": "长形参、列表、向量及语法捕获合并执行一次制品回归。前序 Reader 的发行持有源码共享锁，本批在取得构建根接入收据后启动 19 项验收。两种 M7 故障注入配置已单独验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-capture-storage-release-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "48e1a88059c9248a51ad242325d66716b56c6a1e2f65c945c9950ec564059987"
+    },
+    {
+      "id": "power-strict-e97107c-r01-capture-storage-core",
+      "title": "登记列表、向量及语法捕获修订的 core 工作区逐名结果",
+      "detail": "自动测试 3000/3000 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-capture-storage-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ec676ea212775462ea116bd0cb8220f146a19a793bcc9da16227aaf82d8ba025"
+    },
+    {
+      "id": "power-strict-e97107c-r01-capture-storage-std",
+      "title": "登记列表、向量及语法捕获修订的 std 工作区逐名结果",
+      "detail": "自动测试 3580/3580 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-capture-storage-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "98b42c92c11e64ba6a218196040a071c85629753a34cbd4df86aebfa4ece96b6"
+    },
+    {
+      "id": "power-strict-e97107c-r01-capture-storage-candidate",
+      "title": "合批核验语法捕获存储修订及分配失败回归",
+      "detail": "捕获与模板缓存的 43 处分配逐点注入。172 次主机故障与两种 M7 配置的各 86 次故障均恢复。104 个变量次序、嵌套和空维度程序在 JVM 与两版 Rust 上均返回预期结果。两工作区 3,580/3,000 项、4,637 个迁移断言、493 条 R6RS 义务及 1,380 个共享程序均已核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-capture-storage-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "027fc5769912405e5507e4efb0b9f9d692ee91caf3ac8ba4534326b508a7105d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-capture-storage-replay",
+      "title": "重放语法捕获存储修订的共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-capture-storage-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2261cda702ea163220dae44b032f11e07994b414504d0d0f0f54d1dbddbbaaeb"
+    },
+    {
+      "id": "power-strict-e97107c-r01-capture-storage-standard",
+      "title": "核对当前 JVM 快照及 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-capture-storage-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e17649dde66a56f77b9d84d469b795b99649175b455f75d57ccda1b2e4131643"
+    },
+    {
+      "id": "power-strict-e97107c-r01-capture-storage-migration",
+      "title": "逐项核对语法捕获存储修订后的 JVM 断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-capture-storage-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9361860310f42f77132857cb97cbd6101a0cb7ff2e7bbc008e4e669ced9ff30f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-capture-storage-m7-full",
+      "title": "复验 M7 实际捕获及模板缓存分配失败后的恢复",
+      "detail": "Cortex-M7 仿真使用16 MiB 堆和完整库，在匹配或渲染指令执行期间校准全部分配，三个正常对照的 Scheme 结果均正确。实际触发 86 次单次或持续拒绝，记录每次恢复和原 VM 重试结果。每次销毁后活跃堆为零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-capture-storage-m7-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5288fdb9282df1634abc455d71ac938e21f214ece372c87a95e264f9d1ea6d65"
+    },
+    {
+      "id": "power-strict-e97107c-r01-capture-storage-m7-small",
+      "title": "复验 M7 实际捕获及模板缓存分配失败后的恢复",
+      "detail": "Cortex-M7 仿真使用1 MiB 堆和语法扩展库，在匹配或渲染指令执行期间校准全部分配，三个正常对照的 Scheme 结果均正确。实际触发 86 次单次或持续拒绝，记录每次恢复和原 VM 重试结果。每次销毁后活跃堆为零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-capture-storage-m7-small/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "48aa7b8079dc0302ac0f4a17b83b4f3db8e2dfacf88d9648cf0ac66f2decbc2a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-capture-storage-focused",
+      "title": "核对运行时捕获与模板缓存的内存拒绝恢复",
+      "detail": "普通捕获、带后缀的重复捕获和模板渲染共覆盖 43 个实际分配点。std 与 no_std 各 86 次单次或持续拒绝均返回 Resource，旧绑定保持有效，原 VM 回收后再次执行原程序通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-capture-storage-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dc9b7a3d4e9e451d46a8deb66082abb1b9177212bfa459b332f14c03be39f9a3"
+    },
+    {
+      "id": "power-strict-e97107c-r01-capture-storage-before",
+      "title": "核对运行时捕获与模板缓存的内存拒绝恢复",
+      "detail": "原版两个配置各 86 次内存拒绝中，有 14 次终止进程。涉及普通捕获、重复变量的暂存表，以及模板读取已捕获列表的缓存。已保留各分配序号及退出信息。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-capture-storage-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9f912920ed7897b449d899c41f4c05b107849e639ea38d1478092cf2e859f2e8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-retired-incremental-dec10",
+      "title": "为合批发行清理历史候选的编译缓存",
+      "detail": "在 8 个闲置候选上取得 Cargo 文件锁，清理可重建的调试增量缓存；远端文件系统实测增加 4.38 GiB 可用空间。运行中的源码接入和压力作业已排除。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-retired-incremental-dec10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4d2ceb2fac960c0abd3b080fe6274dd8ad535e0f3a746563bb94946d438b4f8f"
+    },
     {
       "id": "power-strict-e97107c-r01-vector-cursor-release-history-drift",
       "title": "完成旧候选交叉验收失败的处置复核",

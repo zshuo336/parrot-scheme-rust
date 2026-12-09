@@ -635,7 +635,14 @@ enum Capture {
     One(Value),
     Many(Vec<Capture>),
 }
-type Captures<'a> = BTreeMap<&'a str, Capture>;
+// 编译器保证每个模式变量只出现一次。成功匹配按模式遍历顺序追加捕获。
+type Captures<'a> = Vec<(&'a str, Capture)>;
+
+fn reserve_capture_slots<T>(slots: &mut Vec<T>, count: usize) -> Result<()> {
+    slots
+        .try_reserve(count)
+        .map_err(|_| Error::allocation_failed("Syntax capture storage exhausted"))
+}
 
 fn scratch_push<T>(vm: &Vm, items: &mut Vec<T>, value: T) -> Result<()> {
     reserve_next_slot(vm, items)?;
@@ -825,7 +832,8 @@ fn matches<'a>(
         Pattern::Any => Ok(true),
         Pattern::Variable(name) => {
             reserve_capture_entry(vm, name)?;
-            captures.insert(name.as_str(), Capture::One(v.clone()));
+            reserve_capture_slots(captures, 1)?;
+            captures.push((name.as_str(), Capture::One(v.clone())));
             Ok(true)
         }
         Pattern::Literal(literal) => match identifier(vm, v) {
@@ -918,24 +926,32 @@ fn sequence<'a>(
         let Some(count) = values.len().checked_sub(patterns.len() - 1) else {
             return Ok(false);
         };
-        let mut many = BTreeMap::new();
         for &name in &names {
             reserve_capture_entry(vm, name)?;
-            many.insert(name, Vec::new());
         }
+        let mut many = Vec::new();
+        reserve_capture_slots(&mut many, names.len())?;
+        many.extend(names.into_iter().map(|name| (name, Vec::new())));
         for (value, _) in &values[..count] {
             let mut one = Captures::new();
             if !matches(vm, p, value, &mut one, depth + 1)? {
                 return Ok(false);
             }
-            for &name in &names {
-                scratch_push(
-                    vm,
-                    many.get_mut(name).expect("pattern variable"),
-                    one.remove(name).ok_or_else(|| {
-                        Error::try_message(ErrorKind::State, "Missing syntax capture")
-                    })?,
-                )?;
+            if one.len() != many.len() {
+                return Err(Error::try_message(
+                    ErrorKind::State,
+                    "Missing syntax capture",
+                ));
+            }
+            for ((name, items), (key, captured)) in many.iter_mut().zip(one) {
+                // 名字均借自同一棵不可变模式，嵌套重复也保持该顺序。
+                if !core::ptr::eq(*name, key) {
+                    return Err(Error::try_message(
+                        ErrorKind::State,
+                        "Unexpected syntax capture",
+                    ));
+                }
+                scratch_push(vm, items, captured)?;
             }
         }
         // Each variable is bound once per pattern. The suffix can match independently.
@@ -949,9 +965,14 @@ fn sequence<'a>(
             &mut suffix,
             depth + 1,
         )? {
-            for name in many.keys().chain(suffix.keys()) {
+            for name in many
+                .iter()
+                .map(|item| item.0)
+                .chain(suffix.iter().map(|item| item.0))
+            {
                 reserve_capture_entry(vm, name)?;
             }
+            reserve_capture_slots(captures, many.len().saturating_add(suffix.len()))?;
             captures.extend(
                 many.into_iter()
                     .map(|(name, items)| (name, Capture::Many(items))),
@@ -984,7 +1005,7 @@ fn capture(vm: &mut Vm, c: &Capture, depth: usize) -> Result<Value> {
 struct RenderCaptures<'a> {
     args: &'a [Value],
     path: Vec<usize>,
-    lists: BTreeMap<usize, Vec<Value>>,
+    lists: hashbrown::HashTable<(usize, Vec<Value>)>,
 }
 
 impl<'a> RenderCaptures<'a> {
@@ -992,31 +1013,37 @@ impl<'a> RenderCaptures<'a> {
         Self {
             args,
             path: Vec::new(),
-            lists: BTreeMap::new(),
+            lists: hashbrown::HashTable::new(),
         }
     }
 
     fn elements(&mut self, vm: &Vm, value: &Value) -> Result<&[Value]> {
-        use alloc::collections::btree_map::Entry;
         if *value == Value::Nil {
             return Ok(&[]);
         }
         vm.charge_work(1)?;
         let id = crate::vm::object_id(value)?;
-        // Rendering cannot invoke Scheme callbacks. A list stays unchanged for this call.
-        let elements = match self.lists.entry(id) {
-            Entry::Occupied(entry) => entry.into_mut(),
-            Entry::Vacant(entry) => {
-                let checked = vm.elements(value)?;
-                crate::runtime_costs::reserve(
-                    vm,
-                    1,
-                    (core::mem::size_of::<(usize, Vec<Value>)>() + 32) as u64,
-                )?;
-                entry.insert(checked)
-            }
+        let hash = hash_object_id(&id);
+        // 渲染期间无法调用 Scheme 回调，已读列表在本次调用中保持有效。
+        let vacant = match self.lists.find_entry(hash, |entry| entry.0 == id) {
+            Ok(entry) => return Ok(&entry.into_mut().1),
+            Err(vacant) => vacant,
         };
-        Ok(elements)
+        let checked = vm.elements(value)?;
+        crate::runtime_costs::reserve(
+            vm,
+            1,
+            (core::mem::size_of::<(usize, Vec<Value>)>() + 32) as u64,
+        )?;
+        let table = vacant.into_table();
+        let rehash = |entry: &(usize, Vec<Value>)| hash_object_id(&entry.0);
+        table
+            .try_reserve(1, rehash)
+            .map_err(|_| Error::allocation_failed("Syntax render cache exhausted"))?;
+        Ok(&table
+            .insert_unique(hash, (id, checked), rehash)
+            .into_mut()
+            .1)
     }
 
     fn navigate(&mut self, vm: &Vm, index: usize, first_axis: usize) -> Result<Value> {
@@ -1165,11 +1192,15 @@ pub(super) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
                 Value::Boolean(false)
             } else {
                 let mut out = workspace(vm, variables.len())?;
+                // 编译出的绑定表按名称排序，捕获来自模式遍历，两个顺序可能不同。
+                captures.sort_unstable_by(|left, right| left.0.cmp(right.0));
                 for name in variables {
-                    let value = captures.get(name.as_str()).ok_or_else(|| {
-                        Error::try_message(ErrorKind::State, "Missing pattern capture")
-                    })?;
-                    out.push(capture(vm, value, 0)?);
+                    let index = captures
+                        .binary_search_by(|entry| entry.0.cmp(name))
+                        .map_err(|_| {
+                            Error::try_message(ErrorKind::State, "Missing pattern capture")
+                        })?;
+                    out.push(capture(vm, &captures[index].1, 0)?);
                 }
                 vm.list(&out, Value::Nil, true)?
             }

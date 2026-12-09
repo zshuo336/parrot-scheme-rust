@@ -1,5 +1,13 @@
 # JVM 对标与 Rust 验收交接
 
+## 语法捕获与模板渲染
+
+普通捕获、带后缀的重复模式和模板渲染在旧实现各配置的 43 个实际分配点中有 7 处可导致进程终止。运行时现在按模式遍历顺序存储捕获，再按已编译的变量名取出绑定。模板缓存先校验完整列表并取得存储空间，再登记其对象 ID。std 和 no_std 分别通过 86 次单次或持续拒绝，原 VM 均保留旧绑定并能重试。Cortex‑M7 的 1 MiB 与 16 MiB 两种配置也各通过 86 次故障，栈保护完好，VM 销毁后活跃堆为零。[原始故障](evidence/power-strict-e97107c-r01-capture-storage-before/report.json) · [主机复验](evidence/power-strict-e97107c-r01-capture-storage-focused/report.json) · [小堆仿真](evidence/power-strict-e97107c-r01-capture-storage-m7-small/report.json) · [完整库仿真](evidence/power-strict-e97107c-r01-capture-storage-m7-full/report.json)
+
+按指定 JVM 仓库 `../languages/parrot-scheme-jvm` 的 `e97107c7` 核对。104 个变量重排、空维度和嵌套重复边界程序在 JVM 与两版 Rust 上得到预期结果。工作区 std/no_std 分别通过 3,580/3,000 项，4,637 个迁移断言、493 条 R6RS 义务、1,380 个共享程序全部通过。[同源验收](evidence/power-strict-e97107c-r01-capture-storage-candidate/report.json) · [共享程序](evidence/power-strict-e97107c-r01-capture-storage-replay/report.json)
+
+固定 CPU 上，512 次重复匹配的单指令累计申请从 490,736 降至 309,864 字节，8 个变量的短模式从 1,108 增至 1,140 字节。板上时延仍待实测。制品与已验向量游标修订合批，远端作业日志位于 `.runtime/syntax-capture-storage-e97107c-r01/release-queue.log`。[主机计时](evidence/power-strict-e97107c-r01-capture-storage-cost/report.json) · [发行队列](evidence/power-strict-e97107c-r01-capture-storage-release-queue/report.json)
+
 ## 向量模式匹配的内存拒绝恢复
 
 `syntax-case` 的向量游标借用本次匹配创建的快照。修订前，空向量、单元素语法向量和普通向量在 std 与 no_std 各触发 6 次进程终止。修订后，每个入口少一次分配。两种主机配置各有 6 次拒绝正常返回资源错误，原绑定保留，原 VM 重试得到 42。Cortex-M7 的 1 MiB 语法库和 16 MiB 完整库也各完成三次正常对照与六次故障恢复。[原始故障](evidence/power-strict-e97107c-r01-vector-cursor-before/report.json) · [主机回归](evidence/power-strict-e97107c-r01-vector-cursor-focused/report.json) · [小堆仿真](evidence/power-strict-e97107c-r01-vector-cursor-m7-small/report.json) · [完整库仿真](evidence/power-strict-e97107c-r01-vector-cursor-m7-full/report.json)

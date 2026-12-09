@@ -900,26 +900,26 @@ fn record_binding_uses(vm: &mut Vm, operands: [&triomphe::Arc<Wrapped>; 2]) -> R
 #[derive(Default)]
 struct ActiveObjects(hashbrown::HashTable<usize>);
 
-impl ActiveObjects {
-    fn hash(id: &usize) -> u64 {
-        (*id as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
-    }
+fn hash_object_id(id: &usize) -> u64 {
+    (*id as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15)
+}
 
+impl ActiveObjects {
     fn enter(&mut self, vm: &Vm, id: usize, cycle: &'static str) -> Result<()> {
-        let hash = Self::hash(&id);
+        let hash = hash_object_id(&id);
         if self.0.find(hash, |entry| *entry == id).is_some() {
             return Err(Error::try_message(ErrorKind::Assertion, cycle));
         }
         crate::runtime_costs::reserve(vm, 1, (core::mem::size_of::<usize>() + 32) as u64)?;
         self.0
-            .try_reserve(1, Self::hash)
+            .try_reserve(1, hash_object_id)
             .map_err(|_| Error::allocation_failed("Syntax cycle table allocation failed"))?;
-        self.0.insert_unique(hash, id, Self::hash);
+        self.0.insert_unique(hash, id, hash_object_id);
         Ok(())
     }
 
     fn remove(&mut self, id: &usize) {
-        if let Ok(entry) = self.0.find_entry(Self::hash(id), |entry| entry == id) {
+        if let Ok(entry) = self.0.find_entry(hash_object_id(id), |entry| entry == id) {
             entry.remove();
         }
     }

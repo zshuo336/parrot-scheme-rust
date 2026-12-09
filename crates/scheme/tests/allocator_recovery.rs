@@ -6508,3 +6508,37 @@ fn syntax_vector_cursor_recovers_when_word_sized_workspace_is_denied() {
         assert_eq!(vm.eval(&program).unwrap().values, ["42"]);
     }
 }
+
+#[test]
+fn syntax_case_recovers_at_each_capture_and_render_allocation() {
+    const TEST: &str = "syntax_case_recovers_at_each_capture_and_render_allocation";
+    const CHILD: &str = "PARROT_SCHEME_CAPTURE_TABLE_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["single", "many", "render"]);
+        return;
+    };
+    let (op, input, program, check) = match allocation_mode(&mode) {
+        "single" => (
+            "%syntax-match",
+            "'(11 22)",
+            "(set! saved (syntax-case input () ((z a) (list #'a #'z))))",
+            "(equal? saved '(22 11))",
+        ),
+        "many" => (
+            "%syntax-match",
+            "'((11 22) (33 44) 42)",
+            "(set! saved (syntax-case input () (((z a) ... end) (list #'(a ...) #'(z ...) #'end))))",
+            "(equal? saved '((22 44) (11 33) 42))",
+        ),
+        "render" => (
+            "%syntax-render",
+            "'((11 22) (33 44))",
+            "(set! saved (syntax-case input () (((z a) ...) #'((a z) ...))))",
+            "(equal? saved '((22 11) (44 33)))",
+        ),
+        _ => unreachable!(),
+    };
+    limit_injection_to_current_thread();
+    let setup = format!("(define input {input}) (define saved 'old)");
+    check_call_recovery(op, &setup, program, "(eq? saved 'old)", check);
+}
