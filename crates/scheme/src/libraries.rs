@@ -1,12 +1,10 @@
+mod imports;
+pub(crate) use imports::Imports;
 mod phases;
 pub(crate) use phases::Phases;
 
 use crate::{Datum, Error, ErrorKind, Result};
-use alloc::{
-    collections::{BTreeMap, BTreeSet},
-    string::{String, ToString},
-    vec::Vec,
-};
+use alloc::{string::String, vec::Vec};
 use core::{cell::Cell, fmt};
 use num_bigint::BigInt;
 
@@ -31,7 +29,16 @@ pub(crate) struct Binding {
     pub syntax: bool,
     pub phases: Phases,
 }
-pub(crate) type Imports = BTreeMap<String, Binding>;
+
+impl Binding {
+    pub(crate) fn try_copy(&self) -> Result<Self> {
+        Ok(Self {
+            canonical: crate::syntax::identifier_text(&self.canonical)?,
+            syntax: self.syntax,
+            phases: self.phases.clone(),
+        })
+    }
+}
 pub(crate) type SharedImports = triomphe::Arc<Imports>;
 
 pub(crate) fn share_imports(imports: Imports) -> Result<SharedImports> {
@@ -224,7 +231,7 @@ pub(crate) fn insert(out: &mut Imports, name: String, binding: Binding) -> Resul
         }
         old.phases = old.phases.union(&binding.phases)?;
     } else {
-        out.insert(name, binding);
+        out.try_insert(name, binding)?;
     }
     Ok(())
 }
@@ -312,9 +319,9 @@ pub(crate) fn standard_imports(
                 };
                 insert(
                     &mut out,
-                    name.into(),
+                    crate::syntax::identifier_text(name)?,
                     Binding {
-                        canonical: name.into(),
+                        canonical: crate::syntax::identifier_text(name)?,
                         syntax: is_syntax,
                         phases,
                     },
@@ -441,27 +448,44 @@ fn import_set_inner(
             if let Some(budget) = budget {
                 budget.reserve(allocation, 0, 0, work)?;
             }
-            Ok(original
-                .into_iter()
-                .map(|(name, binding)| (alloc::format!("{prefix}{name}"), binding))
-                .collect())
+            let mut out = Imports::new();
+            for (name, binding) in original {
+                let mut prefixed = String::new();
+                prefixed
+                    .try_reserve_exact(prefix.len().saturating_add(name.len()))
+                    .map_err(|_| {
+                        Error::allocation_failed("Cannot allocate prefixed import name")
+                    })?;
+                prefixed.push_str(prefix);
+                prefixed.push_str(&name);
+                out.try_insert(prefixed, binding)?;
+            }
+            Ok(out)
         }
         "only" | "except" => {
-            let mut seen = BTreeSet::new();
+            let mut seen = Vec::new();
+            seen.try_reserve_exact(xs.len() - 2)
+                .map_err(|_| Error::allocation_failed("Cannot retain selected imports"))?;
             for name in &xs[2..] {
                 let name = symbol(name)?;
                 if !original.contains_key(name) {
                     return Err(error("Unknown import identifier"));
                 }
-                seen.insert(name.to_string());
+                seen.push(name);
             }
-            original.retain(|name, _| seen.contains(name) == (head == "only"));
+            seen.sort_unstable();
+            original
+                .retain(|name, _| seen.binary_search(&name.as_str()).is_ok() == (head == "only"));
             Ok(original)
         }
         "rename" => {
-            let mut seen = BTreeSet::new();
-            let mut out = Imports::new();
+            let mut seen = Vec::new();
             let mut renames = Vec::new();
+            seen.try_reserve_exact(xs.len() - 2)
+                .map_err(|_| Error::allocation_failed("Cannot retain rename sources"))?;
+            renames
+                .try_reserve_exact(xs.len() - 2)
+                .map_err(|_| Error::allocation_failed("Cannot retain rename targets"))?;
             for rename in &xs[2..] {
                 let pair = proper(rename)?;
                 if pair.len() != 2 {
@@ -469,27 +493,26 @@ fn import_set_inner(
                 }
                 let from = symbol(&pair[0])?;
                 let to = symbol(&pair[1])?;
-                seen.insert(from.to_string());
                 let binding = original
                     .get(from)
-                    .ok_or_else(|| error("Unknown renamed import"))?
-                    .clone();
-                renames.push((to.to_string(), binding));
+                    .ok_or_else(|| error("Unknown renamed import"))?;
+                seen.push(from);
+                renames.push((crate::syntax::identifier_text(to)?, binding.try_copy()?));
             }
-            for name in seen {
-                original.remove(&name);
-            }
+            seen.sort_unstable();
+            original.retain(|name, _| seen.binary_search(&name.as_str()).is_err());
+            let mut out = Imports::new();
             for (to, binding) in renames {
-                if out.insert(to, binding).is_some() {
+                if out.try_insert(to, binding)?.is_some() {
                     return Err(error("Repeated rename target"));
                 }
             }
-            for (name, binding) in original {
-                if out.insert(name, binding).is_some() {
+            for (name, binding) in out {
+                if original.try_insert(name, binding)?.is_some() {
                     return Err(error("Conflicting rename target"));
                 }
             }
-            Ok(out)
+            Ok(original)
         }
         "for" => {
             if let Some(budget) = budget {
@@ -628,6 +651,7 @@ mod resolution_limit_tests {
 #[cfg(test)]
 mod composite_tests {
     use super::*;
+    use alloc::collections::BTreeSet;
 
     fn bindings(name: &str) -> Imports {
         let source = alloc::format!("(rnrs {name} (6))");

@@ -162,19 +162,7 @@ impl Expansion {
         imports: &crate::libraries::Imports,
     ) -> Result<crate::libraries::Imports> {
         self.reserve_import_copy(imports)?;
-        let mut copy = crate::libraries::Imports::new();
-        for (name, binding) in imports {
-            self.cancellation.check()?;
-            copy.insert(
-                crate::syntax::identifier_text(name)?,
-                crate::libraries::Binding {
-                    canonical: crate::syntax::identifier_text(&binding.canonical)?,
-                    syntax: binding.syntax,
-                    phases: binding.phases.clone(),
-                },
-            );
-        }
-        Ok(copy)
+        imports.try_copy(&self.cancellation)
     }
 }
 impl InteractionBindings {
@@ -1094,7 +1082,7 @@ pub(crate) async fn compile_interaction_sliced(
             ] {
                 let spec = RuntimeDatum::list(name.into_iter().map(RuntimeDatum::symbol).collect());
                 triomphe::Arc::make_mut(&mut bindings.imports)
-                    .extend(crate::libraries::import_set(&spec, 0)?);
+                    .try_extend(crate::libraries::import_set(&spec, 0)?)?;
             }
         }
         realm.interaction = Some(bindings.publish(expansion)?);

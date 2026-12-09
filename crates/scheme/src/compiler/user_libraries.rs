@@ -194,14 +194,14 @@ impl Realm {
                 write!(canonical, "\0native:{index}").expect("reserved decimal native slot");
                 index += 1;
                 self.freeze_name(&canonical, expansion)?;
-                loaded.insert(
+                loaded.try_insert(
                     crate::syntax::identifier_text(name)?,
                     Binding {
                         canonical,
                         syntax: false,
                         phases: libraries::Phases::Run,
                     },
-                );
+                )?;
             }
             let parts = library.name().split(' ');
             let mut name = Vec::new();
@@ -575,7 +575,7 @@ impl Compiler<'_> {
             } else if let Some(binding) =
                 self.imports.as_ref().and_then(|imports| imports.get(local))
             {
-                binding.clone()
+                binding.try_copy()?
             } else {
                 return Err(library_error("Export refers to missing binding"));
             };

@@ -19,14 +19,16 @@ fn captured_imports_keep_their_original_bindings_after_shadowing_and_reimport() 
         ("user", "\0library:3:x", false),
         ("macro", "\0macro:7", true),
     ] {
-        Arc::make_mut(&mut imports).insert(
-            local.into(),
-            Binding {
-                canonical: canonical.into(),
-                syntax,
-                phases: Default::default(),
-            },
-        );
+        Arc::make_mut(&mut imports)
+            .try_insert(
+                local.into(),
+                Binding {
+                    canonical: canonical.into(),
+                    syntax,
+                    phases: Default::default(),
+                },
+            )
+            .unwrap();
     }
     let original = Context {
         imports: Some(imports.clone()),
@@ -36,7 +38,7 @@ fn captured_imports_keep_their_original_bindings_after_shadowing_and_reimport() 
     local
         .bindings
         .insert("plus".into(), ResolvedBinding::Runtime("slot".into()));
-    Arc::make_mut(&mut imports).clear();
+    *Arc::make_mut(&mut imports) = Imports::new();
     assert_eq!(original.binding("plus"), ResolvedBinding::Standard("+"));
     assert_eq!(local.binding("plus"), ResolvedBinding::Runtime("slot"));
     assert_eq!(original.binding("choice"), ResolvedBinding::Syntax("if"));

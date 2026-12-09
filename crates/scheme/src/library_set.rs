@@ -116,7 +116,7 @@ impl LibrarySet {
             // Implicit sessions expose all enabled bindings in both phases, as the full session does.
             for (name, mut binding) in self.import_set(&Datum::list(parts))? {
                 binding.phases = binding.phases.union(&crate::libraries::Phases::RunExpand)?;
-                imports.insert(name, binding);
+                imports.try_insert(name, binding)?;
             }
         }
         Ok(imports)

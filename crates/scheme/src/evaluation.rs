@@ -198,9 +198,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         ] {
             let spec = Datum::list(name);
             if vm.realm.library_set.is_full() {
-                all.extend(libraries::import_set(&spec, 0)?);
+                all.try_extend(libraries::import_set(&spec, 0)?)?;
             } else {
-                all.extend(vm.realm.library_set.implicit_imports()?);
+                all.try_extend(vm.realm.library_set.implicit_imports()?)?;
                 break;
             }
         }

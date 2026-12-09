@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "power-strict-e97107c-r01-import-phase-integration-queue",
+  "revision": "power-strict-e97107c-r01-import-paged-copy-integration-queue",
   "active_task_ids": [
     "T00-01",
     "T00-02",

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T19:49:35.567310+00:00",
-  "scope_change": "新增小步 T06-04.1233。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "安排共享相位源码接入",
+  "updated": "2026-12-09T20:11:58.678544+00:00",
+  "scope_change": "新增小步 T06-04.1242。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "安排分页导入表源码接入",
   "current_task_id": "T06-04",
-  "current_detail": "导入相位的十份源码及规范索引已通过候选验收。更新作业等待当前导入名称版的发行读锁释放，再核对基线并接入。",
+  "current_detail": "分页导入表的九份源码及规范索引已通过候选验收。更新作业等待当前导入名称版的发行读锁释放，并在前序相位源码接入后核对摘要。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,383 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-import-paged-copy-integration-queue",
+      "title": "安排分页导入表源码接入",
+      "detail": "分页导入表的九份源码及规范索引已通过候选验收。更新作业等待当前导入名称版的发行读锁释放，并在前序相位源码接入后核对摘要。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-paged-copy-integration-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b8ac75e3bdb8dc561ac818b7aae05a6c7e25dd6c0af586b2d9dc920d68356c12"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-paged-copy-candidate",
+      "title": "验收分页导入表及原会话的恢复",
+      "detail": "172 个标准库边界程序、两种宿主配置下 336 次真实分页存储拒绝、两种 Cortex-M7 仿真配置各 9 项通过。std 与 no_std 逐名通过 3,594 与 3,014 项，4,637 个 JVM 迁移断言、493 项 R6RS 义务、1,380 个共享程序均绑定相同源码。交互会话元数据树还有独立的故障入口。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-paged-copy-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3f1c59f6c3b088fce4efc6e25995da770650a0900958638f088f53a49ce53372"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-paged-copy-replay",
+      "title": "重放分页导入表修订的共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-paged-copy-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4255384cdc4d3fd9f5555642676040ea6617916a682294c4813665e7b2996621"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-paged-copy-standard",
+      "title": "核对分页导入表修订后的 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-paged-copy-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e1b7137dcdc07389479df7c621cc1d0072621b1f1b2c9369cbf8a344013ca3e2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-paged-copy-migration",
+      "title": "逐项核对分页导入表修订后的 JVM 断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-paged-copy-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2082a2cf06f386539d718a3bbed970ce930ab96f760b90515d19bb6b8177e321"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-paged-copy-core",
+      "title": "核对分页导入表的 core 工作区",
+      "detail": "自动测试 3014/3014 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-paged-copy-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "38c45627987ca25eb6239e3b032e015c292807fed2b599a119c87bbb1a350be8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-paged-copy-std",
+      "title": "核对分页导入表的 std 工作区",
+      "detail": "自动测试 3594/3594 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-paged-copy-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2911617d3fc508c9e175fcb52b562a749ec2b58ba73a92cdff37e810b037588f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-paged-copy-recovery",
+      "title": "核对导入的分页复制、追加及拆页的故障恢复",
+      "detail": "交互 VM 通过 only、prefix 和 rename 解析标准库。在两种宿主配置按真实调用栈选择分页导入表的分配，336 次单次或持续拒绝均返回资源错误，重新读取原绑定及重试导入成功。会话元数据树的故障仍单独跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-paged-copy-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4af1c5d8ccde317be0478320764f109461c4c51bb3cd0a524d4a59f165e1da24"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 交互与库导入名称恢复版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b546a74d285fea04b00b5bd1f8031710a25c102a61a43fcbbb5b118163615a84"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4c3743fcf3ed2abea27118a326ad85c9f41dd545efd898d21865e848a89d4aef"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-gates-17",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 交互与库导入名称恢复版已有 17/19 道发行检查取得同源码通过证据。待验收项目为四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-gates-17/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3ccdac689b95cf5cec4e1a951ef7b9aa4f4cd4232137be4f6992d3d525e6e4e7"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-rk3576",
+      "title": "生成可独立执行的0.3.0 交互与库导入名称恢复版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0e361253c34a2e63de2e40d7713215b6c41fea85a08f9d6eaea96cdfa92110be"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-arm",
+      "title": "0.3.0 交互与库导入名称恢复版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a33d70ed3f3fd38b09ce3109e26af864c04b36cf462f29b67259d4b267a2b4dd"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-paged-copy-oracle",
+      "title": "核对分页导入的排序及改名语义",
+      "detail": "库宽度在 1 至 97 个导出之间，覆盖分页边界及正序、逆序导出。only、except、Unicode 前缀、同源多次改名、交换、重名及未知标识符的 172/172 个程序在指定 JVM、前版 Rust 与候选中逐项对照。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-paged-copy-oracle/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ca8ca412e7b6b8be3b8cf7f1e2867e11a0d6c1fac369e7a4bb8fd61561685786"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 交互与库导入名称恢复版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ad6822fe8271aa632a6bc8313da9c6bb2acf0b1aa82a538086a16889e407e985"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-mcu-full-internal",
+      "title": "0.3.0 交互与库导入名称恢复版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c2f186b2786edc2c4c711793fd14524c2621d8e5522f9db0b54c2fd379121bb2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-mcu-full",
+      "title": "0.3.0 交互与库导入名称恢复版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a2e6e3cbc50f194d3a1479ad2b85f37539f5707dc8b9448eddea80995f7c04ef"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-cortex-m7-qemu",
+      "title": "0.3.0 交互与库导入名称恢复版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "28d32b769b502b7ae842798fce6fa198c4381ea8af4ab8ee2e4ac590ce53acfa"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-paged-copy-m7-full",
+      "title": "验证 Cortex-M7 分页导入表的故障恢复",
+      "detail": "Cortex-M7 16 MiB 堆仿真，完成 9/9 个分页导入与原 VM 恢复场景。按页存储的实际分配分别遭遇单次和持续拒绝，原 VM 保留绑定并可重复提交。单次拒绝另核对具体出错位置。逐例验证退出后活跃堆归零和最终栈保护。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-paged-copy-m7-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "09a6b13f132794bf318ad8454e8320ee98b45906013c6dcc0ad0c9fbfa882445"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-paged-copy-m7-small",
+      "title": "验证 Cortex-M7 分页导入表的故障恢复",
+      "detail": "Cortex-M7 1 MiB 堆仿真，完成 9/9 个分页导入与原 VM 恢复场景。按页存储的实际分配分别遭遇单次和持续拒绝，原 VM 保留绑定并可重复提交。单次拒绝另核对具体出错位置。逐例验证退出后活跃堆归零和最终栈保护。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-paged-copy-m7-small/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5084b86f3381ae76dcaf3f13405bdcb99482b3d456ffba9cebf5b576edd69065"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-paged-copy-cost",
+      "title": "测量按页复制与有序追加修订的时间和内存",
+      "detail": "两颗逻辑 CPU 的 180 次运行记录整次 VM 提交的请求数、累计字节、相对入口的峰值和线程时间。完整 rnrs 导入的峰值中位数从 231,346 变为 143,474 字节，累计申请从 384,782 变为 341,846 字节。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-paged-copy-cost/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "204c9b5b49d530959792788a70fa9e933eaa44d274a632f44058a370c6268d7d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-paged-storage-recovery",
+      "title": "复验导入表分页存储的实际分配拒绝",
+      "detail": "交互 VM 通过 only、prefix 和 rename 解析标准库。在两种宿主配置按真实调用栈选择分页导入表的分配，112 次单次或持续拒绝均返回资源错误，重新读取原绑定及重试导入成功。会话元数据树的故障仍单独跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-paged-storage-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d9a3ea918cdf9868ddf67aa754f237349676b7a3fdcdb98fa5e16064022376a1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-paged-storage-cost",
+      "title": "测量分页导入表的时间与内存成本",
+      "detail": "两颗逻辑 CPU 的 180 次运行记录整次 VM 提交的请求数、累计字节、相对入口的峰值和线程时间。完整 rnrs 导入的峰值中位数从 231,346 变为 142,394 字节，累计申请从 384,782 变为 432,734 字节。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-paged-storage-cost/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c861f841dfd7055b394dcf310884178ff8ad2132c2ef65284c7c51690033978c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-tree-node-before",
+      "title": "定位公开导入操作中无法恢复的树节点分配",
+      "detail": "在两种库配置的交互 VM 中，通过 only、prefix、rename 和只读程序观测实际分配。使用带符号调用栈分别定位会话元数据复制、导入表复制和库绑定插入的树节点，108 组分配追踪与故障场景中有 72 次单次或持续拒绝导致进程中止。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-tree-node-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fc8046b3b3a4d60d88b3204dc5093727f4d9232b630ffcba88dae5f37efb0ef0"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 交互与库导入名称恢复版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "00be79e829c4fe65bbb5811647baeb2aac582b3dd2fb35a7b41d3f36b0998f17"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9870d425f2ac7e07907fd8245f0b04bf90acce0541ca53b69aa4cf2f51fc970a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 交互与库导入名称恢复版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "62199aa39e8f0fd9f429eced145a5efeefed380183d2d254959d58e420e6cad2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 37,025 / 33,966 条 MIR 调用。114 项源码位置检查通过，另对 41 个来源元数据、Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e8e01a370c168f688e03232441cd7a877a932ae21727d0a8426f246bc522cff1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-sdk",
+      "title": "交付0.3.0 交互与库导入名称恢复版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c6592dda668c023c9d8c2ca67ca2a75b7685d2b0e093d4008d9fe6739e605f11"
+    },
     {
       "id": "power-strict-e97107c-r01-import-phase-integration-queue",
       "title": "安排共享相位源码接入",

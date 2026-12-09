@@ -1,5 +1,11 @@
 # JVM 对标与 Rust 验收交接
 
+## 分页导入表的低内存恢复
+
+`only`、`prefix` 和 `rename` 在 std 和 no_std 下经真实分配调用栈逐次核对，分页存储的 336 次单次或持续拒绝全部返回资源错误。原会话继续读取旧绑定并成功重试。旧实现中已确认有 24 次导入表复制和 24 次库绑定插入在拒绝分配时中止。会话元数据复制另有 24 次中止，继续在 T04-04 跟踪。[故障基线](evidence/power-strict-e97107c-r01-import-tree-node-before/report.json) · [分页存储验收](evidence/power-strict-e97107c-r01-import-paged-copy-recovery/report.json)
+
+在两颗逻辑 CPU 共 180 次测量中，同一交互 VM 完整导入 `(rnrs)` 的峰值新增内存中位数由 231,346 降到 143,474 字节，累计请求由 384,782 降至 341,846 字节。指定 JVM、旧版和修订版 Rust 逐项对照 172 个程序。远端 std 与 no_std 分别通过 3,594 与 3,014 项，1 MiB 和 16 MiB 的 Cortex-M7 仿真各通过 9 项。当前构建根按源码摘要依次接入导入相位和分页导入表。[成本测量](evidence/power-strict-e97107c-r01-import-paged-copy-cost/report.json) · [候选验收](evidence/power-strict-e97107c-r01-import-paged-copy-candidate/report.json) · [接入排程](evidence/power-strict-e97107c-r01-import-paged-copy-integration-queue/report.json)
+
 ## 库的导入相位与低内存恢复
 
 指定 JVM 的实现目录由 Rust 根目录下的 `compat/current-jvm-source.json` 解析为 `../languages/parrot-scheme-jvm`。本轮使用该仓库的 `e97107c7`。在交互式 VM 已保留 53,953 位相位整数的条件下，再导入一个普通过程时，修订前每次都要复制这个整数。修订后常用相位使用静态值，自定义相位共享不可变存储。新增相位确实需要分配时，内存不足会返回资源错误，原 VM 可以重试。30 个故障与对照场景全部通过，旧版在相同场景中有 16 次进程中止。[宿主验证](evidence/power-strict-e97107c-r01-import-phase-recovery/report.json)

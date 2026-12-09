@@ -41,7 +41,7 @@ fn io_libraries_share_section_eight_condition_bindings() {
         let exports = bindings(library);
         let mut shared = 0;
         let mut ports_only = 0;
-        for (name, binding) in &ports {
+        for (name, binding) in ports.iter() {
             if name.starts_with("&i/o") || name.starts_with("i/o-") || name.starts_with("make-i/o-")
             {
                 if name.contains("encoding") || name.contains("decoding") {
