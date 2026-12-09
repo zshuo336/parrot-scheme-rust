@@ -832,10 +832,42 @@ async fn reserve_input_values_sliced<'a>(
 }
 
 async fn reserve_input_nodes_sliced<'a>(
-    mut roots: impl Iterator<Item = &'a RuntimeDatum>,
+    roots: impl Iterator<Item = &'a RuntimeDatum>,
     budget: &crate::resources::ResourceBudget,
     cancellation: &crate::Cancellation,
     steps: core::num::NonZeroUsize,
+) -> Result<()> {
+    walk_input_nodes(roots, Some(budget), cancellation, steps, |datum| {
+        let (bytes, work) = match datum {
+            RuntimeDatum::Number(number) => {
+                let bytes = number.bytes() as u64;
+                (bytes.saturating_mul(4), 1 + bytes.div_ceil(4))
+            }
+            RuntimeDatum::String(text) | RuntimeDatum::Symbol(text) => {
+                ((text.len() as u64).saturating_mul(4), text.len() as u64)
+            }
+            RuntimeDatum::Bytevector(bytes) => {
+                ((bytes.len() as u64).saturating_mul(3), bytes.len() as u64)
+            }
+            RuntimeDatum::List(items, _) | RuntimeDatum::Vector(items) => (
+                (items.len() as u64)
+                    .saturating_mul(core::mem::size_of::<RuntimeDatum>() as u64)
+                    .saturating_mul(3),
+                1,
+            ),
+            _ => (0, 1),
+        };
+        budget.reserve(bytes.saturating_add(128), 0, 0, work.max(1))
+    })
+    .await
+}
+
+async fn walk_input_nodes<'a>(
+    mut roots: impl Iterator<Item = &'a RuntimeDatum>,
+    stack_budget: Option<&crate::resources::ResourceBudget>,
+    cancellation: &crate::Cancellation,
+    steps: core::num::NonZeroUsize,
+    mut visit: impl FnMut(&RuntimeDatum) -> Result<()>,
 ) -> Result<()> {
     enum InputFrame<'a> {
         Items(core::slice::Iter<'a, RuntimeDatum>),
@@ -843,12 +875,14 @@ async fn reserve_input_nodes_sliced<'a>(
     }
     let mut pending = Vec::new();
     let reserve_stack = |pending: &mut Vec<InputFrame<'_>>, count: usize| -> Result<()> {
-        budget.reserve(
-            (count * core::mem::size_of::<InputFrame<'_>>()) as u64,
-            0,
-            0,
-            count as u64,
-        )?;
+        if let Some(budget) = stack_budget {
+            budget.reserve(
+                (count * core::mem::size_of::<InputFrame<'_>>()) as u64,
+                0,
+                0,
+                count as u64,
+            )?;
+        }
         pending
             .try_reserve(count)
             .map_err(|_| Error::allocation_failed("Compiler input work allocation failed"))
@@ -880,26 +914,7 @@ async fn reserve_input_nodes_sliced<'a>(
                 datum
             }
         };
-        let (bytes, work) = match datum {
-            RuntimeDatum::Number(number) => {
-                let bytes = number.bytes() as u64;
-                (bytes.saturating_mul(4), 1 + bytes.div_ceil(4))
-            }
-            RuntimeDatum::String(text) | RuntimeDatum::Symbol(text) => {
-                ((text.len() as u64).saturating_mul(4), text.len() as u64)
-            }
-            RuntimeDatum::Bytevector(bytes) => {
-                ((bytes.len() as u64).saturating_mul(3), bytes.len() as u64)
-            }
-            RuntimeDatum::List(items, _) | RuntimeDatum::Vector(items) => (
-                (items.len() as u64)
-                    .saturating_mul(core::mem::size_of::<RuntimeDatum>() as u64)
-                    .saturating_mul(3),
-                1,
-            ),
-            _ => (0, 1),
-        };
-        budget.reserve(bytes.saturating_add(128), 0, 0, work.max(1))?;
+        visit(datum)?;
         match datum {
             RuntimeDatum::List(items, tail) => {
                 reserve_stack(&mut pending, 1 + usize::from(tail.is_some()))?;
@@ -1093,6 +1108,29 @@ fn compile_with_imports(
         executor,
     ))
 }
+async fn collect_identifiers_sliced(
+    forms: &[RuntimeDatum],
+    names: &mut OrderedBindings<String, ()>,
+    expansion: &Expansion,
+    steps: core::num::NonZeroUsize,
+) -> Result<()> {
+    walk_input_nodes(
+        forms.iter(),
+        expansion.budget.as_ref(),
+        &expansion.cancellation,
+        steps,
+        |datum| {
+            if let RuntimeDatum::Symbol(name) = datum {
+                if names.get(name).is_none() {
+                    names.insert_owned(Compiler::copy_mark_text(name)?, ())?;
+                }
+            }
+            Ok(())
+        },
+    )
+    .await
+}
+
 async fn compile_with_imports_sliced(
     forms: &[RuntimeDatum],
     limits: &Limits,
@@ -1216,40 +1254,14 @@ async fn compile_with_imports_sliced(
                 .import_record(name, binding, &mut c.record_scopes[0], c.expansion)?;
         }
     }
-    fn identifiers(d: &RuntimeDatum, names: &mut OrderedBindings<String, ()>) -> Result<()> {
-        match d {
-            RuntimeDatum::Symbol(s) => {
-                if names.get(s).is_none() {
-                    names.insert_owned(Compiler::copy_mark_text(s)?, ())?;
-                }
-            }
-            RuntimeDatum::List(xs, tail) => {
-                for x in xs {
-                    identifiers(x, names)?;
-                }
-                if let Some(t) = tail {
-                    identifiers(t, names)?;
-                }
-            }
-            RuntimeDatum::Vector(xs) => {
-                for x in xs {
-                    identifiers(x, names)?;
-                }
-            }
-            _ => {}
-        }
-        Ok(())
-    }
-    for form in forms {
-        identifiers(form, &mut c.identifiers)?;
-    }
+    collect_identifiers_sliced(forms, &mut c.identifiers, c.expansion, steps).await?;
     if expression {
         c.expr(0, &syntax[0], true, 0)?;
     } else {
         c.body_region_sliced(0, &syntax, false, steps).await?;
     }
     c.emit(0, Op::Return)?;
-    c.validate_frozen()?;
+    c.validate_frozen(steps).await?;
     if interactive {
         let next = InteractionBindings {
             imports: c.imports.take().unwrap_or_default(),

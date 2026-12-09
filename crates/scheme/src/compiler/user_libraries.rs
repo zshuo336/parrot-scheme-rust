@@ -612,9 +612,16 @@ impl Compiler<'_> {
         }
         Ok(())
     }
-    pub(super) fn validate_frozen(&self) -> Result<()> {
+    pub(super) async fn validate_frozen(&self, steps: core::num::NonZeroUsize) -> Result<()> {
+        self.expansion.cancellation.check()?;
+        if self.realm.frozen.is_empty() {
+            return Ok(());
+        }
+        let mut slice = CompileSlice::new(steps);
         for function in &self.functions {
+            slice.step(&self.expansion.cancellation).await?;
             for op in function.code.iter() {
+                slice.step(&self.expansion.cancellation).await?;
                 if let Op::Set(slot) = op {
                     if self.realm.frozen.contains(slot) {
                         return Err(error("Cannot assign exported library binding"));

@@ -460,3 +460,88 @@ fn wide_input_preflight_yields_before_publishing_an_expansion_epoch() {
     assert!(result.is_ok(), "{:?}", result.err());
     assert_eq!(expansion.epoch, 15);
 }
+
+#[test]
+fn identifier_walk_yields_and_preserves_vector_and_dotted_names_on_retry() {
+    use core::{
+        future::Future,
+        num::NonZeroUsize,
+        pin::pin,
+        task::{Context, Poll, Waker},
+    };
+    let forms = [RuntimeDatum::List(
+        vec![RuntimeDatum::Vector(vec![
+            RuntimeDatum::symbol("head");
+            128
+        ])],
+        Some(Box::new(RuntimeDatum::symbol("tail"))),
+    )];
+    let expansion = Expansion::default();
+    let width = NonZeroUsize::new(8).unwrap();
+    let mut names = OrderedBindings::default();
+    {
+        let mut future = pin!(collect_identifiers_sliced(
+            &forms, &mut names, &expansion, width
+        ));
+        let mut cx = Context::from_waker(Waker::noop());
+        assert!(future.as_mut().poll(&mut cx).is_pending());
+        expansion.cancellation.cancel();
+        assert!(
+            matches!(future.as_mut().poll(&mut cx), Poll::Ready(Err(e)) if e.kind == ErrorKind::Cancelled)
+        );
+    }
+    assert!(names.get("head").is_some());
+    assert!(names.get("tail").is_none());
+    expansion.cancellation.reset_owned();
+    crate::arithmetic_slice::finish(collect_identifiers_sliced(
+        &forms, &mut names, &expansion, width,
+    ))
+    .unwrap();
+    assert_eq!(
+        names
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect::<Vec<_>>(),
+        ["head", "tail"]
+    );
+}
+
+#[test]
+fn frozen_scan_yields_and_checks_a_late_assignment_after_retry() {
+    use core::{
+        future::Future,
+        num::NonZeroUsize,
+        pin::pin,
+        task::{Context, Poll, Waker},
+    };
+    let limits = Limits::default();
+    let mut expansion = Expansion::default();
+    let mut c = compiler(&limits, &mut expansion);
+    c.realm.freeze_name("protected", c.expansion).unwrap();
+    c.functions[0].code = vec![Op::Pop; 128].into();
+    c.functions.push(Function {
+        code: vec![Op::Set("protected".into())].into(),
+        ..Function::default()
+    });
+    let width = NonZeroUsize::new(8).unwrap();
+    {
+        let mut future = pin!(c.validate_frozen(width));
+        let mut cx = Context::from_waker(Waker::noop());
+        assert!(future.as_mut().poll(&mut cx).is_pending());
+        c.expansion.cancellation.cancel();
+        assert!(
+            matches!(future.as_mut().poll(&mut cx), Poll::Ready(Err(e)) if e.kind == ErrorKind::Cancelled)
+        );
+    }
+    c.expansion.cancellation.reset_owned();
+    for steps in [width, NonZeroUsize::MAX] {
+        let error = crate::arithmetic_slice::finish(c.validate_frozen(steps)).unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Compile);
+        assert_eq!(
+            error.message.as_str(),
+            "Cannot assign exported library binding"
+        );
+    }
+    c.functions[1].code = vec![Op::Set("local".into())].into();
+    crate::arithmetic_slice::finish(c.validate_frozen(width)).unwrap();
+}
