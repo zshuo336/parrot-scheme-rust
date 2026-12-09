@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-08T23:59:55.861105+00:00",
-  "scope_change": "新增小步 T00-04.483。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "updated": "2026-12-09T00:14:36.689379+00:00",
+  "scope_change": "新增小步 T04-04.700。更新小步 0。移除 0，父任务新增及移除均为 0。",
   "headline": "逐项核对当前发行包的 19 道软件检查",
   "current_task_id": "T06-04",
-  "current_detail": "Reader 与模型 版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "current_detail": "Reader 与模型 版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,279 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-log-f9c4ca8-r01-log-m7",
+      "title": "在 32 位 Cortex-M7 仿真核对复数换底",
+      "detail": "Cortex-M7 原样固件通过 27/27 个基础场景，复数换底的两个上游程序通过 2/2 个。退出状态为 0。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-log-m7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eb722d7df1a7ef59fd3c6c6464ba06b0d948c3ae539077fe55f05ede804421b1"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-executionwaitkit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "执行身份与宿主等待 版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-executionwaitkit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "11cf27b755c768b1a6c51ddd6e48449318eb58b4b16089edaf2d5b27261f1a56"
+    },
+    {
+      "id": "jvm-library-phases-worktree-r01-executionwaitkit-soak",
+      "title": "从执行身份与宿主等待 版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-library-phases-worktree-r01-executionwaitkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5ffca1880ade8d85757be275268d0071ce3563425b4c33212894747fcb24ef37"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-log-bits",
+      "title": "核对复数换底在二进制阈值、下溢及分支切线的位型",
+      "detail": "覆盖 12 组二进制指数的 156 个换底表达式。逐分量比较 binary64 位型，保留正负零与无穷，NaN 按数值类别比较。有差异的指数组数为 0。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-log-bits/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a7d82b86fbf0e7b4f42b18a756d4dca540a492768b3fec5b1550eda44a84efb3"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-log-quality",
+      "title": "核对复数换底修订的最低 Rust 版本与静态检查",
+      "detail": "Reader 改动通过格式检查、Rust 1.85 的 std/no_std 构建和两种配置的全目标 Clippy。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-log-quality/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "26528329e7d485f9e89b85290b992f27ec192b79445e517d01fc06923e2c6a18"
+    },
+    {
+      "id": "jvm-model-81b58b4-r01-stream-standard",
+      "title": "在同源码注册 493 项 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-81b58b4-r01-stream-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4bdc7eacfc462712c27789ccb208e559d768a275343596dcfe4b31c3222a9339"
+    },
+    {
+      "id": "jvm-model-81b58b4-r01-stream-migration",
+      "title": "复验流式 Reader 的 4,631 项迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-81b58b4-r01-stream-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a283770e738056f837d0bcc1eb8484f1e1d81c5f2a7d9534347335f7a8fc665e"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-log-focus",
+      "title": "对齐接近 1 的复数换底、负实轴与多尺度分量",
+      "detail": "两种配置各通过 5 项从 Java 自动提取的换底对数断言。接近 1 时保留三阶项，除法完成后分别舍入实部和虚部，有符号零保留负实轴的方向。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-log-focus/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8387d066f3882440707d59ea93fe0d0ec68cc131dfe53430d4bb8bdecbbb2c3b"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-rust-before",
+      "title": "复现接近 1 的复数换底失真",
+      "detail": "旧 Rust 两项新增用例均未达到上游期望，超小位移的中间舍入影响了对数商和分支切线结果。源程序、失败输出和退出状态已保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-rust-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "99e7b859382f33dbe166eca98e9ab59d9e4e1eba4f5da0572b9d193dc7676c9c"
+    },
+    {
+      "id": "jvm-model-81b58b4-r01-stream-std",
+      "title": "逐名核对流式 Reader 的 std 工作区回归",
+      "detail": "自动测试 3527/3527 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-81b58b4-r01-stream-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "714f06ff8e7d223f2a3a6a4303906896cd6817ffb738639c7d0563cc7eb4c59e"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-snapshot",
+      "title": "核对复数对数上游的源码、方法与独立语料",
+      "detail": "已核对 f9c4ca8 的 600 份文件，11 份修改，新增 1 份。两个新增 JUnit 方法和两个共享程序覆盖极小复数位移、换底对数及负实轴两侧的符号。独立确定性补丁保留了这些上游计算变更。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-snapshot/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "72818681611f706b1ff3ce59c2503db60060bddd109f61bdf1bf6834e5cd27e6"
+    },
+    {
+      "id": "jvm-model-81b58b4-r01-stream-core",
+      "title": "逐名核对流式 Reader 的 core 工作区回归",
+      "detail": "自动测试 2950/2950 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-81b58b4-r01-stream-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3328ecc89380569df7147702b30c8c897ee313bce125336f3948dd66dc2294a7"
+    },
+    {
+      "id": "jvm-model-81b58b4-r01-stream-m7",
+      "title": "在 MCU 基础固件验证流式输入重试",
+      "detail": "采用借用名称构造器的原样固件在 Cortex-M7 的 1 MiB 仿真堆完成 14 项，流缓冲分配失败后读回 42、71。栈保护完整，销毁后存活堆为零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-81b58b4-r01-stream-m7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "23cb25307ac2b40140cc9a824cc424658d0a49eaa9b6666f96ba9bae12577864"
+    },
+    {
+      "id": "jvm-model-81b58b4-r01-stream-quality",
+      "title": "核对增量 Reader 修订的最低 Rust 版本与静态检查",
+      "detail": "Reader 改动通过格式检查、Rust 1.85 的 std/no_std 构建和两种配置的全目标 Clippy。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-81b58b4-r01-stream-quality/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "26e8776e264a4d9d7ad652cf65af434d4633567c3e5915eba90d0ba7ebb622a8"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-modelreaderkit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "Reader 与模型 版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-modelreaderkit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "086a37bc382d7d79a74a73599f1f9c2fe08e456b6fb768d25b263c5744abb1be"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-modelreaderkit-mcu-full-internal",
+      "title": "Reader 与模型 版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-modelreaderkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d08e045a027e4074dce20634f8c55363990e8a329bf8efdf140ab06e3f5dde73"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-modelreaderkit-mcu-full",
+      "title": "Reader 与模型 版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-modelreaderkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5b70b74d674b81a52414674b61d5464b34a4b21433f6f9072ab34a2d537bb192"
+    },
+    {
+      "id": "jvm-model-e1548c3-r01-modelreaderkit-cortex-m7-qemu",
+      "title": "Reader 与模型 版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-e1548c3-r01-modelreaderkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b6f8b3bc5c3bd2588f626e3e5919806253b55c675f3abab7178691857cfa7962"
+    },
+    {
+      "id": "jvm-model-81b58b4-r01-borrowed-stream-recovery",
+      "title": "分别核验借用名称的正文与共享句柄",
+      "detail": "借用名称的 Reader 构造器可在正文复制或句柄分配被拒时返回 Resource。保留原有 Into<String> 入口，Cortex-M 示例使用新的借用入口。两个配置合计 24 个拒绝与重试场景通过，含 12 个构造器场景。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-81b58b4-r01-borrowed-stream-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8e53abfe485abf5482d27fb86b506a305910ad7eaa9f589eb59ce5457f64a517"
+    },
+    {
+      "id": "jvm-model-81b58b4-r01-stream-source-recovery",
+      "title": "增量 Reader 的来源名称可报告分配失败",
+      "detail": "两种 Rust 配置下，增量 Reader 的来源名称、起始缓冲区、字符串和符号各通过单次与持续拒绝，共 16 个场景。名称分配失败返回 Resource，随后从同一输入起点读到 42，来源名和字节范围正确。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-81b58b4-r01-stream-source-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ff311bd4ab5763ed2d03e64644bc8f6d573dc8aadb8fb13f430d91a7ee6d58f2"
+    },
+    {
+      "id": "jvm-model-81b58b4-r01-stream-source-before",
+      "title": "复现增量 Reader 创建来源名称时的分配失败",
+      "detail": "在增量 Reader 的公开构造入口，将已经持有的 String 转成共享来源名称时，单次和持续拒绝都导致进程中止。输入还未开始消费，原始子进程输出已保存。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-81b58b4-r01-stream-source-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "25787aceaebe4d44117e1992b265e87711c95d5598f5dea5fdb60cc98841aa72"
+    },
     {
       "id": "jvm-model-81b58b4-r01-accepted",
       "title": "核实异常模型版的语言基线和差分证据",
