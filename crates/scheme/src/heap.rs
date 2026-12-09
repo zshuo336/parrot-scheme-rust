@@ -341,7 +341,7 @@ impl Heap {
     }
     pub fn get(&self, value: &Value) -> Result<&Object> {
         self.get_optional(value)
-            .ok_or_else(|| Error::new(ErrorKind::Type, "Unexpected value type"))
+            .ok_or_else(|| Error::try_message(ErrorKind::Type, "Unexpected value type"))
     }
     pub(crate) fn get_optional(&self, value: &Value) -> Option<&Object> {
         if let Value::Object(id) = value {

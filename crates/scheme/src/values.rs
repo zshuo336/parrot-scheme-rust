@@ -153,7 +153,10 @@ impl Roots {
     }
     pub(crate) fn get(&self, root: &Root) -> Result<Value> {
         if !Arc::ptr_eq(&self.owner, &root.owner) {
-            return Err(Error::new(ErrorKind::State, "Value belongs to another VM"));
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Value belongs to another VM",
+            ));
         }
         Ok(self.owner.lock().value(root.slot).clone())
     }

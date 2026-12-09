@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 宿主类型令牌与引用恢复
+
+宿主引用修订在 std 与 no_std 各通过 12 个内存拒绝场景。同一源码通过工作区 3,533 与 2,956 项、4,633 个迁移断言、493 项 R6RS 义务、1,374 个共享程序及 Cortex-M7 仿真 29 项。 [合批验收](evidence/jvm-log-f9c4ca8-r01-hostref-accepted/report.json) · [原始故障](evidence/jvm-log-f9c4ca8-r01-hostref-type-before/report.json) · [恢复验证](evidence/jvm-log-f9c4ca8-r01-hostref-recovery/report.json)
+
 ## 嵌套列表组成的宽向量
 
 嵌套向量预读修订通过 std 3,532 项、no_std 2,955 项、4,633 个迁移断言、493 项 R6RS 义务和 1,374 个共享程序。1 MiB Cortex-M7 仿真 20 组输入的容量与回收复验一致。32,768 项嵌套向量消除了五次大块扩容，两个 CPU 上最长片 CPU 用时中位数均降低。平坦字符串的部分样本用时增加，主机时延和仿真容量分别记录。 [合批验收](evidence/jvm-log-f9c4ca8-r01-nested-window-accepted/report.json) · [逐片线程计时](evidence/jvm-log-f9c4ca8-r01-nested-window-thread-clock/report.json) · [仿真内存复验](evidence/jvm-log-f9c4ca8-r01-nested-window-m7/report.json)

@@ -5665,3 +5665,68 @@ fn borrowed_submission_and_inspection_names_recover_after_denial() {
     call(&mut vm).unwrap();
     assert_eq!(vm.eval("(+ kept 1)").unwrap().values, ["42"]);
 }
+
+#[test]
+fn host_type_and_reference_errors_survive_allocation_denial() {
+    const NAME: &str = "host_type_and_reference_errors_survive_allocation_denial";
+    const CHILD: &str = "PARROT_SCHEME_REFERENCE_ERROR";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &[
+                "token", "invalid", "foreign", "export", "object", "other-vm",
+            ],
+        );
+        return;
+    };
+    let site = allocation_mode(&mode);
+    let mut vm = Vm::default();
+    let old = HostType::<u64>::new("typed-ref").unwrap();
+    let other = HostType::<u64>::new("typed-ref").unwrap();
+    let saved = old.wrap(41);
+    let root = vm.import_reference(saved.clone()).unwrap();
+    let number = vm.import_value(&Datum::Boolean(true), true).unwrap();
+    let object = vm
+        .import_value(&Datum::String("sample".into()), true)
+        .unwrap();
+    let mut another_vm = Vm::default();
+    let other_root = another_vm
+        .import_value(&Datum::Boolean(false), true)
+        .unwrap();
+    limit_injection_to_current_thread();
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = match site {
+        "token" => HostType::<u64>::new("typed-ref").map(drop),
+        "invalid" => HostType::<u64>::new("").map(drop),
+        "foreign" => other.unwrap(&saved).map(|_| ()),
+        "export" => vm.export_reference(&number).map(drop),
+        "object" => vm.export_reference(&object).map(drop),
+        "other-vm" => vm.export_reference(&other_root).map(drop),
+        _ => unreachable!(),
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result.unwrap_err();
+    let expected = match site {
+        "token" => ErrorKind::Resource,
+        "invalid" => ErrorKind::Range,
+        "other-vm" => ErrorKind::State,
+        _ => ErrorKind::Type,
+    };
+    assert_eq!(error.kind, expected);
+    assert!(FAILED_BYTES.load(Ordering::Relaxed) > 0);
+    if site != "token" || mode.ends_with(":persistent") {
+        assert!(error.message.is_empty());
+    } else {
+        assert_eq!(error.message, "Host reference type token allocation failed");
+    }
+    assert!(!other.accepts(&saved));
+    assert_eq!(
+        *old.clone()
+            .unwrap(&vm.export_reference(&root).unwrap())
+            .unwrap(),
+        41
+    );
+    assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
+    assert!(HostType::<u64>::new("typed-ref").is_ok());
+}

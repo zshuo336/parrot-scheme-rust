@@ -62,7 +62,7 @@ pub enum Kind {
 #[derive(Clone)]
 enum Check {
     Value(Kind, usize),
-    Reference(Arc<String>),
+    Reference(triomphe::Arc<str>),
 }
 
 #[derive(Clone)]
@@ -79,7 +79,7 @@ impl Schema {
     pub fn description(&self) -> SchemaDescription<'_> {
         match &self.0 {
             Check::Value(kind, limit) => SchemaDescription::Value(*kind, *limit),
-            Check::Reference(identity) => SchemaDescription::HostReference(identity.as_str()),
+            Check::Reference(identity) => SchemaDescription::HostReference(identity),
         }
     }
 

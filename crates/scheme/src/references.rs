@@ -1,9 +1,9 @@
 use crate::{Error, ErrorKind, NativeContext, Result, Root, Vm, heap::Object};
-use alloc::{string::String, sync::Arc};
+use alloc::sync::Arc;
 use core::{any::Any, fmt, marker::PhantomData};
 
 pub struct HostType<T: Send + Sync + 'static> {
-    pub(crate) identity: Arc<String>,
+    pub(crate) identity: triomphe::Arc<str>,
     payload: PhantomData<fn() -> T>,
 }
 impl<T: Send + Sync + 'static> Clone for HostType<T> {
@@ -23,13 +23,17 @@ impl<T: Send + Sync + 'static> HostType<T> {
                 .bytes()
                 .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'.' || b == b'-')
         {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Range,
                 "Invalid host reference type name",
             ));
         }
         Ok(Self {
-            identity: Arc::new(name.into()),
+            identity: triomphe::Arc::try_from_header_and_str((), name)
+                .map_err(|_| {
+                    Error::allocation_failed("Host reference type token allocation failed")
+                })?
+                .into(),
             payload: PhantomData,
         })
     }
@@ -40,11 +44,11 @@ impl<T: Send + Sync + 'static> HostType<T> {
         }))
     }
     pub fn accepts(&self, value: &HostReference) -> bool {
-        Arc::ptr_eq(&self.identity, &value.0.identity)
+        triomphe::Arc::ptr_eq(&self.identity, &value.0.identity)
     }
     pub fn unwrap<'a>(&self, value: &'a HostReference) -> Result<&'a T> {
         if !self.accepts(value) {
-            return Err(Error::new(
+            return Err(Error::try_message(
                 ErrorKind::Type,
                 "Wrong host reference type token",
             ));
@@ -53,18 +57,18 @@ impl<T: Send + Sync + 'static> HostType<T> {
             .0
             .payload
             .downcast_ref()
-            .ok_or_else(|| Error::new(ErrorKind::State, "Invalid host payload"))
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "Invalid host payload"))
     }
 }
 struct Reference {
-    identity: Arc<String>,
+    identity: triomphe::Arc<str>,
     payload: Arc<dyn Any + Send + Sync>,
 }
 #[derive(Clone)]
 pub struct HostReference(Arc<Reference>);
 impl HostReference {
-    pub(crate) fn has_type(&self, token: &Arc<String>) -> bool {
-        Arc::ptr_eq(token, &self.0.identity)
+    pub(crate) fn has_type(&self, token: &triomphe::Arc<str>) -> bool {
+        triomphe::Arc::ptr_eq(token, &self.0.identity)
     }
     pub fn type_name(&self) -> &str {
         &self.0.identity
@@ -94,7 +98,10 @@ impl Vm {
     pub fn export_reference(&self, value: &Root) -> Result<HostReference> {
         match self.heap.get(&self.roots.get(value)?)? {
             Object::HostReference(reference) => Ok(reference.clone()),
-            _ => Err(Error::new(ErrorKind::Type, "Expected host reference")),
+            _ => Err(Error::try_message(
+                ErrorKind::Type,
+                "Expected host reference",
+            )),
         }
     }
 }

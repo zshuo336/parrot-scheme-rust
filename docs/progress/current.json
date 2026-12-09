@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T01:32:01.836832+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.739。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
-  "current_task_id": "T06-04",
-  "current_detail": "宿主来源名版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "updated": "2026-12-09T01:44:59.955127+00:00",
+  "scope_change": "新增小步 T04-04.729。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "合批验收宿主类型令牌与引用错误恢复",
+  "current_task_id": "T04-04",
+  "current_detail": "宿主引用修订在 std 与 no_std 各通过 12 个内存拒绝场景。同一源码通过工作区 3,533 与 2,956 项、4,633 个迁移断言、493 项 R6RS 义务、1,374 个共享程序及 Cortex-M7 仿真 29 项。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,123 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-log-f9c4ca8-r01-hostref-accepted",
+      "title": "合批验收宿主类型令牌与引用错误恢复",
+      "detail": "宿主引用修订在 std 与 no_std 各通过 12 个内存拒绝场景。同一源码通过工作区 3,533 与 2,956 项、4,633 个迁移断言、493 项 R6RS 义务、1,374 个共享程序及 Cortex-M7 仿真 29 项。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-hostref-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ae63058fa70f1f4663771a45594c3bb34c967bbab0e309a5e3e7ff08c9c07f65"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-hostref-differential",
+      "title": "核对宿主引用修订与 JVM 的共享程序",
+      "detail": "差分 1374/1374 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-hostref-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2bb746b10d06d1be1fd3e64cdf74eb3d587a16b5302624e417fcb6e6fefd5027"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-hostref-standard",
+      "title": "复核宿主引用修订后的规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-hostref-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "df263389a4b62082c79db6dceeb11831cc91070917f7390f540b87213c2d1875"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-hostref-migration",
+      "title": "复核宿主引用修订后的 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-hostref-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b47da1367f4a237998c84cd4b8b693cf03f1ef3aa4f85e95e23d527e7431f76f"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-hostref-core",
+      "title": "逐名复核宿主引用修订后的 core 工作区",
+      "detail": "自动测试 2956/2956 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-hostref-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fe373bd57be78f8c583fe2c03f235c3e0ac70c9677aa5c55b77d6b60acc3d39f"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-hostref-std",
+      "title": "逐名复核宿主引用修订后的 std 工作区",
+      "detail": "自动测试 3533/3533 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-hostref-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a81af5f426b3ddb88b5be1ffc7e3a4b66f41d0c030076943fd7e2862f059011d"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-retired-cargo-cache-hostref",
+      "title": "释放历史候选的调试库中间文件",
+      "detail": "清理 158 个已停用至少 48 小时的候选中的 11,474 个 Rust debug 库中间文件，按文件系统实际分配块计 34.47 GiB。仅处理独占 Cargo 锁、无活动进程且无其它硬链接的 rmeta 与 rlib。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-retired-cargo-cache-hostref/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fb6d8ef1668838a5fd2229928c07bbe7ae55f9833af651415a9fab650ba6232b"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-hostref-m7",
+      "title": "在 32 位 Cortex-M7 仿真复验宿主类型令牌与引用修订的完整库固件",
+      "detail": "Cortex-M7 原样固件通过 27/27 个基础场景，复数换底的两个上游程序通过 2/2 个。退出状态为 0。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-hostref-m7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1d5abf22fa92b97dfcb7281eb96d039ff99f865b9fb7591b930f9fecf026f149"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-hostref-recovery",
+      "title": "修复宿主令牌分配和引用诊断的进程中止",
+      "detail": "格式检查、最低 Rust 版本及两种配置的 Clippy 均通过。宿主名称、同名令牌、立即值、堆对象及跨 VM 引用经定向拒绝后仍可继续求值，两种配置各覆盖十二个子进程。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-hostref-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a9dc6e249df2621cab7f152d14cb7fd6202027ea15116862542ad56112a79887"
+    },
     {
       "id": "jvm-library-phases-worktree-r01-compilerinstallkit-gates-19",
       "title": "核对该源码版本的 19 道软件发行检查",
