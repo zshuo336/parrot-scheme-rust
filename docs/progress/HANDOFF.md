@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 输入状态检查遇到内存不足时的恢复
+
+Vm::inspect_input 的输入名称分配失败可以返回资源条件并重用同一 VM。两种故障模式在 std、no_std 均通过，完整工作区分别通过 3,537 和 2,960 项。4,633 个迁移断言、493 项规范义务和 1,374 个共享程序均已核验。 [合批验收](evidence/jvm-model-all-4944df6-r01-inspect-name-accepted/report.json) · [故障复现](evidence/jvm-model-all-4944df6-r01-inspect-name-before/report.json) · [修复验证](evidence/jvm-model-all-4944df6-r01-inspect-name-fixed/report.json)
+
 ## JVM 0.2.7 与完整附录 A 模型
 
 按指定 JVM 上游 4944df6 的 602 个文件核对语言基线。两版 JVM 各通过 1,446 个 JUnit 方法，Rust 核验 4,633 个迁移断言、493 条规范义务和 1,374 个双 VM 共享程序。官方模型的 338 个源行中，315 个指定终态全部通过 Rust 与 JVM 核对，22 个未指定，1 个发散。 [合批验收](evidence/jvm-model-all-4944df6-r01-accepted/report.json)

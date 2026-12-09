@@ -5621,7 +5621,11 @@ fn borrowed_submission_and_inspection_names_recover_after_denial() {
     const TEST: &str = "borrowed_submission_and_inspection_names_recover_after_denial";
     const CHILD: &str = "PARROT_SCHEME_BORROWED_ENTRY_NAME";
     let Ok(mode) = std::env::var(CHILD) else {
-        run_allocation_children(TEST, CHILD, &["submission", "inspect", "library"]);
+        run_allocation_children(
+            TEST,
+            CHILD,
+            &["submission", "inspect", "library", "input-status"],
+        );
         return;
     };
     let site = allocation_mode(&mode);
@@ -5637,6 +5641,11 @@ fn borrowed_submission_and_inspection_names_recover_after_denial() {
         );
     }
     let call = |vm: &mut Vm| -> parrot_scheme_rust::Result<()> {
+        if site == "input-status" {
+            let status = vm.inspect_input(&name, "(set! kept 99)")?;
+            assert_eq!(status, parrot_scheme_rust::InputStatus::Complete);
+            return Ok(());
+        }
         if site == "submission" {
             return vm.prepare_named(&name, "(set! kept 99)").map(drop);
         }

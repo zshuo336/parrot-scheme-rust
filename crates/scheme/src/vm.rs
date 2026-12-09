@@ -1593,7 +1593,7 @@ impl Vm {
         }
         self.admit_input_source(name, source)?;
         let mut reader = crate::DatumReader::from_text(
-            name,
+            crate::source_name::copy_name_text(name)?,
             source,
             self.limits.clone(),
             self.cancellation.clone(),
