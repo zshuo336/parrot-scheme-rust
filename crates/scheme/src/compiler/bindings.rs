@@ -101,7 +101,7 @@ impl Compiler<'_> {
         &mut self,
         f: usize,
         names: &[String],
-        values: &[Datum],
+        values: &[&Datum],
         body: &[Datum],
         tail: bool,
         depth: usize,
@@ -166,7 +166,7 @@ impl Compiler<'_> {
         &mut self,
         f: usize,
         names: &[String],
-        values: &[Datum],
+        values: &[&Datum],
         body: &[Datum],
         tail: bool,
         depth: usize,
@@ -207,7 +207,7 @@ impl Compiler<'_> {
                 let parent = if index == 0 { f } else { functions[index - 1] };
                 self.emit(parent, Op::Closure(id))?;
                 self.at_nesting(nesting + 2 * index + 1, |compiler| {
-                    compiler.expr(parent, &values[index], false, depth + 1)
+                    compiler.expr(parent, values[index], false, depth + 1)
                 })?;
                 self.emit(parent, Op::Call(1, if index == 0 { tail } else { true }))?;
             }

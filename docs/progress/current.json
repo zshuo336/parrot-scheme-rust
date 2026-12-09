@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T21:06:58.079850+00:00",
-  "scope_change": "新增小步 T06-04.1284。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "重建后执行全部 1380 个共享程序",
+  "updated": "2026-12-09T21:21:04.465211+00:00",
+  "scope_change": "新增小步 T06-04.1293。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "核验绑定初始化优化并排入构建根",
   "current_task_id": "T06-04",
-  "current_detail": "同一 JVM 快照、双补丁参考和当前 Rust 的两种差分入口均验收完成。常规全量入口实际执行 1380/1380，通过输出、返回值、错误类别和退出状态逐项对照。",
+  "current_detail": "编译三个绑定形式的源码优化已在独立构建机通过 3596 项 std、3016 项 no_std、4637 个迁移断言和 493 项 R6RS 义务。1380 个共享程序逐项一致。两份 Rust 文件与新索引待同组源码在独占锁内接入；端侧发行与真机仍保留独立验收。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,110 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-let-borrow-accepted",
+      "title": "核验绑定初始化优化并排入构建根",
+      "detail": "编译三个绑定形式的源码优化已在独立构建机通过 3596 项 std、3016 项 no_std、4637 个迁移断言和 493 项 R6RS 义务。1380 个共享程序逐项一致。两份 Rust 文件与新索引待同组源码在独占锁内接入；端侧发行与真机仍保留独立验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-borrow-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eba86e6fc4f71e6c12547d336c8f64b755d6a2469573fa13dcbcb8764604e2d7"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-borrow-standard",
+      "title": "核对绑定初始化修订的 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-borrow-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "19ed9a723d0ce0c9c2cf247a8bab14a753fbfb7c4e0bb63fd05c616ac0e2176f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-borrow-migration",
+      "title": "核对绑定初始化修订的迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-borrow-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9f0d521d1450281587ee9b63d42f4612dc55009e84d81c5eb326701924c8bac7"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-borrow-replay",
+      "title": "重放双补丁 JVM 已验收的 1380 个共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-borrow-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f155509d5b62e98ede000b67b3228cbde396fbc9d2bdfab360aa124eb4463e37"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-borrow-workspace-core",
+      "title": "核对绑定初始化修订的 core 工作区",
+      "detail": "自动测试 3016/3016 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-borrow-workspace-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9603de9794fc7dc78d2977b60fef73aca10da536047e92bcd6080dfc3910b0d3"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-borrow-workspace-std",
+      "title": "核对绑定初始化修订的 std 工作区",
+      "detail": "自动测试 3596/3596 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-borrow-workspace-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e3217f82e396458491006bb37fa0bded26f4e0942bccc3647fff8ffcc0b8ac77"
+    },
+    {
+      "id": "power-strict-e97107c-r01-let-initializer-borrow",
+      "title": "减少三个绑定形式编译初始化表达式的临时内存",
+      "detail": "编译 let*、letrec、letrec* 时直接借用初始化表达式，去掉整棵语法树的重复复制。在 2048 个元素的输入上，三种形式每次均少申请 1507797 字节、17 次分配，本组峰值相同。9 个规模样本和 21 个作用域、异常与返回值样本均与指定 JVM 一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-let-initializer-borrow/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "77494dec4d299a494412d672b0cd07493f447e6d65aedbf6a19fbf8ccf477af9"
+    },
+    {
+      "id": "power-strict-e97107c-r01-reference-record-first-lock",
+      "title": "在下一次空闲构建锁中切换正式参考",
+      "detail": "全量 1380 项已通过。复核四包入口后，下一批 SDK 可以直接从选定报告构建。正式参考切换已提前排入构建根的独占锁，在当前发行释放锁后即可执行。原有只读发行继续使用自己的输入。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-reference-record-first-lock/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b2db7d906cea0fd71383db0beabf4833e32f612e691f75a890bd7359fbb30397"
+    },
     {
       "id": "power-strict-e97107c-r01-reference-record-full",
       "title": "重建后执行全部 1380 个共享程序",

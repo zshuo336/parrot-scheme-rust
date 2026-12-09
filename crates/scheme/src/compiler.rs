@@ -3777,6 +3777,9 @@ impl Compiler<'_> {
             ));
         }
         let (mut names, mut vals) = (Vec::new(), Vec::new());
+        let storage = |_| Error::allocation_failed("Cannot retain binding initializers");
+        names.try_reserve_exact(bindings.len()).map_err(storage)?;
+        vals.try_reserve_exact(bindings.len()).map_err(storage)?;
         let mut unique = BTreeSet::new();
         for binding in bindings {
             let pair = binding.proper()?;
@@ -3788,7 +3791,7 @@ impl Compiler<'_> {
                 return Err(error("Duplicate binding"));
             }
             names.push(name);
-            vals.push(pair[1].clone());
+            vals.push(&pair[1]);
         }
         if kind == "let*" {
             self.compile_sequential_bindings(f, &names, &vals, &args[1..], tail, depth)?;
