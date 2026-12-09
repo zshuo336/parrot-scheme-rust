@@ -32,7 +32,7 @@ pub(crate) fn validate(arguments: &[String]) -> Result<()> {
         || arguments.len() > 4096
         || arguments
             .iter()
-            .map(|s| s.chars().map(char::len_utf16).sum::<usize>())
+            .map(String::len)
             .try_fold(0usize, usize::checked_add)
             .is_none_or(|size| size > 1_048_576)
     {
@@ -135,6 +135,21 @@ mod tests {
     use super::*;
     use crate::RunState;
     use alloc::vec;
+
+    #[test]
+    fn program_argument_limit_counts_total_utf8_bytes() {
+        let half = "😀".repeat(131_072);
+        let mut vm = Vm::default();
+        let exact = vec![half.clone(), half];
+        vm.set_command_line(exact.clone()).unwrap();
+        let mut oversized = exact.clone();
+        oversized.push("x".into());
+        assert_eq!(
+            vm.set_command_line(oversized).unwrap_err().kind,
+            ErrorKind::Range
+        );
+        assert_eq!(vm.command_line, exact);
+    }
 
     #[test]
     fn command_line_copies_unicode_and_empty_arguments_across_gc_slices() {

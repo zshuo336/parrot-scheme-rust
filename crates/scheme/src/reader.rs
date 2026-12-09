@@ -509,10 +509,9 @@ impl DatumReader {
 
     fn collect_remaining(&mut self) -> Result<Vec<LocatedDatum>> {
         let mut forms = Vec::new();
-        while self
-            .read_forms(&mut forms, NonZeroUsize::MAX, false)?
-            .is_pending()
-        {}
+        // Periodically return to the reader's cancellation check inside a single large form.
+        let steps = NonZeroUsize::new(64).unwrap();
+        while self.read_forms(&mut forms, steps, false)?.is_pending() {}
         Ok(forms)
     }
 

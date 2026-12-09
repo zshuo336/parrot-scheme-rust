@@ -63,6 +63,10 @@ impl EngineConfig {
         if let Some(clock) = &self.clock {
             vm.set_clock(clock.clone())?;
         }
+        Ok(vm)
+    }
+
+    fn register_libraries(&self, vm: &mut Vm) -> Result<()> {
         for source in &self.library_sources {
             vm.add_library_source(source)?;
         }
@@ -72,7 +76,7 @@ impl EngineConfig {
         for library in &self.native_libraries {
             vm.add_native_library(library.clone())?;
         }
-        Ok(vm)
+        Ok(())
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -337,7 +341,17 @@ impl Engine {
             arguments.first().map_or("embedded.ss", String::as_str),
         )?;
         vm.set_command_line(arguments)?;
+        if budget == 0 {
+            return Err(Error::try_message(
+                ErrorKind::Range,
+                "Instruction budget must be positive",
+            ));
+        }
+        cancellation
+            .check()
+            .map_err(|error| error.at_source_start(&name))?;
         vm.set_cancellation(cancellation.clone())?;
+        self.config.register_libraries(&mut vm)?;
         vm.operation_identity.engine = self.identity.clone();
         vm.operation_identity.wake = self.wake.clone();
         cancellation.subscribe(&self.wake);
@@ -401,10 +415,14 @@ impl Engine {
         let mut vm = self
             .config
             .vm(self.libraries.clone(), self.config.limits.instructions)?;
-        vm.enable_interaction()?;
         if let Some(cancellation) = cancellation {
+            cancellation
+                .check()
+                .map_err(|error| error.at_source_start("<repl-init>"))?;
             vm.set_cancellation(cancellation)?;
         }
+        self.config.register_libraries(&mut vm)?;
+        vm.enable_interaction()?;
         vm.operation_identity.engine = self.identity.clone();
         vm.operation_identity.wake = self.wake.clone();
         vm.cancellation.subscribe(&self.wake);
@@ -655,5 +673,42 @@ impl Drop for Interaction {
 impl Drop for Engine {
     fn drop(&mut self) {
         let _ = self.close();
+    }
+}
+
+#[cfg(test)]
+mod library_registration_cancellation_tests {
+    use super::*;
+
+    #[test]
+    fn engine_library_registration_observes_the_caller_token() {
+        let mut engine = Engine::new(EngineConfig {
+            named_library_sources: vec![("broken.sls".into(), "(]".into())],
+            ..EngineConfig::default()
+        });
+        let cancelled = Cancellation::default();
+        cancelled.cancel();
+        let fiber = engine.start_with("42", 100, cancelled.clone(), vec!["program.ss".into()]);
+        assert_eq!(fiber.err().unwrap().kind, ErrorKind::Cancelled);
+        let session = engine.interaction_with_cancellation(cancelled.clone());
+        assert_eq!(session.err().unwrap().kind, ErrorKind::Cancelled);
+        let invalid = engine.start_with("42", 100, cancelled, vec![]);
+        assert_eq!(invalid.err().unwrap().kind, ErrorKind::Range);
+        let cancelled = Cancellation::default();
+        cancelled.cancel();
+        let invalid_budget = engine.start_with("42", 0, cancelled, vec!["x".into()]);
+        assert_eq!(invalid_budget.err().unwrap().kind, ErrorKind::Range);
+        let fresh = engine.start("42");
+        assert_eq!(fresh.err().unwrap().kind, ErrorKind::Reader);
+    }
+
+    #[test]
+    fn precancelled_interaction_rejects_its_initial_submission() {
+        let mut engine = Engine::default();
+        let cancelled = Cancellation::default();
+        cancelled.cancel();
+        let session = engine.interaction_with_cancellation(cancelled);
+        assert_eq!(session.err().unwrap().kind, ErrorKind::Cancelled);
+        assert_eq!(engine.evaluate("42").unwrap().values, ["42"]);
     }
 }

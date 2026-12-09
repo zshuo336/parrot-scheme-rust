@@ -27,6 +27,8 @@ pub(crate) struct Realm {
     pub(crate) library_set: crate::LibrarySet,
     libraries: triomphe::Arc<Vec<user_libraries::Library>>,
     declaration_count: usize,
+    // Number of registered source forms already included in this interaction snapshot.
+    registered_source_forms: usize,
     macros: MacroSlots,
     records: Arc<RecordBindings>,
     frozen: Arc<BTreeSet<String>>,
@@ -987,11 +989,17 @@ pub(crate) async fn compile_interaction_sliced(
     steps: core::num::NonZeroUsize,
 ) -> Result<Program> {
     reserve_located_inputs(&expansion.locations, expansion, steps).await?;
+    let fresh_sources = &sources[realm.registered_source_forms..];
+    if realm.interaction.is_none() || !fresh_sources.is_empty() {
+        reserve_located_inputs(fresh_sources, expansion, steps).await?;
+        if realm.interaction.is_none() {
+            realm.add_native_libraries(native, expansion)?;
+        }
+        realm.add_libraries(fresh_sources, expansion)?;
+        realm.attach_source_nodes(fresh_sources, expansion)?;
+        realm.registered_source_forms = sources.len();
+    }
     if realm.interaction.is_none() {
-        reserve_located_inputs(sources, expansion, steps).await?;
-        realm.add_native_libraries(native, expansion)?;
-        realm.add_libraries(sources, expansion)?;
-        realm.attach_source_nodes(sources, expansion)?;
         let mut bindings = InteractionBindings::default();
         if !realm.library_set.is_full() {
             bindings.imports = Arc::new(realm.library_set.implicit_imports()?);

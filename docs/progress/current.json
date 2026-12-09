@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T04:43:26.472948+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.809。移除 0，父任务新增及移除均为 0。",
-  "headline": "复现库登记和引擎创建时的取消顺序差异",
+  "updated": "2026-12-09T05:14:36.566658+00:00",
+  "scope_change": "新增小步 T04-03.237。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "启用已验收的库登记与引擎修订",
   "current_task_id": "T04-03",
-  "current_detail": "Rust 复现库源计量和读取忽略取消、Fiber 先解析无效库，以及预取消交互会话仍成功初始化。分别在原版及确定性 JVM 运行同一包外宿主，核对取消、参数优先级和 UTF-8 边界六种结果。",
+  "current_detail": "远端已启用七个已验收源码文件，新登记库、交互状态、取消和程序参数边界随源码及索引一起核验。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,162 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-model-all-4944df6-r01-library-input-promoted",
+      "title": "启用已验收的库登记与引擎修订",
+      "detail": "远端已启用七个已验收源码文件，新登记库、交互状态、取消和程序参数边界随源码及索引一起核验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-library-input-promoted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b13e07560c980cf5115f475a7999b06d36de8a99f9ac7d0649654edc443a3aa2"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-library-input-accepted",
+      "title": "验收库登记和引擎取消顺序修订",
+      "detail": "当前候选对齐外部取消信号、库登记重试和 UTF-8 程序参数上限。std 3,547 项、no_std 2,968 项、迁移断言 4,633 项、规范义务 493 项和共享程序 1,374 个均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-library-input-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0b5e6e2094da8c084b00e9d3bf45e16d2ac478e5e1e443dcc3c1c715449a2861"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-reference-junit",
+      "title": "复验 确定性参考 JVM 的 1,450 个方法",
+      "detail": "JVM原始JUnit 1450项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-reference-junit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "04d823bbf8098407747d9977b9a52b0d38012f6cb328ec8bc417d9d536a0b3d4"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-library-input-differential",
+      "title": "核对库登记修订的双 VM 语料",
+      "detail": "差分 1374/1374 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-library-input-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bfc54e7eac3f3fb732bde5796b2c5704944fd9a9acf757ae472c78113cf4e284"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-original-junit",
+      "title": "复验 原版 JVM 的 1,450 个方法",
+      "detail": "JVM原始JUnit 1450项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-original-junit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "800932f349fd04ac03795d0562f2a9c7df04367bfa16519ac5ce55804c6b5680"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-library-input-standard",
+      "title": "核对库登记修订的规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-library-input-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "440b773c3b13d735cbb78bccf08048bc3300d007fc96163bc6f970dd9e9c8abd"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-snapshot",
+      "title": "核对新的复数幂上游快照",
+      "detail": "新快照 e97107c 来自唯一的 JVM 上游，602 个文件中有 11 个变更，涉及复数幂、4 个测试方法和 0.2.8-rc.1 版本信息。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-snapshot/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cfd98fc23609b7386e423b815ab2357695364a5ef73209fdce979ed8b21501ab"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-library-input-migration",
+      "title": "核对库登记修订后的 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-library-input-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "313e6f51ea059afe60477f010a80668b522b392e60bd7f987c83893f525183ab"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-library-input-workspace",
+      "title": "核对库登记修订的双配置工作区",
+      "detail": "std 3,547 项与 no_std 2,968 项均通过。两份工作区结果按名称核对至上一版，六个新增测试覆盖库登记取消、交互会话状态和程序参数字节限制。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-library-input-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2c3ca9f8933d5bc75afca3f90ef27bedb7e6c1a7b84bc77dfbdef20370ec7fa5"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-library-input-std",
+      "title": "核对库登记修订的 std 全量回归",
+      "detail": "自动测试 3547/3547 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-library-input-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d2e91e36cf9d193660322461b0affce6bb2c126150fc0ac9403b637edad33ab2"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-library-input-core",
+      "title": "核对库登记修订的 core 全量回归",
+      "detail": "自动测试 2968/2968 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-library-input-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f7f2a15f19694629208f9855aea889742a07b4c4df76a260c619384db49c5dd9"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-library-input-focused",
+      "title": "验证库读取取消、重试和宿主参数边界",
+      "detail": "当前候选在 std 通过 7 项，在 no_std 通过 5 项。已取消的库登记保留原绑定，成功重试后的交互会话能导入新库，失败提交保留已初始化库的状态。具名库及预取消交互的错误顺序和 1 MiB UTF-8 参数边界已与原版及确定性 JVM 的六种结果核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-library-input-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0c4f6a4a9c47251944f20d37c5f76d4bc2c03734f8f1c657f2b98642f6775a13"
+    },
     {
       "id": "jvm-log-f9c4ca8-r01-diagtextkit-gates-19",
       "title": "核对该源码版本的 19 道软件发行检查",

@@ -1556,7 +1556,7 @@ impl Vm {
         // 库按登记顺序计费。某个库超额时，下一次提交继续检查该库。
         for (name, utf8, utf16) in &self.library_source_shapes[self.charged_library_sources..] {
             budget
-                .source_shape(name, *utf8, *utf16)
+                .source_shape(name, *utf8, *utf16, &self.cancellation)
                 .map_err(|e| e.at_source_start(name))?;
             self.charged_library_sources += 1;
         }
@@ -1867,15 +1867,24 @@ impl Vm {
             ));
         }
         let session_budget = self.heap.budget.clone().filter(|_| self.interactive);
-        let utf16 = source.encode_utf16().count();
+        self.cancellation
+            .check()
+            .map_err(|e| e.at_source_start(name))?;
+        let utf16 = crate::source::utf16_length(source, &self.cancellation)
+            .map_err(|e| e.at_source_start(name))?;
         if let Some(budget) = &session_budget {
             self.charge_pending_library_sources(budget)?;
             budget
-                .source_shape(name, source.len(), utf16)
+                .source_shape(name, source.len(), utf16, &self.cancellation)
                 .map_err(|e| e.at_source_start(name))?;
         }
         let reader_name = crate::source_name::copy_name_text(name)?;
-        let mut reader = crate::DatumReader::new(reader_name, source, self.limits.clone())?;
+        let mut reader = crate::DatumReader::with_cancellation(
+            reader_name,
+            source,
+            self.limits.clone(),
+            self.cancellation.clone(),
+        )?;
         reader.budget = session_budget.clone();
         let forms = reader.read_all()?;
         if let Some(budget) = &session_budget {
@@ -1890,6 +1899,9 @@ impl Vm {
         self.library_source_shapes
             .try_reserve(1)
             .map_err(|_| Error::allocation_failed("Library source metadata allocation failed"))?;
+        self.cancellation
+            .check()
+            .map_err(|e| e.at_source_start(name))?;
         self.library_source_shapes.push((
             reader.source().identity().name.clone(),
             source.len(),
@@ -3570,6 +3582,64 @@ mod interaction_library_budget_tests {
         .unwrap();
         vm.enable_interaction().unwrap();
         vm
+    }
+
+    #[test]
+    fn library_registration_respects_cancellation_before_charging_source() {
+        let mut vm = interaction(8192);
+        vm.eval("(define kept 41)").unwrap();
+        let before = vm.resources();
+        let text = alloc::format!(";{}", "界".repeat(8192));
+        vm.set_cancellation(crate::Cancellation::after_polls(3).0)
+            .unwrap();
+        let error = vm
+            .add_library_source_named("cancel.sls", &text)
+            .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Cancelled);
+        assert_eq!(vm.resources(), before);
+        assert!(vm.library_source_shapes.is_empty());
+        vm.set_cancellation(crate::Cancellation::default()).unwrap();
+        assert_eq!(vm.eval("(+ kept 1)").unwrap().values, ["42"]);
+    }
+
+    #[test]
+    fn library_registration_discards_forms_cancelled_during_reading() {
+        let mut vm = interaction(1_000_000);
+        vm.eval("(define kept 41)").unwrap();
+        let before = vm.resources().source_bytes;
+        let library = alloc::format!(
+            "(library (retry) (export answer) (import (rnrs)) (define answer (begin {} 42)))",
+            "#t ".repeat(900),
+        );
+        vm.set_cancellation(crate::Cancellation::after_polls(24).0)
+            .unwrap();
+        let error = vm
+            .add_library_source_named("retry.sls", &library)
+            .unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Cancelled);
+        assert_eq!(vm.resources().source_bytes - before, library.len() as u64);
+        assert!(vm.library_locations.is_empty() && vm.library_source_shapes.is_empty());
+        vm.set_cancellation(crate::Cancellation::default()).unwrap();
+        assert_eq!(vm.eval("(+ kept 1)").unwrap().values, ["42"]);
+        vm.add_library_source_named("retry.sls", &library).unwrap();
+        assert_eq!(
+            vm.eval("(import (rnrs) (retry)) answer").unwrap().values,
+            ["42"]
+        );
+    }
+
+    #[test]
+    fn late_library_registration_preserves_prior_instances_across_failed_submission() {
+        let mut vm = interaction(1_000_000);
+        vm.add_library_source("(library (counter) (export inc) (import (rnrs)) (define n 0) (define (inc) (set! n (+ n 1)) n))").unwrap();
+        assert_eq!(vm.eval("(import (counter)) (inc)").unwrap().values, ["1"]);
+        vm.add_library_source(
+            "(library (extra) (export again) (import (rnrs) (counter)) (define again inc))",
+        )
+        .unwrap();
+        assert!(vm.eval("(import (extra)) (if)").is_err());
+        assert_eq!(vm.eval("(import (extra)) (again)").unwrap().values, ["2"]);
+        assert_eq!(vm.eval("(inc)").unwrap().values, ["3"]);
     }
 
     #[test]

@@ -328,6 +328,15 @@ pub(crate) fn scan_chunks(mut text: &str) -> impl Iterator<Item = &str> {
     })
 }
 
+pub(crate) fn utf16_length(text: &str, token: &crate::Cancellation) -> crate::Result<usize> {
+    let mut units = 0;
+    for chunk in scan_chunks(text) {
+        token.check()?;
+        units += chunk.encode_utf16().count();
+    }
+    Ok(units)
+}
+
 // 调用方已验证整个前缀。错误定位也按窗口解码，使长前缀能在扫描期间响应取消。
 fn validated_prefix_chars(mut bytes: &[u8]) -> impl Iterator<Item = char> + '_ {
     core::iter::from_fn(move || {

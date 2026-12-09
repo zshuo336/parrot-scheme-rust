@@ -134,21 +134,19 @@ impl ResourceBudget {
         self.reserve(bytes, 0, bytes, work)
     }
     pub fn source(&self, name: &str, text: &str, token: &crate::Cancellation) -> Result<()> {
-        let utf16_count = |s: &str| -> Result<usize> {
-            let mut count = 0;
-            for chunk in crate::source::scan_chunks(s) {
-                token.check()?;
-                count += chunk.encode_utf16().count();
-            }
-            Ok(count)
-        };
-        let name_length = utf16_count(name)?;
-        let text_length = utf16_count(text)?;
-        token.check()?;
-        self.reserve_source(name_length, text.len(), text_length)
+        let text_length = crate::source::utf16_length(text, token)?;
+        self.source_shape(name, text.len(), text_length, token)
     }
-    pub fn source_shape(&self, name: &str, utf8_bytes: usize, utf16_length: usize) -> Result<()> {
-        self.reserve_source(name.encode_utf16().count(), utf8_bytes, utf16_length)
+    pub fn source_shape(
+        &self,
+        name: &str,
+        utf8_bytes: usize,
+        utf16_length: usize,
+        token: &crate::Cancellation,
+    ) -> Result<()> {
+        let name_length = crate::source::utf16_length(name, token)?;
+        token.check()?;
+        self.reserve_source(name_length, utf8_bytes, utf16_length)
     }
     fn reserve_source(
         &self,
