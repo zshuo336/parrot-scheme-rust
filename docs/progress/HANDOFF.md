@@ -6,6 +6,8 @@
 
 两个工作区配置逐名通过 3,576 和 2,996 项测试，4,637 项 JVM 迁移断言、493 项 R6RS 义务以及 1,380 个共享程序均已核对。远端主机对 512 项语法向量的交错测量中，执行阶段累计申请从 977,804 字节降到 274,108 字节，高于入口的峰值从 475,624 字节降到 50,979 字节。其余内存入口、板上性能和制品发行按各自任务验收。[规范索引](../reference/R6RS-RUST-TRACEABILITY.md) · [主机测量](evidence/power-strict-e97107c-r01-syntax-clone-cost/report.json)
 
+本次修订还在 Cortex-M7 仿真中以 1 MiB 精简库、16 MiB 完整库各重放 78 次分配拒绝，包含 VM 的回收、原绑定核对及相同源码重试。远端构建根接入由 `.runtime/syntax-clone-recovery-e97107c-r01/queue.py` 等待前序源码，合并发行由同一目录的 `release.py --queue` 接续。运行日志分别为 `queue.log` 和 `release-queue.log`。[端侧配置及结果](../MCU-EMULATION.md) · [合批排程](evidence/power-strict-e97107c-r01-syntax-clone-release-queue/report.json)
+
 ## 长标识符的编译期内存恢复
 
 从 Rust 根目录解析 `../languages/parrot-scheme-jvm`，当前固定提交为 `e97107c7`。4,099 字节的 lambda 形参在 std 和 no_std 中各通过 18 次故障注入。两种工作区配置分别通过 3,576 项和 2,996 项，逐项核对了 4,637 个 JVM 迁移断言、493 项 R6RS 义务和 1,380 个共享程序。[合批证据](evidence/power-strict-e97107c-r01-identifier-binding-candidate/report.json)

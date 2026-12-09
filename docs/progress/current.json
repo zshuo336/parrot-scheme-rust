@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T15:34:44.885963+00:00",
-  "scope_change": "新增小步 0。更新小步 T04-04.903、T04-04.904。移除 0，父任务新增及移除均为 0。",
-  "headline": "语法模板和局部宏的内存拒绝已通过复验",
-  "current_task_id": "T04-04",
-  "current_detail": "原 .903 与 .904 涉及的四类输入已逐项复验，std、no_std 每种配置各 78 次均能恢复并在原 VM 中重试。内部合成语法和其他分配入口继续归入 T04-04。",
+  "updated": "2026-12-09T15:43:25.043408+00:00",
+  "scope_change": "新增小步 T06-04.1066。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "安排模板与宏合批发行",
+  "current_task_id": "T06-04",
+  "current_detail": "长形参、语法模板和局部宏合并执行一次制品回归。前序 Reader 的发行持有源码共享锁，本批在取得构建根接入收据后启动 19 项验收。两种 M7 故障注入配置已单独验证。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,149 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-syntax-clone-release-queue",
+      "title": "安排模板与宏合批发行",
+      "detail": "长形参、语法模板和局部宏合并执行一次制品回归。前序 Reader 的发行持有源码共享锁，本批在取得构建根接入收据后启动 19 项验收。两种 M7 故障注入配置已单独验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-clone-release-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "09e4e7ddf8e45ff4b6d9c0d9cd3da3dcc03e433388133dc416083023dabc9f5e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-clone-core",
+      "title": "登记模板修订的 core 工作区逐名结果",
+      "detail": "自动测试 2996/2996 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-clone-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "92cc5e09ef92cdaa16537d012506864a0aa45aa110921bb692353da5037ce6b2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-clone-std",
+      "title": "登记模板修订的 std 工作区逐名结果",
+      "detail": "自动测试 3576/3576 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-clone-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0714e03af2d0bd4176bc8af5ab0c66c805b6097540efa003524a8e524760b933"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datumcommentskit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 编译输入复制与 datum 注释版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datumcommentskit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "44328f303e76a3e5ed602144ea7ee8c3c862fd04bfd63172c205ea1c81c59ea8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-clone-m7-fallback",
+      "title": "核对完整库启动 OOM 后的资源回收和库选择",
+      "detail": "在 M7 仿真的 1 MiB 堆上，默认完整库构造器因初始化 OOM 触发 panic。采用返回 Result 的 Vm::new，连续三次收到 Resource，释放错误后活跃堆均为零。随后切换到 syntax-case 库，同次启动中宏求值为 42，销毁后活跃堆再次归零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-clone-m7-fallback/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5330f6aefa5c58fc06d939c33596f45cde32ab63db0dc7de2eb701fd82c9f262"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datumcommentskit-mcu-full-internal",
+      "title": "0.3.0 编译输入复制与 datum 注释版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datumcommentskit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "73ced447fdaaa0bce29bbe4de5eec64c179aa8f990243b7f03cf41ef742c295e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datumcommentskit-mcu-full",
+      "title": "0.3.0 编译输入复制与 datum 注释版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datumcommentskit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4c0d728db5ca3da8d466deb8df6f8c1c017cd0de6b4e5ce5413d5a29a764db89"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datumcommentskit-cortex-m7-qemu",
+      "title": "0.3.0 编译输入复制与 datum 注释版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datumcommentskit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "76162c10693b3cb83ac9c8600e36a1faada369155a370b4482be695ff7c1486a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-clone-m7-full",
+      "title": "复验 M7 仿真上编译宏与模板的内存拒绝恢复",
+      "detail": "Cortex-M7 仿真使用16 MiB 堆和完整库，对长形参、语法常量、点对模板和局部宏执行 78 次分配拒绝。每个真实标识符分配点分别测试单次和持续拒绝，返回资源错误，原 VM 保留旧绑定并重试得到 42。每次销毁后活跃堆为零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-clone-m7-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6a98cb65aeec8e1e2b3c97ac4b9f1380f0969f75556832b875e0086d8e73feb2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-clone-m7-small",
+      "title": "复验 M7 仿真上编译宏与模板的内存拒绝恢复",
+      "detail": "Cortex-M7 仿真使用1 MiB 堆和语法扩展库，对长形参、语法常量、点对模板和局部宏执行 78 次分配拒绝。每个真实标识符分配点分别测试单次和持续拒绝，返回资源错误，原 VM 保留旧绑定并重试得到 42。每次销毁后活跃堆为零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-clone-m7-small/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ecd305882b77773e9cc557dd2d330ded804d3692bc2b2952e2fbfa0eb99ccd91"
+    },
+    {
+      "id": "power-strict-e97107c-r01-syntax-clone-queue",
+      "title": "安排已验模板修订接入远端构建根",
+      "detail": "长形参、语法模板与局部宏的修订已在独立候选完成复验。待前序形参修订接入后，取得源码独占锁，逐文件核对并接入本次修订。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-syntax-clone-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ad4a1bf194be16fcf8e1e44278aff1a435e746d67bff5e4be2199e4bddf47b31"
+    },
     {
       "id": "power-strict-e97107c-r01-syntax-clone-faults-resolved",
       "title": "复验长标识符的编译期内存拒绝",

@@ -6,6 +6,10 @@
 
 随后使用 `Vm::with_libraries` 创建交互会话。顶层宏、局部宏、递归宏与库导入使用 `LibrarySet::only(&[])` 选取基础库，枚举场景使用 `LibrarySet::only(&["enums"])`。五组场景都保留了已经定义的宏，每次销毁 VM 后活跃堆均为零。各场景的堆峰值为 351,881 至 353,003 字节，整次固件运行观察到的栈用量为 30,192 字节。[Cortex-M7 仿真记录](progress/evidence/jvm-library-phases-worktree-r01-compiler-shared-m7/report.json)
 
+在对标 JVM `e97107c7` 的模板修订上，1 MiB 堆配置使用 `LibrarySet::only(&["syntax-case"])`。对长形参、标识符模板、点对模板和局部宏的 39 个实际分配点分别施加单次与持续拒绝，78 次均返回资源错误。每次重试得到 42，销毁 VM 后活跃堆为零。整次固件运行的分配峰值为 373,866 字节，栈用量为 36,816 字节。在 16 MiB 堆上加载完整库重放这 78 次，分配峰值为 2,242,165 字节，栈用量为 39,896 字节。这些数据包含库初始化、编译、执行和重试。[1 MiB 仿真](progress/evidence/power-strict-e97107c-r01-syntax-clone-m7-small/report.json) · [16 MiB 仿真](progress/evidence/power-strict-e97107c-r01-syntax-clone-m7-full/report.json)
+
+同一份 1 MiB 固件中连续三次调用 `Vm::new(Limits::default())` 加载完整库，三次均收到 `ErrorKind::Resource`。释放错误对象、改用上面的语法库配置后，宏正常求值得到 42。完整库启动失败与后续 VM 销毁时均核对了活跃堆归零。[启动恢复记录](progress/evidence/power-strict-e97107c-r01-syntax-clone-m7-fallback/report.json)
+
 ## 百万节点列表的 Cortex-M7 验收
 
 对标 JVM `81ebf8c` 的原样程序先构造 1,048,577 个 pair，再用 `guard` 捕获 `list->vector` 的实现限制。处理程序调用 `length`，输出 `1048577`。分页版本已在 Cortex-M7 完整固件上通过 27 个基础场景和 1,282 个共享程序，峰值分配 14,069,308 字节，释放后为 0。该固件启用了 16 MiB 外部堆和片内空余 SRAM。物理板卡的 RAM 与时延仍需实测。[完整固件验收](progress/evidence/jvm-pause-product-81ebf8c-r01-pair-final-mcu-full/report.json)
