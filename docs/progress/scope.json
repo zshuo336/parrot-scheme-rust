@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-model-5d2845d-r01-metadatakit-gates-18",
+  "revision": "jvm-log-f9c4ca8-r01-nested-window-quality",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "ec6a96751586a5346d020c88bae8bd50e945830b4a37d612d60876ba864a287b"
+  "current_jvm_archive_sha256": "969c9f14f85ae9ba60631b939a7f421a7fbdb686caf535d431f36b75d1fd9615"
 }
