@@ -80,12 +80,12 @@ impl StreamPosition {
 }
 pub(crate) fn preflight_error(
     name: &str,
-    accepted: &str,
+    accepted: impl Iterator<Item = char>,
     token: Option<&crate::Cancellation>,
     error: Error,
 ) -> Error {
     let mut position = StreamPosition::default();
-    for (index, scalar) in accepted.chars().enumerate() {
+    for (index, scalar) in accepted.enumerate() {
         if index % 256 == 0 {
             if let Some(cancelled) = token.and_then(|token| token.check().err()) {
                 return cancelled.at_source_start(name);
@@ -113,7 +113,7 @@ pub(crate) fn check_source_limit(
     }
     Err(preflight_error(
         name,
-        &text[..end],
+        text[..end].chars(),
         token,
         Error::try_message(ErrorKind::Restriction, "Source exceeds byte limit"),
     ))

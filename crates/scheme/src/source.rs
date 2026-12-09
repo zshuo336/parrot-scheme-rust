@@ -328,6 +328,23 @@ pub(crate) fn scan_chunks(mut text: &str) -> impl Iterator<Item = &str> {
     })
 }
 
+// 调用方已验证整个前缀。错误定位也按窗口解码，使长前缀能在扫描期间响应取消。
+fn validated_prefix_chars(mut bytes: &[u8]) -> impl Iterator<Item = char> + '_ {
+    core::iter::from_fn(move || {
+        if bytes.is_empty() {
+            return None;
+        }
+        let mut end = bytes.len().min(SCAN_BYTES);
+        while end < bytes.len() && bytes[end] & 0xc0 == 0x80 {
+            end -= 1;
+        }
+        let (chunk, rest) = bytes.split_at(end);
+        bytes = rest;
+        Some(core::str::from_utf8(chunk).expect("validated UTF-8 prefix"))
+    })
+    .flat_map(str::chars)
+}
+
 #[derive(Clone, Copy)]
 struct PositionBlock {
     line: usize,
@@ -386,7 +403,7 @@ pub(crate) fn decode_source_utf16(
         let ch = scalar.map_err(|_| {
             crate::reader::preflight_error(
                 name,
-                &text,
+                text.chars(),
                 token,
                 crate::Error::try_message(
                     crate::ErrorKind::Reader,
@@ -397,7 +414,7 @@ pub(crate) fn decode_source_utf16(
         if ch.len_utf8() > limit - text.len() {
             return Err(crate::reader::preflight_error(
                 name,
-                &text,
+                text.chars(),
                 token,
                 crate::Error::try_message(
                     crate::ErrorKind::Restriction,
@@ -463,11 +480,9 @@ impl SourceText {
                 }
                 Err(error) => {
                     let invalid = offset + error.valid_up_to();
-                    let accepted =
-                        core::str::from_utf8(&bytes[..invalid]).expect("validated UTF-8 prefix");
                     return Err(crate::reader::preflight_error(
                         &name,
-                        accepted,
+                        validated_prefix_chars(&bytes[..invalid]),
                         Some(token),
                         crate::Error::try_message(crate::ErrorKind::Reader, "Invalid UTF-8 source"),
                     ));
@@ -487,10 +502,9 @@ impl SourceText {
         while end > 0 && bytes[end] & 0xc0 == 0x80 {
             end -= 1;
         }
-        let prefix = core::str::from_utf8(&bytes[..end]).expect("validated UTF-8 prefix");
         Err(crate::reader::preflight_error(
             &name,
-            prefix,
+            validated_prefix_chars(&bytes[..end]),
             Some(token),
             crate::Error::try_message(crate::ErrorKind::Restriction, "Source exceeds byte limit"),
         ))
@@ -602,6 +616,58 @@ impl SourceText {
 #[cfg(test)]
 mod source_position_index_tests {
     use super::*;
+
+    #[test]
+    fn byte_reader_error_positions_cross_unicode_and_line_boundaries() {
+        let mut input = "x".repeat(SCAN_BYTES - 1);
+        input.push_str("\r\u{85}");
+        input.push_str(&"😀".repeat(SCAN_BYTES / 4));
+        input.push_str("\u{2028}é");
+        let end = input.len();
+        let limits = crate::Limits {
+            source_bytes: end - 1,
+            ..Default::default()
+        };
+        let error = crate::DatumReader::from_utf8("cross.ss", input.as_bytes(), limits.clone())
+            .err()
+            .unwrap();
+        assert_eq!(error.kind, crate::ErrorKind::Restriction);
+        let span = error.span.unwrap();
+        assert_eq!((span.start_byte, span.line, span.column), (end - 2, 3, 1));
+
+        let mut invalid = input.into_bytes();
+        invalid.push(0xff);
+        let error = crate::DatumReader::from_utf8("cross.ss", &invalid, limits)
+            .err()
+            .unwrap();
+        assert_eq!(error.kind, crate::ErrorKind::Reader);
+        let span = error.span.unwrap();
+        assert_eq!((span.start_byte, span.line, span.column), (end, 3, 2));
+    }
+
+    #[test]
+    fn byte_reader_observes_cancel_while_locating_a_late_error() {
+        let size = 64 * SCAN_BYTES;
+        for invalid in [false, true] {
+            let mut bytes = alloc::vec![b'a'; size];
+            if invalid {
+                bytes.push(0xff);
+            }
+            let limits = crate::Limits {
+                source_bytes: size - 1,
+                ..Default::default()
+            };
+            // 前 64 个窗口已通过编码检查。取消发生在回放诊断位置期间。
+            let token = crate::Cancellation::after_polls(128).0;
+            let error =
+                crate::DatumReader::from_utf8_with_cancellation("late.ss", &bytes, limits, token)
+                    .err()
+                    .unwrap();
+            assert_eq!(error.kind, crate::ErrorKind::Cancelled);
+            let span = error.span.unwrap();
+            assert_eq!((span.start_byte, span.line, span.column), (0, 1, 1));
+        }
+    }
 
     #[test]
     fn byte_reader_observes_cancel_before_later_invalid_input() {

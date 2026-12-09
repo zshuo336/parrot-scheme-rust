@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T02:31:06.882935+00:00",
-  "scope_change": "新增小步 0。更新小步 T04-04.739。移除 0，父任务新增及移除均为 0。",
-  "headline": "合批验收语言核心的错误正文分配恢复",
-  "current_task_id": "T04-04",
-  "current_detail": "错误正文的内存拒绝恢复通过 std 和 no_std 各 24 个故障子场景。两种配置的 MIR 均未发现语言核心直接调用旧的错误构造器。完整工作区 3,535 与 2,958 项、4,633 个迁移断言、493 项规范义务、1,374 个共享程序及 Cortex-M7 仿真 29 项均通过。",
+  "updated": "2026-12-09T03:03:56.701868+00:00",
+  "scope_change": "新增小步 0。更新小步 T04-03.216。移除 0，父任务新增及移除均为 0。",
+  "headline": "合批验收长字节输入的错误定位与取消",
+  "current_task_id": "T04-03",
+  "current_detail": "长 UTF-8 错误前缀的单次编码验证上限从 262,144 降为 4,096 字节。工作区两种配置分别通过 3,537 和 2,960 项，另有 4,633 个迁移断言、493 条规范义务、1,374 个双 VM 共享程序及 32 个 Cortex-M7 仿真场景通过。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,617 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-log-f9c4ca8-r01-utf8-prefix-accepted",
+      "title": "合批验收长字节输入的错误定位与取消",
+      "detail": "长 UTF-8 错误前缀的单次编码验证上限从 262,144 降为 4,096 字节。工作区两种配置分别通过 3,537 和 2,960 项，另有 4,633 个迁移断言、493 条规范义务、1,374 个双 VM 共享程序及 32 个 Cortex-M7 仿真场景通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-utf8-prefix-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4a51fd3d0c1072b2401bbd37e13128aaee8ac521b84ad995666e1e7f13ae7fc3"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "错误消息恢复版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "82d053ec1874d19ff35cac9f44d1ef81cfcff453d92ce62a21682d6ebd6b7246"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-utf8-prefix-differential",
+      "title": "核对UTF-8 诊断修订与 JVM 的共享程序",
+      "detail": "差分 1374/1374 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-utf8-prefix-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4269a923a2d65e1c2b8f76517db41f8039f38890a421c4359a1551dc424f4bfc"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-mcu-full-internal",
+      "title": "错误消息恢复版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "08f2733100f860615023f4747f94bc39ad28302d77ef811bfe23eb1b0f460719"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-mcu-full",
+      "title": "错误消息恢复版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8f2ff463316fc83fafcc6ee8d76783ac8404d0133e8d7ae52557b0b09e820e77"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-cortex-m7-qemu",
+      "title": "错误消息恢复版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fc9319041d4aaac3578d5dbcebfb9c594ce31755580e7ed6d0bcb7a1ef2f8942"
+    },
+    {
+      "id": "jvm-r6rs-635f829-r01-snapshot",
+      "title": "核对 635f829 的完整上游归档",
+      "detail": "逐件核对 601 个文件的摘要和模式。相对 f9c4ca8 新增 1、修改 9、移除 0。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-r6rs-635f829-r01-snapshot/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8bbaf895aeff21e5bb6869cac474f1833dc1dede52e21550d9e70c32655be76e"
+    },
+    {
+      "id": "jvm-r6rs-635f829-r01-models",
+      "title": "复验多值、闭包和局部状态的官方模型组",
+      "detail": "五组 R6RS 附录 A 模型实际执行 311 项，按源行去重为 270 行。新增多值组的 35 个指定终态均符合模型，Rust 与 JVM 的观察结果逐项相同。第 1001、1010 行保留为模型的未指定终态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-r6rs-635f829-r01-models/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b9214ef2dd84e9b5615f394ff7aeaef718b9a62735c4dae5e1f9701945b1d40f"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-complexlogkit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "复数换底版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-complexlogkit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "572825cf69309d18d55025b8913a6e73c3e92f6367f2fd801a1b6bfbf6456e38"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-complexlogkit-soak",
+      "title": "从复数换底版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-complexlogkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a6f75512222e285d8a3aa9c7febe549901d945cc60feeefca850be3892f2b300"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-utf8-prefix-m7-checked",
+      "title": "在 32 位 Cortex-M7 仿真复验UTF-8 字节输入和完整库固件",
+      "detail": "Cortex-M7 原样固件通过 27/27 个基础场景，复数换底的两个上游程序通过 2/2 个。另验证 3/3 个字节输入的位置和每次诊断释放后的堆占用。退出状态为 0。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-utf8-prefix-m7-checked/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "35d573eca116432d59966ac13593b51b4ac1980a5e6694261800971f049f9975"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-utf8-prefix-standard",
+      "title": "复核UTF-8 诊断修订后的规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-utf8-prefix-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "da57cf38b7e72f696fe74a79288ba28dc7c075a01430591db127efb8949fbad6"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-utf8-prefix-migration",
+      "title": "复核UTF-8 诊断修订后的 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-utf8-prefix-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4d9dabe299c1a124ed10b6df463d43c72bccd8de74a4ae75c36d11eb1c8df3fb"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-utf8-prefix-core",
+      "title": "逐名复核 UTF-8 诊断修订后的 core 工作区",
+      "detail": "自动测试 2960/2960 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-utf8-prefix-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7e1aa53ceef5ed3af464c3fda35edcd9ff569af035095ec608622feb96801764"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-utf8-prefix-std",
+      "title": "逐名复核 UTF-8 诊断修订后的 std 工作区",
+      "detail": "自动测试 3537/3537 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-utf8-prefix-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "16af11b976132808cac18e2ebc2a7dd86b6e5d085b616e078dfdf9ff35eb177f"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-typed-copy-status",
+      "title": "将三组实际执行的复制证据绑定到当前 SDK 的 MIR 清单",
+      "detail": "同一源码 SDK 增补来源、共享句柄和运行参数复制的证据。默认配置与无默认特性的待核复制位置分别由 767 / 690 降至 614 / 546。逐位置义务仍包括调用点之外的分配与恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-typed-copy-status/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3339cd1adc34f2b1840b2541aa18e5da79daf2932bd51e9352f57bf15e8a8d0b"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-shared-handle-copies",
+      "title": "核验 SDK 共享句柄与运行参数复制的分配行为",
+      "detail": "在错误正文修订版源码 SDK 中，12 次具体值、可选句柄和共享引用复制在 std 与 no_std 各运行一次。两种配置均记录 0 次堆申请，对照分配各命中一次拒绝。按 MIR 的确切函数和归档中共享计数增量实现关联 110 / 95 个复制位置。登记为类型级证据，宿主调用路径的故障与恢复仍按位置跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-shared-handle-copies/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a3e063cd37c51c2107cc7d50e085d663262335b953dc4d45a48bf084c941fbf2"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-source-span-clones",
+      "title": "核验来源名称和位置元数据的复制并关联 SDK 调用位置",
+      "detail": "从错误正文修订后的发行 SDK 提取 std 与 no_std。覆盖两种来源名称存储、来源/起源/展开位置的八种有无组合，以及可选位置，70 次复制在拒绝内存的区间内均无堆请求。对照分配两次均命中。按 MIR 的具体被调函数，std 的 60 处与 no_std 的 59 处调用共用这三个已测试的复制实现。调用方其余操作仍需独立核验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-source-span-clones/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4dfa6d2010c52568cfddd1d869e82100b22da69488193ba406c381928501e34c"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-utf8-prefix-msrv",
+      "title": "核验 Reader 修订的最低 Rust 版本与格式",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-utf8-prefix-msrv/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0dd10b8873329ad70e51e4d88a9babbb2359a0ca2772695e38af26872f277328"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-utf8-prefix-m7",
+      "title": "在 32 位 Cortex-M7 仿真复验UTF-8 字节输入和完整库固件",
+      "detail": "Cortex-M7 原样固件通过 27/27 个基础场景，复数换底的两个上游程序通过 2/2 个。另验证 0/3 个字节输入的位置和每次诊断释放后的堆占用。退出状态为 0。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-utf8-prefix-m7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d173008c59eb5c6b64fe9b2db6ab51c44411a2ef579e1d6e0b5bbc62b9cb8ae8"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-utf8-prefix-focused",
+      "title": "复验 Reader 字节诊断的位置与取消行为",
+      "detail": "两种配置逐项执行来源坐标回归与 JVM 迁移的来源身份用例。覆盖跨窗口 CR/NEL、Unicode 行分隔符、限制截断到多字节字符内部，以及定位时的取消。两种配置 Clippy 均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-utf8-prefix-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2171a5390f7282adfdb3933fb5d43e8c1abb69e9b3925dc1ea2b35abcc4bdfa4"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "错误消息恢复版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "63c04c24b0501efaa1e1925d58cfabcbc51bd2cbafaeb8bbab60ab00bb5fed22"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0bc439a0d8c999fb0e1677bf8b860f67d0cc0cee48c4bff038791b5f9e468f10"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-utf8-prefix-after",
+      "title": "实测长输入错误位置计算的 UTF-8 验证窗口",
+      "detail": "修订后同一组公开输入在 std 和 no_std 的最大单次 UTF-8 验证长度均为 4,096 字节。六次均核对错误类别、字节位置、行和列。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-utf8-prefix-after/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "77172c3203eeed759317629bfbaeb300aa71329dec511e5ce6382c07347ed8e2"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-copy-status",
+      "title": "核对新 SDK 的全部复制位置与遗留项",
+      "detail": "错误正文修订后的发行 SDK 的复制清单已逐位置换版。std / no_std 各有 447 / 446 处关联至本版穷举的无分配值类型复制实现，70 / 27 处可追溯到相同文件和坐标的历史分类。待逐项核验 767 / 690 处。新旧索引中未匹配的位置另表保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-copy-status/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "51b75e43e0549a5caf4e17691c91219752be790b695bde758f543a9534f72521"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "错误消息恢复版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ae600edc5cdafa8a580756f7a3323b0d5d2e6894816e2242789419c53a9300d1"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-heap-value-clones",
+      "title": "核验值类型的全部复制形态并关联 SDK 调用位置",
+      "detail": "从错误正文修订后的发行 SDK 提取 std 与 no_std。逐一复制 9 个 Value 变体、9 个 Some 和 None，38 次复制在拒绝内存的区间内均无堆请求。对照分配两次均命中。按 MIR 的具体被调函数，std 的 447 处与 no_std 的 446 处调用共用这两个已测试的复制实现。调用方其余操作仍需独立核验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-heap-value-clones/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "97d7cc01cb9a59d2d81f08e411c720e5b8efef000582a8bf54eb889f52439257"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-utf8-prefix-before",
+      "title": "实测长输入错误位置计算的 UTF-8 验证窗口",
+      "detail": "在两个构建配置分别从公开字节 Reader 读取三个长输入。旧版处理超限有效输入、无效输入和越过大小限制的无效输入时，单次 UTF-8 验证长度分别为 262,140、262,144、262,144 字节。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-utf8-prefix-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1da7f1a61a2f7f4ddc7510008c2a53a51911a07842636388f7a9eff50baf8e64"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 36,131 / 33,071 条 MIR 调用。104 项源码位置检查通过，另对 36 个来源元数据、Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c707615d3e24a0e2be407da0b5c160440f9c6d3f37c2abe8c45ba6d2dbf20e8c"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "错误消息恢复版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0c42b00a5f2d6a98a11400fd49a9266b69aacb2ace130d67beb1e9303fb22f80"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-sdk",
+      "title": "交付错误消息恢复版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f855f16db7ec1a6078c0da3abb9e9c168d8b8af28e509c8748ee4095a9ca19f7"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "错误消息恢复版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c367b0853411ebd758bf8809d18745ef61193ac776ea2b8f09aa7749af928d64"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 20 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bffead9173c415c64fe00ba8f2bd1252951325211d71fa7c963bb469fbb4e0a8"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-install",
+      "title": "错误消息恢复版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "787ac647b54b25227970a834858c72cde5f9fc50a33a55dbbeb17d6fd3210f3e"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "错误消息恢复版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3cd55b6abf5c3dcc3f56a2197705d5293979eb9db5483d6553ea59a104bd35cf"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-linux-repeat",
+      "title": "核验错误消息恢复版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1d8c9ee334146c1c2757f786b8798e429bfd98918807ef7cdfa3970e57dd0e0d"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "错误消息恢复版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "19487ef9844df3ddd13cdc73496f37e3fc6e2472eda4f6c8e7803380ffd4aea7"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-workspace",
+      "title": "错误消息恢复版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,535 项、排除 CLI 的无默认特性配置 2,958 项，复用了错误消息恢复候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d1d15a20cb189f85e3766c594a465a61728b0e8927a6a4ae4cf10f55a278c750"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6be71c810db35901f8ed06315231de43825d93cc291f9d8b8c3523bf6126173f"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "错误消息恢复版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f2c7167b27069a25b3fb9b43ab7937bd104d6bc07b6f91fa4e32610982f901aa"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-migration",
+      "title": "绑定 4633 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "844b6358273e4ede92e3b419857d981cbc1f30b3b18087f58d34a2217301a700"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-differential",
+      "title": "绑定 1374 个共享程序",
+      "detail": "差分 1374/1374 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d082eb1bdc70eef9ee5a0d2146536dfcf279794de052cd426bf26e4be75179de"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-clean-text-promoted",
+      "title": "核对正式构建根的错误消息修订及规范索引",
+      "detail": "正式构建根已采用错误消息恢复修订。64 份 Rust 文件与规范索引按已通过验收的摘要核对，上一候选的制包读取已经结束。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-clean-text-promoted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6907b0e462f440205457b8b89fa1b9f2e5756fd2a97c82eaccedf643ee194523"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-hostrefkit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "宿主引用版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-hostrefkit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "51f7d8d26347ef1f4c7f38573212c0296012e0bc3de8f5917924f07d08e2d854"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-hostrefkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-hostrefkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "166730d8c851ec01cbc21caa2c0f059a5e7c465678e927a4e62f0494afeb382b"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-hostrefkit-rk3576",
+      "title": "生成可独立执行的宿主引用版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-hostrefkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fa49e446a0d204289fa0d573cdfb6546689de8e70713a3ad13867757ff81d7dc"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-hostrefkit-arm",
+      "title": "宿主引用版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-hostrefkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "53832cf1dbd9b78448dc24d90f641d55fe040e1ebaf9887dda14fd313a517cc2"
+    },
     {
       "id": "jvm-log-f9c4ca8-r01-clean-text-accepted",
       "title": "合批验收语言核心的错误正文分配恢复",

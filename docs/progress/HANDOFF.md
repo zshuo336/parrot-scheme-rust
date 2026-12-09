@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 长 UTF-8 输入的错误位置与取消
+
+长 UTF-8 错误前缀的单次编码验证上限从 262,144 降为 4,096 字节。工作区两种配置分别通过 3,537 和 2,960 项，另有 4,633 个迁移断言、493 条规范义务、1,374 个双 VM 共享程序及 32 个 Cortex-M7 仿真场景通过。 [合批验收](evidence/jvm-log-f9c4ca8-r01-utf8-prefix-accepted/report.json) · [原始窗口测量](evidence/jvm-log-f9c4ca8-r01-utf8-prefix-before/report.json) · [Cortex-M7 字节输入与回收](evidence/jvm-log-f9c4ca8-r01-utf8-prefix-m7-checked/report.json)
+
 ## 语言错误消息的内存恢复
 
 错误正文的内存拒绝恢复通过 std 和 no_std 各 24 个故障子场景。两种配置的 MIR 均未发现语言核心直接调用旧的错误构造器。完整工作区 3,535 与 2,958 项、4,633 个迁移断言、493 项规范义务、1,374 个共享程序及 Cortex-M7 仿真 29 项均通过。 [合批验收](evidence/jvm-log-f9c4ca8-r01-clean-text-accepted/report.json) · [原始故障](evidence/jvm-log-f9c4ca8-r01-diagnostic-text-before/report.json) · [Clippy 复验](evidence/jvm-log-f9c4ca8-r01-diagnostic-clippy-retested/report.json)
