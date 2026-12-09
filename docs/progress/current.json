@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T07:18:44.987374+00:00",
-  "scope_change": "新增小步 T00-04.552。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "更新当前 JVM 参考文档与差分证据链接",
-  "current_task_id": "T00-04",
-  "current_detail": "核对构建机与公开参考文档的当前 JVM、双向索引和差分证据。0.3.0 的 748 个声明、493 项规范义务、1,224 个反向测试入口和 1,380 个共享程序均能追溯到同一份修订源码。",
+  "updated": "2026-12-09T07:32:25.556268+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.849。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐项核对当前发行包的 19 道软件检查",
+  "current_task_id": "T06-04",
+  "current_detail": "0.3.0 源码修订句柄版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "复数幂修订版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "df2ff049e54d8245d546b578216e53d2718bcbf8c32981ea1da25e59e3a03b49"
+    },
+    {
+      "id": "jvm-complex-power-e97107c-r01-powerkit-soak",
+      "title": "从复数幂修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-complex-power-e97107c-r01-powerkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e144cd3bd1e8ac7b51875f82f459930d7b6af915105c2f166d7200d1bf10d092"
+    },
+    {
+      "id": "power-strict-e97107c-r01-revisionkit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 源码修订句柄版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-revisionkit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c53d44eaa2e5a9af7ac7dd1a19cf3d0a8cc5d278527010db92844587e1ab4243"
+    },
+    {
+      "id": "power-strict-e97107c-r01-revisionkit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-revisionkit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "056d359f08954a6de6e9b41cba954ea056d5374c4de890c5f9d2d4643074cd7a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-revisionkit-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 源码修订句柄版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-revisionkit-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bc3eadb6a252156ad703e4c6906765583a1d9a588cfe6278493247c537dc24a8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-revisionkit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 36,340 / 33,283 条 MIR 调用。108 项源码位置检查通过，另对 38 个来源元数据、Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-revisionkit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a7bc90baf58a7a9fb13666b1b508ca87779bc36350e3d29c6b8ea1a53fc670ac"
+    },
+    {
+      "id": "power-strict-e97107c-r01-revisionkit-sdk",
+      "title": "交付0.3.0 源码修订句柄版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-revisionkit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a918f97deb6fb6e7cb11f16e15f849b3805df582df888c43382457f244734e72"
+    },
     {
       "id": "power-strict-e97107c-r01-source-revision-reference-doc",
       "title": "更新当前 JVM 参考文档与差分证据链接",
