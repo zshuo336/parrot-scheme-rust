@@ -97,50 +97,11 @@ impl LibrarySet {
             .collect()
     }
 
-    pub(crate) fn reference(&self, form: &Datum) -> Result<crate::libraries::Imports> {
-        let imports = crate::libraries::reference(form)?;
-        if self.is_full() {
-            return Ok(imports);
-        }
-        let Datum::List(parts, _) = form else {
-            unreachable!()
-        };
-        let suffix: Vec<_> = parts
-            .iter()
-            .skip(1)
-            .filter_map(|part| match part {
-                Datum::Symbol(name) => Some(name.as_str()),
-                _ => None,
-            })
-            .collect();
-        let enabled = if suffix.is_empty() {
-            crate::standard_libraries::STANDARD
-                .iter()
-                .filter(|entry| {
-                    !matches!(
-                        entry.0,
-                        "r5rs" | "eval" | "mutable-pairs" | "mutable-strings"
-                    )
-                })
-                .all(|entry| self.contains(entry.0))
-        } else {
-            self.contains(&suffix.join(" "))
-        };
-        if enabled {
-            Ok(imports)
-        } else {
-            Err(Error::try_message(
-                ErrorKind::Library,
-                "Standard library is disabled by VM configuration",
-            ))
-        }
-    }
-
     pub(crate) fn import_set(&self, form: &Datum) -> Result<crate::libraries::Imports> {
         crate::libraries::import_set_with_resources(
             form,
             0,
-            &mut |reference| self.reference(reference),
+            &mut |reference| crate::libraries::configured_reference(reference, self),
             None,
             &crate::Cancellation::default(),
             &crate::libraries::ResolutionWork::default(),

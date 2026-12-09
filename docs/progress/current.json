@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T12:08:13.804149+00:00",
-  "scope_change": "新增小步 T04-03.264。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "合入编译标识符与冻结绑定的分片检查",
-  "current_task_id": "T04-03",
-  "current_detail": "编译标识符遍历与冻结绑定检查已合入。完整 std/no_std 通过 3,564/2,984 项，4,637 项迁移断言、493 项规范义务与 1,380 个共享程序通过。下一步合批验收其余长操作与内存恢复。",
+  "updated": "2026-12-09T12:15:10.367167+00:00",
+  "scope_change": "新增小步 T06-04.1004。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "开始标准库名称恢复修订的发行验收",
+  "current_task_id": "T06-04",
+  "current_detail": "已验的标准库名称修订开始软件发行检查。基于同一 Rust 源码和 JVM 归档验证制品、交叉目标与长稳。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,149 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-standard-name-borrows-release",
+      "title": "开始标准库名称恢复修订的发行验收",
+      "detail": "已验的标准库名称修订开始软件发行检查。基于同一 Rust 源码和 JVM 归档验证制品、交叉目标与长稳。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-standard-name-borrows-release/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e381777d93aada8bcd34dfa8a7cc57cac7ccb4a1685d70eea5d73c22c69b49af"
+    },
+    {
+      "id": "power-strict-e97107c-r01-standard-name-borrows-core",
+      "title": "逐名核对标准库名称修订的 core 工作区",
+      "detail": "自动测试 2985/2985 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-standard-name-borrows-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2342fcb76c713356552fce1bd7f64f626300039429119b0eead6f050afe1e369"
+    },
+    {
+      "id": "power-strict-e97107c-r01-standard-name-borrows-std",
+      "title": "逐名核对标准库名称修订的 std 工作区",
+      "detail": "自动测试 3565/3565 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-standard-name-borrows-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "72cf07079c35934984ab264b9f9ef0045dc40040a95818158396b6057f69e30d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-standard-name-borrows-integrated",
+      "title": "合入标准库名称表的借用与分配恢复",
+      "detail": "标准库导入复用已校验的名称分量。8 个子进程验证分配拒绝和同 VM 恢复，完整工作区通过 3,565/2,985 项，4,637 项迁移断言、493 项规范义务和 1,380 个共享程序通过。编译分片与本次修订合并进行制品和两小时长稳验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-standard-name-borrows-integrated/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1fdc1e591afc4085a34b70a3b853c33f9e51e5b05579577f68deef6e3f100258"
+    },
+    {
+      "id": "power-strict-e97107c-r01-standard-name-borrows-replay",
+      "title": "重放标准库名称借用修订的全部共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-standard-name-borrows-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "02b0917291218e880056f976c50578e9ddee5b44b4ee09e05e35f0924d9dce4c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-standard-name-borrows-candidate",
+      "title": "合批验收标准库名称表的借用与内存恢复",
+      "detail": "两种配置下的完整工作区逐名通过 3,565 和 2,985 项。名称表单次及持续拒绝后的原 VM 恢复、1,380 个共享程序重放、4,637 个迁移断言、493 条规范义务及五项工程检查通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-standard-name-borrows-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a2b2b79ce7c3232bb786a0b52b332327587bbff36b8f4e4c4118a9320242a3ee"
+    },
+    {
+      "id": "power-strict-e97107c-r01-standard-name-borrows-standard",
+      "title": "核对标准库名称借用修订的 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-standard-name-borrows-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6ec32b606f937f696aa52d7d12fb73cc7f5c9981ff2eeb2c05744c14f595745c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-standard-name-borrows-migration",
+      "title": "核对标准库名称借用修订的 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-standard-name-borrows-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "00d1a57270126df46cb544e2c7c7d2769da1e4e21d9b792bc2229e9a9c3721a6"
+    },
+    {
+      "id": "power-strict-e97107c-r01-compiler-walks-core",
+      "title": "逐名核对编译扫描分片的 core 工作区",
+      "detail": "自动测试 2984/2984 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-compiler-walks-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "843c6fa88f00f92c808d94dae9914e4f8a8188b5388e64095b08c61e044a53fa"
+    },
+    {
+      "id": "power-strict-e97107c-r01-compiler-walks-std",
+      "title": "逐名核对编译扫描分片的 std 工作区",
+      "detail": "自动测试 3564/3564 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-compiler-walks-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0731a04cd1676bc1b4efedbfae0695b57fc8a981d69560fbef9c29212f4a9a86"
+    },
+    {
+      "id": "power-strict-e97107c-r01-standard-name-borrows-focused",
+      "title": "核对标准库名称表拒绝与原 VM 恢复",
+      "detail": "完整与受限库配置已通过，新增标准库名称表测试在 std 和 no_std 各运行 4 个独立子进程。首个名称表分配的单次和持续拒绝均得到资源错误；允许第一次申请后无同大小的第二份表，两个分支均可回收并在原 VM 得到 42。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-standard-name-borrows-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b479adb035e0a3d781ed26d4721b5be1edb23677f84462e6e618b2ef3f9b9407"
+    },
     {
       "id": "power-strict-e97107c-r01-compiler-walks-integrated",
       "title": "合入编译标识符与冻结绑定的分片检查",

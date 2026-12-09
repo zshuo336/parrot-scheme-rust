@@ -219,6 +219,10 @@ pub(crate) fn insert(out: &mut Imports, name: String, binding: Binding) -> Resul
     Ok(())
 }
 pub(crate) fn reference(form: &Datum) -> Result<Imports> {
+    configured_reference(form, &crate::LibrarySet::default())
+}
+
+pub(crate) fn configured_reference(form: &Datum, selection: &crate::LibrarySet) -> Result<Imports> {
     let parts = proper(form)?;
     let (names, version) = match parts.split_last() {
         Some((form @ Datum::List(..), names)) => (names, Some(form)),
@@ -231,34 +235,60 @@ pub(crate) fn reference(form: &Datum) -> Result<Imports> {
             "Library name requires an identifier"
         }));
     }
-    let names = names.iter().map(symbol).collect::<Result<Vec<_>>>()?;
-    let composite = names.as_slice() == ["rnrs"];
-    let standard = names.first() == Some(&"rnrs")
-        && (composite
-            || crate::standard_libraries::STANDARD
-                .iter()
-                .any(|(name, _, _)| name.split(' ').eq(names[1..].iter().copied())));
-    if !standard {
-        return Err(lookup_error("No matching library", &names));
+    let mut components = Vec::new();
+    components
+        .try_reserve_exact(names.len())
+        .map_err(|_| Error::allocation_failed("Cannot retain standard library name components"))?;
+    for name in names {
+        components.push(symbol(name)?);
     }
+    standard_imports(&components, version, selection)
+}
+
+pub(crate) fn standard_imports(
+    names: &[&str],
+    version: Option<&Datum>,
+    selection: &crate::LibrarySet,
+) -> Result<Imports> {
+    let selected_name = match names {
+        ["rnrs"] => None,
+        ["rnrs", suffix @ ..] => Some(
+            crate::standard_libraries::STANDARD
+                .iter()
+                .find(|(library, _, _)| library.split(' ').eq(suffix.iter().copied()))
+                .ok_or_else(|| lookup_error("No matching library", names))?
+                .0,
+        ),
+        _ => return Err(lookup_error("No matching library", names)),
+    };
     if let Some(version) = version {
         if !version_matches(version, &[BigInt::from(6)], 0)? {
-            return Err(lookup_error("No matching standard library version", &names));
+            return Err(lookup_error("No matching standard library version", names));
         }
     }
+    let included = |library: &str| match selected_name {
+        Some(name) => library == name,
+        None => !matches!(
+            library,
+            "r5rs" | "eval" | "mutable-pairs" | "mutable-strings"
+        ),
+    };
+    let libraries = crate::standard_libraries::STANDARD
+        .iter()
+        .filter(|(name, _, _)| included(name));
+    if !selection.is_full()
+        && libraries
+            .clone()
+            .any(|(name, _, _)| !selection.contains(name))
+    {
+        return Err(Error::try_message(
+            ErrorKind::Library,
+            "Standard library is disabled by VM configuration",
+        ));
+    }
+    let composite = selected_name.is_none();
     let mut out = Imports::new();
-    for &(library, values, syntax) in crate::standard_libraries::STANDARD {
-        if composite
-            && matches!(
-                library,
-                "r5rs" | "eval" | "mutable-pairs" | "mutable-strings"
-            )
-        {
-            continue;
-        }
-        if !composite && !library.split(' ').eq(names[1..].iter().copied()) {
-            continue;
-        }
+    for &(library, values, syntax) in libraries {
         for (is_syntax, names) in [(false, values), (true, syntax)] {
             for &name in names {
                 let phases = if composite || (library == "base" && name == "set!") {

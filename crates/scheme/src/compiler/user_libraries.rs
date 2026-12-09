@@ -461,7 +461,10 @@ impl Compiler<'_> {
     ) -> Result<(Imports, Option<usize>)> {
         let (library_name, version) = parts(reference)?;
         if library_name.first().copied() == Some("rnrs") {
-            return Ok((self.realm.library_set.reference(reference)?, None));
+            return Ok((
+                libraries::standard_imports(&library_name, version, &self.realm.library_set)?,
+                None,
+            ));
         }
         let index = self
             .realm

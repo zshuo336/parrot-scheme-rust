@@ -6135,3 +6135,51 @@ fn compilation_recovers_when_native_identifiers_cannot_be_retained() {
     let retry = format!("(import ({library_name} (1))) ({export})");
     assert_eq!(vm.eval(&retry).unwrap().values, ["42"]);
 }
+
+#[test]
+fn standard_import_reuses_the_checked_name_table_and_recovers_after_denial() {
+    use parrot_scheme_rust::LibrarySet;
+    const TEST: &str = "standard_import_reuses_the_checked_name_table_and_recovers_after_denial";
+    const CHILD: &str = "PARROT_SCHEME_STANDARD_NAME_TABLE";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["first", "subsequent"]);
+        return;
+    };
+    let first = allocation_mode(&mode) == "first";
+    let parts = vec!["unknown"; 36];
+    let source = format!("(import (rnrs {})) 0", parts.join(" "));
+    let mut vm = Vm::with_libraries(Default::default(), LibrarySet::only(&[]).unwrap()).unwrap();
+    let mut input = vm.prepare_named("names.ss", &source).unwrap();
+    assert!(
+        input
+            .read_slice(std::num::NonZeroUsize::MAX)
+            .unwrap()
+            .is_ready()
+    );
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store((parts.len() + 1) * size_of::<&str>(), Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(align_of::<&str>(), Ordering::Relaxed);
+    SKIP_EXACT_MATCHES.store(usize::from(!first), Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = input.start();
+    ACTIVE.store(false, Ordering::Relaxed);
+    let err = result.unwrap_err();
+    if first {
+        assert_eq!(
+            FAILED_BYTES.load(Ordering::Relaxed),
+            (parts.len() + 1) * size_of::<&str>()
+        );
+        assert_eq!(err.kind, ErrorKind::Resource);
+        check_diagnostic(&err, Some("Cannot retain library name components"));
+    } else {
+        assert_eq!(SKIP_EXACT_MATCHES.load(Ordering::Relaxed), 0);
+        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+        assert_eq!(err.kind, ErrorKind::Library);
+        assert!(err.message.contains("No matching library"));
+    }
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(
+        vm.eval("(import (rnrs base (6))) (+ 40 2)").unwrap().values,
+        ["42"]
+    );
+}
