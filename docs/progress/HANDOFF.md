@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## JVM 0.2.7 与完整附录 A 模型
+
+按指定 JVM 上游 4944df6 的 602 个文件核对语言基线。两版 JVM 各通过 1,446 个 JUnit 方法，Rust 核验 4,633 个迁移断言、493 条规范义务和 1,374 个双 VM 共享程序。官方模型的 338 个源行中，315 个指定终态全部通过 Rust 与 JVM 核对，22 个未指定，1 个发散。 [合批验收](evidence/jvm-model-all-4944df6-r01-accepted/report.json)
+
 ## 长 UTF-8 输入的错误位置与取消
 
 长 UTF-8 错误前缀的单次编码验证上限从 262,144 降为 4,096 字节。工作区两种配置分别通过 3,537 和 2,960 项，另有 4,633 个迁移断言、493 条规范义务、1,374 个双 VM 共享程序及 32 个 Cortex-M7 仿真场景通过。 [合批验收](evidence/jvm-log-f9c4ca8-r01-utf8-prefix-accepted/report.json) · [原始窗口测量](evidence/jvm-log-f9c4ca8-r01-utf8-prefix-before/report.json) · [Cortex-M7 字节输入与回收](evidence/jvm-log-f9c4ca8-r01-utf8-prefix-m7-checked/report.json)

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "jvm-log-f9c4ca8-r01-utf8-prefix-accepted",
+  "revision": "jvm-model-all-4944df6-r01-source",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "969c9f14f85ae9ba60631b939a7f421a7fbdb686caf535d431f36b75d1fd9615"
+  "current_jvm_archive_sha256": "079073ba50ec0927bc103d2a4b9aa2c1276985a2fe3d67c7b17e361a6416ec08"
 }

@@ -20,6 +20,25 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def full_coverage(directory, summary, cases):
+    coverage = directory / "coverage.json"
+    if sha(coverage) != summary["coverage_sha256"]:
+        raise ValueError("逐行清单与模型报告的摘要不同")
+    rows = json.loads(coverage.read_bytes())
+    by_status = {status: [row for row in rows if row["status"] == status]
+                 for status in ("scored", "unspecified", "diverges")}
+    scored = {row["line"] for row in by_status["scored"]}
+    counts = {key: len(group) for key, group in by_status.items()}
+    if (len(rows) != len({row["line"] for row in rows}) or len(rows) != 338
+            or len({row["group"] for row in rows}) != 13
+            or counts != summary["source_counts"] or counts != {"scored": 315, "unspecified": 22, "diverges": 1}
+            or scored != {case["line"] for case in cases}
+            or [row["line"] for row in by_status["diverges"]] != [1077]
+            or any(not row["outcomes"] for row in by_status["unspecified"])):
+        raise ValueError("附录 A 的官方源行与实际执行程序不符")
+    return rows
+
+
 def run_suite(name, expected_count, upstream, archive, chez, jar, rust, output):
     from run_r6rs_differential import execute
 
@@ -50,16 +69,20 @@ def run_suite(name, expected_count, upstream, archive, chez, jar, rust, output):
     unspecified = directory / "unspecified.json"
     unknown = json.loads(unspecified.read_bytes()) if unspecified.exists() else []
     passed = (not summary["rust_jvm_differences"] and summary["passed"] and summary["cases"] == len(cases) == expected_count
-              and len(unknown) == (2 if name == "letrec" else 0)
+              and len(unknown) == (2 if name in {"letrec", "multiple-values"} else 0)
+              and (name != "multiple-values" or [row["line"] for row in unknown] == [1001, 1010])
               and not summary["mismatches"]["rust"]
               and all(not case["runs"]["jvm"]["stderr"] for case in cases))
-    return {"success": passed, "summary": summary, "cases": cases, "unspecified": unknown}
+    result = {"success": passed, "summary": summary, "cases": cases, "unspecified": unknown}
+    if name == "all":
+        result["coverage"] = full_coverage(directory, summary, cases)
+    return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suite", action="append", choices=(*SUITES, "letrec", "exceptions"),
-                        help="限制本次核验的模型组，可重复指定。默认执行快照提供的全部组。")
+    parser.add_argument("--suite", action="append", choices=(*SUITES, "letrec", "exceptions", "multiple-values", "all"),
+                        help="限制本次核验的模型组，可重复指定。默认逐行执行完整清单，较早快照执行各专题组。")
     parser.add_argument("--archive", required=True, type=Path, help="官方模型归档，摘要由冻结的 JVM 脚本核验")
     parser.add_argument("--chez-runtime", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path, help="新建逐项结果目录")
@@ -88,7 +111,11 @@ def main():
             available["letrec"] = 24
         if (upstream / "reference_r6rs_exceptions.ss").is_file():
             available["exceptions"] = 40
-        selected = dict.fromkeys(args.suite or available)
+        if (upstream / "reference_r6rs_multiple_values.ss").is_file():
+            available["multiple-values"] = 35
+        if (upstream / "reference_r6rs_store.ss").is_file():
+            available["all"] = 315
+        selected = dict.fromkeys(args.suite or (["all"] if "all" in available else available))
         missing = selected.keys() - available.keys()
         if missing:
             parser.error("当前快照缺少模型组 " + ", ".join(sorted(missing)))

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T03:03:56.701868+00:00",
-  "scope_change": "新增小步 0。更新小步 T04-03.216。移除 0，父任务新增及移除均为 0。",
-  "headline": "合批验收长字节输入的错误定位与取消",
-  "current_task_id": "T04-03",
-  "current_detail": "长 UTF-8 错误前缀的单次编码验证上限从 262,144 降为 4,096 字节。工作区两种配置分别通过 3,537 和 2,960 项，另有 4,633 个迁移断言、493 条规范义务、1,374 个双 VM 共享程序及 32 个 Cortex-M7 仿真场景通过。",
+  "updated": "2026-12-09T03:11:45.549305+00:00",
+  "scope_change": "新增小步 T00-02.47。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "正式采用 JVM 4944df6 并同步 Rust 规范索引",
+  "current_task_id": "T00-02",
+  "current_detail": "已切换至指定 JVM 上游 4944df6，远端正式工作区和候选语言源码逐文件一致。附录 A 模型、4,633 个迁移断言、1,374 个共享程序及 0.2.7 仓外 SDK 示例均已验收。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,240 @@
     }
   ],
   "batches": [
+    {
+      "id": "jvm-model-all-4944df6-r01-source",
+      "title": "正式采用 JVM 4944df6 并同步 Rust 规范索引",
+      "detail": "已切换至指定 JVM 上游 4944df6，远端正式工作区和候选语言源码逐文件一致。附录 A 模型、4,633 个迁移断言、1,374 个共享程序及 0.2.7 仓外 SDK 示例均已验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-source/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dd5eb67ba45bc15451ec363a0c0c232cacda835ef69960b006d9196b3b4397a7"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ac29970bfe1bd8082ccf12ebb3eca5c13d3adc398e800aee4d89948832c3d0b2"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-rk3576",
+      "title": "生成可独立执行的错误消息恢复版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8ce30bcd69f0a02b76f40e1675a1a52e592fffbb37493d241466dd545634ef13"
+    },
+    {
+      "id": "jvm-log-f9c4ca8-r01-diagtextkit-arm",
+      "title": "错误消息恢复版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-log-f9c4ca8-r01-diagtextkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c39d6a8c3b80589400b9c10222151c1b1b372d92d87b7eab41d586605928aca2"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-accepted",
+      "title": "合批验收 JVM 0.2.7 和 R6RS 完整模型清单",
+      "detail": "按指定 JVM 上游 4944df6 的 602 个文件核对语言基线。两版 JVM 各通过 1,446 个 JUnit 方法，Rust 核验 4,633 个迁移断言、493 条规范义务和 1,374 个双 VM 共享程序。官方模型的 338 个源行中，315 个指定终态全部通过 Rust 与 JVM 核对，22 个未指定，1 个发散。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "97d55588d580303040ae7ad94a2cd67f84fef80da98227cb67499d57de19607c"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-differential",
+      "title": "按新快照重建并运行全部共享程序",
+      "detail": "差分 1374/1374 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "778b2e2c3315fbc9a88aa700db169f1273c0a354f170f67c6dbb93f97ac66634"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-sdk-replay",
+      "title": "从公开验证入口重放 SDK 离线验收",
+      "detail": "仓外 SDK 验证入口在空输出目录中从当前快照重新构建，三个嵌入示例均与冻结 JVM 逐字节一致。已检验 JAR 中的全部核心资源。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-sdk-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9b8e3e2174ee5bae1516dbb8b47820de2b8dcea86d5aecb5e190b7b2e29b2568"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-index",
+      "title": "核对声明、义务及 Rust 反向测试入口",
+      "detail": "规范索引包含 748 个声明、493 条义务和 1224 个反向测试入口，各项映射与上一版相同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-index/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "412e4fce35d20ff396ef4bd737b47bca0ca105c801794c875be274fee6498f24"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-sdk-offline",
+      "title": "离线构建 0.2.7 并运行三个仓外 SDK 示例",
+      "detail": "JVM 0.2.7 在独立离线 Maven 仓库安装后，仓外示例完成 clean、package 和依赖复制。三个 Java 嵌入程序的输出均与本快照的 JUnit 构建产物相符。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-sdk-offline/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6ff300a03eccf5e450c898edfd16dc77f7d98873b7f639c13f8e515733085b2b"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-standard",
+      "title": "复核当前 JVM 快照的规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d41347db408d9153ad31bd2845c9f628a8fab7d7533904ebbda20cea5f84ec86"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-migration",
+      "title": "按新上游目录核对全部迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b90f445f143c609fbc334afd3948f72752fc68ac9ab8106b683f5d86aa0952a4"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-sdk-offline-first",
+      "title": "记录首次 Maven 离线打包的资源遗漏",
+      "detail": "首次以冻结归档的零修改时间解压源码时，Maven 生成的核心包缺少 bootstrap.scm，仓外示例启动失败。记录原始日志与制品，使用相同源码和标准化修改时间重新构建。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-sdk-offline-first/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3e3d8ca865d500c8c3bd51a209f9c95171f91e12d6f4cb042285bec1a732a8d8"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-models",
+      "title": "逐行核对 R6RS 附录 A 全部 338 个模型程序",
+      "detail": "附录 A 的 13 个分组共 338 个独立源行，315 个指定终态通过 Rust 与 JVM 逐项验证，另外 22 个未指定终态和 1 个发散程序均保留了源行。Chez 偏离模型的源行为 [305, 308, 434]。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-models/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9ede1bf016384e2369255df06a0d909eeea4bb516eb6da2ee45535c81e09aebd"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-reference-junit",
+      "title": "复核 4944df6 reference 的全部 JUnit 方法",
+      "detail": "JVM原始JUnit 1446项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-reference-junit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "efa74af646357415f940dfedf1e2454ba3f41c7a565beadf10a0e53398545227"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-original-junit",
+      "title": "复核 4944df6 original 的全部 JUnit 方法",
+      "detail": "JVM原始JUnit 1446项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-original-junit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2d7533628adcd09aafeeeba0cc4e075228d759cc6bcc8c8e68e958d81ada4516"
+    },
+    {
+      "id": "jvm-model-all-4944df6-r01-snapshot",
+      "title": "核对 4944df6 的完整上游归档",
+      "detail": "逐件核对 602 个文件的摘要和模式。相对 635f829 新增 1、修改 3、移除 0。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-model-all-4944df6-r01-snapshot/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "482f386d3e0fc92f184f6f3520544bf09d7fc45815275aefdbca3a326c2d7c90"
+    },
+    {
+      "id": "jvm-r6rs-635f829-r01-reference-junit",
+      "title": "复核 635f829 reference 的全部 JUnit 方法",
+      "detail": "JVM原始JUnit 1446项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-r6rs-635f829-r01-reference-junit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a52c0fdfc96e531f006fb812b2ecffbdabeac1940e963d683b06fdabc922d7ec"
+    },
+    {
+      "id": "jvm-r6rs-635f829-r01-original-junit",
+      "title": "复核 635f829 original 的全部 JUnit 方法",
+      "detail": "JVM原始JUnit 1446项，失败0，错误0。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-r6rs-635f829-r01-original-junit/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f1d828b738a5a0f69c7613976b2fccb2e575a8d445efedb480b06b8d6bdfc5ba"
+    },
     {
       "id": "jvm-log-f9c4ca8-r01-utf8-prefix-accepted",
       "title": "合批验收长字节输入的错误定位与取消",

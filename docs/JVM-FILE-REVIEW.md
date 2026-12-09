@@ -1,5 +1,9 @@
 # JVM 实现文件逐项审查
 
+## 4944df6 的语言与 SDK 复核
+
+按指定 JVM 上游 4944df6 的 602 个文件核对语言基线。两版 JVM 各通过 1,446 个 JUnit 方法，Rust 核验 4,633 个迁移断言、493 条规范义务和 1,374 个双 VM 共享程序。官方模型的 338 个源行中，315 个指定终态全部通过 Rust 与 JVM 核对，22 个未指定，1 个发散。 [合批验收](progress/evidence/jvm-model-all-4944df6-r01-accepted/report.json)
+
 ## f9c4ca8 的复数换底对数
 
 f9c4ca8 的两个新断言与既有断言一起迁移验证，共 1,446 个 JVM 方法和 4,633 个 Rust 断言。双配置 3,529 与 2,952 项、1,374 个共享程序、493 项 R6RS 义务、四组模型、156 个换底位型对照及 Cortex-M7 定向仿真均通过。 [验收原件](progress/evidence/jvm-log-f9c4ca8-r01-accepted/report.json)

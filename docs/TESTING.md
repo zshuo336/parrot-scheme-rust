@@ -8,7 +8,13 @@
 bash tools/env-run.sh python3 tools/run_r6rs_model.py --archive "$MODEL_ARCHIVE" --chez-runtime "$CHEZ_RUNTIME" --output "$MODEL_RESULTS"
 ```
 
-当前快照包含四组模型。值及异常组有 188 项，动态环境组 24 项，递归绑定组 24 项，异常处理组 40 项。共执行 276 项，异常处理组中 27 项与默认组使用同一模型源行。另有两个递归绑定输入的终态未指定，保存在 `letrec/unspecified.json`。使用 `--suite exceptions` 可单独核对局部绑定、处理器、续体及多值的终态。各组记录 Rust 与 JVM 的实际输出及 Chez 的独立结果。[四组模型原件](progress/evidence/jvm-log-f9c4ca8-r01-models/report.json)
+当前快照默认按源行核对附录 A 的全部 13 组。338 个源程序中，315 个有指定终态，Rust 和 JVM 在这些程序上的输出逐项一致。22 个程序的结果未指定，第 1077 行发散。三类源行均记录在 `all/coverage.json` 中。Chez 在第 305、308、434 行偏离允许终态，独立记录在报告中。可用 `--suite multiple-values` 单独运行多值专题。[逐行模型记录](progress/evidence/jvm-model-all-4944df6-r01-models/report.json)
+
+核对仓外 Java 嵌入示例时，传入构建机项目内的 Maven、离线仓库种子和新的输出目录。工具在独立副本中安装当前快照，检查核心 JAR 资源，并将三个示例的输出逐字节与该快照的参考 CLI 对照。[仓外示例复验](progress/evidence/jvm-model-all-4944df6-r01-sdk-replay/report.json)
+
+```sh
+bash tools/env-run.sh python3 tools/verify_jvm_offline_embedding.py --maven "$MAVEN_BIN" --repository "$MAVEN_SEED" --output "$SDK_RESULTS"
+```
 
 ## 当前 JVM 对照入口
 
