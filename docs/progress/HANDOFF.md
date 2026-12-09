@@ -1,5 +1,19 @@
 # JVM 对标与 Rust 验收交接
 
+## 当前 JVM 基线与远端续接
+
+以 Rust 仓库根目录为起点，唯一 JVM 上游为 `../languages/parrot-scheme-jvm`。VM 入口为其中的 `core/src/main/java/parrot/lang/scheme/Engine.java`。工作区与上游 main 均为 `e97107c78f59285b4a52203c0f0a0d76e7c369b3`。已将工作区逐文件清单与远端实际归档比对，602 个文件的名称、内容及执行权限全部一致。归档 SHA-256 为 `865816071bda33acc2c4ca99e86cd8ff198eed9950edba9485598537db4f646d`。[来源配置](../../compat/current-jvm-source.json) · [本次核对](evidence/power-strict-e97107c-r01-canonical-checkout-confirmed/report.json)
+
+Rust 语言最近合批提交为 `7fa8617a`。未知长度序列的分段存储候选在两种输入上均消除了 5 次大扩容，但峰值内存分别增加 7.01 MiB 和 7.00 MiB。现有数据来自两颗逻辑 CPU 上的 160 次运行。该候选留在远端 `.env/reader-bounded-pages-e97107c-r01`。[实测记录](evidence/power-strict-e97107c-r01-reader-pages-before/report.json)
+
+续接时在指定构建机的 `~/parrot/lang/scheme` 运行以下命令。前两条读取两个较早 SDK 的长稳样本，验收以同一 SDK 的两小时最终报告为准。第三条核对登记状态。当前库导出修订的制品和设备验收分别跟踪，MCU、RK3576 真机和发布方签名仍待提供。
+
+```sh
+tail -n 1 .env/power-strict-e97107c-r01-linecommentkit-soak/events.out
+tail -n 1 .env/power-strict-e97107c-r01-identifierkit-soak/events.out
+bash tools/env-run.sh python3 tools/progress_tracker.py --root . check
+```
+
 ## 库导出名的内存恢复
 
 JVM 参考为 `../languages/parrot-scheme-jvm` 的 `e97107c`。普通导出保留一份拼写，重命名时保存独立的公开名。双配置的 20 次名字分配故障全部恢复，同一 VM 重试得到 42。工作区 3,559/2,979 项、4,637 个迁移断言和 493 项规范义务通过，1,380 个程序在 Rust 重放后与已验 JVM 结果一致。新版 SDK 与设备包待下一批制包验收。[源码与证据](evidence/power-strict-e97107c-r01-export-names-integrated/report.json)
