@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T08:09:30.091372+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.939。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
-  "current_task_id": "T06-04",
-  "current_detail": "0.3.0 行注释预读版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "updated": "2026-12-09T08:12:51.210222+00:00",
+  "scope_change": "新增小步 0。更新小步 T04-04.22。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐行复核七组复制试验的 SDK 调用清单",
+  "current_task_id": "T04-04",
+  "current_detail": "已修复清单行分隔符，并使用独立的逐行 JSON 解码器重读全部 2,451 个位置。与上批输入逐条核对，宿主的十次复制结果及覆盖数保持一致，剩余 std 574 处、no_std 516 处。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,32 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-copy-branches-checked",
+      "title": "逐行复核七组复制试验的 SDK 调用清单",
+      "detail": "已修复清单行分隔符，并使用独立的逐行 JSON 解码器重读全部 2,451 个位置。与上批输入逐条核对，宿主的十次复制结果及覆盖数保持一致，剩余 std 574 处、no_std 516 处。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-copy-branches-checked/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "34dae4fcfb57995576a01fa8140137bd1ebfd00018e0f2ac98105f8c9a3518a3"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-copy-branches",
+      "title": "复验七组类型复制并更新当前 SDK 调用清单",
+      "detail": "在行注释修订的同一 SDK 上再验证宿主流、授权和异步令牌。std 7 次、no_std 3 次复制零堆请求，两个进程各拒绝一次对照分配。按具体类型匹配 MIR，未覆盖位置从 595/523 减至 574/516。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-copy-branches/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bd83d814a449892693efc287ab93bb4dc3b92af45d2c6adcb863de9c695cf720"
+    },
     {
       "id": "power-strict-e97107c-r01-linecommentkit-gates-12",
       "title": "核对该源码版本的 19 道软件发行检查",
