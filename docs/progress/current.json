@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T19:42:01.360200+00:00",
-  "scope_change": "新增小步 T06-02.598。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "核验当前语言 SDK 的 56 个依赖许可",
-  "current_task_id": "T06-02",
-  "current_detail": "逐个重放依赖的来源和许可，56 个记录均具备对应许可材料。",
+  "updated": "2026-12-09T19:49:35.567310+00:00",
+  "scope_change": "新增小步 T06-04.1233。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "安排共享相位源码接入",
+  "current_task_id": "T06-04",
+  "current_detail": "导入相位的十份源码及规范索引已通过候选验收。更新作业等待当前导入名称版的发行读锁释放，再核对基线并接入。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,279 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-import-phase-integration-queue",
+      "title": "安排共享相位源码接入",
+      "detail": "导入相位的十份源码及规范索引已通过候选验收。更新作业等待当前导入名称版的发行读锁释放，再核对基线并接入。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-phase-integration-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7cb05fb42d5469c9d84677a0ce831057b4dec7c8cd79ec1d218e0db605bfc76e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-phase-candidate",
+      "title": "验收共享库相位与宽整数合并的故障恢复",
+      "detail": "宿主 30 个故障与对照场景、75 个 JVM 三方程序、两个 M7 堆配置各 15 个场景均通过。工作区 std/no_std 逐名通过 3,593 / 3,013 项，4,637 项迁移断言、493 项 R6RS 义务和 1,380 个共享程序的证据均绑定此源码。导入名称树节点仍待单独验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-phase-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "69b24c9496557c8b1a30a38e061a23ff3a1456ac13d50b5da43676620b17d473"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-phase-replay",
+      "title": "重放导入相位修订的全部共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-phase-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7cea5cb3dcd5530a0e0dc7d1925f16b4aa2dcfd7cfa5a5a44c8b7b7b3f2d7c40"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-phase-standard",
+      "title": "核对导入相位存储修订后的 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-phase-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dbda9ccda5fdac2f87ff7f8c8a39969e044d9b19ec849a5208ebbd45896bde3e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-phase-migration",
+      "title": "逐项核对导入相位存储修订后的 JVM 断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-phase-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c95ab225463c9648501f4ed9fb2d310d51b53c7ce1ff8f1a6af6c8809ec340e5"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-phase-core",
+      "title": "核对导入相位存储的 core 工作区",
+      "detail": "自动测试 3013/3013 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-phase-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f2f18800f3f3aa9d51c47381c8f4df96123258a330ae40b831394c71d05e14c8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-phase-std",
+      "title": "核对导入相位存储的 std 工作区",
+      "detail": "自动测试 3593/3593 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-phase-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f147e6ff7a531e704087bfa6ad45f5a5f966d13c0fb044658e9a5dfdf987e842"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 交互与库导入名称恢复版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c11e8995c2dd31e6019df422f81012cf747308e5c3c2d124e7704f2fa76afc44"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-phase-cost",
+      "title": "测量导入相位共享的宿主成本",
+      "detail": "同一公开 VM 保留 53,953 位相位后提交只读、普通导入、完整 rnrs、扩展现有相位和多相位导入。两种源码在两个逻辑 CPU 交错执行 180 次，普通仅导入加法的分配次数中位数从 3341.0 变为 2255.0，累计申请字节从 573899.0 变为 219163.0。时间与请求字节涵盖整个提交。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-phase-cost/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0d2fdf6d67d031aef5c9b1295123cd144e5a57ee85594f9fbbc84b1fcf31c4e6"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 20 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f65e67309720f072111458da8c928e2465475017c8cbf7b622536fb74e37ffa4"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-install",
+      "title": "0.3.0 交互与库导入名称恢复版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "91103e3ec1e0edf87ee340d0a202fef7ff2229c1294df877f4a874acc4ab143e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-phase-probe-resolved",
+      "title": "复验独立探针的相位合并场景",
+      "detail": "独立探针已修正并在新旧两个 SDK、std 和 no_std 中分别完成 15 个公开 API 场景。已具体核对每个退出码、拒绝次数与重试值。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-phase-probe-resolved/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bd91c0b1f51227274a9a70a98014e3fa0840b9cf7b56da6a5eb6ef816fba2ec5"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 交互与库导入名称恢复版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fc71bb3060a663228f996b8b08e9a1fcfbbca11ade7374db1e4ed595bdcd14cf"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-phase-recovery",
+      "title": "核对相位共享和实际合并时的分配恢复",
+      "detail": "修订后同一探针在 std 和 no_std 合计 30/30 通过。重复导入、新增别名和冲突导入不再复制原相位的大整数。确实增加相位时，4 次单次或持续的整数缓冲区分配拒绝均返回 Resource，原 VM 可以保留绑定并重试。旧版本同组 16 次拒绝导致进程中止。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-phase-recovery/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "62e549d1c891d7eb1b3388776e0f8f2cfb864b3ed5c9c4dc8fab75c977fdde38"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-linux-repeat",
+      "title": "核验0.3.0 交互与库导入名称恢复版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7492baae0d87855f8961323190cadfd1d9f91f18b597ce22a6fd7eb467253230"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-phase-probe-build-before",
+      "title": "核对宽相位合并的独立探针",
+      "detail": "扩展合并场景时，独立探针生成了一处无效的换行转义，首次构建未执行用例。SDK 工作区中的公开 API 故障测试已经通过。保留首轮日志并单独重建探针。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-phase-probe-build-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c6a795851516d3313581a1ebf5087afb716af165ca713851cd1b26139ff8fa80"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-phase-oracle",
+      "title": "核对多层库导入相位的 JVM 行为",
+      "detail": "75/75 个相位组合、重复导入和错误程序的完整结果在指定 JVM、新旧 Rust 三端相同。包括空相位、重复和负相位、超机器字整数及两级重导出。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-phase-oracle/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "eaaccb121806e88332461756f8dfdc916647e2bb97e1081d22c027f414e2d8d6"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-phase-m7-full",
+      "title": "核对 Cortex-M7 普通导入复用和宽相位合并的失败恢复",
+      "detail": "Cortex-M7 16 MiB 堆仿真，完成 15/15 个相位合并和交互导入场景。合并宽相位时的单次和持续拒绝均返回资源错误，其余导入对照未复制该宽整数，旧变量及别名可在原 VM 继续使用。逐例验证退出后活跃堆归零和最终栈保护。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-phase-m7-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6dfbb89c990dfc6794ae2aff4a50678c722ba077c646a4f8c6232a99e6c7b7aa"
+    },
+    {
+      "id": "power-strict-e97107c-r01-import-phase-m7-small",
+      "title": "核对 Cortex-M7 普通导入复用和宽相位合并的失败恢复",
+      "detail": "Cortex-M7 1 MiB 堆仿真，完成 15/15 个相位合并和交互导入场景。合并宽相位时的单次和持续拒绝均返回资源错误，其余导入对照未复制该宽整数，旧变量及别名可在原 VM 继续使用。逐例验证退出后活跃堆归零和最终栈保护。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-import-phase-m7-small/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2058c4b3a02ca4ad1f4a9be6d4ac5815c67a4a521ebccfa5c2f3423563889204"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 交互与库导入名称恢复版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2fd902e457730dff894205ad181bcfbd1656d0a5c4bc871e0e5d1e57fa7e1677"
+    },
+    {
+      "id": "power-strict-e97107c-r01-importnamekit-workspace",
+      "title": "0.3.0 交互与库导入名称恢复版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,590 项、排除 CLI 的无默认特性配置 3,010 项，核验了0.3.0 交互与库导入名称恢复候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-importnamekit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "51cb210e0114535b43ea16f9393101fe25a9ddfcca06f59cb43533ff8a617be8"
+    },
     {
       "id": "power-strict-e97107c-r01-importnamekit-license",
       "title": "核验当前语言 SDK 的 56 个依赖许可",

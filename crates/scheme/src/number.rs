@@ -100,7 +100,7 @@ impl<'a> NumericPrefix<'a> {
     }
 }
 
-fn copy_integer(integer: &BigInt) -> Result<BigInt> {
+pub(crate) fn copy_integer(integer: &BigInt) -> Result<BigInt> {
     let magnitude = integer
         .magnitude()
         .try_clone_magnitude()

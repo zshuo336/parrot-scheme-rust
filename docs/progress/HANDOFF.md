@@ -1,5 +1,11 @@
 # JVM 对标与 Rust 验收交接
 
+## 库的导入相位与低内存恢复
+
+指定 JVM 的实现目录由 Rust 根目录下的 `compat/current-jvm-source.json` 解析为 `../languages/parrot-scheme-jvm`。本轮使用该仓库的 `e97107c7`。在交互式 VM 已保留 53,953 位相位整数的条件下，再导入一个普通过程时，修订前每次都要复制这个整数。修订后常用相位使用静态值，自定义相位共享不可变存储。新增相位确实需要分配时，内存不足会返回资源错误，原 VM 可以重试。30 个故障与对照场景全部通过，旧版在相同场景中有 16 次进程中止。[宿主验证](evidence/power-strict-e97107c-r01-import-phase-recovery/report.json)
+
+在两颗逻辑 CPU 的 180 个样本中，上述 VM 只导入加法时，每次提交的分配次数中位数由 3,341 降至 2,255，累计申请字节中位数由 573,899 降至 219,163。75 个程序逐个对照 JVM、旧 Rust、新 Rust。Cortex-M7 的 1 MiB 与 16 MiB 堆各通过 15 个仿真场景。两种工作区、4,637 项 JVM 迁移断言、493 项 R6RS 义务和 1,380 个共享程序都已绑定到这份源码。构建根的接入在导入名称版发行作业释放锁后进行。[成本测量](evidence/power-strict-e97107c-r01-import-phase-cost/report.json) · [候选验收](evidence/power-strict-e97107c-r01-import-phase-candidate/report.json) · [接入排程](evidence/power-strict-e97107c-r01-import-phase-integration-queue/report.json)
+
 ## 12 月 10 日远端制品验收
 
 上一版语法异常 SDK 已取得全部 19 项软件发行证据，包括四份归档与两小时长稳。随后，构建机按源码摘要依次接入了条件列表、记录类型名、动态求值异常、共享导入表和导入名称恢复修订。新一轮发行使用这份已通过 std、no_std、JVM 对照和两种 M7 堆仿真的源码。新制品的 19 项结果在进度页单独登记。[前版完整验收](evidence/power-strict-e97107c-r01-syntaxconditionkit-gates-19/report.json) · [当前源码接入](evidence/power-strict-e97107c-r01-import-name-integrated/report.json) · [当前发行](evidence/power-strict-e97107c-r01-import-name-release/report.json)

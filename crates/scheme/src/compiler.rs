@@ -147,7 +147,7 @@ impl Expansion {
                     text,
                     core::mem::size_of::<(String, crate::libraries::Binding)>(),
                 )?;
-                for phase in &binding.phases {
+                for phase in binding.phases.as_slice() {
                     self.reserve_binding_entry(
                         phase.bits().div_ceil(8),
                         core::mem::size_of_val(phase),

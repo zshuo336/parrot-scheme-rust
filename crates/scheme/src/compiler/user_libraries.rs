@@ -199,7 +199,7 @@ impl Realm {
                     Binding {
                         canonical,
                         syntax: false,
-                        phases: [BigInt::from(0)].into_iter().collect(),
+                        phases: libraries::Phases::Run,
                     },
                 );
             }
@@ -564,13 +564,13 @@ impl Compiler<'_> {
                 Binding {
                     canonical: alloc::format!("\0macro:{id}"),
                     syntax: true,
-                    phases: vec![BigInt::from(0)].into_iter().collect(),
+                    phases: libraries::Phases::Run,
                 }
             } else if self.globals.contains(local) || record.is_some() {
                 Binding {
                     canonical: self.slot(local),
                     syntax: record.is_some(),
-                    phases: vec![BigInt::from(0)].into_iter().collect(),
+                    phases: libraries::Phases::Run,
                 }
             } else if let Some(binding) =
                 self.imports.as_ref().and_then(|imports| imports.get(local))
@@ -808,7 +808,7 @@ mod realm_library_snapshot {
         let binding = Binding {
             canonical: "x".into(),
             syntax: false,
-            phases: [BigInt::from(0)].into(),
+            phases: libraries::Phases::Run,
         };
         for (key, canonical) in [
             ("n".repeat(65_536), "y".into()),
@@ -836,11 +836,11 @@ mod realm_library_snapshot {
         let small = Binding {
             canonical: "x".into(),
             syntax: false,
-            phases: [BigInt::from(0)].into(),
+            phases: libraries::Phases::Run,
         };
         let large = Binding {
             canonical: "y".into(),
-            phases: [BigInt::from(1) << 524_288usize].into(),
+            phases: libraries::Phases::from_levels(vec![BigInt::from(1) << 524_288usize]).unwrap(),
             ..small.clone()
         };
         let exports = Imports::from([("x".into(), small), ("y".into(), large)]);

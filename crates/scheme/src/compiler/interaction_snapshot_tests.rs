@@ -193,9 +193,10 @@ fn interaction_snapshot_phase_magnitude_work() {
         crate::libraries::Binding {
             canonical: "p".into(),
             syntax: false,
-            phases: [num_bigint::BigInt::from(1) << 262144usize]
-                .into_iter()
-                .collect(),
+            phases: crate::libraries::Phases::from_levels(vec![
+                num_bigint::BigInt::from(1) << 262144usize,
+            ])
+            .unwrap(),
         },
     );
     rejects_then_recovers(session, 1_000_000, 8192);

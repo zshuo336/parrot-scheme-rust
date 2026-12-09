@@ -1,8 +1,10 @@
+mod phases;
+pub(crate) use phases::Phases;
+
 use crate::{Datum, Error, ErrorKind, Result};
 use alloc::{
     collections::{BTreeMap, BTreeSet},
     string::{String, ToString},
-    vec,
     vec::Vec,
 };
 use core::{cell::Cell, fmt};
@@ -27,7 +29,7 @@ impl ResolutionWork {
 pub(crate) struct Binding {
     pub canonical: String,
     pub syntax: bool,
-    pub phases: BTreeSet<BigInt>,
+    pub phases: Phases,
 }
 pub(crate) type Imports = BTreeMap<String, Binding>;
 pub(crate) type SharedImports = triomphe::Arc<Imports>;
@@ -107,8 +109,10 @@ fn proper(d: &Datum) -> Result<&[Datum]> {
 }
 fn integer(d: &Datum) -> Result<BigInt> {
     if let Datum::Number(n) = d {
-        n.as_integer()
-            .map_err(|_| error("Expected exact version or phase integer"))
+        let integer = n
+            .integer_ref()
+            .map_err(|_| error("Expected exact version or phase integer"))?;
+        crate::number::copy_integer(integer)
     } else {
         Err(error("Expected version or phase integer"))
     }
@@ -218,7 +222,7 @@ pub(crate) fn insert(out: &mut Imports, name: String, binding: Binding) -> Resul
         if old.canonical != binding.canonical || old.syntax != binding.syntax {
             return Err(error("Conflicting import bindings"));
         }
-        old.phases.extend(binding.phases);
+        old.phases = old.phases.union(&binding.phases)?;
     } else {
         out.insert(name, binding);
     }
@@ -298,13 +302,13 @@ pub(crate) fn standard_imports(
         for (is_syntax, names) in [(false, values), (true, syntax)] {
             for &name in names {
                 let phases = if composite || (library == "base" && name == "set!") {
-                    vec![BigInt::from(0), BigInt::from(1)]
+                    Phases::RunExpand
                 } else if library == "base"
                     && matches!(name, "syntax-rules" | "identifier-syntax" | "..." | "_")
                 {
-                    vec![BigInt::from(1)]
+                    Phases::Expand
                 } else {
-                    vec![BigInt::from(0)]
+                    Phases::Run
                 };
                 insert(
                     &mut out,
@@ -312,7 +316,7 @@ pub(crate) fn standard_imports(
                     Binding {
                         canonical: name.into(),
                         syntax: is_syntax,
-                        phases: phases.into_iter().collect(),
+                        phases,
                     },
                 )?;
             }
@@ -499,7 +503,10 @@ fn import_set_inner(
                     phases,
                 )?;
             }
-            let mut shifts = BTreeSet::new();
+            let mut levels = Vec::new();
+            levels
+                .try_reserve_exact(xs.len() - 2)
+                .map_err(|_| Error::allocation_failed("Cannot allocate import phase shifts"))?;
             for phase in &xs[2..] {
                 cancellation.check()?;
                 let shift = match phase {
@@ -513,13 +520,19 @@ fn import_set_inner(
                         integer(&parts[1])?
                     }
                 };
-                shifts.insert(shift);
+                levels.push(shift);
             }
+            let shifts = Phases::from_levels(levels)?;
             let mut allocation = 0u64;
             let mut work = 0u64;
-            let shift_bits = shifts.iter().map(BigInt::bits).max().unwrap_or(0);
+            let shift_bits = shifts
+                .as_slice()
+                .iter()
+                .map(BigInt::bits)
+                .max()
+                .unwrap_or(0);
             for binding in original.values() {
-                for phase in &binding.phases {
+                for phase in binding.phases.as_slice() {
                     cancellation.check()?;
                     let bytes = phase
                         .bits()
@@ -527,7 +540,7 @@ fn import_set_inner(
                         .checked_add(8)
                         .map(|n| n / 8)
                         .and_then(|n| n.checked_add(72))
-                        .and_then(|n| n.checked_mul(shifts.len() as u64))
+                        .and_then(|n| n.checked_mul(shifts.as_slice().len() as u64))
                         .ok_or_else(|| {
                             Error::try_message(
                                 ErrorKind::Resource,
@@ -537,9 +550,11 @@ fn import_set_inner(
                     allocation = allocation.checked_add(bytes).ok_or_else(|| {
                         Error::try_message(ErrorKind::Resource, "Phase allocation shape overflow")
                     })?;
-                    work = work.checked_add(shifts.len() as u64).ok_or_else(|| {
-                        Error::try_message(ErrorKind::Resource, "Phase work shape overflow")
-                    })?;
+                    work = work
+                        .checked_add(shifts.as_slice().len() as u64)
+                        .ok_or_else(|| {
+                            Error::try_message(ErrorKind::Resource, "Phase work shape overflow")
+                        })?;
                 }
             }
             if let Some(budget) = budget {
@@ -547,11 +562,7 @@ fn import_set_inner(
             }
             for binding in original.values_mut() {
                 cancellation.check()?;
-                binding.phases = binding
-                    .phases
-                    .iter()
-                    .flat_map(|phase| shifts.iter().map(move |shift| phase + shift))
-                    .collect();
+                binding.phases = binding.phases.shifted(&shifts, cancellation)?;
             }
             Ok(original)
         }
@@ -562,6 +573,7 @@ fn import_set_inner(
 #[cfg(test)]
 mod resolution_limit_tests {
     use super::*;
+    use alloc::vec;
 
     #[test]
     fn each_resolution_allows_ten_thousand_import_sets() {
@@ -626,7 +638,7 @@ mod composite_tests {
     #[test]
     fn exports_exact_component_bindings_at_run_and_expand() {
         let composite = bindings("");
-        let phases = BTreeSet::from([BigInt::from(0), BigInt::from(1)]);
+        let phases = [BigInt::ZERO, BigInt::ONE];
         let mut names = BTreeSet::new();
         for library in [
             "base",
@@ -657,7 +669,7 @@ mod composite_tests {
                 let exported = &composite[&name];
                 assert_eq!(exported.canonical, binding.canonical, "{library} {name}");
                 assert_eq!(exported.syntax, binding.syntax, "{library} {name}");
-                assert_eq!(exported.phases, phases, "{library} {name}");
+                assert_eq!(exported.phases.as_slice(), phases, "{library} {name}");
                 names.insert(name);
             }
         }

@@ -115,7 +115,7 @@ impl LibrarySet {
             parts.extend(name.split(' ').map(Datum::symbol));
             // Implicit sessions expose all enabled bindings in both phases, as the full session does.
             for (name, mut binding) in self.import_set(&Datum::list(parts))? {
-                binding.phases.extend([0.into(), 1.into()]);
+                binding.phases = binding.phases.union(&crate::libraries::Phases::RunExpand)?;
                 imports.insert(name, binding);
             }
         }

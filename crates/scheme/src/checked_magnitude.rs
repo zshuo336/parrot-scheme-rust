@@ -51,6 +51,23 @@ pub(super) fn sum(left: &BigUint, right: &BigUint) -> Result<BigUint> {
     Ok(BigUint::from_native_words(output))
 }
 
+/// The caller has established that the minuend is at least the subtrahend.
+pub(super) fn difference(larger: &BigUint, smaller: &BigUint) -> Result<BigUint> {
+    let larger = words(larger);
+    let mut smaller = words(smaller);
+    let mut output = Vec::new();
+    output.try_reserve_exact(larger.len()).map_err(allocation)?;
+    let mut borrow = false;
+    for word in larger {
+        let (delta, first) = word.overflowing_sub(smaller.next().unwrap_or(0));
+        let (delta, second) = delta.overflowing_sub(Word::from(borrow));
+        borrow = first || second;
+        output.push(delta);
+    }
+    debug_assert!(!borrow);
+    Ok(BigUint::from_native_words(output))
+}
+
 pub(super) fn product(
     left: &BigUint,
     right: &BigUint,

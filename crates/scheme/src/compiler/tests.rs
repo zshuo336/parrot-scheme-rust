@@ -147,8 +147,10 @@ fn emit_wide_submission_preserves_interaction_binding_across_retry() {
     assert_eq!(vm.eval("kept").unwrap().values, ["127"]);
 }
 
-fn levels(numbers: &[i64]) -> BTreeSet<BigInt> {
-    numbers.iter().map(|n| BigInt::from(*n)).collect()
+fn levels(numbers: &[i64]) -> Vec<BigInt> {
+    let mut levels: Vec<_> = numbers.iter().copied().map(BigInt::from).collect();
+    levels.sort();
+    levels
 }
 
 #[test]
@@ -233,11 +235,11 @@ fn standard_alias_phase_sets_preserve_binding_identity() {
         "",
         "(rnrs base) (prefix (only (rnrs) +) all:) (for (rename (only (rnrs base) +) (+ sum)) expand (meta -3)) (only (rnrs) +)",
     );
-    assert_eq!(scope["+"].phases, levels(&[0, 1]));
-    assert_eq!(scope["all:+"].phases, levels(&[0, 1]));
-    assert_eq!(scope["sum"].phases, levels(&[1, -3]));
-    assert_eq!(scope["syntax-rules"].phases, levels(&[1]));
-    assert_eq!(scope["set!"].phases, levels(&[0, 1]));
+    assert_eq!(scope["+"].phases.as_slice(), levels(&[0, 1]));
+    assert_eq!(scope["all:+"].phases.as_slice(), levels(&[0, 1]));
+    assert_eq!(scope["sum"].phases.as_slice(), levels(&[1, -3]));
+    assert_eq!(scope["syntax-rules"].phases.as_slice(), levels(&[1]));
+    assert_eq!(scope["set!"].phases.as_slice(), levels(&[0, 1]));
     assert_eq!(scope["+"].canonical, scope["sum"].canonical);
     assert_eq!(scope["sum"].canonical, scope["all:+"].canonical);
 }
@@ -250,15 +252,18 @@ fn reexports_add_huge_exact_integer_phase_levels() {
         &format!("(for (prefix (except (relay)) p:) (meta 3) (meta {huge}))"),
     );
     assert_eq!(
-        scope["p:public"].phases,
+        scope["p:public"].phases.as_slice(),
         [1.into(), 4.into(), &huge - 2, &huge + 1]
-            .into_iter()
-            .collect()
     );
 }
 #[test]
 fn empty_import_levels_keep_bindings_with_empty_phase_sets() {
-    assert!(imports("", "(for (rnrs))")["+"].phases.is_empty());
+    assert!(
+        imports("", "(for (rnrs))")["+"]
+            .phases
+            .as_slice()
+            .is_empty()
+    );
 }
 
 #[test]
@@ -278,7 +283,7 @@ fn repeated_reexports_union_levels_without_changing_canonical_identity() {
         "(library (repeat) (export (rename (a value) (b value))) (import (for (rename (only (rnrs base) +) (+ a)) (meta -2)) (for (rename (only (rnrs base) +) (+ b)) expand))) ",
         "(rnrs base) (repeat)",
     );
-    assert_eq!(scope["value"].phases, levels(&[-2, 1]));
+    assert_eq!(scope["value"].phases.as_slice(), levels(&[-2, 1]));
     assert_eq!(scope["value"].canonical, scope["+"].canonical);
 }
 
@@ -291,7 +296,7 @@ fn nested_reexports_retain_all_eight_phase_sums_and_original_binding() {
     );
     let mut expected = levels(&[-9, -6, -5, -2]);
     expected.extend([&huge + 1, &huge + 4, &huge + 5, &huge + 8]);
-    assert_eq!(scope["p:n"].phases, expected);
+    assert_eq!(scope["p:n"].phases.as_slice(), expected);
     assert_eq!(scope["n"].canonical, scope["p:n"].canonical);
 }
 

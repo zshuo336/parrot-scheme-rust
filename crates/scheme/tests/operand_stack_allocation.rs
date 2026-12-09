@@ -2239,3 +2239,49 @@ fn interaction_import_copy_preserves_the_session_after_key_allocation_failure() 
         }
     }
 }
+
+#[test]
+fn retaining_a_large_import_phase_does_not_copy_its_integer_on_submission() {
+    let hex = "0".repeat(13_488);
+    let source = format!(
+        "(import (for (rename (only (rnrs base) +) (+ retained-add)) (meta #x1{hex}) (meta -3) run))"
+    );
+    let mut vm = Vm::default();
+    vm.enable_interaction().unwrap();
+    vm.eval(&source).unwrap();
+    // One leading bit followed by 53,952 zero bits occupies this many native words.
+    let word_bytes = core::mem::size_of::<usize>();
+    let magnitude_bytes = 53_953usize.div_ceil(8 * word_bytes) * word_bytes;
+    let merge =
+        "(import (for (rename (only (rnrs base) +) (+ retained-add)) expand)) (retained-add 20 22)";
+    for persistent in [false, true] {
+        ACTIVE.set(Some(Injection {
+            watch_size: magnitude_bytes,
+            reject_watched_size: true,
+            persistent,
+            ..Injection::default()
+        }));
+        let result = vm.eval(merge);
+        let trace = ACTIVE.replace(None).unwrap();
+        assert_eq!(trace.first_denied_size, magnitude_bytes);
+        assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+        assert_eq!(vm.eval("(retained-add 31 11)").unwrap().values, ["42"]);
+    }
+    assert_eq!(vm.eval(merge).unwrap().values, ["42"]);
+    for submission in [
+        "(import (only (rnrs) +)) (retained-add 20 22)",
+        "(import (rename (only (rnrs) +) (+ add))) (add 19 23)",
+    ] {
+        ACTIVE.set(Some(Injection {
+            watch_size: magnitude_bytes,
+            reject_watched_size: true,
+            persistent: true,
+            ..Injection::default()
+        }));
+        let result = vm.eval(submission);
+        let trace = ACTIVE.replace(None).unwrap();
+        assert_eq!(trace.first_match, 0);
+        assert_eq!(result.unwrap().values, ["42"]);
+        assert_eq!(vm.eval("(retained-add 31 11)").unwrap().values, ["42"]);
+    }
+}
