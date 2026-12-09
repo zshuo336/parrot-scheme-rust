@@ -6068,3 +6068,70 @@ fn library_exports_recover_before_publishing_partial_names() {
     assert_eq!(vm.eval(&source).unwrap().values, ["42"]);
     assert_eq!(vm.eval("(+ 20 22)").unwrap().values, ["42"]);
 }
+
+#[test]
+fn compilation_recovers_when_native_identifiers_cannot_be_retained() {
+    const TEST: &str = "compilation_recovers_when_native_identifiers_cannot_be_retained";
+    const CHILD: &str = "PARROT_SCHEME_NATIVE_REALM_NAME";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["component", "export", "list"]);
+        return;
+    };
+    let kind = allocation_mode(&mode);
+    let long_name = "n".repeat(239);
+    let components = (0..37).map(|i| format!("a{i}")).collect::<Vec<_>>();
+    let library_name = match kind {
+        "component" => format!("kit {long_name}"),
+        "list" => components.join(" "),
+        _ => "kit".to_string(),
+    };
+    let export = if kind == "export" {
+        &long_name
+    } else {
+        "answer"
+    };
+    let function = NativeFunction::new(0, 0, |ctx, _| Ok(vec![ctx.integer(42)?])).unwrap();
+    let native = NativeLibrary::new(
+        &library_name,
+        vec![1],
+        BTreeMap::from([(export.to_string(), function)]),
+    )
+    .unwrap();
+    let mut vm = Vm::default();
+    vm.add_native_library(native).unwrap();
+    let mut input = vm
+        .prepare_named("native.ss", "(import (rnrs base)) 42")
+        .unwrap();
+    assert!(
+        input
+            .read_slice(std::num::NonZeroUsize::MAX)
+            .unwrap()
+            .is_ready()
+    );
+    limit_injection_to_current_thread();
+    let (size, align, message) = if kind == "list" {
+        (
+            components.len() * size_of::<String>(),
+            align_of::<String>(),
+            "Cannot retain library name",
+        )
+    } else {
+        (
+            long_name.len(),
+            1,
+            "Syntax identifier text allocation failed",
+        )
+    };
+    EXACT_BYTES.store(size, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(align, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = input.start();
+    ACTIVE.store(false, Ordering::Relaxed);
+    let error = result.unwrap_err();
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), size);
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some(message));
+    vm.try_collect_garbage().unwrap();
+    let retry = format!("(import ({library_name} (1))) ({export})");
+    assert_eq!(vm.eval(&retry).unwrap().values, ["42"]);
+}

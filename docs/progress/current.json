@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T11:22:24.949103+00:00",
-  "scope_change": "新增小步 T00-02.51。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "清点和迁移生成共用指定 JVM 来源",
-  "current_task_id": "T00-02",
-  "current_detail": "指定 JVM 工作区的两份归档各有 602 个文件，11 项修改逐名与 Git 对照。由该快照重新生成的 1,576 个 Rust 测试全部执行通过，覆盖 2,852 组输入；另有 3,061 个断言与既有人工映射对齐。",
+  "updated": "2026-12-09T11:35:45.751169+00:00",
+  "scope_change": "新增小步 T04-04.860。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "合入编译原生库名称的内存恢复",
+  "current_task_id": "T04-04",
+  "current_detail": "原生库名称分配失败的恢复修订已合入。两种配置下的 12 次拒绝均可在原 VM 重试，完整工作区通过 3,562/2,982 项，4,637 个迁移断言、493 条规范义务和 1,380 个共享程序复验通过。制品和两小时长稳按源码版本验收。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,136 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-native-realm-names-integrated",
+      "title": "合入编译原生库名称的内存恢复",
+      "detail": "原生库名称分配失败的恢复修订已合入。两种配置下的 12 次拒绝均可在原 VM 重试，完整工作区通过 3,562/2,982 项，4,637 个迁移断言、493 条规范义务和 1,380 个共享程序复验通过。制品和两小时长稳按源码版本验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-native-realm-names-integrated/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "35e06a672f9530499b095586bb33f5390989f3d389780e1164d4854491b7e229"
+    },
+    {
+      "id": "power-strict-e97107c-r01-native-realm-names-replay",
+      "title": "重放原生库名称修订的全部共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-native-realm-names-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b02848e7683e910ba19ec1251de631ffd1ec65c913112f168f76d5df2d23cf79"
+    },
+    {
+      "id": "power-strict-e97107c-r01-native-realm-names-candidate",
+      "title": "合批验收编译原生库名称的内存恢复",
+      "detail": "隔离候选的两种工作区逐名通过 3,562 和 2,982 项，12 次单次或持续分配拒绝后的同 VM 恢复、1,380 个共享程序重放、4,637 个迁移断言、493 条规范义务和五项工程检查均通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-native-realm-names-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cf2dfb725f7974e9bad1ed7a410507d4d039cb7b69d239826ceb4923ada7d1f6"
+    },
+    {
+      "id": "power-strict-e97107c-r01-native-realm-names-standard",
+      "title": "核对名称修订的 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-native-realm-names-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9b5ab1879e03b54e8ea53f31ef5752e0da5fc04c15bf3e5379594d610c0344a7"
+    },
+    {
+      "id": "power-strict-e97107c-r01-native-realm-names-migration",
+      "title": "核对原生库名称修订的 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-native-realm-names-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "05beb79a168ce7a8438ec19e8851fd6342d27363485751d0462ed3a367dc37c3"
+    },
+    {
+      "id": "power-strict-e97107c-r01-native-realm-names-focused",
+      "title": "验证编译原生库名称的内存拒绝与恢复",
+      "detail": "原生库名称分段、分段表和导出标识符在 std 与 no_std 两种配置下分别遭遇单次、持续内存拒绝。12 个独立进程均返回资源错误，在原 VM 完成 GC、重新导入宿主库并得到 42。当前为隔离候选，双配置全套和差分另行验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-native-realm-names-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2d04221bf95e00220dd6b07f34f8e77df356abfe5b32466dc914c1d2e36b9cfe"
+    },
+    {
+      "id": "power-strict-e97107c-r01-versionkit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 库版本诊断版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-versionkit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8eb6745f575ea47cb7dea5424bd54c175811de10376ed5da67818a1cb7364673"
+    },
+    {
+      "id": "power-strict-e97107c-r01-versionkit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-versionkit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8fe858f9cd05995e9b2580d47a0d21d36c87e9f3fa2f5c082ea3be7ad8c29a06"
+    },
+    {
+      "id": "power-strict-e97107c-r01-versionkit-rk3576",
+      "title": "生成可独立执行的0.3.0 库版本诊断版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-versionkit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6aaa47fe52c70a6e4c81cbf5c61a9a610e32096e841d453e4d2abe842e708668"
+    },
+    {
+      "id": "power-strict-e97107c-r01-versionkit-arm",
+      "title": "0.3.0 库版本诊断版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-versionkit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "52f2437e80a135ee04689b849112961dcacad1124bf80cae43e33e977d7651a7"
+    },
     {
       "id": "power-strict-e97107c-r01-canonical-generators",
       "title": "清点和迁移生成共用指定 JVM 来源",

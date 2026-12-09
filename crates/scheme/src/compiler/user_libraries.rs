@@ -185,13 +185,20 @@ impl Realm {
                 index += 1;
                 self.freeze_name(&canonical, expansion)?;
                 loaded.insert(
-                    String::from(name),
+                    crate::syntax::identifier_text(name)?,
                     Binding {
                         canonical,
                         syntax: false,
                         phases: [BigInt::from(0)].into_iter().collect(),
                     },
                 );
+            }
+            let parts = library.name().split(' ');
+            let mut name = Vec::new();
+            name.try_reserve_exact(parts.clone().count())
+                .map_err(|_| Error::allocation_failed("Cannot retain library name"))?;
+            for component in parts {
+                name.push(crate::syntax::identifier_text(component)?);
             }
             let libraries = self.mutable_libraries(expansion)?;
             libraries
@@ -200,7 +207,7 @@ impl Realm {
             libraries.push(Library {
                 declaration: Arc::new(Declaration {
                     native: true,
-                    name: library.name().split(' ').map(String::from).collect(),
+                    name,
                     version: library.version().iter().map(|n| BigInt::from(*n)).collect(),
                     exports: Vec::new(),
                     body: Vec::new(),
