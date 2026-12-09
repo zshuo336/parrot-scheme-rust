@@ -14,6 +14,8 @@ enum Token {
     Escape,
     LineComment,
     DatumComment,
+    Character { remaining: u8 },
+    CharacterName,
     BlockComment { depth: u16, previous: u8 },
 }
 
@@ -131,7 +133,24 @@ impl SequenceHint {
         let bytes = source.as_bytes();
         for index in self.cursor..end {
             let byte = bytes[index];
+            if self.token == Token::CharacterName {
+                // 命名字符和十六进制码点的后缀均为 ASCII 字母或数字。
+                if byte.is_ascii_alphanumeric() {
+                    continue;
+                }
+                self.token = Token::Between;
+            }
             match self.token {
+                Token::Character { remaining } => {
+                    self.token = if remaining == 1 {
+                        Token::CharacterName
+                    } else {
+                        Token::Character {
+                            remaining: remaining - 1,
+                        }
+                    };
+                    continue;
+                }
                 Token::LineComment => {
                     // A multibyte line ending may straddle two scan windows.
                     let ended = match byte {
@@ -172,6 +191,19 @@ impl SequenceHint {
                 Token::DatumComment => {
                     debug_assert_eq!(byte, b';');
                     self.token = Token::Between;
+                    continue;
+                }
+                Token::Between | Token::Atom
+                    if byte == b'#' && bytes.get(index + 1) == Some(&b'\\') =>
+                {
+                    let Some(first) = source[index + 2..].chars().next() else {
+                        return Scan::Unsupported;
+                    };
+                    self.start_element::<LISTS>();
+                    // 首个标量即使是引号、分号或右括号，也属于字符正文。
+                    self.token = Token::Character {
+                        remaining: 1 + first.len_utf8() as u8,
+                    };
                     continue;
                 }
                 Token::Between if byte == b'#' && bytes.get(index + 1) == Some(&b';') => {
@@ -364,6 +396,11 @@ mod tests {
     fn datum_comments_count_visible_elements_across_scan_boundaries() {
         for (text, expected) in [
             ("#;#f #t)", Some(1)),
+            (r"#\)#\; #\λ #\😀 #\xFFFF #\newline)", Some(6)),
+            (r##"#\"#\# #\\ #\( #\  #\])"##, Some(6)),
+            (r"#;#\space #t #;(#\) #\;) #\x41)", Some(2)),
+            (r"atom#\a#\b)", Some(3)),
+            (r"#\", None),
             ("#; #; #; a b c d)", Some(1)),
             (r#"#; (a (#; b)) x #; #|#; |# "ü)" y)"#, Some(2)),
             ("#; #; a)", None),

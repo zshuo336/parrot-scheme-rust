@@ -2932,6 +2932,39 @@ mod stream_tests {
         }
     }
     #[test]
+    fn wide_character_literals_count_once_and_preserve_source_spans() {
+        let unit = r#"#;#\space #\)#\; #\λ #\😀 #\x41 #\newline "#;
+        for (open, close) in [("(", ")"), ("#(", ")"), ("[", "]")] {
+            let source = format!("{open}{}{close} 71", unit.repeat(2048));
+            let mut input = DatumReader::new("stream.ss", &source, Limits::default()).unwrap();
+            let mut moved = false;
+            let actual = loop {
+                if let Poll::Ready(form) = input.read_slice(NonZeroUsize::new(7).unwrap()).unwrap()
+                {
+                    break form.unwrap();
+                }
+                moved |= input
+                    .pending
+                    .as_ref()
+                    .is_some_and(|(_, state)| state.prefix_move.is_some());
+            };
+            assert!(moved);
+            let chars = [')', ';', 'λ', '😀', 'A', '\n'];
+            assert_eq!(actual.children.len(), chars.len() * 2048);
+            for (child, expected) in actual.children.iter().zip(chars.into_iter().cycle()) {
+                assert_eq!(child.value, Datum::Character(expected));
+            }
+            let expected = reader(&source, Limits::default())
+                .read_next()
+                .unwrap()
+                .unwrap();
+            same_tree(&expected, &actual);
+            assert_eq!(input.read_next().unwrap().unwrap().value.write(), "71");
+            assert!(input.read_next().unwrap().is_none());
+        }
+    }
+
+    #[test]
     fn wide_sequence_hint_matches_incremental_input_and_all_source_spans() {
         for (open, close, width, middle, tail) in [
             ("(", ")", 255usize, "", ""),

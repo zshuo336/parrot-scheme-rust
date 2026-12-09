@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T23:31:59.891271+00:00",
-  "scope_change": "新增小步 0。更新小步 T04-03.127。移除 0，父任务新增及移除均为 0。",
-  "headline": "量化文本 Reader 失去长度提示后的扩容成本",
-  "current_task_id": "T04-03",
-  "current_detail": "流式输入已支持按步搬移。文本输入在两颗 CPU 上完成 160 次测量，每次核对所有值、字节位置、下一输入和回收。32768 项、32 步预算下，布尔字面量注释有 1 次大块扩容，字符字面量注释有 9 次；后者四组最长调用 CPU 时间中位数为 20.20–24.46 微秒。文本 Reader 失去长度提示后的扩容和目标板时延继续验收。",
+  "updated": "2026-12-09T23:51:39.934971+00:00",
+  "scope_change": "新增小步 T06-04.1402。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "验收字符字面量修订并登记下一批合并制包",
+  "current_task_id": "T06-04",
+  "current_detail": "字符字面量候选已逐名通过 std 3603 项、无默认特性 3023 项，以及五项工程检查。Cortex-M7 的 1 MiB 和 16 MiB 堆各通过 12 项，销毁后活跃堆为零；峰值分别为 333771 和 1447659 字节。保留正式流式版本的独立发行排期，字符读取修订随下一批源码合并制包。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-text-char-accepted",
+      "title": "验收字符字面量修订并登记下一批合并制包",
+      "detail": "字符字面量候选已逐名通过 std 3603 项、无默认特性 3023 项，以及五项工程检查。Cortex-M7 的 1 MiB 和 16 MiB 堆各通过 12 项，销毁后活跃堆为零；峰值分别为 333771 和 1447659 字节。保留正式流式版本的独立发行排期，字符读取修订随下一批源码合并制包。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-text-char-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a73b091987b98bf19fb5481dce4db1b3b817a1780c3dc5cfe19f96c511ea6e1f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-text-char-standard",
+      "title": "复核字符字面量修订的 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-text-char-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "876a966b61964da039010162bef8af2138010512129db2448393ebe2a85f236b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-text-char-migration",
+      "title": "按字符字面量修订核对 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-text-char-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cf1267e83e7295ac391513a2225f700756a5173bcd72d4108785de3ee0abc419"
+    },
+    {
+      "id": "power-strict-e97107c-r01-text-char-growth",
+      "title": "在宽序列扩容期间按步迁移元素与位置树",
+      "detail": "文本 Reader 现可跨窗口预估单标量、命名和十六进制字符。320 次双分配器测量中，32768 项字符注释用例的大块扩容由 9 次降为 1 次。强制搬移分配器下四组最长调用 CPU 中位数从 445–634 微秒降至 42–72 微秒；系统分配器各组耗时有升有降，峰值堆从 7.98 MB 增至 8.44 MB。其余缺少长度提示的序列和板上时延继续跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-text-char-growth/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3ba92e1e8d1e8ae57ff504f810b34f6815605902760a6021ba964ee3dd37f9be"
+    },
+    {
+      "id": "power-strict-e97107c-r01-text-char-language",
+      "title": "复验字符字面量与宽序列的读取语义",
+      "detail": "指定 JVM 与 Rust 直接对照的 33 个字符边界程序全部通过。两种 Rust 配置各通过 63 项 Reader 单测。1380 个共享程序以同一 JVM 为参考全部通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-text-char-language/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "21a3c636fba110a349222cad25a0a5dd64b996d037ee63286112525c0233c494"
+    },
+    {
+      "id": "power-strict-e97107c-r01-text-growth-default-study",
+      "title": "文本分片读取默认使用双缓冲搬移",
+      "detail": "有限步数统一使用双缓冲的实验在 320 次对照中消除了 9 次大块扩容，强制搬移分配器的四组最长调用中位数下降，但系统分配器上四组均变慢。字符注释样本的系统堆峰值由 7979948–7979949 增至 11650020–11650021 字节。移除这版默认策略，继续修复字符字面量使预估可用。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-text-growth-default-study/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9d90ebd0aec6c096ce4519fbd3d12172f94d595d41ef9fe4a2dbb1f9d36254bc"
+    },
     {
       "id": "power-strict-e97107c-r01-text-reader-growth-boundary",
       "title": "在宽序列扩容期间按步迁移元素与位置树",
