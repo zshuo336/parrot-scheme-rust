@@ -2756,6 +2756,39 @@ mod stream_tests {
     }
 
     #[test]
+    fn counted_datum_comments_keep_only_visible_values_and_their_positions() {
+        let prefix = "#t ".repeat(128);
+        let suffix = "#t #;#f ".repeat(4096);
+        for (open, close) in [("(", ")"), ("#(", ")"), ("[", "]")] {
+            for pad in [0, 254, 255, 256] {
+                let text = format!(
+                    r#"{open}{prefix}{}#; #; #f (inner #;42 "x)") #;#| #; |#"abc" {suffix}{close} 42"#,
+                    " ".repeat(pad),
+                );
+                let mut input = DatumReader::new("stream.ss", &text, Limits::default()).unwrap();
+                let mut streaming = reader(&text, Limits::default());
+                let actual = loop {
+                    if let Poll::Ready(item) =
+                        input.read_slice(NonZeroUsize::new(3).unwrap()).unwrap()
+                    {
+                        break item.unwrap();
+                    }
+                };
+                let items = actual.value.sequence().unwrap().0;
+                assert_eq!(items.len(), 4224);
+                assert!(
+                    items
+                        .iter()
+                        .all(|value| matches!(value, Datum::Boolean(true)))
+                );
+                same_tree(&streaming.read_next().unwrap().unwrap(), &actual);
+                assert_eq!(input.read_next().unwrap().unwrap().value.write(), "42");
+                assert!(input.read_next().unwrap().is_none());
+            }
+        }
+    }
+
+    #[test]
     fn wide_string_hint_preserves_quotes_and_escapes_across_scan_boundaries() {
         for padding in [251, 252, 253, 254, 255, 256] {
             let prefix = format!("#({}#t", "#t ".repeat(127));

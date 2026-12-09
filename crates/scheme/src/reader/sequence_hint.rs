@@ -13,6 +13,7 @@ enum Token {
     String,
     Escape,
     LineComment,
+    DatumComment,
     BlockComment { depth: u16, previous: u8 },
 }
 
@@ -23,7 +24,8 @@ pub(super) struct SequenceHint {
     cursor: usize,
     total: usize,
     list_depth: usize,
-    nested_lists: bool,
+    compound: bool,
+    discards: usize,
     token: Token,
 }
 
@@ -66,7 +68,8 @@ impl SequenceHint {
                 cursor: reader.at,
                 total: START_WIDTH,
                 list_depth: 0,
-                nested_lists: matches!(values.last(), Some(Datum::List(..))),
+                discards: 0,
+                compound: matches!(values.last(), Some(Datum::List(..))),
                 token: Token::Between,
             });
         }
@@ -77,7 +80,7 @@ impl SequenceHint {
         }
         let bytes = reader.source.as_bytes();
         let end = hint.cursor.saturating_add(SCAN_BYTES).min(bytes.len());
-        let scanned = if hint.nested_lists {
+        let scanned = if hint.compound {
             hint.scan::<true>(&reader.source, end, *close as u8)
         } else {
             hint.scan::<false>(&reader.source, end, *close as u8)
@@ -110,6 +113,17 @@ impl SequenceHint {
                 > reader.limits.syntax_nodes.saturating_sub(reader.nodes)
         {
             *active = None;
+        }
+    }
+
+    fn start_element<const COMPOUND: bool>(&mut self) {
+        if COMPOUND && self.list_depth != 0 {
+            return;
+        }
+        if COMPOUND && self.discards != 0 {
+            self.discards -= 1;
+        } else {
+            self.total += 1;
         }
     }
 
@@ -155,6 +169,24 @@ impl SequenceHint {
                     };
                     continue;
                 }
+                Token::DatumComment => {
+                    debug_assert_eq!(byte, b';');
+                    self.token = Token::Between;
+                    continue;
+                }
+                Token::Between if byte == b'#' && bytes.get(index + 1) == Some(&b';') => {
+                    if !LISTS {
+                        // 后面的 datum 可以是列表；至多一次切换，不重扫窗口前缀。
+                        self.compound = true;
+                        self.cursor = index;
+                        return self.scan::<true>(source, end, close);
+                    }
+                    if self.list_depth == 0 {
+                        self.discards += 1;
+                    }
+                    self.token = Token::DatumComment;
+                    continue;
+                }
                 Token::Between if byte == b'#' && bytes.get(index + 1) == Some(&b'|') => {
                     self.token = Token::BlockComment {
                         depth: 0,
@@ -175,7 +207,7 @@ impl SequenceHint {
                     continue;
                 }
                 Token::Between if byte == b'"' => {
-                    self.total += usize::from(!LISTS || self.list_depth == 0);
+                    self.start_element::<LISTS>();
                     self.token = Token::String;
                     continue;
                 }
@@ -189,7 +221,7 @@ impl SequenceHint {
                 _ => {}
             }
             if LISTS && byte == b'(' && self.token == Token::Between {
-                self.total += usize::from(!LISTS || self.list_depth == 0);
+                self.start_element::<LISTS>();
                 self.list_depth += 1;
                 continue;
             }
@@ -199,13 +231,17 @@ impl SequenceHint {
                 continue;
             }
             if byte == close && (!LISTS || self.list_depth == 0) {
-                return Scan::Complete;
+                return if self.discards == 0 {
+                    Scan::Complete
+                } else {
+                    Scan::Unsupported
+                };
             }
             if byte.is_ascii_whitespace() {
                 self.token = Token::Between;
             } else if byte.is_ascii_alphanumeric() || b"#$%&*+-/:<=>?@^_~".contains(&byte) {
                 if self.token == Token::Between {
-                    self.total += usize::from(!LISTS || self.list_depth == 0);
+                    self.start_element::<LISTS>();
                     self.token = Token::Atom;
                 }
             } else {
@@ -288,6 +324,51 @@ impl PrefixMove {
         if transfer.values.len() == 0 {
             debug_assert_eq!(transfer.children.len(), 0);
             *active = None;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn datum_comments_count_visible_elements_across_scan_boundaries() {
+        for (text, expected) in [
+            ("#;#f #t)", Some(1)),
+            ("#; #; #; a b c d)", Some(1)),
+            (r#"#; (a (#; b)) x #; #|#; |# "ü)" y)"#, Some(2)),
+            ("#; #; a)", None),
+            ("#; '(a) b)", None),
+        ] {
+            for width in 1..=text.len() {
+                let mut hint = SequenceHint {
+                    frame_start: 0,
+                    cursor: 0,
+                    total: 0,
+                    list_depth: 0,
+                    compound: false,
+                    discards: 0,
+                    token: Token::Between,
+                };
+                let result = loop {
+                    let end = (hint.cursor + width).min(text.len());
+                    let scanned = if hint.compound {
+                        hint.scan::<true>(text, end, b')')
+                    } else {
+                        hint.scan::<false>(text, end, b')')
+                    };
+                    match scanned {
+                        Scan::Complete => break Some(hint.total),
+                        Scan::Unsupported => break None,
+                        Scan::More => {
+                            assert!(end < text.len());
+                            hint.cursor = end;
+                        }
+                    }
+                };
+                assert_eq!(result, expected, "{text} / {width}");
+            }
         }
     }
 }

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T13:44:05.577119+00:00",
-  "scope_change": "新增小步 T04-03.281。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "重放编译输入分片后的 1,380 个共享程序",
+  "updated": "2026-12-09T14:11:01.818196+00:00",
+  "scope_change": "新增小步 T04-03.292。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "重放 Reader 修订后的共享程序",
   "current_task_id": "T04-03",
-  "current_detail": "1,380 个程序的返回值、输出或错误与当前 JVM 对照一致。",
+  "current_detail": "1,380 个共享程序的返回状态及输出均与选定的 JVM 参考相符。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,162 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-datum-comments-replay",
+      "title": "重放 Reader 修订后的共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datum-comments-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3e5a82ab42d690e0f3f72fdeb29e77e9138175d4542c22f07c3cef5f4f0becc0"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datum-comments-core",
+      "title": "按名称核对 Reader 的 core 回归",
+      "detail": "自动测试 2995/2995 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datum-comments-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3ca8ebf58e732d4c7d1eaab814cfd8c38c20f5e02c0ca8fa0e8e549ba5b74896"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datum-comments-std",
+      "title": "按名称核对 Reader 的 std 回归",
+      "detail": "自动测试 3575/3575 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datum-comments-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "02672956046957733164ac9174af3b3a4d296caac654324465ff7494d9b61763"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datum-comments-candidate",
+      "title": "合批验收 Reader 的 datum 注释与预留容量",
+      "detail": "含 datum 注释的 Reader 修订通过 std 3,575 项、no_std 2,995 项工作区测试，逐名比较仅新增两个用例。1,380 个共享程序、4,637 个迁移断言、493 条规范义务和五项工程检查通过。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datum-comments-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "acca8192c761309549bab35462eaf3c89b423b6f2a4c10ffaec8c530d175240d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datum-comments-standard",
+      "title": "核对 Reader 修订的 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datum-comments-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "00f8044dbcef3d6145b6155384ba31cd53bc59b4d351ceb73804321bbc5dc994"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datum-comments-migration",
+      "title": "核对 Reader 修订的 JVM 迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datum-comments-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a2310ad5930576a5a626d3d25dca557ba5ed3664c3159e52380efb641a684534"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datum-comments-edges",
+      "title": "核验 datum 注释的源码位置、取消和错误",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datum-comments-edges/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a461e4e9eda4439f2ec7795b72a389b900c427c7ad9d9204a30eb917ce406323"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datum-comments-m7-checked",
+      "title": "复验 1 MiB M7 堆的列表与向量读取容量",
+      "detail": "Cortex-M7 的 1 MiB 堆上，48 个输入基线和候选分别读完 42 和 48 个。新增可读 6 个，原可读输入中有 0 个退回资源条件。 两份固件的栈保护均完好，每例销毁后活跃堆为零。首次证据缺少成功字段，原始报告与日志摘要保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datum-comments-m7-checked/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "634685ca44db9f6233fd95a88c266a05c565435b9cc2229685a3190a89f4cd14"
+    },
+    {
+      "id": "power-strict-e97107c-r01-datum-comments-timing",
+      "title": "测量忽略 datum 后的列表预留与分片",
+      "detail": "两颗 CPU 交错测量 200 次。含 #; 注释的 32,768 项列表的大块扩容分片由 5 减为 1。各组最长分片 CPU 中位数降低 69.1% 至 70.6%，峰值由 7.38 到 7.81 MiB；整次 CPU 中位数增加 2.4% 至 73.1%。复合注释向量用 8,192 项，均遵循默认节点配额。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-datum-comments-timing/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "182a4ee309a7dea8fe87052e07d13b0e23a75a2c2dba0c06c310306068698ad7"
+    },
+    {
+      "id": "power-strict-e97107c-r01-compiler-input-copy-timing",
+      "title": "实测编译复制分片的时延与累计开销",
+      "detail": "在两颗主机 CPU 上以每片 16 步交错运行 96 次，读完输入后测编译与安装，四种场景都执行到 42。长文本为 512 KiB，向量含 8,192 项。扣除预热后各组最长片 CPU 中位数降低 48.2% 至 91.9%，向量两类场景的整次编译 CPU 中位数增加 33.5% 至 69.5%。设备时延另待板测。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-compiler-input-copy-timing/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e221422acd98d974d62e16a391c3802729b6fef57e3e8de0f5b1e8cf8a71587c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-realmnamekit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 原生库名称恢复版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-realmnamekit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a88f2efce31e8f1dec7da71165e4f2d0d4bb8c8f63432dbdf773815f1cbcb546"
+    },
+    {
+      "id": "power-strict-e97107c-r01-realmnamekit-soak",
+      "title": "从0.3.0 原生库名称恢复版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-realmnamekit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ea1df6162ddf6d87cdfe7f67fd1d6f7b4c3838c11da958ac3491c1de2cb614f2"
+    },
     {
       "id": "power-strict-e97107c-r01-compiler-input-copy-replay",
       "title": "重放编译输入分片后的 1,380 个共享程序",
