@@ -1,5 +1,9 @@
 # JVM 对标与 Rust 验收交接
 
+## 12 月 10 日远端制品验收
+
+上一版语法异常 SDK 已取得全部 19 项软件发行证据，包括四份归档与两小时长稳。随后，构建机按源码摘要依次接入了条件列表、记录类型名、动态求值异常、共享导入表和导入名称恢复修订。新一轮发行使用这份已通过 std、no_std、JVM 对照和两种 M7 堆仿真的源码。新制品的 19 项结果在进度页单独登记。[前版完整验收](evidence/power-strict-e97107c-r01-syntaxconditionkit-gates-19/report.json) · [当前源码接入](evidence/power-strict-e97107c-r01-import-name-integrated/report.json) · [当前发行](evidence/power-strict-e97107c-r01-import-name-release/report.json)
+
 ## 未知长度的流式读取
 
 通过 `DatumInput` 逐字生成列表和向量，比较 4,096 项与 32,768 项，涵盖普通输入和 datum 注释。两颗逻辑 CPU 上共采集 192 个样本。32,768 项普通向量在流式入口均发生 9 次申请至少 256 KiB 的重分配，文本入口为 0 次。两种入口均逐一核对值、子节点位置、下一 datum 和释放后的活跃堆。此批测量整个 `read_next` 的 CPU 时间。未知长度扩容及物理板时延继续跟踪。[流式测量](evidence/power-strict-e97107c-r01-stream-input-growth-baseline/report.json)
