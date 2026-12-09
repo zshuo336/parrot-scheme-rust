@@ -1,5 +1,11 @@
 # JVM 对标与 Rust 验收交接
 
+## 语法模板、局部宏与内存拒绝恢复
+
+当前 JVM 取自 `../languages/parrot-scheme-jvm` 的 `e97107c7`。Rust 语法对象共享不可变 datum，局部宏借用编译输入。对需要保留的列表、点对和向量模板，编译器使用显式栈并检查分配结果。在 4,099 字节标识符上，std 和 no_std 各完成 78 次编译期分配拒绝，全部返回资源错误。每次都在原 VM 中核对旧绑定并重试。原先每种配置有 38 次进程终止。[修复复验](evidence/power-strict-e97107c-r01-syntax-clone-candidate/report.json) · [原始失败](evidence/power-strict-e97107c-r01-identifier-binding-pending/report.json)
+
+两个工作区配置逐名通过 3,576 和 2,996 项测试，4,637 项 JVM 迁移断言、493 项 R6RS 义务以及 1,380 个共享程序均已核对。远端主机对 512 项语法向量的交错测量中，执行阶段累计申请从 977,804 字节降到 274,108 字节，高于入口的峰值从 475,624 字节降到 50,979 字节。其余内存入口、板上性能和制品发行按各自任务验收。[规范索引](../reference/R6RS-RUST-TRACEABILITY.md) · [主机测量](evidence/power-strict-e97107c-r01-syntax-clone-cost/report.json)
+
 ## 长标识符的编译期内存恢复
 
 从 Rust 根目录解析 `../languages/parrot-scheme-jvm`，当前固定提交为 `e97107c7`。4,099 字节的 lambda 形参在 std 和 no_std 中各通过 18 次故障注入。两种工作区配置分别通过 3,576 项和 2,996 项，逐项核对了 4,637 个 JVM 迁移断言、493 项 R6RS 义务和 1,380 个共享程序。[合批证据](evidence/power-strict-e97107c-r01-identifier-binding-candidate/report.json)

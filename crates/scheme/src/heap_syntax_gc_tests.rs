@@ -7,7 +7,7 @@ use alloc::{boxed::Box, vec};
 
 fn wrapped(datum: Datum) -> Wrapped {
     Wrapped {
-        datum,
+        datum: datum.into(),
         context: triomphe::Arc::new(Context::default()),
     }
 }

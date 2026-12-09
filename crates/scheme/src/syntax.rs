@@ -112,7 +112,7 @@ impl Context {
 }
 #[derive(Clone, Debug)]
 pub(crate) struct Wrapped {
-    pub datum: Datum,
+    pub datum: triomphe::Arc<Datum>,
     pub context: triomphe::Arc<Context>,
 }
 
@@ -122,7 +122,7 @@ mod immutable_syntax_storage_tests {
 
     fn input() -> Wrapped {
         Wrapped {
-            datum: Datum::Symbol("a".repeat(8192), None),
+            datum: Datum::Symbol("a".repeat(8192), None).into(),
             context: triomphe::Arc::new(Context::default()),
         }
     }
@@ -134,7 +134,7 @@ mod immutable_syntax_storage_tests {
         let (Object::Syntax(a), Object::Syntax(b)) = (&original, &duplicate) else {
             unreachable!()
         };
-        assert!(core::ptr::eq(&a.datum, &b.datum));
+        assert!(core::ptr::eq(a.datum.as_ref(), b.datum.as_ref()));
     }
 
     #[test]
@@ -156,7 +156,7 @@ mod syntax_storage_accounting_tests {
 
     fn wrapped(value: Data) -> usize {
         Wrapped {
-            datum: Datum::Literal(value, None),
+            datum: Datum::Literal(value, None).into(),
             context: triomphe::Arc::new(Context::default()),
         }
         .bytes()
@@ -200,7 +200,7 @@ mod syntax_storage_accounting_tests {
     #[test]
     fn wrapped_identifier_keeps_binding_and_definition_storage() {
         let identifier = |width: usize| Wrapped {
-            datum: Datum::Identifier(Box::new(Identifier {
+            datum: (Datum::Identifier(Box::new(Identifier {
                 source: None,
                 name: "x".into(),
                 key: "x".into(),
@@ -210,7 +210,8 @@ mod syntax_storage_accounting_tests {
                     key: "k".repeat(width),
                     regions: vec![0; width],
                 }),
-            })),
+            })))
+            .into(),
             context: triomphe::Arc::new(Context::default()),
         };
         assert_eq!(
@@ -253,7 +254,7 @@ impl Wrapped {
                 }
         }
         // The immutable backing context is reserved once by Context::shared.
-        size(&self.datum) + core::mem::size_of::<triomphe::Arc<Context>>()
+        size(self.datum.as_ref()) + core::mem::size_of::<Self>() + core::mem::size_of::<usize>()
     }
 }
 pub(crate) const NAMES: &[&str] = &[
@@ -295,7 +296,7 @@ mod conversion_storage_tests {
             .alloc(Object::String(text.chars().collect(), false))
             .unwrap();
         let template = Wrapped {
-            datum: Datum::Unspecified,
+            datum: Datum::Unspecified.into(),
             context: triomphe::Arc::new(Context::default()),
         };
         let encode = |vm: &mut Vm| wrap(vm, &input, &template, 0, &mut ActiveObjects::default());
@@ -314,7 +315,7 @@ mod conversion_storage_tests {
     fn identifier_copy_budget_covers_existing_and_renamed_bindings() {
         let mut vm = Vm::default();
         let template = Wrapped {
-            datum: Datum::Identifier(Box::new(Identifier {
+            datum: (Datum::Identifier(Box::new(Identifier {
                 name: "base".into(),
                 key: "key".into(),
                 binding: IdentifierBinding::Runtime("r".repeat(4096)),
@@ -324,7 +325,8 @@ mod conversion_storage_tests {
                     regions: vec![1; 1024],
                 }),
                 reference: None,
-            })),
+            })))
+            .into(),
             context: triomphe::Arc::new(Context {
                 bindings: [("other".into(), IdentifierBinding::Runtime("s".repeat(4096)))]
                     .into_iter()
@@ -411,7 +413,7 @@ mod conversion_storage_tests {
         let input = vm
             .heap
             .alloc(Object::Syntax(triomphe::Arc::new(Wrapped {
-                datum,
+                datum: datum.into(),
                 context: triomphe::Arc::new(Context::default()),
             })))
             .unwrap();
@@ -491,14 +493,15 @@ mod tests {
     fn datum_to_syntax_preserves_embedded_syntax_object_identity() {
         let mut vm = Vm::default();
         let make_id = |name: &str, slot: &str| Wrapped {
-            datum: Datum::Identifier(Box::new(Identifier {
+            datum: (Datum::Identifier(Box::new(Identifier {
                 name: name.into(),
                 key: slot.into(),
                 binding: IdentifierBinding::Runtime(slot.into()),
                 reference: None,
                 definition: None,
                 source: None,
-            })),
+            })))
+            .into(),
             context: triomphe::Arc::new(Context {
                 local_slots: [slot.into()].into_iter().collect(),
                 epoch: 1,
@@ -610,7 +613,7 @@ mod syntax_list_workspace_tests {
     fn temporary_generation_depends_only_on_list_length() {
         let mut vm = Vm::default();
         let object = Wrapped {
-            datum: Datum::List(vec![Datum::Symbol("x".repeat(65536), None)], None, None),
+            datum: Datum::List(vec![Datum::Symbol("x".repeat(65536), None)], None, None).into(),
             context: triomphe::Arc::new(Context::default()),
         };
         let list = vm
@@ -646,7 +649,7 @@ mod syntax_list_workspace_tests {
         for serial in [1, 9, 10, 99, 100, u64::MAX - 1, u64::MAX] {
             let value = temporary_identifier(&mut vm, &context, serial).unwrap();
             let syntax = identifier(&vm, &value).unwrap();
-            let Datum::Identifier(id) = &syntax.datum else {
+            let Datum::Identifier(id) = syntax.datum.as_ref() else {
                 panic!("expected identifier")
             };
             assert_eq!(id.name, format!("temporary-{serial}"));
@@ -688,7 +691,7 @@ mod identifier_comparison_tests {
         }));
         vm.heap
             .alloc(Object::Syntax(triomphe::Arc::new(Wrapped {
-                datum,
+                datum: datum.into(),
                 context: triomphe::Arc::new(Context::default()),
             })))
             .unwrap()
@@ -768,14 +771,15 @@ mod identifier_comparison_tests {
     fn inferred_syntax_who_skips_the_payload_of_a_nonidentifier_head() {
         let mut vm = Vm::default();
         let wrapped = Wrapped {
-            datum: Datum::List(
+            datum: (Datum::List(
                 vec![Datum::Literal(
                     crate::Datum::Bytevector(vec![42; 65536]),
                     None,
                 )],
                 None,
                 None,
-            ),
+            ))
+            .into(),
             context: triomphe::Arc::new(Context::default()),
         };
         let form = vm
@@ -821,7 +825,9 @@ mod identifier_comparison_tests {
 }
 fn identifier(vm: &Vm, value: &Value) -> Result<triomphe::Arc<Wrapped>> {
     match vm.heap.get_optional(value) {
-        Some(Object::Syntax(s)) if matches!(s.datum, Datum::Identifier(_)) => Ok(s.clone()),
+        Some(Object::Syntax(s)) if matches!(s.datum.as_ref(), Datum::Identifier(_)) => {
+            Ok(s.clone())
+        }
         _ => Err(assertion("Expected syntax identifier")),
     }
 }
@@ -831,7 +837,8 @@ fn lookup_work(entries: usize, key: &str) -> u64 {
 }
 
 fn free_identifiers_equal(vm: &Vm, left: &Wrapped, right: &Wrapped) -> Result<bool> {
-    let (Datum::Identifier(x), Datum::Identifier(y)) = (&left.datum, &right.datum) else {
+    let (Datum::Identifier(x), Datum::Identifier(y)) = (left.datum.as_ref(), right.datum.as_ref())
+    else {
         return Ok(false);
     };
     fn resolve<'a>(vm: &'a Vm, id: &'a Identifier) -> Result<&'a IdentifierBinding> {
@@ -868,7 +875,7 @@ fn record_binding_uses(vm: &mut Vm, operands: [&triomphe::Arc<Wrapped>; 2]) -> R
         return Ok(());
     };
     let tracked = operands.into_iter().filter(|operand| {
-        matches!(&operand.datum, Datum::Identifier(id) if matches!(id.binding,
+        matches!(operand.datum.as_ref(), Datum::Identifier(id) if matches!(id.binding,
             IdentifierBinding::Standard(_) | IdentifierBinding::Syntax(_) | IdentifierBinding::Unbound(_)))
     });
     let count = tracked.clone().count();
@@ -953,7 +960,7 @@ fn strip(vm: &mut Vm, v: &Value, depth: usize, active: &mut ActiveObjects) -> Re
     match vm.heap.get_optional(v) {
         Some(Object::Syntax(s)) => {
             let syntax = s.clone();
-            strip_datum(vm, &syntax.datum, depth, active)
+            strip_datum(vm, syntax.datum.as_ref(), depth, active)
         }
         Some(Object::Pair(..) | Object::PagedPair) => {
             let mut spine = Vec::new();
@@ -1132,7 +1139,7 @@ fn wrap(
 ) -> Result<Datum> {
     tick(vm, depth)?;
     if let Value::Symbol(name) = v {
-        let Datum::Identifier(original) = &template.datum else {
+        let Datum::Identifier(original) = template.datum.as_ref() else {
             unreachable!()
         };
         return wrap_identifier(vm, template, original, name);
@@ -1208,7 +1215,7 @@ fn child(vm: &mut Vm, d: &Datum, parent: &Wrapped) -> Result<Value> {
         _ => parent.context.clone(),
     };
     vm.heap.alloc(Object::Syntax(triomphe::Arc::new(Wrapped {
-        datum: d.clone(),
+        datum: crate::syntax::share(d.clone())?,
         context,
     })))
 }
@@ -1251,7 +1258,7 @@ fn temporary_identifier(
     })
     .map_err(|_| Error::allocation_failed("Syntax identifier allocation failed"))?;
     vm.heap.alloc(Object::Syntax(share(Wrapped {
-        datum: Datum::Identifier(id),
+        datum: crate::syntax::share(Datum::Identifier(id))?,
         context: context.clone(),
     })?))
 }
@@ -1275,7 +1282,7 @@ fn scan_list(vm: &mut Vm, v: &Value, mut output: Option<&mut Vec<Value>>) -> Res
             Some(Object::Syntax(s)) => {
                 let s = s.clone();
                 enter(vm, &mut active, &tail)?;
-                let mut node = &s.datum;
+                let mut node = s.datum.as_ref();
                 loop {
                     let Datum::List(items, end, _) = node else {
                         return Err(assertion("Expected list syntax"));
@@ -1321,7 +1328,7 @@ fn scan_list(vm: &mut Vm, v: &Value, mut output: Option<&mut Vec<Value>>) -> Res
 }
 fn inferred_who(vm: &Vm, form: &Value) -> Result<Value> {
     let identifier_name = |value: &Value| match vm.heap.get_optional(value) {
-        Some(Object::Syntax(s)) => match &s.datum {
+        Some(Object::Syntax(s)) => match s.datum.as_ref() {
             Datum::Identifier(id) => Some(id.name.as_str()),
             _ => None,
         },
@@ -1332,7 +1339,7 @@ fn inferred_who(vm: &Vm, form: &Value) -> Result<Value> {
             .heap
             .pair_fields(form)
             .and_then(|(car, _, _)| identifier_name(car)),
-        Some(Object::Syntax(s)) => match &s.datum {
+        Some(Object::Syntax(s)) => match s.datum.as_ref() {
             Datum::Identifier(id) => Some(id.name.as_str()),
             Datum::List(items, _, _) => match items.first() {
                 Some(Datum::Identifier(id)) => Some(id.name.as_str()),
@@ -1380,7 +1387,9 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
         "free-identifier=?" | "bound-identifier=?" => {
             let left = identifier(vm, &a[0])?;
             let right = identifier(vm, &a[1])?;
-            let (Datum::Identifier(x), Datum::Identifier(y)) = (&left.datum, &right.datum) else {
+            let (Datum::Identifier(x), Datum::Identifier(y)) =
+                (left.datum.as_ref(), right.datum.as_ref())
+            else {
                 unreachable!()
             };
             Value::Boolean(if name == "bound-identifier=?" {
@@ -1409,7 +1418,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Vec<Value>) -> Result<Action> {
             } else {
                 let datum = wrap(vm, &a[1], &template, 0, &mut ActiveObjects::default())?;
                 vm.heap.alloc(Object::Syntax(share(Wrapped {
-                    datum,
+                    datum: crate::syntax::share(datum)?,
                     context: template.context.clone(),
                 })?))?
             }

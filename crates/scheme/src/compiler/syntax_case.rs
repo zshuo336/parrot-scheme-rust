@@ -313,7 +313,7 @@ impl Compiler<'_> {
                 literals.insert(
                     name.into(),
                     Wrapped {
-                        datum: self.syntax_datum(d, 0)?,
+                        datum: crate::syntax::share(self.syntax_datum(d, 0)?)?,
                         context: context.clone(),
                     },
                 );
@@ -553,7 +553,7 @@ impl Compiler<'_> {
             _ => {
                 copy_work::datum(self, d)?;
                 return Ok(Template::Constant(boxed_node(Wrapped {
-                    datum: self.syntax_datum(d, 0)?,
+                    datum: crate::syntax::share(self.syntax_datum(d, 0)?)?,
                     context: self.template_context(d, state)?,
                 })?));
             }
@@ -619,7 +619,7 @@ impl Compiler<'_> {
                 )
             };
             let suffix = Template::Constant(boxed_node(Wrapped {
-                datum,
+                datum: crate::syntax::share(datum)?,
                 context: self.template_context(d, state)?,
             })?);
             if constant {

@@ -19,7 +19,7 @@ mod syntax_subtree_copy_tests {
     fn extracting_a_child_accounts_for_copy_work_and_keeps_its_context() {
         let mut vm = Vm::default();
         let parent = Wrapped {
-            datum: Datum::Unspecified,
+            datum: Datum::Unspecified.into(),
             context: triomphe::Arc::new(Context::default()),
         };
         let d = Datum::Literal(crate::Datum::Bytevector(vec![42; 8192]), None);
@@ -34,7 +34,7 @@ mod syntax_subtree_copy_tests {
         };
         assert!(triomphe::Arc::ptr_eq(&s.context, &parent.context));
         assert!(
-            matches!(&s.datum, Datum::Literal(crate::Datum::Bytevector(b), _) if b.len() == 8192 && b.iter().all(|v| *v == 42))
+            matches!(s.datum.as_ref(), Datum::Literal(crate::Datum::Bytevector(b), _) if b.len() == 8192 && b.iter().all(|v| *v == 42))
         );
     }
 
@@ -42,14 +42,15 @@ mod syntax_subtree_copy_tests {
     fn materializing_a_suffix_charges_only_its_retained_elements_and_tail() {
         let mut vm = Vm::default();
         let parent = triomphe::Arc::new(Wrapped {
-            datum: Datum::List(
+            datum: (Datum::List(
                 vec![
                     Datum::Symbol("p".repeat(65536), None),
                     Datum::Boolean(true, None),
                 ],
                 Some(Box::new(Datum::Symbol("t".repeat(2048), None))),
                 None,
-            ),
+            ))
+            .into(),
             context: triomphe::Arc::new(Context::default()),
         });
         let rest = Cursor::Wrapped(parent.clone(), 1);
@@ -64,7 +65,7 @@ mod syntax_subtree_copy_tests {
         };
         assert!(triomphe::Arc::ptr_eq(&s.context, &parent.context));
         assert!(
-            matches!(&s.datum, Datum::List(xs, Some(t),_) if matches!(xs.as_slice(), [Datum::Boolean(true, None)]) && matches!(t.as_ref(), Datum::Symbol(name,_) if name.len()==2048))
+            matches!(s.datum.as_ref(), Datum::List(xs, Some(t),_) if matches!(xs.as_slice(), [Datum::Boolean(true, None)]) && matches!(t.as_ref(), Datum::Symbol(name,_) if name.len()==2048))
         );
     }
 }
@@ -322,7 +323,7 @@ mod tests {
         let mut vm = Vm::default();
         let pattern = Pattern::Variable("x".into());
         let template = Template::Constant(Box::new(Wrapped {
-            datum: Datum::Symbol("x".into(), None),
+            datum: Datum::Symbol("x".into(), None).into(),
             context: triomphe::Arc::new(Context::default()),
         }));
         let token = vm.cancellation.clone();
@@ -404,7 +405,8 @@ impl Template {
     }
     pub fn into_constant_datum(self) -> Datum {
         if let Self::Constant(s) = self {
-            s.datum
+            // 仅在构建常量列表或向量时消费刚生成的子模板。
+            triomphe::Arc::try_unwrap(s.datum).expect("fresh constant template")
         } else {
             unreachable!("static template invariant")
         }
@@ -673,7 +675,7 @@ impl Cursor {
         match self {
             Self::Value(v) => Ok(v.clone()),
             Self::Wrapped(parent, index) => {
-                let Datum::List(items, tail, _) = &parent.datum else {
+                let Datum::List(items, tail, _) = parent.datum.as_ref() else {
                     return Err(Error::try_message(
                         ErrorKind::State,
                         "Invalid wrapped list cursor",
@@ -682,14 +684,18 @@ impl Cursor {
                 if *index < items.len() {
                     vm.reserve_syntax_children(&items[*index..], tail.as_deref())?;
                     vm.heap.alloc(Object::Syntax(triomphe::Arc::new(Wrapped {
-                        datum: Datum::List(items[*index..].to_vec(), tail.clone(), None),
+                        datum: crate::syntax::share(Datum::List(
+                            items[*index..].to_vec(),
+                            tail.clone(),
+                            None,
+                        ))?,
                         context: parent.context.clone(),
                     })))
                 } else if let Some(tail) = tail {
                     child(vm, tail, parent)
                 } else {
                     vm.heap.alloc(Object::Syntax(triomphe::Arc::new(Wrapped {
-                        datum: Datum::List(Vec::new(), None, None),
+                        datum: crate::syntax::share(Datum::List(Vec::new(), None, None))?,
                         context: parent.context.clone(),
                     })))
                 }
@@ -705,7 +711,7 @@ impl Cursor {
                     let (car, cdr, _) = vm.heap.pair_fields(v).expect("pair fields");
                     Ok(Some((car.clone(), Self::Value(cdr))))
                 }
-                Some(Object::Syntax(s)) => match &s.datum {
+                Some(Object::Syntax(s)) => match s.datum.as_ref() {
                     Datum::List(..) => Self::Wrapped(s.clone(), 0).uncons(vm, depth + 1),
                     Datum::Embedded(v) => Self::Value(v.clone()).uncons(vm, depth + 1),
                     _ => Ok(None),
@@ -713,7 +719,7 @@ impl Cursor {
                 _ => Ok(None),
             },
             Self::Wrapped(parent, index) => {
-                let Datum::List(items, tail, _) = &parent.datum else {
+                let Datum::List(items, tail, _) = parent.datum.as_ref() else {
                     return Err(Error::try_message(
                         ErrorKind::State,
                         "Invalid list syntax cursor",
@@ -740,7 +746,7 @@ impl Cursor {
         match self {
             Self::Items(items, index) => Ok(*index == items.len()),
             Self::Wrapped(parent, index) => {
-                let Datum::List(items, tail, _) = &parent.datum else {
+                let Datum::List(items, tail, _) = parent.datum.as_ref() else {
                     return Ok(false);
                 };
                 if *index != items.len() {
@@ -753,7 +759,7 @@ impl Cursor {
             }
             Self::Value(v) if *v == Value::Nil => Ok(true),
             Self::Value(v) => match vm.heap.get_optional(v) {
-                Some(Object::Syntax(s)) => match &s.datum {
+                Some(Object::Syntax(s)) => match s.datum.as_ref() {
                     Datum::List(..) => Self::Wrapped(s.clone(), 0).empty(vm, depth + 1),
                     Datum::Embedded(v) => Self::Value(v.clone()).empty(vm, depth + 1),
                     _ => Ok(false),
@@ -806,12 +812,12 @@ fn matches<'a>(
                     copy
                 }
                 Some(Object::Syntax(s)) => {
-                    let Datum::Vector(items, _) = &s.datum else {
+                    let Datum::Vector(items, _) = s.datum.as_ref() else {
                         return Ok(false);
                     };
                     let mut values = workspace(vm, items.len())?;
                     let s = s.clone();
-                    let Datum::Vector(items, _) = &s.datum else {
+                    let Datum::Vector(items, _) = s.datum.as_ref() else {
                         unreachable!()
                     };
                     for d in items {

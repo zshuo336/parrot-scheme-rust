@@ -116,7 +116,7 @@ fn cloned_syntax_objects_share_one_budgeted_immutable_context() {
         context.local_slots.insert(alloc::format!("slot-{i}"));
     }
     let wrapped = Wrapped {
-        datum: Datum::Symbol("x".into(), None),
+        datum: Datum::Symbol("x".into(), None).into(),
         context: context.shared(Some(&budget)).unwrap(),
     };
     let initial = budget.usage();
@@ -133,7 +133,7 @@ fn cloned_syntax_objects_share_one_budgeted_immutable_context() {
 fn epoch_relocation_reserves_copy_before_mutating_shared_context() {
     let original = Context::default().shared(None).unwrap();
     let mut plan = Plan::Template(Template::Constant(Box::new(Wrapped {
-        datum: Datum::Symbol("x".into(), None),
+        datum: Datum::Symbol("x".into(), None).into(),
         context: original.clone(),
     })));
     let small = ResourceBudget::new(ResourceLimits {

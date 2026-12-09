@@ -720,7 +720,7 @@ impl Compiler<'_> {
         let mut input_datum = self.syntax_datum(datum, 0)?;
         self.preserve_introduced_input(&mut input_datum, &origin)?;
         let input = Wrapped {
-            datum: input_datum,
+            datum: crate::syntax::share(input_datum)?,
             context: context.shared(self.expansion.budget.as_ref())?,
         };
         let previous = self.transformer_input.replace(origin);
@@ -1123,14 +1123,15 @@ mod transformer_export_budget_tests {
         let mut c = compiler(&limits, &mut expansion);
         let syntax_id = |name: &str| {
             triomphe::Arc::new(Wrapped {
-                datum: Datum::Identifier(Box::new(Identifier {
+                datum: (Datum::Identifier(Box::new(Identifier {
                     name: name.into(),
                     key: name.into(),
                     binding: IdentifierBinding::Unbound(name.into()),
                     source: None,
                     reference: None,
                     definition: None,
-                })),
+                })))
+                .into(),
                 context: triomphe::Arc::new(Context::default()),
             })
         };
@@ -1183,7 +1184,7 @@ mod transformer_export_budget_tests {
         let input = vm
             .heap
             .alloc(Object::Syntax(triomphe::Arc::new(Wrapped {
-                datum: Datum::List(vec![datum], None, None),
+                datum: Datum::List(vec![datum], None, None).into(),
                 context: triomphe::Arc::new(Context::default()),
             })))
             .unwrap();

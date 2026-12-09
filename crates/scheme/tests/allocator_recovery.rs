@@ -6335,18 +6335,26 @@ fn compiler_input_copy_rejects_payload_allocation_and_retries() {
 }
 
 #[test]
-fn lambda_formal_allocation_failures_preserve_the_vm() {
-    const TEST: &str = "lambda_formal_allocation_failures_preserve_the_vm";
+fn compiler_identifier_allocation_failures_preserve_the_vm() {
+    const TEST: &str = "compiler_identifier_allocation_failures_preserve_the_vm";
     const CHILD: &str = "PARROT_SCHEME_LAMBDA_FORMAL_OOM";
     let Ok(mode) = std::env::var(CHILD) else {
-        run_allocation_children(TEST, CHILD, &["formal"]);
+        run_allocation_children(TEST, CHILD, &["formal", "syntax", "pair", "macro"]);
         return;
     };
-    assert_eq!(allocation_mode(&mode), "formal");
+    let kind = allocation_mode(&mode);
     limit_injection_to_current_thread();
     const BYTES: usize = 4099;
     let formal = "x".repeat(BYTES);
-    let program = format!("((lambda ({formal}) (+ {formal} 1)) saved)");
+    let program = match kind {
+        "formal" => format!("((lambda ({formal}) (+ {formal} 1)) saved)"),
+        "syntax" => format!("(if (identifier? #'{formal}) (+ saved 1) 0)"),
+        "pair" => format!("(if (pair? (syntax->datum #'(a . {formal}))) (+ saved 1) 0)"),
+        "macro" => format!(
+            "(let-syntax ((m (syntax-rules () ((_) #'{formal})))) (if (identifier? (m)) (+ saved 1) 0))"
+        ),
+        _ => unreachable!(),
+    };
     EXACT_BYTES.store(BYTES, Ordering::Relaxed);
     PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
 
@@ -6379,7 +6387,7 @@ fn lambda_formal_allocation_failures_preserve_the_vm() {
                     parrot_scheme_rust::RunState::Yielded => {}
                     #[cfg(feature = "std")]
                     parrot_scheme_rust::RunState::Waiting { .. } => {
-                        panic!("unexpected wait in a pure lambda")
+                        panic!("unexpected wait while evaluating a pure expression")
                     }
                 }
             }

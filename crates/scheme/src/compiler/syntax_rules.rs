@@ -88,6 +88,76 @@ struct Rule {
     dimensions: BTreeMap<String, usize>,
 }
 impl Rule {
+    // 用显式栈保留规则的源码，避免深列表占用宿主调用栈。
+    fn copy_template(c: &Compiler<'_>, source: &Datum) -> Result<Datum> {
+        let storage = |_| Error::allocation_failed("Cannot retain macro template");
+        let mut pending = Vec::new();
+        let mut output = Vec::new();
+        pending.try_reserve(1).map_err(storage)?;
+        pending.push((source, false));
+        while let Some((node, finish)) = pending.pop() {
+            c.expansion.cancellation.check()?;
+            let sequence = match node {
+                Datum::List(items, tail, _) => Some((items.as_slice(), tail.as_deref())),
+                Datum::Vector(items, _) => Some((items.as_slice(), None)),
+                _ => None,
+            };
+            let value = if let Some((items, tail)) = sequence {
+                if !finish {
+                    pending
+                        .try_reserve(items.len().saturating_add(2))
+                        .map_err(storage)?;
+                    pending.push((node, true));
+                    if let Some(tail) = tail {
+                        pending.push((tail, false));
+                    }
+                    pending.extend(items.iter().rev().map(|child| (child, false)));
+                    continue;
+                }
+                let tail = tail
+                    .map(|_| crate::syntax::syntax_box(output.pop().expect("dotted tail")))
+                    .transpose()?;
+                let mut children = Vec::new();
+                children.try_reserve_exact(items.len()).map_err(storage)?;
+                children.extend(output.drain(output.len() - items.len()..));
+                if matches!(node, Datum::Vector(_, _)) {
+                    Datum::Vector(children, node.source().cloned())
+                } else {
+                    Datum::List(children, tail, node.source().cloned())
+                }
+            } else {
+                match node {
+                    Datum::Symbol(name, span) => {
+                        Datum::Symbol(crate::syntax::identifier_text(name)?, span.clone())
+                    }
+                    Datum::Identifier(id) => {
+                        Datum::Identifier(crate::syntax::copy_output_identifier(id, &id.key)?)
+                    }
+                    Datum::Literal(value, span) => Datum::Literal(
+                        value.copy_for_location(Some(&c.expansion.cancellation))?,
+                        span.clone(),
+                    ),
+                    Datum::Constant(value) => {
+                        Datum::Constant(value.copy_for_location(Some(&c.expansion.cancellation))?)
+                    }
+                    Datum::Boolean(value, span) => Datum::Boolean(*value, span.clone()),
+                    Datum::Unspecified => Datum::Unspecified,
+                    Datum::Core(name) => Datum::Core(name),
+                    Datum::Builtin(name) => Datum::Builtin(name),
+                    Datum::Embedded(value) => Datum::Embedded(value.clone()),
+                    // 编译器已经合成的节点携带私有指令、记录或局部变量作用域。
+                    Datum::PatternBody(_) | Datum::RecordSetup(_) | Datum::SyntaxPlan(_) => {
+                        node.clone()
+                    }
+                    Datum::List(..) | Datum::Vector(..) => unreachable!(),
+                }
+            };
+            output.try_reserve(1).map_err(storage)?;
+            output.push(value);
+        }
+        Ok(output.pop().expect("macro template root"))
+    }
+
     fn with_template(
         c: &Compiler<'_>,
         pattern: Pattern,
@@ -97,7 +167,7 @@ impl Rule {
         copy_work::datum(c, template)?;
         Ok(Self {
             pattern,
-            template: template.clone(),
+            template: Self::copy_template(c, template)?,
             dimensions,
         })
     }
@@ -441,7 +511,10 @@ fn collect_identifiers(
         copy_work::charge(c, 0, name.len() as u64)?;
         if !definitions.contains_key(name) {
             copy_work::entry(c, name)?;
-            definitions.insert(name.into(), c.owned_syntax_binding(d)?);
+            definitions.insert(
+                crate::syntax::identifier_text(name)?,
+                c.owned_syntax_binding(d)?,
+            );
         }
         if c.keyword_ref(d) == Some("...") {
             let mut seen = false;
@@ -463,7 +536,7 @@ fn collect_identifiers(
             if !seen {
                 copy_work::text(c, name)?;
                 copy_work::reserve_slots(c, ellipsis, 1)?;
-                ellipsis.push(name.into());
+                ellipsis.push(crate::syntax::identifier_text(name)?);
             }
         }
     }
@@ -500,7 +573,7 @@ fn template_references(
             if !out.contains_key(key) {
                 if let Some(reference) = c.definition_reference(datum)? {
                     copy_work::entry(c, key)?;
-                    out.insert(key.into(), reference);
+                    out.insert(crate::syntax::identifier_text(key)?, reference);
                 }
             }
         }
@@ -1038,9 +1111,10 @@ impl Transformer {
                 let changed = c.introductions[key].0 != original;
                 if changed {
                     copy_work::text(c, original)?;
-                    c.introductions.get_mut(key).unwrap().0 = original.into();
+                    c.introductions.get_mut(key).unwrap().0 =
+                        crate::syntax::identifier_text(original)?;
                 }
-                key.clone()
+                crate::syntax::identifier_text(key)?
             } else {
                 copy_work::entry(c, name)?;
                 copy_work::text(c, original)?;
@@ -1062,17 +1136,22 @@ impl Transformer {
                 c.introduction_contexts
                     .entry(group)
                     .or_insert_with(|| self.definition_context.clone());
-                state.introduced.insert(name.into(), key.clone());
+                state.introduced.insert(
+                    crate::syntax::identifier_text(name)?,
+                    crate::syntax::identifier_text(&key)?,
+                );
                 key
             };
-            return Ok(Datum::Identifier(Box::new(Identifier {
-                name: original.into(),
+            return Ok(Datum::Identifier(crate::syntax::syntax_box(Identifier {
+                name: crate::syntax::identifier_text(original)?,
                 key,
-                binding: binding.clone(),
+                binding: crate::syntax::copy_binding(binding.map_name(String::as_str))?,
                 reference: None,
-                definition: definition.cloned(),
+                definition: definition
+                    .map(|r| crate::syntax::copy_definition((&r.key, &r.regions)))
+                    .transpose()?,
                 source: d.source().cloned(),
-            })));
+            })?));
         }
         let (xs, tail, vector) = match d {
             Datum::List(xs, tail, _) => (xs.as_slice(), tail.as_deref(), false),

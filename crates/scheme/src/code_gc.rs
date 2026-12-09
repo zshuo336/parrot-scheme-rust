@@ -851,7 +851,7 @@ mod tests {
             code: vec![
                 Op::SyntaxPlan(Box::new(Plan::Template(Template::Constant(Box::new(
                     Wrapped {
-                        datum: compiler::Datum::Embedded(value),
+                        datum: (compiler::Datum::Embedded(value)).into(),
                         context: triomphe::Arc::new(Context::default()),
                     },
                 ))))),
@@ -1256,7 +1256,7 @@ mod tests {
             code: vec![
                 Op::SyntaxPlan(Box::new(Plan::Template(Template::Constant(Box::new(
                     Wrapped {
-                        datum: compiler::Datum::Symbol("x".into(), None),
+                        datum: (compiler::Datum::Symbol("x".into(), None)).into(),
                         context: triomphe::Arc::new(Context::default()),
                     },
                 ))))),

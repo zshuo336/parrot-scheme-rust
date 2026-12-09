@@ -2654,7 +2654,7 @@ impl Compiler<'_> {
                     .insert(name.clone(), id);
                 self.remember_region_binding(&name, IdentifierBinding::Macro(id), false)?;
             }
-            parsed.push((name, pair[1].clone()));
+            parsed.push((name, &pair[1]));
         }
         let mut transformers = Vec::new();
         let local_region = if recursive {
@@ -2663,7 +2663,7 @@ impl Compiler<'_> {
             self.macro_scopes.last_mut().unwrap().region.take()
         };
         for (name, source) in parsed {
-            let transformer = syntax_rules::Transformer::parse(self, &source)?.into_shared()?;
+            let transformer = syntax_rules::Transformer::parse(self, source)?.into_shared()?;
             if recursive {
                 let id = self.macro_scopes.last().unwrap().bindings[&name];
                 self.macros.prepare_write(0, self.expansion)?[id] = Some(transformer);
