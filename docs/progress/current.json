@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T23:19:18.908244+00:00",
-  "scope_change": "新增小步 T06-04.1380。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "移除已并入流式读取版本的重复发行排期",
-  "current_task_id": "T06-04",
-  "current_detail": "交互快照和流式分片合并版已通过工作区和标准验收。移除尚未开始的词法表独立四包排期，按原顺序接入源码后，统一验收最新版四份发行归档与两小时长稳。",
+  "updated": "2026-12-09T23:28:39.994352+00:00",
+  "scope_change": "新增小步 0。更新小步 T04-04.08、T04-04.09。移除 0，父任务新增及移除均为 0。",
+  "headline": "复验两组流式读取路径上的每一次分配请求",
+  "current_task_id": "T04-04",
+  "current_detail": "232 个独立故障进程全部通过。两个既有小步补充实际分配序号和回收证据，全库其余可达入口继续核查。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,97 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-stream-reader-sweep-persistent",
+      "title": "每个未覆盖入口持续拒绝",
+      "detail": "流式分片读取复合结构和 Unicode、字节向量这两组输入，分别经过 38、20 次实际分配请求。std 与无默认特性配置逐次持续拒绝的 116 个进程全部通过，销毁时净堆增量为零。保留前批交互快照和宽缓冲区证据；其余入口继续核查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-reader-sweep-persistent/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "39148c695ae37caa421c49c577ed9af6af2c5fc3d11f9c5cc9e14d77c0cad1ff"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-reader-sweep-once",
+      "title": "每个未覆盖入口单次拒绝",
+      "detail": "流式分片读取复合结构和 Unicode、字节向量这两组输入，分别经过 38、20 次实际分配请求。std 与无默认特性配置逐次单次拒绝的 116 个进程全部通过，销毁时净堆增量为零。保留前批交互快照和宽缓冲区证据；其余入口继续核查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-reader-sweep-once/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7aa72493a2bbf8dfe301efe624463542106f2771d0afd7a3b09824593de591f1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-retired-sdk-caches-dec10",
+      "title": "回收四批已验收 SDK 的调试缓存",
+      "detail": "复核 4 个通过 19 项软件验收的历史 SDK。清理 16 个 Cargo 调试缓存目录后，可用空间增加 13.51 GiB，达到 53.33 GiB。清理后再次核对 16 个正式归档、四套重建日志及 CLI 的摘要。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-retired-sdk-caches-dec10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "90cd473103dc2176cbd02f3563fc6aadd4280261960cd2362de10ca411a04956"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-open-growth",
+      "title": "在宽序列扩容期间按步迁移元素与位置树",
+      "detail": "公开流式分片入口已能按步搬移未知长度序列。普通 32768 项输入中大块 realloc 由 9 次降至 0，预算 32 时峰值堆由 7471831 字节升至 11077071 字节。文本 Reader 在失去长度提示时的扩容、释放边界及板上时延仍待验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-open-growth/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a93daea5aebf5e7f16cd91cbcfb1a41239bad3ff270ad9e5b2dd311f79b068bf"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-open-reader",
+      "title": "宽列表及长标记的 Reader 边界",
+      "detail": "未知长度列表和向量已可经流式 read_slice 分片读取，384 次测量逐项核对值、位置、后续输入和回收。同步入口、分片峰值、长词法操作和板上时延分别跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-open-reader/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3e57ad177ae9bc60e7d81c3089af79578949d0b053b440db87db375102c6b473"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-open-persistent",
+      "title": "每个未覆盖入口持续拒绝",
+      "detail": "本次合并源码上，交互快照首次写入与发布有 36 次持续拒绝，流式账本、暂停状态、值与位置缓冲区有 8 次持续拒绝。每次均正常返回，对应收据逐进程覆盖会话回滚、恢复或销毁。全库其余可达分配入口与最终发行验收继续跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-open-persistent/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cc18c10aff77dd1009d7f24f51ccc7a54d5b85e7cd2d6f5b1df9115ccaca82ab"
+    },
+    {
+      "id": "power-strict-e97107c-r01-stream-slices-open-once",
+      "title": "每个未覆盖入口单次拒绝",
+      "detail": "本次合并源码上，交互快照首次写入与发布有 36 次单次拒绝，流式账本、暂停状态、值与位置缓冲区有 8 次单次拒绝。每次均正常返回，对应收据逐进程覆盖会话回滚、恢复或销毁。全库其余可达分配入口与最终发行验收继续跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-stream-slices-open-once/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c5fc013cd1464164d57fc922859eb8c5c05414e7929aede3a363d12c77b7ff93"
+    },
     {
       "id": "power-strict-e97107c-r01-stream-slices-merged",
       "title": "移除已并入流式读取版本的重复发行排期",
