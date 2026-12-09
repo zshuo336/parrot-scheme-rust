@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T07:59:52.574588+00:00",
-  "scope_change": "新增小步 T06-04.920。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "启动行注释预读修订的发行检查",
+  "updated": "2026-12-09T08:02:46.233801+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.939。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐项核对当前发行包的 19 道软件检查",
   "current_task_id": "T06-04",
-  "current_detail": "宽列表行注释预读的所有发行检查绑定同一份 Rust 源码、当前 JVM 和索引。",
+  "current_detail": "0.3.0 行注释预读版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,175 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 行注释预读版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "52a483e137d7e6c1cbe1d86ee1ea1fea3faae80711b2d8d2d9cd2d1ca2fd544c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 20 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7f41a8eb4a579f89f90145ccf133991dd1891c70ac507c2e858df02877037c50"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-install",
+      "title": "0.3.0 行注释预读版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9813f0269e60f20b25ae8aacaeca7da4ec6e4e4c89ea336e150a4ef054bd78e0"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "取消与确定性指数修订版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ccf150b4f2701e2d1e077f5732ac9b8d460b8e7bb5315113b6e1cbf74706a5c2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-strictkit-soak",
+      "title": "从取消与确定性指数修订版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-strictkit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6d25fa08c07a7dbdca6b5793e672cefb3261224da757f2b6c83549025ddac7f2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 行注释预读版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7978a7fd849fba8156d8d7b9bd739c8d3112c8bbb9051d3a99465026debffcac"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-linux-repeat",
+      "title": "核验0.3.0 行注释预读版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4b9cf142ac3a6c88520ccd1f7933889dd83061c9a44b3ee1d635994fd7c2f90c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 行注释预读版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fc212b6b16fc2cca0b6fadd1612561a746b46fda7a84f13f12139acafd09bd93"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-workspace",
+      "title": "0.3.0 行注释预读版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,558 项、排除 CLI 的无默认特性配置 2,978 项，核验了0.3.0 行注释预读候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "38c649c9a755a2f0dca5c1a11bd6b1edffc2e0618d7562ada85b6c7af5535dce"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "340cfae07573a4c42ec249df731f128df79e5a064f085a745ecb9dd298fa6971"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 行注释预读版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1c5f208b839b33eb651a48ca171711f49e314c727a0b900a522ff62331f24fe6"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-migration",
+      "title": "绑定 4637 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d61607e4d9a766b551beef68d3f0088875666817359fa9bb69a54add10edae08"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linecommentkit-differential",
+      "title": "绑定 1380 个共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linecommentkit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3c3e5fb9ebe612d692155a2b7238fc771feee5c81738dd8d4e1ae3df6d0a1cf0"
+    },
     {
       "id": "power-strict-e97107c-r01-linecomments-clean-release",
       "title": "启动行注释预读修订的发行检查",
