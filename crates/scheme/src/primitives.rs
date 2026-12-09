@@ -675,18 +675,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                 "pair?" => vm.heap.get_optional(v).is_some_and(Object::is_pair),
                 "vector?" => matches!(vm.heap.get(v), Ok(Object::Vector(..))),
                 "bytevector?" => matches!(vm.heap.get(v), Ok(Object::Bytevector(..))),
-                _ => {
-                    matches!(
-                        v,
-                        Value::Primitive(_) | Value::Host(_) | Value::NativeHost(_)
-                    ) || matches!(
-                        vm.heap.get(v),
-                        Ok(Object::Closure { .. }
-                            | Object::CaseClosure(_)
-                            | Object::Continuation(_))
-                            | Ok(Object::Native(_))
-                    )
-                }
+                _ => is_procedure(vm, v),
             })
         }
         "eq?" | "eqv?" | "equal?" => {
@@ -1184,17 +1173,23 @@ fn numeric_radix(vm: &Vm, a: &[Value]) -> Result<u32> {
         .filter(|n| matches!(n, 2 | 8 | 10 | 16))
         .ok_or_else(|| err(ErrorKind::Assertion, "Expected radix 2, 8, 10 or 16"))
 }
-pub(crate) fn check_procedure(vm: &Vm, value: &Value) -> Result<()> {
-    if matches!(
+pub(crate) fn is_procedure(vm: &Vm, value: &Value) -> bool {
+    matches!(
         value,
         Value::Primitive(_) | Value::Host(_) | Value::NativeHost(_)
     ) || matches!(
-        vm.heap.get(value),
-        Ok(Object::Closure { .. }
-            | Object::CaseClosure(_)
-            | Object::Continuation(_)
-            | Object::Native(_))
-    ) {
+        vm.heap.get_optional(value),
+        Some(
+            Object::Closure { .. }
+                | Object::CaseClosure(_)
+                | Object::Continuation(_)
+                | Object::Native(_)
+        )
+    )
+}
+
+pub(crate) fn check_procedure(vm: &Vm, value: &Value) -> Result<()> {
+    if is_procedure(vm, value) {
         Ok(())
     } else {
         Err(err(ErrorKind::Type, "Expected procedure"))

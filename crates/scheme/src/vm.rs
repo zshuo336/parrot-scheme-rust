@@ -2209,7 +2209,7 @@ impl Vm {
                         }
                         None => error.message,
                     };
-                    self.failure_condition(kind, &message, None, Vec::new())?
+                    self.failure_condition(kind, &message, None, &[])?
                 };
                 self.raise(condition, false)?;
                 self.diagnostic_frame = None;
@@ -2602,7 +2602,7 @@ impl Vm {
                             "&non-continuable",
                             "Non-continuable exception handler returned",
                             None,
-                            values,
+                            &values,
                         )?;
                         return self.raise(condition, false);
                     }

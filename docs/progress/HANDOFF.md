@@ -1,5 +1,11 @@
 # JVM 对标与 Rust 验收交接
 
+## 记录类型名与条件访问器
+
+类型名 `&warning` 用于记录语法。以普通表达式求值会产生编译错误，读取描述符应写 `(record-type-descriptor &warning)`。词法变量可以遮蔽同名类型。指定 JVM 与 Rust 的 53 个比较程序中，旧 Rust 的 16 个差异已修复。向 `condition-accessor` 传入非法过程时，现在直接检查类型并借用刺激物。双配置在前置运行时修订上完成 72 次内存拒绝。合并候选另在 Cortex-M7 的 1 MiB 与 16 MiB 堆上逐分配点验证资源错误、原 VM 重试与释放。[编译与语义](evidence/power-strict-e97107c-r01-record-name-language-edges/report.json) · [内存恢复](evidence/power-strict-e97107c-r01-record-accessor-focused/report.json)
+
+std 工作区通过 3,586 项，no_std 通过 3,006 项。同源复核 4,637 个 JVM 迁移断言、493 条规范义务和 1,380 个共享程序。条件列表和记录名修订共用一次制品回归。[合批验收](evidence/power-strict-e97107c-r01-record-name-candidate/report.json) · [发行队列](evidence/power-strict-e97107c-r01-record-name-release-merged/report.json)
+
 ## 复合条件分量列表的分片
 
 对标上游为 `../languages/parrot-scheme-jvm`，提交 `e97107c7`。`simple-conditions` 在分量超过 256 项时分片构造不可变列表。在 32,768 个交替分量的热 VM 样本中，最长片 CPU 时间中位数从 1.885 降至 0.568 毫秒。一次给足预算时，CPU 总时间从 3.355 增至 5.774 毫秒。四个版本在同一 CPU 交错运行，记录 1,536 次冷热测量。[成本对照](evidence/power-strict-e97107c-r01-condition-list-cost/report.json)

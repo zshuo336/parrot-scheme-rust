@@ -22471,3 +22471,28 @@ fn java_1575_complexnumbertest_imaginarypowersscalethephasebeforesubnormalroundi
         "(#t #t)",
     );
 }
+
+#[test]
+fn record_names_in_value_position() {
+    use parrot_scheme_rust::{ErrorKind, Vm};
+    let mut vm = Vm::default();
+    for program in [
+        "&warning",
+        "(import (rnrs)) &warning",
+        "(import (rename (rnrs) (&warning warning-type))) warning-type",
+        "(let () (define-record-type wrapper (fields)) wrapper)",
+    ] {
+        assert_eq!(
+            vm.eval(program).unwrap_err().kind,
+            ErrorKind::Compile,
+            "{program}"
+        );
+    }
+    for program in [
+        "(let ((&warning 42)) &warning)",
+        "(let () (define-record-type wrapper (fields)) (let ((wrapper 42)) wrapper))",
+        "(if (record-type-descriptor? (record-type-descriptor &warning)) 42 0)",
+    ] {
+        assert_eq!(vm.eval(program).unwrap().values, ["42"], "{program}");
+    }
+}

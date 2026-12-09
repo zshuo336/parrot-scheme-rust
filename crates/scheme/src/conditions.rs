@@ -387,14 +387,14 @@ impl Vm {
         kind: &str,
         message: &str,
         who: Option<Value>,
-        irritants: Bundle,
+        irritants: &[Value],
     ) -> Result<Value> {
         let mut chars = Vec::new();
         chars
             .try_reserve_exact(message.chars().count())
             .map_err(|_| Error::allocation_failed("Condition message allocation failed"))?;
         chars.extend(message.chars());
-        self.failure_condition_chars(kind, chars, who, &irritants)
+        self.failure_condition_chars(kind, chars, who, irritants)
     }
 
     pub(crate) fn failure_condition_chars(

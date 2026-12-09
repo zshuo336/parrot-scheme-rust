@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-09T18:00:45.381536+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.1143。移除 0，父任务新增及移除均为 0。",
-  "headline": "更新复合条件分片版的发行审计入口",
+  "updated": "2026-12-09T18:22:31.587887+00:00",
+  "scope_change": "更新 T06-04.1143 为已移除，其 19 项验收归入 T06-04.1164。父任务无增删。",
+  "headline": "合并条件分片和记录名修订的制品回归",
   "current_task_id": "T06-04",
-  "current_detail": "在已排队的复合条件列表版纳入通过复验的判环表和渲染缓存定位。仅 SDK 分配审计驱动发生变化，其余六个发行驱动、测试数量和语言源码已逐项核对。",
+  "current_detail": "条件列表分片版尚在排队，其 19 项制品检查并入包含该修订的记录类型名候选，保留两个候选各自的工作区、仿真及正文摘要。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,201 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-record-name-release-merged",
+      "title": "移除条件列表分片版单独打包",
+      "detail": "条件列表分片版尚在排队，其 19 项制品检查并入包含该修订的记录类型名候选，保留两个候选各自的工作区、仿真及正文摘要。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-name-release-merged/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "87d04f7f9f266e0881f39fdf6e5df4760bfde29112a8f6554ebf1a179dbd0bc9"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-name-release-queue",
+      "title": "安排记录类型与条件恢复的合批发行",
+      "detail": "条件列表分片、记录类型名及访问器低内存恢复合并做一次制品验收。前版长稳退出后按顺序接入已验源码，再启动 19 道发行检查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-name-release-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c29ead2aa2db97207ddd48af1aa2d5ecd2ecbe5f1d495d01fa3f854732c29175"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-name-core",
+      "title": "登记记录类型与条件访问器修订的 core 工作区逐名结果",
+      "detail": "自动测试 3006/3006 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-name-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d480328304a2e7ba3e94ca0d9c78697ffb6f029c064209e20e83c7ca534573cc"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-name-std",
+      "title": "登记记录类型与条件访问器修订的 std 工作区逐名结果",
+      "detail": "自动测试 3586/3586 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-name-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a53f8003e06de3a866909c5f3f2840e015b3cb6f3dafc3874b957269a3b3d134"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-name-candidate",
+      "title": "验收记录类型名、描述符及条件访问器",
+      "detail": "隔离候选逐项修复 16 个 JVM 与 Rust 的记录名行为差异。53 个专项程序、1,380 个共享程序、std 3,586 项、no_std 3,006 项、4,637 项迁移断言和 493 条标准义务全部通过。两个 Cortex-M7 堆配置均校验错误返回、释放与原 VM 重试。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-name-candidate/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3142404eafd204957b09a762f0079231854c385a2db6fea6746391da052c4237"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-name-replay",
+      "title": "重放记录名修订后的共享语言程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-name-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0d467ba11c1f066b51d4412517a01a67f1b3f09498746c15f56cb3a77f6d4691"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-name-standard",
+      "title": "核对当前 JVM 快照及 R6RS 义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-name-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6af0c26987fb66104ae1171096619b80bdb91c8643c888440a66966681ffc508"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-name-migration",
+      "title": "逐项核对记录类型名修订后的 JVM 断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-name-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b0454a311bf148980672049a0f9458ddfbf83c06b6b324bc201c43734b51dd2f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-accessor-m7-small",
+      "title": "验证 M7 记录类型名、条件访问器和低内存恢复",
+      "detail": "Cortex-M7 仿真使用1 MiB 堆和记录语法、异常及条件库，在condition-accessor 指令执行期间校准全部分配，两个正常对照的 Scheme 结果均正确。实际触发 36 次单次或持续拒绝，记录每次恢复和原 VM 重试结果。每次销毁后活跃堆为零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-accessor-m7-small/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "3b8cb85ec210d45c8fac075c42be843181ecbf0a545681a7a9df2ed48ff545a6"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-accessor-m7-library-input",
+      "title": "复核小堆固件使用的记录语法库",
+      "detail": "1 MiB 仿真首轮固件选择了条件与异常库，但遗漏了导出 record-type-descriptor 的 records syntactic 库。启动后的专项程序在编译时返回错误；按实际使用的标准库组重新试验。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-accessor-m7-library-input/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ead26b00d36a2fa0010bd2c519ecf81800296fb53482f000e9722c8f249b6ff5"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-accessor-m7-full",
+      "title": "验证 M7 记录类型名、条件访问器和低内存恢复",
+      "detail": "Cortex-M7 仿真使用16 MiB 堆和完整库，在condition-accessor 指令执行期间校准全部分配，两个正常对照的 Scheme 结果均正确。实际触发 36 次单次或持续拒绝，记录每次恢复和原 VM 重试结果。每次销毁后活跃堆为零，栈保护完好。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-accessor-m7-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d825c1ff53badb98641c7bcf28339cf7d61017e4366a7d00458d5eb82d031ae1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-name-language-edges",
+      "title": "复验记录类型名与标准描述符的编译结果",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-name-language-edges/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ec865f6bd5da1971dd55aabfeec0a3e92d0d9325f17efae2aeaf5bd439888895"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-accessor-focused",
+      "title": "验证条件访问器的错误构造与恢复",
+      "detail": "隔离候选的 std 与 no_std 合计 72 次逐分配点拒绝均返回资源错误且可重试。使用标准记录描述符的 21 个程序在 JVM 与前后两版 Rust 上结果相同。5 道工程检查通过。裸类型名另有编译器差异，见 T06-04.1155。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-accessor-focused/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "26c7a9894ac1e9c5f02444631c01b338c013d0e0cc0c8d04e7453484e6418fa5"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-name-value-before",
+      "title": "对齐记录类型名作为普通值的编译行为",
+      "detail": "21 个三方程序中有 12 个将 &warning 直接当作值。指定 JVM 在编译时拒绝，现有 Rust 及内存恢复候选均接受。已单列编译器修订，并以 record-type-descriptor 方式另验运行时行为。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-name-value-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7def08e806563b554b87de4db70655841c56a7c21f9b7f4cf503898c7dd9a803"
+    },
+    {
+      "id": "power-strict-e97107c-r01-record-accessor-before",
+      "title": "复现非法条件访问器的内存拒绝",
+      "detail": "原版对立即数和堆对象给出非法访问器时，持续分配拒绝在两个配置均导致进程终止。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-record-accessor-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "65a2ce86415ce0432cf7c3cf14565803b8797e5c26361410aca52e9d06f597eb"
+    },
     {
       "id": "power-strict-e97107c-r01-condition-list-release-amendment",
       "title": "更新复合条件分片版的发行审计入口",

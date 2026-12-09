@@ -4128,7 +4128,7 @@ fn record_fields_and_compound_conditions_recover_at_call_allocations() {
     };
     let init = "(define-record-type (entry create entry?) (fields (mutable slot read-slot write-slot!) (immutable pad)))
         (define e (create 'original 2)) (define msg (make-message-condition \"error\"))
-        (define comp (condition (make-warning) msg)) (define pred (condition-predicate &message))
+        (define comp (condition (make-warning) msg)) (define pred (condition-predicate (record-type-descriptor &message)))
         (define result 'old)";
     let (op, expr, check) = match allocation_mode(&mode) {
         "accessor" => ("#<procedure>", "(read-slot e)", "(eq? result 'original)"),
@@ -6609,4 +6609,31 @@ fn simple_conditions_recovers_from_allocations_after_yielding() {
         "(and (= (length saved) 1024) (eq? (list-ref saved 1023) part))",
     );
     assert!(resumed > 0);
+}
+
+#[test]
+fn invalid_condition_accessor_recovers_at_each_allocation() {
+    const TEST: &str = "invalid_condition_accessor_recovers_at_each_allocation";
+    const CHILD: &str = "PARROT_SCHEME_INVALID_ACCESSOR_OOM";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["immediate", "heap"]);
+        return;
+    };
+    let bad = match allocation_mode(&mode) {
+        "immediate" => "#f",
+        "heap" => "(vector 7)",
+        _ => unreachable!(),
+    };
+    limit_injection_to_current_thread();
+    check_call_recovery(
+        "condition-accessor",
+        &format!("(define saved 'old) (define bad {bad})"),
+        "(set! saved (guard (c (else c)) (condition-accessor (record-type-descriptor &warning) bad)))",
+        "(eq? saved 'old)",
+        "(and (assertion-violation? saved)
+              (eq? (condition-who saved) 'condition-accessor)
+              (string=? (condition-message saved) \"Expected procedure\")
+              (eq? (car (condition-irritants saved)) bad)
+              (null? (cdr (condition-irritants saved))))",
+    );
 }

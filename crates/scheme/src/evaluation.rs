@@ -247,7 +247,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Vec<Value>) -> Result<Action> 
         Ok(program) => program,
         Err(e) if matches!(e.kind, ErrorKind::Compile | ErrorKind::Syntax) => {
             let failure =
-                vm.failure_condition("&syntax", &e.message, Some(Value::symbol("eval")?), vec![])?;
+                vm.failure_condition("&syntax", &e.message, Some(Value::symbol("eval")?), &[])?;
             let syntax = vm.condition("&syntax", vec![args[0].clone(), Value::Boolean(false)])?;
             let failure = vm.heap.alloc(Object::Condition(vec![syntax, failure]))?;
             return Ok(Action::Raise(failure, false));

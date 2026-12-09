@@ -1806,25 +1806,28 @@ impl Compiler<'_> {
         self.record_scopes.pop();
         self.macro_scopes.pop();
     }
-    fn record_binding(&self, name: &str) -> Result<(String, String)> {
+    fn record_binding(&self, name: &str) -> core::result::Result<&(String, String), &'static str> {
         for i in (0..self.record_scopes.len()).rev() {
             if i > 0 && self.scopes[i - 1].contains_key(name) {
-                return Err(error("Record name is shadowed by a variable"));
+                return Err("Record name is shadowed by a variable");
             }
             if let Some(binding) = self.record_scopes[i].get(name) {
-                return Ok(binding.clone());
+                return Ok(binding);
             }
         }
-        Err(error("Unknown syntactic record name"))
+        Err("Unknown syntactic record name")
     }
-    fn record_reference(&self, datum: &Datum) -> Result<(String, String)> {
-        let name = symbol(datum)?;
+    fn record_reference<'a>(
+        &'a self,
+        datum: &'a Datum,
+    ) -> core::result::Result<&'a (String, String), &'static str> {
+        let name = datum.as_symbol().ok_or("Expected identifier")?;
         let reference = match datum {
             Datum::Identifier(id) => id.reference.as_deref(),
             _ => None,
         };
         let Some(reference) = reference else {
-            return self.record_binding(&name).or_else(|error| {
+            return self.record_binding(name).or_else(|error| {
                 if let Datum::Identifier(id) = datum {
                     if let IdentifierBinding::Syntax(canonical) = &id.binding {
                         return self.record_binding(canonical);
@@ -1836,23 +1839,22 @@ impl Compiler<'_> {
         for i in (0..self.record_scopes.len()).rev() {
             if i > 0
                 && self.scopes[i - 1]
-                    .get(&name)
+                    .get(name)
                     .is_some_and(|s| !reference.runtime.contains(s))
             {
-                return Err(error("Record name is shadowed by a variable"));
+                return Err("Record name is shadowed by a variable");
             }
-            if let Some(binding) = self.record_scopes[i].get(&name) {
+            if let Some(binding) = self.record_scopes[i].get(name) {
                 if !reference.records.contains(binding) {
-                    return Ok(binding.clone());
+                    return Ok(binding);
                 }
             }
         }
         reference
             .context
             .records
-            .get(&name)
-            .cloned()
-            .ok_or_else(|| error("Unknown retained record name"))
+            .get(name)
+            .ok_or("Unknown retained record name")
     }
     fn contextual_name(&mut self, template: &Datum, name: &str) -> Result<String> {
         syntax_rules::copy_work::text(self, name)?;
@@ -4003,6 +4005,12 @@ impl Compiler<'_> {
         {
             return Err(error("Pattern variable outside a syntax template"));
         }
+        if d.as_symbol()
+            .is_some_and(|name| !self.globals.contains(name))
+            && self.record_reference(d).is_ok()
+        {
+            return Err(error("Record name used as a value"));
+        }
         if matches!(d, Datum::Vector(_, _)) {
             return Err(error("Vector datum requires quote in expression context"));
         }
@@ -4124,7 +4132,7 @@ impl Compiler<'_> {
                 if args.len() != 1 {
                     return Err(error("Expected syntactic record name"));
                 }
-                let (rtd, rcd) = self.record_reference(&args[0])?;
+                let (rtd, rcd) = self.record_reference(&args[0]).cloned().map_err(error)?;
                 if keyword.as_deref() == Some("record-type-descriptor") {
                     self.emit(
                         f,

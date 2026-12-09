@@ -4,7 +4,7 @@ use crate::{
     primitives::Action,
     vm::{Bundle, Vm},
 };
-use alloc::{vec, vec::Vec};
+use alloc::vec::Vec;
 use triomphe::Arc;
 
 pub(crate) const NAMES: &[&str] = &[
@@ -443,12 +443,12 @@ pub(crate) fn call(vm: &mut Vm, name: &str, args: Bundle) -> Result<Action> {
             let native = if name == "condition-predicate" {
                 Native::ConditionPredicate(args[0].clone())
             } else {
-                if crate::primitives::check_procedure(vm, &args[1]).is_err() {
+                if !crate::primitives::is_procedure(vm, &args[1]) {
                     let condition = vm.failure_condition(
                         "&assertion",
                         "Expected procedure",
                         Some(Value::symbol("condition-accessor")?),
-                        vec![args[1].clone()],
+                        core::slice::from_ref(&args[1]),
                     )?;
                     return Ok(Action::Raise(condition, false));
                 }
