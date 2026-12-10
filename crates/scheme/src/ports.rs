@@ -36,11 +36,11 @@ pub(crate) struct Port {
     pub custom: Option<Vec<Value>>,
     pub revision: u64,
     ahead: Vec<u32>,
-    duplex: Option<alloc::boxed::Box<DuplexCursor>>,
+    pub(crate) duplex: Option<alloc::boxed::Box<DuplexCursor>>,
 }
 #[derive(Clone, Debug, Default)]
-struct DuplexCursor {
-    fetched: u64,
+pub(crate) struct DuplexCursor {
+    pub(crate) fetched: u64,
     delivered: u64,
     writing: bool,
     ends: alloc::collections::VecDeque<u64>,
@@ -283,6 +283,7 @@ pub(crate) const INTERNAL: &[&str] = &[
     "%transcoded-check",
     "%transcoded-read-state",
     "%transcoded-byte",
+    "%transcoded-need",
     "%port-look",
     "%port-custom-peek",
     "%port-read-atom",
@@ -999,6 +1000,7 @@ fn callbacks(vm: &Vm, p: &Port) -> Result<bool> {
 fn transcoded_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
     let n = match name {
         "%transcoded-check" | "%transcoded-read-state" | "%transcoded-after-write" => 2,
+        "%transcoded-need" => 2,
         "%transcoded-encode" => 3,
         "%transcoded-byte" => 3,
         _ => 1,
@@ -1144,17 +1146,15 @@ fn transcoded_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         }
         "%transcoded-byte" => {
             if a[2] == vm.eof {
-                p.exhausted = true;
+                vm.heap.set_port_cursor(&a[0], p.position, true)?;
             } else {
-                let b = integer(vm, &a[2], 255)?;
-                if let Some(d) = &mut p.duplex {
-                    d.fetched = d.fetched.checked_add(1).ok_or_else(|| {
-                        Error::try_message(ErrorKind::Resource, "Port byte position exceeded")
-                    })?;
-                }
-                p.data.push(b as u32);
+                let unit = integer(vm, &a[2], 255)? as u32;
+                vm.heap.push_port_decoded_unit(&a[0], p.revision, unit)?;
             }
-            store(vm, &a[0], p)?;
+            Value::Unspecified
+        }
+        "%transcoded-need" => {
+            vm.heap.reserve_port_decoded_unit(&a[0], p.revision)?;
             Value::Unspecified
         }
         _ => {

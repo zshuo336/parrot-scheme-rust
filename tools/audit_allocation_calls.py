@@ -117,12 +117,11 @@ def main():
         specs = json.loads(probe_bytes)
     else:
         specs = [
-            ['rectangular','number.rs','Ok(Self::Complex(Box::new','装箱或共享对象',['std','nostd']],
-            ['negation','number.rs','Self::Complex(parts) => Self::Complex(Box::new','装箱或共享对象',['std','nostd']],
+            ['rectangular','number.rs','let parts = <Box<_> as fallible_collections::FallibleBox<_>>::try_new((re, im))','可失败预留或构造',['std','nostd']],
             ['operands','numeric.rs','.try_reserve(1)','可失败预留或构造',['std','nostd']],
             ['pending-number','numeric.rs','>>::try_new(work)','可失败预留或构造',['std','nostd']],
-            ['complex-operands','complex.rs','.collect::<Result<Vec<_>>>()?;','迭代器收集',['std','nostd']],
-            ['std-pending-cancel','pending.rs','cancel: Some(Box::new(cancel))','装箱或共享对象',['std']],
+            ['pending-cleanup','pending.rs','self.cleanup_failures.try_reserve(1).is_ok()','可失败预留或构造',['std']],
+            ['pending-imports','pending.rs','.map(|value| self.import(value, true, 0))','迭代器收集',['std']],
         ]
     if not isinstance(specs, list) or not specs:
         parser.error('定位检查清单为空或格式错误')

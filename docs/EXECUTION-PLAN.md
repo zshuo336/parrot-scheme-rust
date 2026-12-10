@@ -1,5 +1,19 @@
 # parrot-scheme-rust 完整执行计划
 
+## 端口发行与分配审计收口（2026-12-10）
+
+0.3.0 字符读取、转码及端口输入输出版已完成 19/19 道软件发行检查。两小时长稳实际运行 7,200.0 秒，64,859 轮、1,182,257 次求值，完成时活跃堆 1,756 字节，延迟最大值 122.08 毫秒。四份归档、1,380 个共享程序、4,637 个迁移断言与 493 项 R6RS 义务均绑定同一源码。
+
+分配入口审计工具原先仍按旧的 `Box::new` 写法定位，当前源码已改为 `FallibleBox::try_new`，工具已同步为可失败构造、待处理结果收集和清理表的当前写法和适用配置。按当前同版 SDK 生成的 MIR 索引为 std 37,960 条、no_std 34,901 条，10 项定位检查通过。整数列表转字节向量在循环前已按完整长度预留，逐字段扩容不会再次分配；一次性拒绝回归仍通过，本轮不新增冗余预留。其余容器增长候选继续按清单核查。
+
+远端 `.runtime/power-strict-e97107c-r01` 曾被误删，只剩 `offline-sdk` 空壳。SDK 与 RK3576 包已从 `.env` 中按原摘要恢复到 `dist`，摘要分别为 `9f856b4e…` 与 `566269ca…`。Linux CLI、Cortex-M7 固件、四份校验清单、历史发布输入和 `accepted-reviews.json` 尚未找回，继续保留为受影响记录。[发行检查](progress/evidence/power-strict-e97107c-r01-linekit-gates-19/report.json) · [长稳](progress/evidence/power-strict-e97107c-r01-linekit-soak/report.json)
+
+## 解码缓冲低内存修复（2026-12-10）
+
+旧版 `%transcoded-byte` 直接对解码缓冲 `Vec::push`。基线副本的独立探针允许首次 16 字节扩容、拒绝第二次，std 与 no_std 均以退出码 134 中止并输出 `memory allocation of 16 bytes failed`。开发树新增 `%transcoded-need`，在消费底层字节前核对端口版本、容量和堆上限，扩容失败时底层端口与解码端口都不改变。
+
+std 133 项、no_std 127 项分配故障组通过。std 全量 42 个目标 3,615 项、no_std 全量 36 个目标 3,035 项均无失败。终版源码对 1,380 个共享程序重放与 JVM `be9e30c` 逐项一致，源码不变性为真。`cargo fmt --check`、Clippy `-D warnings` 和 `thumbv7em-none-eabihf` 交叉检查通过。板测与生产签名仍受外部条件限制。
+
 ## 剩余工作的工期与下一步（12 月 4 日）
 
 新上游对标。修复语法计划共享指针迁移后的 no_std 全量工作区测试。排除 CLI 后运行 3034 项，失败、忽略和过滤均为 0。新增模式计划低内存恢复回归在双配置已单独通过。

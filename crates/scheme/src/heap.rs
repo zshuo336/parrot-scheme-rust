@@ -758,6 +758,119 @@ impl Heap {
             Ok(())
         }
     }
+    /// Reserve buffer space for one decoded unit before the caller consumes the
+    /// underlying octet. A rejected allocation leaves both ports untouched.
+    pub(crate) fn reserve_port_decoded_unit(&mut self, value: &Value, revision: u64) -> Result<()> {
+        let Value::Object(id) = value else {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Invalid port reference",
+            ));
+        };
+        let unit = core::mem::size_of::<u32>();
+        let slot = self
+            .slots
+            .get_mut(*id)
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "Invalid port reference"))?;
+        let Some(Object::Port(p)) = slot.object.as_mut() else {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Invalid port reference",
+            ));
+        };
+        if p.revision != revision {
+            return Err(Error::try_message(
+                ErrorKind::Assertion,
+                "Transcoded port changed during callback or continuation reentry",
+            ));
+        }
+        let capacity = p.data.capacity();
+        if p.data.len() < capacity {
+            return Ok(());
+        }
+        let target = capacity
+            .saturating_mul(2)
+            .min(crate::ports::LIMIT)
+            .max(p.data.len().saturating_add(1));
+        if target <= capacity {
+            return Err(Error::try_message(
+                ErrorKind::Resource,
+                "Decoded port buffer limit exceeded",
+            ));
+        }
+        let growth = (target - capacity) * unit;
+        if growth > self.max_bytes.saturating_sub(self.bytes) {
+            return Err(Error::try_message(
+                ErrorKind::Resource,
+                "Managed heap byte limit exceeded",
+            ));
+        }
+        p.data
+            .try_reserve_exact(target - p.data.len())
+            .map_err(|_| Error::allocation_failed("Decoded port buffer allocation failed"))?;
+        let added = (p.data.capacity() - capacity) * unit;
+        self.bytes += added;
+        slot.bytes += added;
+        Ok(())
+    }
+
+    /// Append one already reserved decoded unit and advance the duplex counter.
+    pub(crate) fn push_port_decoded_unit(
+        &mut self,
+        value: &Value,
+        revision: u64,
+        unit: u32,
+    ) -> Result<()> {
+        let Value::Object(id) = value else {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Invalid port reference",
+            ));
+        };
+        let slot = self
+            .slots
+            .get_mut(*id)
+            .ok_or_else(|| Error::try_message(ErrorKind::State, "Invalid port reference"))?;
+        let Some(Object::Port(p)) = slot.object.as_mut() else {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Invalid port reference",
+            ));
+        };
+        if p.revision != revision {
+            return Err(Error::try_message(
+                ErrorKind::Assertion,
+                "Transcoded port changed during callback or continuation reentry",
+            ));
+        }
+        let next_fetched = match p.duplex.as_deref() {
+            Some(d) => Some(d.fetched.checked_add(1).ok_or_else(|| {
+                Error::try_message(ErrorKind::Resource, "Port byte position exceeded")
+            })?),
+            None => None,
+        };
+        if p.data.len() == p.data.capacity() {
+            return Err(Error::try_message(
+                ErrorKind::Resource,
+                "Decoded port buffer limit exceeded",
+            ));
+        }
+        // 每次追加一个解码单元记一次逻辑缓冲额度，与原提交路径的账本增量一致。
+        if let Some(budget) = &self.budget {
+            budget.allocate(core::mem::size_of::<u32>() as u64)?;
+        }
+        let next_revision = revision.checked_add(1).ok_or_else(|| {
+            Error::try_message(ErrorKind::Resource, "Port revision limit exceeded")
+        })?;
+        p.data.push(unit);
+        slot.logical_bytes += core::mem::size_of::<u32>();
+        p.revision = next_revision;
+        if let (Some(d), Some(next)) = (p.duplex.as_deref_mut(), next_fetched) {
+            d.fetched = next;
+        }
+        Ok(())
+    }
+
     pub fn replace(&mut self, value: &Value, object: Object) -> Result<()> {
         let Value::Object(id) = value else {
             return Err(Error::try_message(ErrorKind::Type, "Expected heap object"));

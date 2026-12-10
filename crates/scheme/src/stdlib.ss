@@ -370,6 +370,9 @@
     (let ((result (%transcoded-read-state p consume)))
       (if result result
           (let ((token (%transcoded-token p)))
+            ;; 先为解码缓冲区预留一个位置，再消费底层字节。
+            ;; 预留失败时底层端口未被读取，原 VM 可在同一位置重试。
+            (%transcoded-need p token)
             (%transcoded-byte p token (get-u8 (%transcoded-owner p)))
             (loop))))))
 (define (%transcoded-write p raw text)

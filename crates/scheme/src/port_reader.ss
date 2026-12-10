@@ -5,6 +5,7 @@
         (let ((result (%port-look p offset)))
           (if result result
               (let ((token (%transcoded-token p)))
+                (%transcoded-need p token)
                 (%transcoded-byte p token (get-u8 (%transcoded-owner p)))
                 (loop)))))
       (%port-custom-peek p offset)))

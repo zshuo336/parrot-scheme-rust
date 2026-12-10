@@ -1,5 +1,23 @@
 # JVM 对标与 Rust 验收交接
 
+## 2026-12-10 发行证据收尾、远端误删与分配审计
+
+0.3.0 字符读取、转码及端口输入输出版已完成 19/19 道软件发行检查。两小时长稳实际执行 7,200.0 秒、64,859 轮、1,182,257 次求值，完成时活跃堆 1,756 字节，延迟最大值 122.08 毫秒。两种真机、板上性能与发布方生产签名仍待外部条件。[发行检查](evidence/power-strict-e97107c-r01-linekit-gates-19/report.json) · [长稳](evidence/power-strict-e97107c-r01-linekit-soak/report.json)
+
+远端 `.runtime` 曾被带 `--delete` 的同步误删，从约 2,109 个目录降到 84 个。根分区当前可用 117 GiB。`icu4j-74.2.jar` 与 `commons-numbers-complex-1.2.jar` 已恢复并通过来源摘要核对。`.runtime/power-strict-e97107c-r01/` 只剩 `offline-sdk`，SDK 与 RK3576 包已从 `.env` 中按原摘要恢复到 `dist`。Linux CLI、Cortex-M7 固件、四份校验清单、历史发布输入和 `accepted-reviews.json` 尚未找回。后续同步禁止使用 `--delete`。
+
+分配入口审计工具原先按旧的 `Box::new` 写法定位，当前实现已改用 `FallibleBox::try_new`。工具已改为匹配当前构造、待处理结果收集和清理表的写法及适用配置；当前同版 SDK 的 MIR 索引为 std 37,960 条、no_std 34,901 条，10 项定位检查通过。整数列表转字节向量在循环前按完整长度预留，逐字段扩容不会再次分配，一次性拒绝回归通过。
+
+本轮新证据的构建主机名与项目根目录已统一脱敏为 `<remote-build-host>` 和 `<remote-build-root>`。解码缓冲修复的七个批次与分配审计工具批次均已同步更新摘要，完整身份扫描零命中。
+
+## 2026-12-10 解码缓冲低内存修复
+
+`%transcoded-byte` 原先直接 `Vec::push` 解码缓冲。基线副本允许首次 16 字节扩容、拒绝第二次，std 与 no_std 都以退出码 134 中止并输出 `memory allocation of 16 bytes failed`。现在 `%transcoded-need` 在消费底层字节前检查端口版本、容量和堆上限。失败时底层端口与解码端口都不改变。
+
+本轮最终源码 std 42 个目标 3,615 项、no_std 36 个目标 3,035 项全通过。分配故障组 std 133、no_std 127 项通过，1,380 个共享程序与 JVM `be9e30c` 逐项一致，源码不变性为真。`cargo fmt --check`、Clippy 与 Cortex-M7 交叉检查通过。[失败原件](evidence/power-strict-be9e30c-r01-transcoded-need-before/report.json) · [修复](evidence/power-strict-be9e30c-r01-transcoded-need-recovered/report.json) · [共享程序](evidence/power-strict-be9e30c-r01-transcoded-need-differential/report.json)
+
+下一动作：按分配入口清单继续处理其余恢复点。MCU、RK3576 真机与发布方签名仍等待外部条件。
+
 ## 2026-12-10 指定来源切换与远端缓存清理
 
 本轮已确认当前仓库就是 Rust 项目，真实 JVM 实现在 `../languages/parrot-scheme-jvm`，当前提交 `be9e30c`、602 个文件、归档 `33f82e7b…`。相对 `e97107c` 只有 `cli/pom.xml`、`LanguageServer.java`、`LanguageToolsIT.java` 和 `docs/JAVA-SDK.md` 4 个变化，核心语法、语义、R7RS/R6RS 语料不变，Rust 语言实现无需新增迁移。[逐文件证据](evidence/jvm-current-be9e30c-r01-inventory/report.json)

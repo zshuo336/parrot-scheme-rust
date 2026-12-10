@@ -44,7 +44,6 @@ fn failed_reader_assembly_preserves_large_children_for_sliced_release() {
     drop(sub);
     assert_eq!(vm.eval("(+ retained 1)").unwrap().values, ["42"]);
 }
-
 #[test]
 fn structural_equality_recovers_when_the_seen_table_cannot_grow() {
     const NAME: &str = "structural_equality_recovers_when_the_seen_table_cannot_grow";
@@ -78,7 +77,6 @@ fn structural_equality_recovers_when_the_seen_table_cannot_grow() {
     vm.eval(program).unwrap();
     assert_eq!(vm.eval("result").unwrap().values, ["#t"]);
 }
-
 #[test]
 fn reader_can_retry_after_resource_ledger_allocation_fails() {
     use parrot_scheme_rust::{Cancellation, DatumReader, Limits};
@@ -4988,6 +4986,67 @@ fn generated_identifiers_recover_at_every_call_allocation() {
               (not (bound-identifier=? (car saved) (cadr saved)))
               (equal? (map syntax->datum saved) '(temporary-1 temporary-2)))",
     );
+}
+
+#[test]
+fn transcoded_bytes_recover_when_the_decoder_buffer_cannot_grow() {
+    use parrot_scheme_rust::RunState;
+    const NAME: &str = "transcoded_bytes_recover_when_the_decoder_buffer_cannot_grow";
+    const CHILD: &str = "PARROT_SCHEME_TRANSCODED_BYTE_DENIAL";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["append"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "append");
+    let mut vm = Vm::default();
+    vm.eval(
+        r#"(import (rnrs))
+        (define stage 0)
+        (define (fresh)
+          (set! stage 0)
+          (transcoded-port
+            (make-custom-binary-input-port "octets"
+              (lambda (buffer start count)
+                (if (= stage 0)
+                    (begin (set! stage 1) (bytevector-u8-set! buffer start 65) 1)
+                    (begin (set! stage 2) 0)))
+              #f #f #f)
+            (native-transcoder)))
+        (define saved 'old)"#,
+    )
+    .unwrap();
+    vm.start("(set! saved (get-char (fresh)))").unwrap();
+    limit_injection_to_current_thread();
+    // 修复前的实现只有 %transcoded-byte，修复后在消费底层字节前多一次预留。
+    // 修复后的实现在消费底层字节前先预留，故障应落在该次预留上。
+    let decode_step = |operation: &str| operation == "CALL %transcoded-need";
+    for _ in 0..4096 {
+        if decode_step(&vm.debug_event().operation) {
+            break;
+        }
+        assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+    }
+    assert!(decode_step(&vm.debug_event().operation));
+    // 解码缓冲区由空向量首字节扩容，恰好申请一个 u32。
+    EXACT_BYTES.store(size_of::<u32>(), Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(align_of::<u32>(), Ordering::Relaxed);
+    FAILED_BYTES.store(0, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let error = loop {
+        match vm.run_slice(1) {
+            Err(error) => break error,
+            Ok(RunState::Yielded) => (),
+            Ok(_) => panic!("decoder buffer growth was expected"),
+        }
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), size_of::<u32>());
+    assert_eq!(error.kind, ErrorKind::Resource);
+    check_diagnostic(&error, Some("Decoded port buffer allocation failed"));
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("(eq? saved 'old)").unwrap().values, ["#t"]);
+    vm.eval("(set! saved (get-char (fresh)))").unwrap();
+    assert_eq!(vm.eval(r"(char=? saved #\A)").unwrap().values, ["#t"]);
 }
 
 #[test]

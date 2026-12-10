@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-10T10:50:12.246769+00:00",
-  "scope_change": "父任务新增 0、移除 0、状态变化 0。T06-04.1510 由进行中改为已验证，绑定 19/19 发行检查与 7,200 秒长稳。9 项历史失败原件或已拆分小步改为已移除，原件和承接小步均保留。",
-  "headline": "19 道软件发行检查闭环并清理过期小步记录",
-  "current_task_id": "T06-04",
-  "current_detail": "字符读取、转码及端口输入输出版本 19/19 道软件发行检查全部具备同源码证据，两小时长稳执行 7,200.0 秒、64,859 轮、1,182,257 次求值，完成时活跃堆 1,756 字节。历史失败原件与已拆分小步改为已移除并注明承接项。剩余未闭环小步均等待 MCU、RK3576 或发布方签名。",
-  "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
+  "updated": "2026-12-10T12:20:00.000000+00:00",
+  "scope_change": "父任务新增 0、移除 0、状态变化 0。新增小步 T04-04.1132 至 .1138 及对应证据批次，T04-04 保持进行中。",
+  "headline": "修复解码缓冲扩容失败导致的中止并重放全量",
+  "current_task_id": "T04-04",
+  "current_detail": "旧版解码缓冲第二次扩容被拒绝时，std 与 no_std 均以退出码 134 中止。修复后在消费底层字节前预留位置，失败不改变两端端口。std 3615/3615、no_std 3035/3035、分配故障组 260/260、共享程序 1380/1380 通过，静态门禁通过。",
+  "boundary": "各数字对应本轮固定源码及其限定语料，不相加为语言完成度。MCU、RK3576 真机与发布方签名仍受外部条件限制。",
   "queue": [
     "T04-04",
     "T04-03",
@@ -137532,6 +137532,110 @@
       ],
       "verified_task_ids": [],
       "sha256": "32ad4a267bcfd7de7f095215542d715777d6cc78c440bae896c28444b30cd6cb"
+    },
+    {
+      "id": "power-strict-be9e30c-r01-transcoded-need-before",
+      "title": "复现解码缓冲扩容被拒绝时的进程中止",
+      "detail": "在旧版基线源码上复现解码缓冲第二次扩容被拒绝的执行结果：std 与无默认特性都以退出码 134 中止并输出 memory allocation of 16 bytes failed；最终源码在同一探针上均返回 #\\A。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-be9e30c-r01-transcoded-need-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "14894ef1bd5202d4ce3806f6f518f6d0d321cbbb52e2b5c42705469c5ba8662c"
+    },
+    {
+      "id": "power-strict-be9e30c-r01-transcoded-need-recovered",
+      "title": "先预留解码缓冲并在原 VM 重试",
+      "detail": "std 133 项与无默认特性 127 项分配故障组全部通过，另以专用探针核对最终源码在单次拒绝下仍读到 #\\A。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-be9e30c-r01-transcoded-need-recovered/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7b58b86848899c41c27d39316affc8c85c884d79612851d8811741c2a14ea9c3"
+    },
+    {
+      "id": "power-strict-be9e30c-r01-transcoded-need-differential",
+      "title": "重放 1380 个共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-be9e30c-r01-transcoded-need-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f66070719b1868e2c42b865ddcb111d43fb884a4cc5a0b77f94c5e995078ef3f"
+    },
+    {
+      "id": "power-strict-be9e30c-r01-transcoded-need-workspace-std",
+      "title": "核对解码缓冲修复的 std 全量工作区",
+      "detail": "自动测试 3615/3615 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-be9e30c-r01-transcoded-need-workspace-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4484c46ef7ae44c0e1b6dcf2083bbdc3cca68033dd0ae097092c36b182af193e"
+    },
+    {
+      "id": "power-strict-be9e30c-r01-transcoded-need-environment",
+      "title": "固定远端隔离工具链",
+      "detail": "指定远端的执行目录、五个隔离环境路径、五个工具实际路径、Rust sysroot 与当前 JVM 整库归档。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-be9e30c-r01-transcoded-need-environment/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "662a506d2bc610972043f33bf7aed47c7dae12ae16823591a429258328b5b518"
+    },
+    {
+      "id": "power-strict-be9e30c-r01-transcoded-need-gates",
+      "title": "核对解码缓冲修复的静态门禁",
+      "detail": "最终源码通过 cargo fmt --check、Clippy -D warnings、thumbv7em-none-eabihf 交叉检查，并以并发启动的双配置分配故障组确认。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-be9e30c-r01-transcoded-need-gates/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "81fa344bf91096e62eca22173ce1f6b2a16b26b9766c5666255691514eea5f8e"
+    },
+    {
+      "id": "power-strict-be9e30c-r01-transcoded-need-workspace-core",
+      "title": "核对解码缓冲修复的 no_std 全量工作区",
+      "detail": "自动测试 3035/3035 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-be9e30c-r01-transcoded-need-workspace-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "82b60519592eac41c0ffda4ad7cadc4bb47bb23c5af863346ad675b8771c2776"
+    },
+    {
+      "id": "power-strict-be9e30c-r01-alloc-audit-tool",
+      "title": "修正分配入口审计工具的当前源码定位",
+      "detail": "固定工具链从同版离线归档编译的两种配置。逐行索引带语言核心源码位置、赋值结果及参数列表的 MIR 调用。候选类别是审查线索，容器预留、类型、间接回调和依赖内部可能改变实际分配；逐入口注入与恢复单独验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-be9e30c-r01-alloc-audit-tool/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "363549cf8b1128e11b77ef8d3208533276054fa662e14f069f9dd00589f1550e"
     }
   ],
   "limits": [
