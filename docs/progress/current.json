@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-10T02:13:15.416085+00:00",
+  "updated": "2026-12-10T02:21:13.200356+00:00",
   "scope_change": "新增小步 0。更新小步 T06-04.1510。移除 0，父任务新增及移除均为 0。",
   "headline": "逐项核对当前发行包的 19 道软件检查",
   "current_task_id": "T06-04",
-  "current_detail": "0.3.0 字符读取、转码及端口输入输出版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "current_detail": "0.3.0 字符读取、转码及端口输入输出版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,149 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-linekit-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 字符读取、转码及端口输入输出版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fe05b4f11ab3c30889ce2f6592004d1d8a35cc612fba9832a39fcbf5742e6a18"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "82e2a41f07f8824f7998267031bb2b839504a7c9f81bd51e9996ce271f76a6d4"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 37,960 / 34,901 条 MIR 调用。134 项源码位置检查通过，另对 51 个来源元数据、Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5498605280a81fdf0e295873ffe29782ca10706994d6e4e00cf97ea19fe32791"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-gates-10",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 字符读取、转码及端口输入输出版已有 10/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-gates-10/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a1b98cb92c9b25a18617dfa7fb84d7f8769e168bbc02dc955f8baf5eb797934e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-sdk",
+      "title": "交付0.3.0 字符读取、转码及端口输入输出版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f3116946c944e430b6a23d172ccde5cc8963c00dc46066af84bc565efe2038f9"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-copy-allocator-observed",
+      "title": "实测两种配置下共享值和深复制的堆分配",
+      "detail": "同一流式 SDK 在 std 与无默认特性各运行 19 个独立进程。以含 4099 字节名称的非空样本测量，复制语法计划、记录作用域向量和分页名称表分别请求 3、1、3 次堆分配。七种共享值样本在禁分配窗口内均成功，阳性对照均检测到 1 次请求。将结果按实际调用类型关联到 108 个位置中的 42 个，余 66 个另列。三类深复制的业务入口和拒绝后的恢复继续单独核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-copy-allocator-observed/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d68c4a3de467c8df8271d8edff6b3c2b3b920da38fba48c754ad075b13086e51"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 字符读取、转码及端口输入输出版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2d9800d23cc89e09751c27666dc2a0b93701ae52c0537702eb721fc8e305c99b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 20 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0528e9d5f1f8dabf791aa1bcb73927e45743579a95fd2f7f04d525318fafb1ee"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-install",
+      "title": "0.3.0 字符读取、转码及端口输入输出版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "77f4c2b665bddb58845a6260cabd11a8eec69168c0119c1de967e742103d357c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 字符读取、转码及端口输入输出版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d365590aac48e1c2ee696bbcd610b44602d19e1dfecf64f2f7cb0f576d53d0e8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-linux-repeat",
+      "title": "核验0.3.0 字符读取、转码及端口输入输出版 Linux 双构建",
+      "detail": "检查指定远端同工具链下两个空target独立release构建的CLI及两个rlib逐字节摘要，并在仓库外启动两个CLI；实际通过情况见comparisons和steps，不代表跨工具链可重现、许可证验收、版本升级回滚或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-linux-repeat/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a7945aebb2022c1530f504d4aa6c96b49eeb817575a4ac91691dd94cfc8cc45d"
+    },
     {
       "id": "power-strict-e97107c-r01-linekit-gates-6",
       "title": "核对该源码版本的 19 道软件发行检查",

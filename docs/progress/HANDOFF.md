@@ -1,5 +1,22 @@
 # JVM 对标与 Rust 验收交接
 
+## 2026-12-10 JVM 来源、发行和内存复验续接
+
+Rust 从项目根目录按 `../languages/parrot-scheme-jvm` 解析唯一 JVM 工作区。其 `main`、上游 `main` 和远端使用的清单对应 `e97107c78f59285b4a52203c0f0a0d76e7c369b3`。602 个文件的归档 SHA-256 为 `865816071bda33acc2c4ca99e86cd8ff198eed9950edba9485598537db4f646d`。[来源配置](../../compat/current-jvm-source.json) · [逐文件证据](evidence/power-strict-e97107c-r01-designated-language-source-confirmed/report.json)
+
+流式读取版已经完成 19/19 项软件验收。两小时长稳共执行 1,082,941 次求值，完成时活跃堆为 1,756 字节。端口和字符串行读取合批的发行作业已接入新源码，其四份归档和长稳使用各自的发行记录。[流式版发行证据](evidence/power-strict-e97107c-r01-streamslice-gates-19/report.json) · [端口版源码接入](evidence/power-strict-e97107c-r01-memory-line-active/report.json)
+
+在远端构建目录执行以下只读命令，可查看当前端口版的最新验收数、发行日志以及长稳最近的观测值。长稳开始采样后会生成 `events.out`。
+
+```sh
+cd ~/parrot/lang/scheme
+tail -n 1 .runtime/power-strict-e97107c-r01/release-linekit-gates-run.log
+tail -n 5 .runtime/memory-line-e97107c-r03/kit.log
+tail -n 1 .env/power-strict-e97107c-r01-linekit-soak/events.out
+```
+
+内存清单中的 38 处旧调用已逐一在新 SDK 的编译结果中定位。余下 108 处本版调用中，42 处已关联到双配置分配器观测，66 处继续核对。在含 4,099 字节名称的样本中，语法计划深复制请求 3 次分配，记录作用域向量请求 1 次，分页名称表请求 3 次。这三类操作的实际调用路径与失败恢复仍需分别验证。远端 `.runtime/copy-cost-streamslice-r01/observations.json` 保存全部 38 个进程的结果。[调用位置复核](evidence/power-strict-e97107c-r01-streamslice-copy-reviewed-pairs/report.json) · [实际分配](evidence/power-strict-e97107c-r01-streamslice-copy-allocator-observed/report.json)
+
 ## 2026-12-10 宿主输入与发行续接
 
 从 Rust 仓库根目录解析 `../languages/parrot-scheme-jvm`，重新采集的 602 个文件对应提交 `e97107c7`，归档 SHA-256 为 `865816071bda33acc2c4ca99e86cd8ff198eed9950edba9485598537db4f646d`。下一次上游更新仍由 `tools/current_jvm.py` 从该工作区采集。语言运行入口位于上游 `core/src/main/java/parrot/lang/scheme/Engine.java`。[当前来源](../../compat/current-jvm-source.json)
