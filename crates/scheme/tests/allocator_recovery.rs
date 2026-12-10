@@ -6974,3 +6974,205 @@ fn output_port_copy_failure_precedes_callback_and_host_output() {
         assert_eq!(retry.output, "x".repeat(bytes));
     }
 }
+
+#[test]
+fn failed_decoded_port_checkpoint_preserves_the_backing_input() {
+    const NAME: &str = "failed_decoded_port_checkpoint_preserves_the_backing_input";
+    const CHILD: &str = "PARROT_SCHEME_DECODED_CHECKPOINT";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["memory"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "memory");
+    let mut vm = Vm::default();
+    vm.eval(
+        "(define p (open-bytevector-input-port (make-bytevector 4103 120)
+                  (make-transcoder (utf-8-codec) 'none 'raise)))",
+    )
+    .unwrap();
+    let request = "(string-length (get-string-n p 4099))";
+    vm.start(request).unwrap();
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(4099 * size_of::<u32>(), Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(align_of::<u32>(), Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = loop {
+        match vm.run_slice(64) {
+            Ok(parrot_scheme_rust::RunState::Yielded) => continue,
+            result => break result,
+        }
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+    assert_eq!(
+        FAILED_BYTES.load(Ordering::Relaxed),
+        4099 * size_of::<u32>()
+    );
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval(request).unwrap().values, ["4099"]);
+    assert_eq!(vm.eval("(get-string-all p)").unwrap().values, [r#""xxxx""#]);
+}
+
+#[test]
+fn host_input_replays_bytes_and_temporary_eof_after_refill_failure() {
+    use parrot_scheme_rust::{HostIo, HostIoResult, HostStream};
+    use std::sync::Arc;
+    const NAME: &str = "host_input_replays_bytes_and_temporary_eof_after_refill_failure";
+    const CHILD: &str = "PARROT_SCHEME_HOST_INPUT_REPLAY";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["binary", "text", "replacement"]);
+        return;
+    };
+    let site = allocation_mode(&mode);
+    struct Input {
+        calls: AtomicUsize,
+        first: u8,
+    }
+    impl HostIo for Input {
+        fn read(&self, out: &mut [u8]) -> HostIoResult<usize> {
+            let at = self.calls.fetch_add(1, Ordering::Relaxed);
+            if at == 4099 || at > 4100 {
+                return Ok(0);
+            }
+            out[0] = if at == 4100 {
+                b'!'
+            } else {
+                self.first + (at % 7) as u8
+            };
+            Ok(1)
+        }
+        fn write(&self, _: HostStream, _: &[u8]) -> HostIoResult<()> {
+            Ok(())
+        }
+        fn flush(&self, _: HostStream) -> HostIoResult<()> {
+            Ok(())
+        }
+    }
+    let host = Arc::new(Input {
+        calls: AtomicUsize::new(0),
+        first: b'a',
+    });
+    let mut vm = Vm::default();
+    vm.set_host_io(Some(host.clone())).unwrap();
+    let binary = site != "text";
+    vm.eval(if binary {
+        "(define p (standard-input-port))"
+    } else {
+        "(define p (current-input-port))"
+    })
+    .unwrap();
+    vm.start(if binary {
+        "(get-bytevector-n p 4100)"
+    } else {
+        "(get-string-n p 4100)"
+    })
+    .unwrap();
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(4099 * size_of::<u32>(), Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(align_of::<u32>(), Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = loop {
+        match vm.run_slice(64) {
+            Ok(parrot_scheme_rust::RunState::Yielded) => continue,
+            result => break result,
+        }
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+    assert_eq!(
+        FAILED_BYTES.load(Ordering::Relaxed),
+        4099 * size_of::<u32>()
+    );
+    assert_eq!(host.calls.load(Ordering::Relaxed), 4100);
+    vm.try_collect_garbage().unwrap();
+    if site == "replacement" {
+        let next = Arc::new(Input {
+            calls: AtomicUsize::new(0),
+            first: b'A',
+        });
+        vm.set_host_io(Some(next.clone())).unwrap();
+        assert_eq!(vm.eval("(get-u8 p)").unwrap().values, ["65"]);
+        assert_eq!(next.calls.load(Ordering::Relaxed), 1);
+        return;
+    }
+    vm.set_host_io(Some(host.clone())).unwrap();
+    if binary {
+        assert_eq!(
+            vm.eval("(get-bytevector-n p 3)").unwrap().values,
+            ["#vu8(97 98 99)"]
+        );
+    } else {
+        assert_eq!(vm.eval("(get-string-n p 3)").unwrap().values, [r#""abc""#]);
+    }
+    let rest = vm
+        .eval(if binary {
+            "(utf8->string (get-bytevector-n p 4097))"
+        } else {
+            "(get-string-n p 4097)"
+        })
+        .unwrap();
+    let expected: String = (3..4099)
+        .map(|i| char::from(b'a' + (i % 7) as u8))
+        .collect();
+    assert_eq!(rest.values, [format!("{expected:?}")]);
+    assert_eq!(host.calls.load(Ordering::Relaxed), 4100);
+    // 上次批量读取已交付暂时 EOF 前的末段，下一次读取才能向宿主再取一个字节。
+    assert_eq!(
+        vm.eval(if binary {
+            "(get-u8 p)"
+        } else {
+            "(char->integer (get-char p))"
+        })
+        .unwrap()
+        .values,
+        ["33"]
+    );
+    assert_eq!(host.calls.load(Ordering::Relaxed), 4101);
+}
+
+#[test]
+fn ignored_bytes_and_partial_utf8_survive_host_read_error_between_checkpoints() {
+    use parrot_scheme_rust::{HostIo, HostIoResult, HostStream};
+    use std::sync::Arc;
+    struct Interrupted(AtomicUsize);
+    impl HostIo for Interrupted {
+        fn read(&self, out: &mut [u8]) -> HostIoResult<usize> {
+            let n = self.0.fetch_add(1, Ordering::Relaxed);
+            out[0] = match n {
+                0 => b'A',
+                1..=10000 => 255,
+                10001 => 0xf0,
+                10002 => 0x9f,
+                10003 => return Err(std::io::Error::other("input interrupted").into()),
+                10004 => 0xa6,
+                10005 => 0x80,
+                10006 => b'Z',
+                _ => return Ok(0),
+            };
+            Ok(1)
+        }
+        fn write(&self, _: HostStream, _: &[u8]) -> HostIoResult<()> {
+            Ok(())
+        }
+        fn flush(&self, _: HostStream) -> HostIoResult<()> {
+            Ok(())
+        }
+    }
+    let host = Arc::new(Interrupted(AtomicUsize::new(0)));
+    let mut vm = Vm::default();
+    vm.set_host_io(Some(host.clone())).unwrap();
+    vm.eval(
+        "(define p (transcoded-port (standard-input-port)
+                (make-transcoder (utf-8-codec) 'none 'ignore)))",
+    )
+    .unwrap();
+    assert_eq!(
+        vm.eval("(get-string-n p 2)").unwrap_err().kind,
+        ErrorKind::Io
+    );
+    assert_eq!(host.0.load(Ordering::Relaxed), 10004);
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("(get-string-n p 2)").unwrap().values, [r#""A🦀""#]);
+    assert_eq!(host.0.load(Ordering::Relaxed), 10006);
+    assert_eq!(vm.eval("(get-string-all p)").unwrap().values, [r#""Z""#]);
+}

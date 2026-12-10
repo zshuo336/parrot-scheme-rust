@@ -591,7 +591,7 @@ impl Compiler<'_> {
             vm.native_functions = self.expansion.native_functions.clone();
             vm.native_domain = self.expansion.native_domain.clone();
             vm.expansion.native_domain = vm.native_domain.clone();
-            vm.host_io = self.expansion.host_io.clone();
+            vm.replace_host_streams(self.expansion.host_io.clone());
             vm.expansion.inspector = self.expansion.inspector.clone();
             fn owner<'a>(vm: &'a mut Vm, slot: &str) -> Option<&'a mut Vm> {
                 if vm.lookup(&vm.global, slot).is_ok() {

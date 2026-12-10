@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "power-strict-e97107c-r01-bulk-refill-retry",
+  "revision": "power-strict-e97107c-r01-host-input-workspace-core",
   "active_task_ids": [
     "T00-01",
     "T00-02",

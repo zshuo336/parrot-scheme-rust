@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-10T01:04:10.095572+00:00",
-  "scope_change": "新增小步 T04-04.1109、T04-04.1110。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "定位批量转码读取的状态复制并验证内存端口重试",
-  "current_task_id": "T04-04",
-  "current_detail": "隔离修订在提交底层读取位置前申请解码状态副本。双配置的 4 个拒绝与 2 个对照均正常结束。故障后在同一 VM 完整重读 4099 个字符，结尾的四个字符仍在。永久回归、宿主流和候选的合批验收待执行。",
+  "updated": "2026-12-10T01:24:10.435498+00:00",
+  "scope_change": "新增小步 T06-04.1485。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "绑定端口合批修订的工作区原件 core",
+  "current_task_id": "T06-04",
+  "current_detail": "3030 项测试逐名通过，零失败、零忽略、零过滤。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,136 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-host-input-workspace-core",
+      "title": "绑定端口合批修订的工作区原件 core",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-host-input-workspace-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "07a1e7c57a9e213716c42fab4c1d0c7bf565aa82c64a55d97a6f905ed6a562f0"
+    },
+    {
+      "id": "power-strict-e97107c-r01-host-input-workspace-std",
+      "title": "绑定端口合批修订的工作区原件 std",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-host-input-workspace-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8e2aeb3c139e84b0bb59f059b23c9f75ab1287ab04890808d641a2864267f4e6"
+    },
+    {
+      "id": "power-strict-e97107c-r01-host-input-accepted",
+      "title": "验收宿主输入重试及端口解码的低内存恢复",
+      "detail": "内存及宿主输入修订在 std 的 3610 项及无默认特性的 3030 项测试中逐名通过。1380 个 JVM 共享程序、4637 个迁移断言及 493 项 R6RS 义务通过。Cortex-M7 仿真在 1 MiB 和 16 MiB 堆上各通过 12 项，退出时活跃堆归零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-host-input-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d5c282dee6fc4a7f507d06e26ec1742be5b2f049c11552b3c9db68935bbbbd08"
+    },
+    {
+      "id": "power-strict-e97107c-r01-host-input-standard",
+      "title": "复核宿主输入修订的 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-host-input-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f3196f5a5ffba2b8017bdf8add441b783822b080ddb94d1c35a0b9ac220fcae6"
+    },
+    {
+      "id": "power-strict-e97107c-r01-host-input-migration",
+      "title": "按宿主输入修订核对全部 JVM 测试断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-host-input-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c5edf1c4a81ff3b34dfad4c7cd66787e5f124d1d01a803f36af1cee88d701a9c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-host-input-replay",
+      "title": "复核宿主输入修订的全部 JVM 共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-host-input-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "32df31a209fe518477c0918e47c6b426609adda3f6b30417d10aba8925d0863c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-host-input-cost",
+      "title": "测量宿主输入保存未提交字节的开销",
+      "detail": "在两个 CPU 上对 6 组负载采集新旧实现共 144 个样本。每个 VM 增加 40 字节。32771 字节二进制输入的累计申请增加 131064 字节。原始记录保留各组线程耗时与申请字节数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-host-input-cost/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c8e7670159bd5cfbf1b008e742b6f4801bbb082d791bc2f540374a1814d3a9c2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-host-input-recovered",
+      "title": "验证宿主输入在同一 VM 重试后完整且顺序正确",
+      "detail": "宿主读取 4099 字节后注入单次或持续分配拒绝。新实现保留输入至端口提交，8 次故障均返回资源错误并在原 VM 完整重读前缀和末尾 4 字节，另有 4 个正常对照。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-host-input-recovered/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b6212759bc7bd2b639e7be3b6cc037f306de8a428561e5d60d1a905e2f9ca5b6"
+    },
+    {
+      "id": "power-strict-e97107c-r01-host-input-before",
+      "title": "复现宿主输入重试丢失前缀及二进制读取中止",
+      "detail": "std 和无默认特性分别在文本和二进制读取上注入单次及持续分配拒绝。8 次故障中，4 次文本重试丢失前缀，4 次二进制读取中止。4 个对照正常。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-host-input-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c30ed8c652864dafb1f1341d26d062c61dc77b2bf8df230534cbda93f90ea120"
+    },
+    {
+      "id": "power-strict-e97107c-r01-bulk-refill-regression",
+      "title": "验证内存转码读取分配恢复的永久用例",
+      "detail": "批量转码读取增设永久回归。std 和无默认特性逐名运行，单次及持续限制共 4 个子进程均在同一 VM 重新读出 4099 个字符及末尾 4 个字符。此次只做专项复验，源文件和回归用例均已保存到候选；宿主输入及整批验收继续。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-bulk-refill-regression/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ea624e31f41d74e19b0643199c7fd29da3429a69ad60225baea0ca700f64d862"
+    },
     {
       "id": "power-strict-e97107c-r01-bulk-refill-retry",
       "title": "验证内存转码读取分配失败后的原 VM 重试",

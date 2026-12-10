@@ -664,12 +664,15 @@ fn transcode(vm: &mut Vm, value: &Value, tx: &Value) -> Result<Value> {
 }
 /// 解码错误作为内部事件缓冲；只有读取到该位置时才向 Scheme 抛出。
 fn fill(vm: &mut Vm, value: &Value, p: &mut Port, count: usize) -> Result<()> {
+    let mut fetched = 0;
     if p.host.is_some() && p.input {
         compact_stream(p);
         while p.data.len() - p.position < count && !p.exhausted {
-            host_byte(vm, value, p)?;
+            host_byte(vm, value, p, &mut fetched)?;
         }
-        return store(vm, value, p.clone());
+        store(vm, value, p.snapshot()?)?;
+        vm.host_input.commit(fetched);
+        return Ok(());
     }
     let Some(backing) = p.backing.clone() else {
         return Ok(());
@@ -696,7 +699,14 @@ fn fill(vm: &mut Vm, value: &Value, p: &mut Port, count: usize) -> Result<()> {
             raw.host.is_none() || raw.exhausted,
         )? {
             crate::codecs::Step::Need => {
-                host_byte(vm, value, &mut raw)?;
+                // 当解码器长时间忽略字节时分批确认，以便宿主可以持续流式输入。
+                if fetched >= p.data.len().saturating_mul(4).max(4096) {
+                    vm.heap
+                        .replace_input_ports((&backing, raw.snapshot()?), (value, p.snapshot()?))?;
+                    vm.host_input.commit(fetched);
+                    fetched = 0;
+                }
+                host_byte(vm, value, &mut raw, &mut fetched)?;
             }
             crate::codecs::Step::Unit(c) => {
                 if p.data.len() >= vm.limits.heap_bytes / 4 {
@@ -705,6 +715,7 @@ fn fill(vm: &mut Vm, value: &Value, p: &mut Port, count: usize) -> Result<()> {
                         "Decoded port buffer limit exceeded",
                     ));
                 }
+                p.data.try_reserve(1).map_err(snapshot_error)?;
                 p.data.push(c);
             }
             crate::codecs::Step::End => {
@@ -715,8 +726,10 @@ fn fill(vm: &mut Vm, value: &Value, p: &mut Port, count: usize) -> Result<()> {
             }
         }
     }
-    store(vm, &backing, raw)?;
-    store(vm, value, p.clone())
+    vm.heap
+        .replace_input_ports((&backing, raw), (value, p.snapshot()?))?;
+    vm.host_input.commit(fetched);
+    Ok(())
 }
 fn read_unit(vm: &mut Vm, value: Value, name: &str) -> Result<Action> {
     let p = port_ref(vm, &value)?;
@@ -824,20 +837,23 @@ fn compact_stream(p: &mut Port) {
         p.position = 0;
     }
 }
-fn host_byte(vm: &mut Vm, requested: &Value, raw: &mut Port) -> Result<()> {
+fn host_byte(vm: &mut Vm, requested: &Value, raw: &mut Port, fetched: &mut usize) -> Result<()> {
     vm.charge(1)?;
-    if let Some(host) = vm.host_io.clone() {
+    let byte = if let Some(&byte) = vm.host_input.bytes.get(*fetched) {
+        Some(byte)
+    } else if vm.host_input.eof {
+        None
+    } else if let Some(host) = vm.host_io.clone() {
+        vm.host_input.bytes.try_reserve(1).map_err(snapshot_error)?;
         let mut byte = [0];
         match host.read(&mut byte) {
-            Ok(0) => raw.exhausted = true,
+            Ok(0) => {
+                vm.host_input.eof = true;
+                None
+            }
             Ok(1) => {
-                if raw.data.len() >= vm.limits.heap_bytes / 4 {
-                    return Err(Error::try_message(
-                        ErrorKind::Resource,
-                        "Host input buffer limit exceeded",
-                    ));
-                }
-                raw.data.push(byte[0] as u32);
+                vm.host_input.bytes.push_back(byte[0]);
+                Some(byte[0])
             }
             Ok(_) => {
                 return Err(Error::try_message(
@@ -848,8 +864,21 @@ fn host_byte(vm: &mut Vm, requested: &Value, raw: &mut Port) -> Result<()> {
             Err(cause) => return Err(vm.host_failure(requested.clone(), true, cause)),
         }
     } else {
+        None
+    };
+    if let Some(byte) = byte {
+        if raw.data.len() >= vm.limits.heap_bytes / 4 {
+            return Err(Error::try_message(
+                ErrorKind::Resource,
+                "Host input buffer limit exceeded",
+            ));
+        }
+        raw.data.try_reserve(1).map_err(snapshot_error)?;
+        raw.data.push(u32::from(byte));
+    } else {
         raw.exhausted = true;
     }
+    *fetched += 1;
     vm.cancellation.check()
 }
 
@@ -1857,7 +1886,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
             let consumed = end - p.position;
             p.position = end;
             if all && consumed == count {
-                store(vm, &value, p.clone())?;
+                vm.heap.set_port_cursor(&value, p.position, p.exhausted)?;
                 // 与JVM一致：先消费限额内结果，再前瞻；超限单元留给后续读取。
                 fill(vm, &value, &mut p, 1)?;
                 if let Some(next) = p.data.get(p.position).copied() {
@@ -1910,6 +1939,46 @@ mod output_slice_tests {
             })
             .unwrap(),
         ));
+    }
+
+    #[test]
+    fn decoder_and_raw_cursor_commit_under_one_heap_budget() {
+        let mut vm = Vm::default();
+        let raw = vm
+            .heap
+            .alloc(Object::Port(Port::new(
+                vec![65, 66, 67],
+                false,
+                true,
+                false,
+            )))
+            .unwrap();
+        let tx = vm.native_transcoder.clone();
+        let text = transcode(&mut vm, &raw, &tx).unwrap();
+        let original = [
+            port_ref(&vm, &raw).unwrap().revision,
+            port_ref(&vm, &text).unwrap().revision,
+        ];
+        let mut pending = port(&vm, &text).unwrap();
+        budget(&mut vm, 8);
+        let failure = fill(&mut vm, &text, &mut pending, 3).unwrap_err();
+        assert_eq!(failure.kind, ErrorKind::Resource);
+        assert_eq!(port_ref(&vm, &raw).unwrap().position, 0);
+        assert!(port_ref(&vm, &text).unwrap().data.is_empty());
+        assert_eq!(
+            [
+                port_ref(&vm, &raw).unwrap().revision,
+                port_ref(&vm, &text).unwrap().revision
+            ],
+            original
+        );
+        assert_eq!(vm.resources().allocation_bytes, 0);
+        budget(&mut vm, 12);
+        let mut retry = port(&vm, &text).unwrap();
+        fill(&mut vm, &text, &mut retry, 3).unwrap();
+        assert_eq!(port_ref(&vm, &raw).unwrap().position, 3);
+        assert_eq!(port_ref(&vm, &text).unwrap().data, [65, 66, 67]);
+        assert_eq!(vm.resources().allocation_bytes, 12);
     }
 
     #[test]

@@ -802,6 +802,66 @@ impl Heap {
         slot.object = Some(object);
         Ok(())
     }
+    /// 一次提交解码器和底层端口，两个位置共用同一次内存额度预检。
+    pub(crate) fn replace_input_ports(
+        &mut self,
+        raw: (&Value, crate::ports::Port),
+        decoded: (&Value, crate::ports::Port),
+    ) -> Result<()> {
+        if raw.0 == decoded.0 {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Identical backing and decoded ports",
+            ));
+        }
+        let mut sizes = [(0usize, 0usize, 0usize); 2];
+        let mut total = self.bytes;
+        let mut growth = 0u64;
+        let mut updates = [raw, decoded];
+        for ((value, port), size) in updates.iter_mut().zip(&mut sizes) {
+            let Value::Object(id) = value else {
+                return Err(Error::try_message(
+                    ErrorKind::State,
+                    "Invalid port reference",
+                ));
+            };
+            let slot = self
+                .slots
+                .get(*id)
+                .ok_or_else(|| Error::try_message(ErrorKind::State, "Invalid port reference"))?;
+            let Some(Object::Port(old)) = slot.object.as_ref() else {
+                return Err(Error::try_message(ErrorKind::State, "Expected port"));
+            };
+            port.revision = old.revision.checked_add(1).ok_or_else(|| {
+                Error::try_message(ErrorKind::Resource, "Port revision limit exceeded")
+            })?;
+            // 替换端口时其余固定开销及源位置均保留，只更新缓冲区所占字节。
+            let bytes = slot.bytes - old.bytes() + port.bytes();
+            let logical = slot.logical_bytes - old.buffered_bytes() + port.buffered_bytes();
+            total -= slot.bytes;
+            if bytes > self.max_bytes.saturating_sub(total) {
+                return Err(Error::try_message(
+                    ErrorKind::Resource,
+                    "Managed heap byte limit exceeded",
+                ));
+            }
+            total += bytes;
+            growth = growth.saturating_add(logical.saturating_sub(slot.logical_bytes) as u64);
+            *size = (*id, bytes, logical);
+        }
+        if let Some(budget) = &self.budget {
+            budget.allocate(growth)?;
+        }
+        for ((_, port), (id, bytes, logical)) in updates.into_iter().zip(sizes) {
+            let slot = &mut self.slots[id];
+            slot.bytes = bytes;
+            slot.logical_bytes = logical;
+            slot.object = Some(Object::Port(port));
+        }
+        self.bytes = total;
+        Ok(())
+    }
+
     pub fn append_reader_token(
         &mut self,
         value: &Value,

@@ -583,6 +583,7 @@ pub struct Vm {
     #[cfg(feature = "std")]
     pub(crate) cleanup_failure_count: usize,
     pub(crate) host_io: Option<crate::host_io::HostStreams>,
+    pub(crate) host_input: crate::host_io::HostInput,
     pub(crate) capture_bytes: [crate::host_io::CaptureTail; 2],
     pub(crate) error_output: String,
     library_locations: Vec<crate::LocatedDatum>,
@@ -1283,6 +1284,7 @@ impl Vm {
             #[cfg(feature = "std")]
             cleanup_failure_count: 0,
             host_io: None,
+            host_input: crate::host_io::HostInput::default(),
             capture_bytes: Default::default(),
             error_output: String::new(),
             library_locations: Vec::new(),

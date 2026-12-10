@@ -92,6 +92,26 @@ impl core::ops::Deref for HostStreams {
     }
 }
 
+/// 宿主输入只能读取一次。在端口及解码器更新成功前保留已读取的字节和临时 EOF。
+#[derive(Default)]
+pub(crate) struct HostInput {
+    pub(crate) bytes: alloc::collections::VecDeque<u8>,
+    pub(crate) eof: bool,
+}
+
+impl HostInput {
+    pub(crate) fn commit(&mut self, consumed: usize) {
+        let bytes = consumed.min(self.bytes.len());
+        self.bytes.drain(..bytes);
+        if consumed > bytes {
+            self.eof = false;
+        }
+        if self.bytes.is_empty() && self.bytes.capacity() > 4096 {
+            self.bytes = alloc::collections::VecDeque::new();
+        }
+    }
+}
+
 impl Vm {
     pub fn set_host_io(&mut self, host: Option<Arc<dyn HostIo>>) -> Result<()> {
         if self.is_running() {
@@ -100,9 +120,24 @@ impl Vm {
                 "Cannot change host streams while running",
             ));
         }
-        self.host_io = host.map(HostStreams::External);
+        self.replace_host_streams(host.map(HostStreams::External));
         Ok(())
     }
+    pub(crate) fn replace_host_streams(&mut self, host: Option<HostStreams>) {
+        let same = match (&self.host_io, &host) {
+            (Some(HostStreams::External(a)), Some(HostStreams::External(b))) => Arc::ptr_eq(a, b),
+            (Some(HostStreams::Inspection(a)), Some(HostStreams::Inspection(b))) => {
+                triomphe::Arc::ptr_eq(a, b)
+            }
+            (None, None) => true,
+            _ => false,
+        };
+        if !same {
+            self.host_input = HostInput::default();
+        }
+        self.host_io = host;
+    }
+
     pub(crate) fn host_failure(
         &mut self,
         port: Value,
