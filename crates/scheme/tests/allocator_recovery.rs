@@ -7176,3 +7176,38 @@ fn ignored_bytes_and_partial_utf8_survive_host_read_error_between_checkpoints() 
     assert_eq!(host.0.load(Ordering::Relaxed), 10006);
     assert_eq!(vm.eval("(get-string-all p)").unwrap().values, [r#""Z""#]);
 }
+
+#[test]
+fn memory_line_result_allocation_failure_preserves_the_cursor() {
+    const NAME: &str = "memory_line_result_allocation_failure_preserves_the_cursor";
+    const CHILD: &str = "PARROT_SCHEME_MEMORY_LINE_RESULT";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(NAME, CHILD, &["result"]);
+        return;
+    };
+    assert_eq!(allocation_mode(&mode), "result");
+    let mut vm = Vm::default();
+    vm.eval(
+        r#"(define p (open-string-input-port (string-append (make-string 4099 #\λ) "\nlast")))"#,
+    )
+    .unwrap();
+    vm.start("(string-length (get-line p))").unwrap();
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(4099 * size_of::<char>(), Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(align_of::<char>(), Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = loop {
+        match vm.run_slice(64) {
+            Ok(parrot_scheme_rust::RunState::Yielded) => (),
+            result => break result,
+        }
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+    assert_eq!(
+        FAILED_BYTES.load(Ordering::Relaxed),
+        4099 * size_of::<char>()
+    );
+    vm.try_collect_garbage().unwrap();
+    assert_eq!(vm.eval("(list (port-position p) (string-length (get-line p)) (get-line p) (eof-object? (get-line p)))").unwrap().values,[r#"(0 4099 "last" #t)"#]);
+}

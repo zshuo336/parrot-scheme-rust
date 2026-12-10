@@ -490,12 +490,19 @@ pub(crate) fn io_failure(
     vm: &mut Vm,
     p: Value,
     kind: &str,
-    mut fields: Vec<Value>,
+    fields: Vec<Value>,
     lexical: bool,
 ) -> Result<Action> {
     if lexical {
         return lexical_failure(vm, p, "Invalid datum in input port");
     }
+    Ok(Action::RaiseCoded(
+        io_condition(vm, p, kind, fields)?,
+        ErrorKind::Io,
+    ))
+}
+
+fn io_condition(vm: &mut Vm, p: Value, kind: &str, mut fields: Vec<Value>) -> Result<Value> {
     let parts = if matches!(kind, "&i/o-decoding" | "&i/o-encoding") {
         fields
             .try_reserve(1)
@@ -508,8 +515,7 @@ pub(crate) fn io_failure(
             vm.condition(kind, fields)?,
         ])?
     };
-    let c = vm.heap.alloc(Object::Condition(parts))?;
-    Ok(Action::RaiseCoded(c, ErrorKind::Io))
+    vm.heap.alloc(Object::Condition(parts))
 }
 
 pub(crate) fn reader_message(
@@ -782,6 +788,106 @@ fn read_unit(vm: &mut Vm, value: Value, name: &str) -> Result<Action> {
         number(vm, c as usize)?
     };
     ret(result)
+}
+
+/// 先分片寻找行尾或解码错误，再按实际行长分配结果。
+/// 执行期间端口保持在起点，回收器通过 PendingWork 的根访问该端口。
+pub(crate) struct MemoryLine {
+    pub(crate) port: Value,
+    start: usize,
+    length: usize,
+    next_position: Option<usize>,
+    chars: Vec<char>,
+}
+
+impl MemoryLine {
+    const CHUNK: usize = 256;
+
+    fn read(vm: &mut Vm, port: Value, start: usize) -> Result<Action> {
+        let mut line = Self {
+            port,
+            start,
+            length: 0,
+            next_position: None,
+            chars: Vec::new(),
+        };
+        loop {
+            if let Some(value) = line.advance(vm)? {
+                return value.into_action();
+            }
+            if vm.is_running() {
+                return Ok(Action::Work(crate::native_work::PendingWork::MemoryLine(
+                    line,
+                )));
+            }
+        }
+    }
+
+    pub(crate) fn advance(
+        &mut self,
+        vm: &mut Vm,
+    ) -> Result<Option<crate::native_work::WorkResult>> {
+        use crate::native_work::WorkResult;
+        if self.next_position.is_none() {
+            let offset = self.start + self.length;
+            let remaining = &port_ref(vm, &self.port)?.data[offset..];
+            // 多看限额后的一个标量，区分刚好到行尾和确实超过限额。
+            let count = remaining
+                .len()
+                .min(Self::CHUNK)
+                .min(LIMIT - self.length + 1);
+            let stop = remaining[..count]
+                .iter()
+                .position(|&unit| unit == 10 || unit == crate::codecs::BAD);
+            let marker = stop.map(|index| remaining[index]);
+            let newline = marker == Some(10);
+            let end_of_input = count == remaining.len();
+            let consumed = stop.unwrap_or(count);
+            vm.charge((consumed + usize::from(stop.is_some())) as u64)?;
+            if marker == Some(crate::codecs::BAD) {
+                vm.heap
+                    .set_port_cursor(&self.port, offset + consumed + 1, false)?;
+                let condition = io_condition(vm, self.port.clone(), "&i/o-decoding", Vec::new())?;
+                return Ok(Some(WorkResult::RaiseCoded(condition, ErrorKind::Io)));
+            }
+            self.length += consumed;
+            if self.length > LIMIT {
+                vm.heap
+                    .set_port_cursor(&self.port, self.start + self.length, false)?;
+                return Err(Error::try_message(
+                    ErrorKind::Restriction,
+                    "Line exceeds limit",
+                ));
+            }
+            if !newline && !end_of_input {
+                return Ok(None);
+            }
+            if self.length == 0 && !newline {
+                return Ok(Some(WorkResult::Value(vm.eof.clone())));
+            }
+            self.next_position = Some(self.start + self.length + usize::from(newline));
+            self.chars
+                .try_reserve_exact(self.length)
+                .map_err(snapshot_error)?;
+        }
+
+        let from = self.start + self.chars.len();
+        let end = (from + Self::CHUNK).min(self.start + self.length);
+        let data = &port_ref(vm, &self.port)?.data[from..end];
+        self.chars.extend(
+            data.iter()
+                .map(|&unit| char::from_u32(unit).expect("string port scalar")),
+        );
+        if self.chars.len() < self.length {
+            return Ok(None);
+        }
+        let value = vm
+            .heap
+            .alloc(Object::String(core::mem::take(&mut self.chars), true))?;
+        vm.heap
+            .set_port_cursor(&self.port, self.next_position.expect("line end"), false)?;
+        Ok(Some(WorkResult::Value(value)))
+    }
 }
 
 fn read_line(vm: &mut Vm, value: Value, mut p: Port) -> Result<Action> {
@@ -1540,6 +1646,19 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
     }
     let p = port_ref(vm, &value)?;
     match name {
+        "get-line"
+            if p.input
+                && p.textual
+                && p.host.is_none()
+                && p.file.is_none()
+                && p.backing.is_none()
+                && p.custom.is_none() =>
+        {
+            check(p, true, true)?;
+            arity(&a, 1, 1)?;
+            let start = p.position;
+            return MemoryLine::read(vm, value, start);
+        }
         "set-port-position!" => {
             arity(&a, 2, 2)?;
             if p.custom.is_some() {
@@ -2364,5 +2483,69 @@ mod read_limit_tests {
                 assert_eq!(vm.eval("(+ 40 2)").unwrap().values, ["42"]);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod memory_line_tests {
+    use super::*;
+    use crate::RunState;
+
+    #[test]
+    fn sliced_line_keeps_a_temporary_port_live_and_returns_a_mutable_result() {
+        let mut vm = Vm::default();
+        vm.start(
+            r#"(let ((s (get-line (open-string-input-port
+                     (string-append (make-string 4099 #\λ) "\nx")))))
+                     (string-set! s 4098 #\z)
+                     (list (string-length s) (char->integer (string-ref s 0)) (char->integer (string-ref s 4098))))"#,
+        )
+        .unwrap();
+        let mut scans = 0;
+        let mut copies = 0;
+        let mut previous = 0;
+        loop {
+            if let Some(crate::native_work::PendingWork::MemoryLine(line)) = &vm.native_work {
+                let progress = line.length + line.chars.len();
+                // 一次步进可以完成最后一段查找并复制第一段字符。
+                assert!(progress > previous && progress - previous <= 2 * MemoryLine::CHUNK);
+                previous = progress;
+                if line.next_position.is_some() {
+                    copies += 1
+                } else {
+                    scans += 1
+                }
+                vm.try_collect_garbage().unwrap();
+            }
+            match vm.run_slice(1).unwrap() {
+                RunState::Yielded => (),
+                RunState::Complete(out) => {
+                    assert_eq!(out.values, ["(4099 955 122)"]);
+                    break;
+                }
+                #[cfg(feature = "std")]
+                RunState::Waiting { .. } => panic!("unexpected suspended line read"),
+            }
+        }
+        assert!(scans >= 16 && copies >= 16);
+    }
+
+    #[test]
+    fn cancel_during_line_copy_leaves_the_port_at_its_original_position() {
+        let mut vm = Vm::default();
+        vm.eval(r#"(define p (open-string-input-port (string-append "x" (make-string 4099 #\λ) "\nz")))"#).unwrap();
+        vm.eval("(get-char p)").unwrap();
+        vm.start("(get-line p)").unwrap();
+        loop {
+            assert!(matches!(vm.run_slice(1).unwrap(), RunState::Yielded));
+            if matches!(vm.native_work.as_ref(), Some(crate::native_work::PendingWork::MemoryLine(line)) if !line.chars.is_empty())
+            {
+                break;
+            }
+        }
+        vm.cancel();
+        assert_eq!(vm.run_slice(1).unwrap_err().kind, ErrorKind::Cancelled);
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.eval("(list (port-position p) (string-length (get-line p)) (get-line p) (eof-object? (get-line p)))").unwrap().values,[r#"(1 4099 "z" #t)"#]);
     }
 }

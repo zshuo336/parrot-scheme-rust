@@ -8,7 +8,20 @@ use num_traits::{One, Signed, Zero};
 pub(crate) enum WorkResult {
     Value(crate::heap::Value),
     Raise(crate::heap::Value),
+    RaiseCoded(crate::heap::Value, ErrorKind),
     Invoke(crate::heap::Value, crate::vm::Bundle),
+}
+
+impl WorkResult {
+    pub(crate) fn into_action(self) -> Result<crate::primitives::Action> {
+        use crate::primitives::Action;
+        Ok(match self {
+            Self::Value(v) => return Action::return_values([v]),
+            Self::Raise(condition) => Action::Raise(condition, false),
+            Self::RaiseCoded(condition, kind) => Action::RaiseCoded(condition, kind),
+            Self::Invoke(proc, args) => Action::Apply(proc, args),
+        })
+    }
 }
 
 pub(crate) enum PendingWork {
@@ -17,6 +30,7 @@ pub(crate) enum PendingWork {
     DecimalText(crate::number_text::DecimalText),
     RadixText(crate::number_text::RadixText),
     Container(crate::container_fill::ContainerFill),
+    MemoryLine(crate::ports::MemoryLine),
     CommandLine(crate::programs::CommandLine),
     SequenceList(crate::primitives::sequence_list::SequenceList),
     ListIndex(crate::primitives::list_index::ListIndex),
@@ -54,6 +68,7 @@ impl PendingWork {
             Self::Numeric(work) => work.name(),
             Self::DecimalText(_) | Self::RadixText(_) => "number->string",
             Self::Container(work) => work.name(),
+            Self::MemoryLine(_) => "get-line",
             Self::CommandLine(_) => "command-line",
             Self::SequenceList(work) => work.name(),
             Self::ListIndex(work) => work.name(),
@@ -103,6 +118,7 @@ impl PendingWork {
             Self::DecimalText(work) => work.advance(vm),
             Self::RadixText(work) => work.advance(vm),
             Self::Container(work) => work.advance(vm),
+            Self::MemoryLine(work) => return work.advance(vm),
             Self::CommandLine(work) => work.advance(vm),
             Self::SequenceList(work) => work.advance(vm),
             Self::ListIndex(work) => work.advance(vm),
@@ -140,6 +156,7 @@ impl PendingWork {
         match self {
             Self::ChunkJoin(work) => work.roots(roots),
             Self::Container(work) => work.roots(roots),
+            Self::MemoryLine(work) => roots.push(work.port.clone()),
             Self::CommandLine(work) => work.roots(roots),
             Self::SequenceList(work) => work.roots(roots),
             Self::ListIndex(work) => work.roots(roots),

@@ -2831,6 +2831,20 @@ impl Vm {
         Ok(failure)
     }
 
+    fn raise_coded(&mut self, condition: Value, kind: ErrorKind) -> Result<()> {
+        let span = self.raised_span.take();
+        self.raise_from(condition, false, kind, span.as_ref())
+            .map_err(|mut error| {
+                if error.kind == ErrorKind::Uncaught {
+                    error.kind = kind;
+                }
+                if let Some(span) = span {
+                    error = error.with_span(span);
+                }
+                error
+            })
+    }
+
     fn step(&mut self, prepared_failure: &mut Option<String>) -> Result<()> {
         if let Some(mut work) = self.native_work.take() {
             if let Some(result) = work.advance(self, prepared_failure)? {
@@ -2839,6 +2853,7 @@ impl Vm {
                     WorkResult::Value(value) => self.deliver(return_bundle([value])?)?,
                     WorkResult::Invoke(proc, args) => self.invoke(proc, args)?,
                     WorkResult::Raise(condition) => self.raise(condition, false)?,
+                    WorkResult::RaiseCoded(condition, kind) => self.raise_coded(condition, kind)?,
                 }
                 if self.native_work.is_none() {
                     self.diagnostic_frame = None;
@@ -3182,18 +3197,7 @@ impl Vm {
                         return self.raise(condition, continuable);
                     }
                     primitives::Action::RaiseCoded(condition, kind) => {
-                        let span = self.raised_span.take();
-                        return self
-                            .raise_from(condition, false, kind, span.as_ref())
-                            .map_err(|mut error| {
-                                if error.kind == ErrorKind::Uncaught {
-                                    error.kind = kind;
-                                }
-                                if let Some(span) = span {
-                                    error = error.with_span(span);
-                                }
-                                error
-                            });
+                        return self.raise_coded(condition, kind);
                     }
                     #[cfg(feature = "std")]
                     primitives::Action::Suspend => return Ok(()),

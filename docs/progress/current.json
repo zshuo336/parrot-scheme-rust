@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-10T01:29:33.772739+00:00",
-  "scope_change": "新增小步 T04-03.617。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "核对宿主输入在字符边界取消后的重试",
-  "current_task_id": "T04-03",
-  "current_detail": "在文本和二进制输入的首字节、UTF-8 四字节字符各位置及 EOF 发出取消，两颗 CPU 共 96 次。取消后没有额外宿主读取。原 VM 回收后重试得到完整输入，包含 EOF 在内的物理读取次数与单次顺序读取相同。此次主机从回调发出信号至公开求值返回最长 0.181 毫秒。",
+  "updated": "2026-12-10T01:56:54.807605+00:00",
+  "scope_change": "新增小步 T06-04.1506。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "绑定端口合批修订的工作区原件 core",
+  "current_task_id": "T06-04",
+  "current_detail": "3033 项测试逐名通过，零失败、零忽略、零过滤。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,201 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-memory-line-workspace-core",
+      "title": "绑定端口合批修订的工作区原件 core",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-workspace-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ca44c05b8b704f661a3fb8e1c6aa2300671ef48f650ced97c61c522e05d11951"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-workspace-std",
+      "title": "绑定端口合批修订的工作区原件 std",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-workspace-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "030cd792063105680f453883693e5899090f15ab4429e1d011d79a5744976e79"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-accepted",
+      "title": "验收字符串端口分片读取、错误优先级与低内存恢复",
+      "detail": "字符串端口分片读取修订在 std 的 3613 项及无默认特性的 3033 项测试中逐名通过。1380 个 JVM 共享程序、4637 个迁移断言及 493 项 R6RS 义务通过。Cortex-M7 仿真在 1 MiB 和 16 MiB 堆上各通过 13 项，退出时活跃堆归零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1f7defb58f9497c0ed8da1ad7fa31b9859f9c4d6cf20af9aabb3371076521fdd"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-standard",
+      "title": "复核字符串行读取修订的 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "69b6f78b34977902ba838f8d9eefae4123e809c3af2a1e375b6d9aa217a3ffc7"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-raised-condition",
+      "title": "核对分片恢复后的 Scheme 与宿主解码条件",
+      "detail": "从端口注入第 1025 个单元的解码错误。std 和无默认特性均跨四个执行片及强制回收后触发错误。Scheme guard 收到正确的条件和原端口，无处理器时宿主收到 Io，后续读取位置为 1025 并能读回 z。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-raised-condition/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a5c638005827b7986c2279a8c401196b1d5a62fdef0e473c684617dff5dc02c0"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-migration",
+      "title": "按字符串行读取修订核对全部 JVM 测试断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e24b17d11ab7f77d50dcd73b3f88dd96834793b501d41883b8ddac168f2c2379"
+    },
+    {
+      "id": "power-strict-e97107c-r01-published-page-cache",
+      "title": "清理已有 Git 归档的远端临时页面",
+      "detail": "回收 325 份已发布的远端临时离线页导出，共 2.90 GiB。逐份核对文件内容与 GitHub main 可达的 Git 对象。原始验收、进度保存点和最近一天的导出继续保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-published-page-cache/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "563c33bfa99b41b1f822ce6e7048962b0a4438617257e598fcbf98c7b3dd196c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-replay",
+      "title": "复核字符串行读取修订的全部 JVM 共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c816b0c23439676e4fdf2e721b4b839bbd6823a9f20fc9e9889771549276327d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-reviewed-retry",
+      "title": "核对行结果分配失败时的端口位置",
+      "detail": "长 4099 字符的行在分配结果时遭遇拒绝。旧实现两次均把游标推进到 4100，重试只读到下一行。修订版在单次与持续拒绝后都保留位置 0，同一 VM 回收后读回完整的 4099 个字符。两端的正常读取均准确到达下一行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-reviewed-retry/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e6f7a2a07bbb283cb4608e2b688669de2f4f227305a1ad49b9813026ab687d7a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-reviewed-cost",
+      "title": "测量字符串输入端口逐行分片及短行内存开销",
+      "detail": "在两颗 CPU 上交错采集 252 个进程样本。32,768 字符长行，固定 1 步预算下的最长片耗时中位数范围从 599.6–624.7 微秒降到 35.2–54.6 微秒。相同长度后缀前读取两字符短行时，少申请 131100 字节。设备实测待板测。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-reviewed-cost/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c83a4e25d6788d81d3c74099f49f7a14897eb08ec636dfe19bfb7725c233d7d9"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-limit-fixed",
+      "title": "复核行长限额边界与解码错误优先级",
+      "detail": "同一旧回归在修订版通过。EOF、换行、普通超限字符和解码错误四种结尾均核对了结果及游标位置，异常后可在原 VM 继续执行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-limit-fixed/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e70074cfcf803707581102d084d9494ebcd430c3371979dff2959837f0c1405f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-limit-before",
+      "title": "保留长行解码错误优先级回归",
+      "detail": "第一次完整工作区回归检出一项错误。缓冲行达到 1,048,576 个字符后遇到解码错误标记，分片路径返回长度限制异常。已保留失败源码摘要与运行日志。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-limit-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "2e0a520f3d4e7f72251f90c018b8c12c0e619b64109628e4b1eb0cd34c6a9fab"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-cursor-retry",
+      "title": "核对行结果分配失败时的端口位置",
+      "detail": "长 4099 字符的行在分配结果时遭遇拒绝。旧实现两次均把游标推进到 4100，重试只读到下一行。修订版在单次与持续拒绝后都保留位置 0，同一 VM 回收后读回完整的 4099 个字符。两端的正常读取均准确到达下一行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-cursor-retry/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ccd76de6de86a960eba7fbe2cc5c54df399d7e56204d6e1a4f9a0882ca61e8aa"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-final-cost",
+      "title": "测量字符串输入端口逐行分片及短行内存开销",
+      "detail": "在两颗 CPU 上交错采集 252 个进程样本。32,768 字符长行，固定 1 步预算下的最长片耗时中位数范围从 586.9–656.3 微秒降到 37.6–55.9 微秒。相同长度后缀前读取两字符短行时，少申请 131100 字节。设备实测待板测。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-final-cost/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "312a1aa84ac20a6888502c69274c6f3f6ee7a6ce4ed7eef81813ecb8a84eb746"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-slice-cost",
+      "title": "测量字符串输入端口逐行分片及短行内存开销",
+      "detail": "在两颗 CPU 上交错采集 252 个进程样本。32,768 字符长行，固定 1 步预算下的最长片耗时中位数范围从 842.8–904.2 微秒降到 70.2–71.4 微秒。相同长度后缀前读取两字符短行时，少申请 131100 字节。设备实测待板测。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-slice-cost/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ac25f32dfb5fe527b029431cde594c53a4e8ddfb51bd89dac462e496df942917"
+    },
     {
       "id": "power-strict-e97107c-r01-host-input-cancel-boundaries",
       "title": "核对宿主输入在字符边界取消后的重试",
