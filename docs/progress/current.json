@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-10T01:58:38.935903+00:00",
-  "scope_change": "新增小步 T06-04.1531。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "回收 11 月隔离候选的测试编译缓存",
+  "updated": "2026-12-10T02:13:15.416085+00:00",
+  "scope_change": "新增小步 0。更新小步 T06-04.1510。移除 0，父任务新增及移除均为 0。",
+  "headline": "逐项核对当前发行包的 19 道软件检查",
   "current_task_id": "T06-04",
-  "current_detail": "清理 11 月历史候选内 134 个可重建的 Cargo 调试测试程序，共回收 6.58 GiB。均核对测试源码、依赖清单、ELF 头与链接数，避开在用构建目录。结束时可用 27.19 GiB。",
+  "current_detail": "0.3.0 字符读取、转码及端口输入输出版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,149 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-linekit-gates-6",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 字符读取、转码及端口输入输出版已有 6/19 道发行检查取得同源码通过证据。待验收项目为Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-gates-6/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1594f0467f0cae15e97ecf61c61250a13941b3250edd7bc4130f1cbdd0b49862"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-workspace",
+      "title": "0.3.0 字符读取、转码及端口输入输出版正式工作区双配置逐名验收",
+      "detail": "默认配置 3,613 项、排除 CLI 的无默认特性配置 3,033 项，核验了0.3.0 字符读取、转码及端口输入输出候选的同源码执行原件，两个工作区均逐名匹配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-workspace/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "71f6b8468444bcfd5af25dd26c0aa8361009acf1db4c5741cd38b507cbe8adf9"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-license",
+      "title": "核验当前语言 SDK 的 56 个依赖许可",
+      "detail": "指定manifest锁定Cargo图每包归档摘要和许可证原文完整性、四份项目许可材料及Unicode再生成来源核对。派生数值来源逐文件固定摘要并核对许可通知。Parrot路径依赖逐文件核对固定Git归档或显式独立许可候选；候选包含用户决定、八文件差异和补丁重放身份，原冻结来源保持。缺少许可证声明或正文仍判失败。包含开发和平台依赖，不证明实际链接、法律兼容或最终发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-license/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7957f2c7214c36dfa937d19c7452592ae6aabba7e74e22f1a3c65e3e0e21bc85"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-gates-4",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 字符读取、转码及端口输入输出版已有 4/19 道发行检查取得同源码通过证据。待验收项目为双配置工作区、许可证、Linux 双构建、安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-gates-4/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a70df768dcedee81c5b463195bd5f42f9f33ac20a12df375195777694704b22c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-migration",
+      "title": "绑定 4637 个迁移断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "641bcd8daba28e67c39ad9d716aa9b6cf26965e7c39a595544ad643503b53ca0"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-differential",
+      "title": "绑定 1380 个共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-differential/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a78f08cf82d2238b52789f4013804904fb09cf7ef01318839eddce86f39817fd"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-release",
+      "title": "开始字符读取与端口合批修订的发行验收",
+      "detail": "正式源码、同版本工作区、R6RS 规范、迁移断言和 JVM 共享语料已绑定，执行四包和两小时长稳。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-release/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a3a0c45df6c38b8bb9a01bc175edd6450107cadd84e97e40d8b79b2f6bfd75ab"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-active",
+      "title": "接入字符读取与端口合批修订",
+      "detail": "独占锁内完成合批源码、测试文件、规范索引及指引切换，正式构建根与合并候选逐文件一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-active/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0d412cd162659b8eed556fae4c971cb4fdb46ddd1d057777b7b1d361189481da"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 交互快照与流式分片版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cef292b656e27c504d361f194ce79d9cbb2c98260ff50f52cab29abbdfc6ae5f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-soak",
+      "title": "从0.3.0 交互快照与流式分片版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "951dda13db58c843642c32ad93ced06dd83e36954a15a521ce44dd16f20ba74b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-copy-reviewed-pairs",
+      "title": "逐行定位两种配置的 38 处旧版复制调用",
+      "detail": "逐行复核先前待人工重对的 38 处复制调用。std 和无默认特性各 19 处均定位到当前 SDK 实际编译出的调用，包含移至分片函数的条件分量读取。128 处此前未配对的本版调用中，本次关联 20 处，余 108 处另列。分配失败的运行时恢复仍按单次及持续拒绝分别验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-copy-reviewed-pairs/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "594fea5a4c83ade759aaa805fb6761aa045f77aef41de6a27fabdf21689e1695"
+    },
     {
       "id": "power-strict-e97107c-r01-historic-november-cargo-tests",
       "title": "回收 11 月隔离候选的测试编译缓存",
