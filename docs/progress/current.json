@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-10T00:39:42.944454+00:00",
-  "scope_change": "新增小步 T06-04.1433。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "验收内存端口游标修订",
-  "current_task_id": "T06-04",
-  "current_detail": "内存端口游标在 std 的 3605 项及无默认特性的 3025 项测试中逐名通过。1380 个 JVM 共享程序、4637 个迁移断言及 493 项 R6RS 义务通过。Cortex-M7 仿真在 1 MiB 和 16 MiB 堆上各通过 8 项，退出时活跃堆归零。",
+  "updated": "2026-12-10T00:46:17.096241+00:00",
+  "scope_change": "新增小步 T04-04.1098。更新小步 T04-04.22。移除 0，父任务新增及移除均为 0。",
+  "headline": "重对旧版复制调用的移除或迁移情况",
+  "current_task_id": "T04-04",
+  "current_detail": "对 206 个无法按源行配对的旧 SDK 调用重查全部 MIR。68 个位置使用的原 callee 在对应构建已消失，100 个在原文件或原函数中已消失，38 个在原函数中仍有同类调用，保留人工重对。另有 128 个本版未配对调用。此进展只核对调用变化，继续逐项验证分配拒绝及恢复。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,110 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-streamslice-copy-ledger-current",
+      "title": "逐行复核历史与流式 SDK 的复制调用清单",
+      "detail": "原清单 2451 个位置中 2245 个已在流式 SDK 配对。对 206 个无法按源行配对的旧 SDK 调用重查全部 MIR。68 个位置使用的原 callee 在对应构建已消失，100 个在原文件或原函数中已消失，38 个在原函数中仍有同类调用，保留人工重对。另有 128 个本版未配对调用。此进展只核对调用变化，继续逐项验证分配拒绝及恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-copy-ledger-current/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b4f64b925fcc4c6b83329817b4926f32b145117218bb8f1ce8f60daefe890db7"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-copy-changes",
+      "title": "复核 206 个调用的编译位置变化",
+      "detail": "对 206 个无法按源行配对的旧 SDK 调用重查全部 MIR。68 个位置使用的原 callee 在对应构建已消失，100 个在原文件或原函数中已消失，38 个在原函数中仍有同类调用，保留人工重对。另有 128 个本版未配对调用。此进展只核对调用变化，继续逐项验证分配拒绝及恢复。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-copy-changes/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "05524f5d4d91508b1a391ca965dccdba2152515bb53b538205899746f5aa4ce1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-cursor-persistent",
+      "title": "每个未覆盖入口持续拒绝",
+      "detail": "内存文本与字节端口在持续拒绝原缓冲区尺寸的申请时，两种模式和两种构建共四个子进程读取到预期值、位置和 EOF，原缓冲区尺寸申请为零，原 VM 可继续使用。先前转码、Reader 等注入证据保留。其余分配位置持续核查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-cursor-persistent/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "37a41a6ba0473736c26804e48c945217f2a1f4e85d7dd147d8a31c1738109eff"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-cursor-once",
+      "title": "每个未覆盖入口单次拒绝",
+      "detail": "内存文本与字节端口在单次拒绝原缓冲区尺寸的申请时，两种模式和两种构建共四个子进程读取到预期值、位置和 EOF，原缓冲区尺寸申请为零，原 VM 可继续使用。先前转码、Reader 等注入证据保留。其余分配位置持续核查。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-cursor-once/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1008961aa843974f73066a9f467e75650a28035d117e68dab840e7fd26af042c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-cursor-queue-replacement",
+      "title": "已移除的单独转码制包排期",
+      "detail": "已移除单独为字符读取和转码制包的等待队列，改由 T06-04.1436 合并字符读取、转码、小堆和游标的九个变更文件，只构建一组四包。旧排期尚未开始构建，已有专项和上轮流式版的 19 项发行检查继续保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-cursor-queue-replacement/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "190bc6f00ad90cb8114704f22b3906d24c5391e0c7abe34f4ce69641bb92529a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-cursor-kit-queue",
+      "title": "合并字符读取、转码、小堆与端口游标的正式发行排期",
+      "detail": "字符读取、转码、小堆及游标复用一次正式四包和两小时长稳。前一轮流式版仍独立完成 19 项验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-cursor-kit-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "03fd61dfc334a5b79348513161f9517048f20bc7a2aa3c6c138d8cd795422783"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-cursor-workspace-core",
+      "title": "绑定端口合批修订的工作区原件 core",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-cursor-workspace-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c0a8365fca18858019644fba4e9c517702eec81f7bed51c822e863c889dfae3f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-cursor-workspace-std",
+      "title": "绑定端口合批修订的工作区原件 std",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-cursor-workspace-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4a3786bf710fea245e3aa7a1663699aab0f99652fa4c57d3eeeac9aa6d52409b"
+    },
     {
       "id": "power-strict-e97107c-r01-memory-cursor-accepted",
       "title": "验收内存端口游标修订",
