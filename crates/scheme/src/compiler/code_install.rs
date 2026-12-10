@@ -98,14 +98,14 @@ impl Instructions {
                     Op::Define(name) => Op::Define(copy_text(vm, name)?),
                     Op::Initialize(name) => Op::Initialize(copy_text(vm, name)?),
                     Op::Set(name) => Op::Set(copy_text(vm, name)?),
+                    Op::SyntaxPlan(plan) => {
+                        vm.reserve_syntax_plan_copy(plan)?;
+                        Op::SyntaxPlan(crate::syntax::syntax_box(plan.try_copy(&vm.cancellation)?)?)
+                    }
                     _ => {
                         let operands: &[RuntimeDatum] = match op {
                             Op::Constant(datum) => core::slice::from_ref(datum),
                             Op::CaseMatch(datums) => datums,
-                            Op::SyntaxPlan(plan) => {
-                                vm.reserve_syntax_plan_copy(plan)?;
-                                &[]
-                            }
                             _ => &[],
                         };
                         if !operands.is_empty() {

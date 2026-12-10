@@ -3,7 +3,7 @@ use crate::env_bindings::EnvBindings;
 use crate::gc_work::{TraceSink, Worklist};
 use crate::vm::Continuation;
 use crate::{Error, ErrorKind, Number, Result};
-use alloc::{string::String, sync::Arc, vec::Vec};
+use alloc::{string::String, vec::Vec};
 pub(crate) use pair_pages::PAGE_TAG;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -66,7 +66,7 @@ pub(crate) enum Object {
     Codec(crate::codecs::Codec),
     Transcoder(crate::codecs::Transcoder),
     Syntax(triomphe::Arc<crate::syntax::Wrapped>),
-    SyntaxPlan(Arc<crate::syntax::Plan>),
+    SyntaxPlan(triomphe::Arc<crate::syntax::Plan>),
     VariableTransformer(Value),
     PortPosition {
         owner: Value,

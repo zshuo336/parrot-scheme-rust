@@ -119,7 +119,9 @@ mod template_render_tests {
         let template = Template::Vector(vec![(pattern, 1)], None);
         let plan = vm
             .heap
-            .alloc(Object::SyntaxPlan(Arc::new(Plan::Template(template))))?;
+            .alloc(Object::SyntaxPlan(triomphe::Arc::new(Plan::Template(
+                template,
+            ))))?;
         let list = vm.list(&values, Value::Nil, true)?;
         budget(vm, 131072, 8192);
         let Action::Return(output) = call(vm, "%syntax-render", vec![plan, list])? else {
@@ -242,7 +244,7 @@ mod capture_workspace_tests {
         let mut vm = Vm::default();
         let plan = vm
             .heap
-            .alloc(Object::SyntaxPlan(Arc::new(Plan::Pattern {
+            .alloc(Object::SyntaxPlan(triomphe::Arc::new(Plan::Pattern {
                 pattern: Pattern::Variable("x".into()),
                 variables: vec!["x".into()],
             })))
@@ -404,9 +406,42 @@ pub(crate) enum Plan {
         variables: Vec<String>,
     },
     Template(Template),
-    Derived(Box<crate::compiler::syntax_rules::Transformer>),
+    Derived(triomphe::Arc<crate::compiler::syntax_rules::Transformer>),
 }
+fn copy_elements<T, U>(items: &[T], mut copy: impl FnMut(&T) -> Result<U>) -> Result<Vec<U>> {
+    let mut result = Vec::new();
+    result
+        .try_reserve_exact(items.len())
+        .map_err(|_| Error::allocation_failed("Cannot copy syntax plan elements"))?;
+    for item in items {
+        result.push(copy(item)?);
+    }
+    Ok(result)
+}
+
 impl Template {
+    fn try_copy(&self, cancel: &crate::Cancellation) -> Result<Self> {
+        cancel.check()?;
+        let copy_part = |(part, axes): &(Self, usize)| Ok((part.try_copy(cancel)?, *axes));
+        Ok(match self {
+            Self::Constant(wrapped) => Self::Constant(syntax_box((**wrapped).clone())?),
+            Self::Variable { index, axes } => Self::Variable {
+                index: *index,
+                axes: axes.clone(),
+            },
+            Self::List(parts, tail, span) => Self::List(
+                copy_elements(parts, copy_part)?,
+                tail.as_deref()
+                    .map(|node| syntax_box(node.try_copy(cancel)?))
+                    .transpose()?,
+                span.clone(),
+            ),
+            Self::Vector(parts, span) => {
+                Self::Vector(copy_elements(parts, copy_part)?, span.clone())
+            }
+        })
+    }
+
     pub fn dynamic(&self) -> bool {
         !matches!(self, Self::Constant(_))
     }
@@ -482,6 +517,24 @@ impl Template {
     }
 }
 impl Pattern {
+    fn try_copy(&self, cancel: &crate::Cancellation) -> Result<Self> {
+        cancel.check()?;
+        let copy_part = |(part, repeated): &(Self, bool)| Ok((part.try_copy(cancel)?, *repeated));
+        Ok(match self {
+            Self::Any => Self::Any,
+            Self::Variable(name) => Self::Variable(identifier_text(name)?),
+            Self::Literal(wrapped) => Self::Literal(syntax_box((**wrapped).clone())?),
+            Self::Constant(datum) => Self::Constant(datum.copy_for_location(Some(cancel))?),
+            Self::List(parts, tail) => Self::List(
+                copy_elements(parts, copy_part)?,
+                tail.as_deref()
+                    .map(|node| syntax_box(node.try_copy(cancel)?))
+                    .transpose()?,
+            ),
+            Self::Vector(parts) => Self::Vector(copy_elements(parts, copy_part)?),
+        })
+    }
+
     fn visit(&mut self, f: &mut impl FnMut(&mut Wrapped)) {
         match self {
             Self::Literal(s) => f(s),
@@ -549,6 +602,21 @@ impl Pattern {
     }
 }
 impl Plan {
+    pub(crate) fn try_copy(&self, cancel: &crate::Cancellation) -> Result<Self> {
+        cancel.check()?;
+        Ok(match self {
+            Self::Pattern { pattern, variables } => Self::Pattern {
+                pattern: pattern.try_copy(cancel)?,
+                variables: copy_elements(variables, |name| {
+                    cancel.check()?;
+                    identifier_text(name)
+                })?,
+            },
+            Self::Template(template) => Self::Template(template.try_copy(cancel)?),
+            Self::Derived(transformer) => Self::Derived(transformer.clone()),
+        })
+    }
+
     pub fn stamp(
         &mut self,
         epoch: usize,

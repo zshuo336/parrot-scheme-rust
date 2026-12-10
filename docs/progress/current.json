@@ -137270,6 +137270,268 @@
       ],
       "verified_task_ids": [],
       "sha256": "c3cb0743a24b5e72c68748de819e0b361b32b421e4bd8792a4c68ce8b711fc1d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-gates-19",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 字符读取、转码及端口输入输出版已有 19/19 道发行检查取得同源码通过证据。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-gates-19/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "df1e085b099fda646a402d2996c3b977e51980d1941a252abb707819a3676169"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-soak",
+      "title": "从0.3.0 字符读取、转码及端口输入输出版 SDK 执行两小时压力验收",
+      "detail": "原归档公开 SDK 下游验证",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-soak/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "27a050921d65fbc44e6c811a9bb3c5b3acbc0ad1bb3d90b9773f2c2c10bb70f2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-plan-emit-workspace-core",
+      "title": "核对语法计划修订的 no_std 全量工作区",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-plan-emit-workspace-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "dabb11c6d35eb9826a01600f5389b0856f776b096b8bde9b16a0d669ee1631ae"
+    },
+    {
+      "id": "power-strict-e97107c-r01-plan-emit-workspace-std",
+      "title": "核对语法计划修订的 std 全量工作区",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-plan-emit-workspace-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8f016361a4b918d20ee3058b976576a5a259aa5c2f5da897bf010d71daaa8e5a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-plan-emit-alloc-fixed",
+      "title": "复验语法计划编译时的低内存返回与重试",
+      "detail": "两种构建配置下，对真实编译入口的 32 次单次或持续拒绝均返回资源错误，全部在原 VM 内读回旧绑定 41 后重试得到 42。4 个正常对照通过。已另在双配置正式源码运行安装后的模式计划故障回归。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-plan-emit-alloc-fixed/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8f2f50663b547827c215cf1c108dac7fa37ccf6b44ad49898888bab624fd6bf9"
+    },
+    {
+      "id": "power-strict-e97107c-r01-plan-emit-alloc-before",
+      "title": "复现语法计划复制的实际编译入口故障",
+      "detail": "以实际交互式 syntax-case 和 4099 字节变量名，在两种构建配置逐次拒绝编译期的模式与模板计划分配。32 次故障中有 20 次导致宿主中止，4 个正常对照均返回 42。保留原始退出码与构建身份。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-plan-emit-alloc-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "14ccc15bd1a08876052522032b50678a57751c28dddf225419f3ab964d6473b0"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 字符读取、转码及端口输入输出版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a3f081cb78ad7634237a3abbf5915ccc64bd16fcd5d471ee330eb0e90db2d768"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "44cd320ffa30d655fd67b9217c1f370dc321ae9981e8758a34fd3827cd6024be"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-rk3576",
+      "title": "生成可独立执行的0.3.0 字符读取、转码及端口输入输出版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "45b9f3e56594cc7fd000f70139b76c9f4a4e00bc184522cac8ea5f90a8689169"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-arm",
+      "title": "0.3.0 字符读取、转码及端口输入输出版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f842f9e2cb78efbe08a39ec1de61b2f83b0b9b705917e25f63e22507f68d0b1c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 字符读取、转码及端口输入输出版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b8883b10cf51b8c60fd87b8c9a48560032b37bc3b6f2c0850302baa6e053d73c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-mcu-full-internal",
+      "title": "0.3.0 字符读取、转码及端口输入输出版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "fa146e647dbf02f5c09bc79798f5dc87feaeedad36fe92fb9e9c14b7b2ad5486"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-mcu-full",
+      "title": "0.3.0 字符读取、转码及端口输入输出版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0557ac6d8757974f47ad675a74be88601eb92203383d8e6d0172735950938d54"
+    },
+    {
+      "id": "power-strict-e97107c-r01-linekit-cortex-m7-qemu",
+      "title": "0.3.0 字符读取、转码及端口输入输出版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-linekit-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f6b1b91e2717db9f187480af7beb06dd7ef3bf5bad62925470a64121e60cb94f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-copy-type-sources",
+      "title": "复核剩余的共享指针、游标与迭代器复制",
+      "detail": "逐项核对剩余 66 个 MIR 调用与 SDK 源码。每种配置有 8 处可选共享指针、14 处共享指针、6 处借用型迭代器、1 处共享区域表、4 处分片或值游标。已绑定共享指针实现、游标各分支和迭代器闭包的源码；此批为静态复核。两种配置的 128 个新增位置均有去向，语法计划深复制的失败恢复仍待实际入口验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-copy-type-sources/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4d8b9694cb2d8aa37442f32667eca8a5787125a3dd82c031fa00db64409adab2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-copy-ownership",
+      "title": "核对会话初始化和记录定义的深复制可达性",
+      "detail": "在固定流式 SDK 的隔离副本中禁用 RecordSetup 和 NameTable 的深复制。两种库配置均通过编译并运行连续交互；两种构建的完整标准库各在 5 个导入处确认共享计数唯一，后续求值继续返回 42。基础库各为 0 处。原始 NameTable 类型约束只在新会话初次构建导入表的 make_mut 处出现。语法计划仍单独跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-copy-ownership/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "759fc62be1d768e7197d76d156c3f2c3e1fa5de47457a6b127c69d306ad94262"
+    },
+    {
+      "id": "jvm-current-be9e30c-r01-inventory",
+      "title": "冻结 be9e30c 最新 JVM 来源",
+      "detail": "JVM be9e30cb6215 的 602 个文件已核对，与上一快照相比有 4 项变化。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-current-be9e30c-r01-inventory/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02",
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a03095962e350434bf0343bb84349e5fc7f5e026c7db459363c61e183468057c"
+    },
+    {
+      "id": "jvm-current-be9e30c-r01-original",
+      "title": "复验 be9e30c 原版 JVM JUnit",
+      "detail": "JVM原始JUnit 1450项，失败0，错误1。只证明参考实现本批次回归，不代表review或Rust对齐完成。",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-current-be9e30c-r01-original/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-02",
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0a33747d797b671f2cab4fec95e6cae2da632fd7ca6277a54d5c3b89013a6571"
+    },
+    {
+      "id": "jvm-current-be9e30c-r01-workspace-std",
+      "title": "最新 JVM 基线 std workspace 回归",
+      "detail": "最新 JVM be9e30c 基线下 Rust std workspace 全量测试",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-current-be9e30c-r01-workspace-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b8a9ba76b7a54bde6e66abd0e3e2d6459e7ccb2593fd38acd41abde87052d930"
+    },
+    {
+      "id": "jvm-current-be9e30c-r01-workspace-core",
+      "title": "最新 JVM 基线 no_std workspace 回归",
+      "detail": "最新 JVM be9e30c 基线下 Rust no_std workspace 全量测试",
+      "repository": "main",
+      "report": "docs/progress/evidence/jvm-current-be9e30c-r01-workspace-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T00-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0cedcb8e54e38a087751fbdb72173147af021d6077435194aa784302e8f6c01a"
     }
   ],
   "limits": [

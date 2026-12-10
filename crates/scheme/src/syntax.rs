@@ -5,6 +5,8 @@ use crate::{
     primitives::Action,
     vm::{Vm, return_bundle},
 };
+#[cfg(test)]
+use alloc::vec;
 use alloc::{
     boxed::Box,
     collections::{BTreeMap, BTreeSet},
@@ -12,8 +14,6 @@ use alloc::{
     string::String,
     vec::Vec,
 };
-#[cfg(test)]
-use alloc::{sync::Arc, vec};
 
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Context {

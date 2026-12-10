@@ -2,7 +2,7 @@
 
 在远端以 `bash tools/env-run.sh --release 命令 参数…` 启动完整发行批次。共享锁从首项源码校验持有到所有子任务退出。手工更新远端构建根的源码或 JVM 快照配置统一通过 `bash tools/env-run.sh --source-update 命令 参数…` 获取同一文件的独占锁，`tools/remote.sh sync` 的源码传输也获取独占锁。等待期间在独立候选目录继续编辑和验证。
 
-当前 JVM 上游为 `../languages/parrot-scheme-jvm`。本机在 Rust 项目执行 `python3 tools/current_jvm.py 新批次名`，会只读采集整个 Git 工作区，并打印提交、文件数、归档 SHA-256 和快照位置。默认将 `input.json` 和 `input.tar` 写到仓库外的 `~/.cache/parrot-scheme-rust/jvm-snapshots/新批次名/`。也可以用 `--output-dir 目录` 指定其他仓外位置。将两件输入传到远端项目的 `.runtime/新批次名/`，再将 `compat/current-jvm-source.json` 的快照路径、清单及归档 SHA-256 同步更新。原版 JUnit 和双 VM 差分默认读取这份配置。历史批次的快照脚本仅供复现当时的记录。
+当前 JVM 上游为 `../languages/parrot-scheme-jvm`，项目配置以 `../languages/parrot-scheme-jvm` 表示该目录。当前快照提交为 `be9e30c`。本机在 Rust 项目执行 `python3 tools/current_jvm.py 新批次名`，会只读采集整个 Git 工作区，并打印提交、文件数、归档 SHA-256 和快照位置。默认将 `input.json` 和 `input.tar` 写到仓库外的 `~/.cache/parrot-scheme-rust/jvm-snapshots/新批次名/`。也可以用 `--output-dir 目录` 指定其他仓外位置。将两件输入传到远端项目的 `.runtime/新批次名/`，再将 `compat/current-jvm-source.json` 的快照路径、清单及归档 SHA-256 同步更新。原版 JUnit 和双 VM 差分默认读取这份配置。历史批次的快照脚本仅供复现当时的记录。
 
 快照切换后，在远端执行 `bash tools/env-run.sh python3 tools/review_jvm_update.py --previous-snapshot .runtime/前一批次/input.json --report docs/evidence/新批次-inventory.json`。当前版本从来源配置读取，上一版从同一上游的快照读取。报告记录两边的提交、工作区状态和归档摘要，并逐项列出新增、删除、内容或权限变化。用新的报告文件名保留每次复核结果。 用 `tools/progress_evidence.py --kind inventory` 登记时，工具会重新读取两份归档，逐项核对文件变动和快照身份。较早生成的双快照报告可用 `--previous-snapshot` 补充上一份清单的位置。
 

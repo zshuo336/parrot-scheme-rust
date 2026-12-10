@@ -2911,7 +2911,8 @@ impl Vm {
             Op::NativeHost(index) => self.push(Value::NativeHost(*index))?,
             Op::SyntaxPlan(plan) => {
                 self.reserve_syntax_plan_copy(plan)?;
-                let value = self.heap.alloc(Object::SyntaxPlan(plan.clone().into()))?;
+                let plan = crate::syntax::share(plan.try_copy(&self.cancellation)?)?;
+                let value = self.heap.alloc(Object::SyntaxPlan(plan))?;
                 self.push(value)?;
             }
             Op::Constant(d) => {

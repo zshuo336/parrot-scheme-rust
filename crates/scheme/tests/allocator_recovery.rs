@@ -6401,6 +6401,51 @@ fn compiler_identifier_allocation_failures_preserve_the_vm() {
 }
 
 #[test]
+fn installed_pattern_name_copy_recovers_in_the_same_vm() {
+    const TEST: &str = "installed_pattern_name_copy_recovers_in_the_same_vm";
+    const CHILD: &str = "PARROT_SCHEME_INSTALLED_PATTERN";
+    let Ok(_mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["pattern"]);
+        return;
+    };
+    const SIZE: usize = 4099;
+    let name = "x".repeat(SIZE);
+    let source = format!("(syntax-case input () (({name}) (+ saved 1)))");
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(SIZE, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    for index in 0.. {
+        let mut vm = Vm::default();
+        vm.enable_interaction().unwrap();
+        vm.eval("(define saved 41) (define input #'(item))")
+            .unwrap();
+        vm.start(&source).unwrap();
+        FAILED_BYTES.store(0, Ordering::Relaxed);
+        SKIP_EXACT_MATCHES.store(index, Ordering::Relaxed);
+        ACTIVE.store(true, Ordering::Relaxed);
+        let result = loop {
+            match vm.run_slice(4096) {
+                Ok(parrot_scheme_rust::RunState::Yielded) => continue,
+                other => break other,
+            }
+        };
+        ACTIVE.store(false, Ordering::Relaxed);
+        if FAILED_BYTES.load(Ordering::Relaxed) == 0 {
+            assert!(index > 0);
+            let parrot_scheme_rust::RunState::Complete(value) = result.unwrap() else {
+                panic!("pattern execution suspended");
+            };
+            assert_eq!(value.values, ["42"]);
+            return;
+        }
+        assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+        vm.try_collect_garbage().unwrap();
+        assert_eq!(vm.eval("saved").unwrap().values, ["41"]);
+        assert_eq!(vm.eval(&source).unwrap().values, ["42"]);
+    }
+}
+
+#[test]
 fn syntax_case_child_allocation_failures_preserve_the_vm() {
     const TEST: &str = "syntax_case_child_allocation_failures_preserve_the_vm";
     const CHILD: &str = "PARROT_SCHEME_SYNTAX_CHILD_OOM";

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "power-strict-e97107c-r01-linekit-gates-12",
+  "revision": "jvm-current-be9e30c-r01-original",
   "active_task_ids": [
     "T00-01",
     "T00-02",
@@ -66,5 +66,5 @@
   ],
   "removed_tasks": [],
   "current_jvm_upstream": "../languages/parrot-scheme-jvm",
-  "current_jvm_archive_sha256": "865816071bda33acc2c4ca99e86cd8ff198eed9950edba9485598537db4f646d"
+  "current_jvm_archive_sha256": "33f82e7b112288ecffa2f0d0a14239d9ae4644c3a2e3903d682e67751da71d3b"
 }

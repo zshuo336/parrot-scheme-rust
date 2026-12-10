@@ -1,5 +1,5 @@
 use super::*;
-use alloc::vec;
+use alloc::{sync::Arc, vec};
 use core::sync::atomic::{AtomicUsize, Ordering};
 
 struct Retire {

@@ -2,7 +2,7 @@
 
 ## 2026-12-10 JVM 来源、发行和内存复验续接
 
-Rust 从项目根目录按 `../languages/parrot-scheme-jvm` 解析唯一 JVM 工作区。其 `main`、上游 `main` 和远端使用的清单对应 `e97107c78f59285b4a52203c0f0a0d76e7c369b3`。602 个文件的归档 SHA-256 为 `865816071bda33acc2c4ca99e86cd8ff198eed9950edba9485598537db4f646d`。[来源配置](../../compat/current-jvm-source.json) · [逐文件证据](evidence/power-strict-e97107c-r01-designated-language-source-confirmed/report.json)
+Rust 从项目根目录按 `../languages/parrot-scheme-jvm` 解析唯一 JVM 工作区。其 `main`、上游 `main` 和远端使用的清单对应最新提交 `be9e30cb6215fd127c0574f809f44c35e2348ec9`。602 个文件的归档 SHA-256 为 `33f82e7b112288ecffa2f0d0a14239d9ae4644c3a2e3903d682e67751da71d3b`。[来源配置](../../compat/current-jvm-source.json) · [逐文件证据](evidence/power-strict-e97107c-r01-designated-language-source-confirmed/report.json)
 
 流式读取版已经完成 19/19 项软件验收。两小时长稳共执行 1,082,941 次求值，完成时活跃堆为 1,756 字节。端口和字符串行读取合批的发行作业已接入新源码，其四份归档和长稳使用各自的发行记录。[流式版发行证据](evidence/power-strict-e97107c-r01-streamslice-gates-19/report.json) · [端口版源码接入](evidence/power-strict-e97107c-r01-memory-line-active/report.json)
 
@@ -19,7 +19,7 @@ tail -n 1 .env/power-strict-e97107c-r01-linekit-soak/events.out
 
 ## 2026-12-10 宿主输入与发行续接
 
-从 Rust 仓库根目录解析 `../languages/parrot-scheme-jvm`，重新采集的 602 个文件对应提交 `e97107c7`，归档 SHA-256 为 `865816071bda33acc2c4ca99e86cd8ff198eed9950edba9485598537db4f646d`。下一次上游更新仍由 `tools/current_jvm.py` 从该工作区采集。语言运行入口位于上游 `core/src/main/java/parrot/lang/scheme/Engine.java`。[当前来源](../../compat/current-jvm-source.json)
+从 Rust 仓库根目录解析 `../languages/parrot-scheme-jvm`，重新采集的 602 个文件对应最新提交 `be9e30cb`，归档 SHA-256 为 `33f82e7b112288ecffa2f0d0a14239d9ae4644c3a2e3903d682e67751da71d3b`。下一次上游更新仍由 `tools/current_jvm.py` 从该工作区采集。语言运行入口位于上游 `core/src/main/java/parrot/lang/scheme/Engine.java`。[当前来源](../../compat/current-jvm-source.json)
 
 宿主输入修订在远端工作区通过 std 的 3,610 项和无默认特性的 3,030 项。文本与字节端口发生分配错误后，原 VM 能重读完整的 4,099 字节前缀和最后 4 字节。宿主在读到 UTF-8 多字节字符中间或 EOF 时取消，本轮 96 次观测均在重试时完整恢复。归档、长稳及板测各自按原任务验收。[候选验收](evidence/power-strict-e97107c-r01-host-input-accepted/report.json) · [取消复验](evidence/power-strict-e97107c-r01-host-input-cancel-boundaries/report.json)
 
@@ -27,7 +27,7 @@ tail -n 1 .env/power-strict-e97107c-r01-linekit-soak/events.out
 
 ## 当前 JVM 来源与差分复验
 
-当前上游目录为 `../languages/parrot-scheme-jvm`，本次验收使用提交 `e97107c7` 的全部 602 个文件。普通 JUnit 构建会按顺序应用确定性数学和交互记录补丁。原版和修正版分别通过 1,450 个同名测试，修正后的 JAR 通过 9 组交互会话的 34 次求值。[构建说明](../REMOTE_BUILD.md) · [JAR 复验](evidence/power-strict-e97107c-r01-reference-record-consumer/report.json)
+当前上游目录为 `../languages/parrot-scheme-jvm`，本次历史验收使用提交 `e97107c7` 的全部 602 个文件。普通 JUnit 构建会按顺序应用确定性数学和交互记录补丁。原版和修正版分别通过 1,450 个同名测试，修正后的 JAR 通过 9 组交互会话的 34 次求值。[构建说明](../REMOTE_BUILD.md) · [JAR 复验](evidence/power-strict-e97107c-r01-reference-record-consumer/report.json)
 
 基础差分首次通过 247/250。三个记录字段操作的旧预期仍为 `range`，当前 JVM 和 Rust 均为 `assertion`。修订后的基础与全量入口从快照绑定的语料读取程序及预期，分别通过 250/250 和 1,380/1,380。初次失败与复验分别保留。[首次结果](evidence/power-strict-e97107c-r01-reference-foundation-before/report.json) · [基础复验](evidence/power-strict-e97107c-r01-reference-foundation-aligned/report.json) · [全量复验](evidence/power-strict-e97107c-r01-reference-record-full/report.json)
 

@@ -4092,9 +4092,9 @@ impl Compiler<'_> {
             f,
             match d {
                 Datum::Builtin(name) => Op::Builtin(name),
-                Datum::SyntaxPlan(plan) => {
-                    Op::SyntaxPlan(crate::syntax::syntax_box((**plan).clone())?)
-                }
+                Datum::SyntaxPlan(plan) => Op::SyntaxPlan(crate::syntax::syntax_box(
+                    plan.try_copy(&self.expansion.cancellation)?,
+                )?),
                 Datum::Symbol(n, _) => self.reference(n)?,
                 Datum::Identifier(_) => match &self.identifier_binding(d) {
                     IdentifierBinding::Runtime(slot) if slot.starts_with("\0native:") => {
@@ -4404,9 +4404,9 @@ impl Compiler<'_> {
                 let transformer = syntax_rules::Transformer::parse(self, &list(xs.to_vec()))?;
                 self.emit(
                     f,
-                    Op::SyntaxPlan(Box::new(crate::syntax::Plan::Derived(Box::new(
-                        transformer,
-                    )))),
+                    Op::SyntaxPlan(crate::syntax::syntax_box(crate::syntax::Plan::Derived(
+                        transformer.into_shared()?,
+                    ))?),
                 )?;
             }
             Some("define-syntax" | "syntax-rules" | "library") => {

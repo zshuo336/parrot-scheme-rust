@@ -2,7 +2,7 @@
 
 面向嵌入式设备的 Rust Scheme 实现，提供 R6RS 语言核心、字节码 VM、`no_std + alloc` 运行时和独立 Parrot Actor 适配器。入口见[开始使用](#开始使用)、[语言说明](docs/LANGUAGE.md)和[嵌入接口](#rust-嵌入接口)。
 
-当前 JVM 唯一上游是 `../languages/parrot-scheme-jvm`。VM 的运行入口、编译器和指令集分别位于该仓库 `core/src/main/java/parrot/lang/scheme/` 下的 `Engine.java`、`Compiler.java` 和 `InstructionSet.java`。远端使用的提交和源码归档摘要可从[JVM 来源配置](compat/current-jvm-source.json)指定的快照清单查看。更新时在本机运行 `python3 tools/current_jvm.py 新批次名` 只读采集。命令打印仓库外的快照目录，将其中两份文件同步到远端后更新来源配置。旧提交的审查记录见[历史 JVM 审查](docs/JVM-REVIEW-B6AED90.md)。
+当前 JVM 唯一上游是 `../languages/parrot-scheme-jvm`，兼容配置使用相对路径 `../languages/parrot-scheme-jvm`。VM 的运行入口、编译器和指令集分别位于该仓库 `core/src/main/java/parrot/lang/scheme/` 下的 `Engine.java`、`Compiler.java` 和 `InstructionSet.java`。远端使用的提交和源码归档摘要可从[JVM 来源配置](compat/current-jvm-source.json)指定的快照清单查看。更新时在本机运行 `python3 tools/current_jvm.py 新批次名` 只读采集。命令打印仓库外的快照目录，将其中两份文件同步到远端后更新来源配置。旧提交的审查记录见[历史 JVM 审查](docs/JVM-REVIEW-B6AED90.md)。
 
 2026 年 12 月 1 日，调用工作区、多值绑定和 `case-lambda` 分派修复通过了 1,095 个双 VM 共享程序和 24 项工程检查。Rust 1.85 与 1.93 各通过 `std` 2,846 项、`no_std` 2,342 项。制品、仿真和真机各自记录验收结果。当前任务、证据和外部阻塞见[实时进度](http://127.0.0.1:8783/PROJECT_TODO.html)和[总任务清单](docs/TASKS.md)。
 
