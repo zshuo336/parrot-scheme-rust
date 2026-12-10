@@ -6785,3 +6785,76 @@ fn lexical_scope_page_denial_does_not_publish_partial_definitions() {
     assert_eq!(vm.eval("(px (make-p keep))").unwrap().values, ["40"]);
     assert_eq!(vm.eval(&source).unwrap().values, ["42"]);
 }
+
+#[test]
+fn transcoding_uses_borrowed_input_and_recovers_from_output_growth_failure() {
+    const NAME: &str = "transcoding_uses_borrowed_input_and_recovers_from_output_growth_failure";
+    const CHILD: &str = "PARROT_SCHEME_CODEC_STORAGE";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(
+            NAME,
+            CHILD,
+            &[
+                "encode-input",
+                "decode-input",
+                "encode-output",
+                "decode-output",
+            ],
+        );
+        return;
+    };
+    let mode = allocation_mode(&mode);
+    let decode = mode.starts_with("decode");
+    let input = mode.ends_with("input");
+    let mut vm = Vm::default();
+    vm.eval(r"(define s (make-string 4099 #\a)) (define b (make-bytevector 4099 97)) (define tx (make-transcoder (utf-8-codec) 'none 'raise))").unwrap();
+    let expression = if decode {
+        "(string-length (bytevector->string b tx))"
+    } else {
+        "(bytevector-length (string->bytevector s tx))"
+    };
+    let request = if input {
+        4099 * size_of::<char>()
+    } else if decode {
+        4096 * size_of::<char>()
+    } else {
+        4096
+    };
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(request, Ordering::Relaxed);
+    vm.start(expression).unwrap();
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = loop {
+        match vm.run_slice(64) {
+            Ok(parrot_scheme_rust::RunState::Yielded) => continue,
+            result => break result,
+        }
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    if input {
+        let parrot_scheme_rust::RunState::Complete(value) = result.unwrap() else {
+            panic!("incomplete conversion")
+        };
+        assert_eq!(value.values, ["4099"]);
+        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    } else {
+        let error = result.unwrap_err();
+        assert_eq!(error.kind, ErrorKind::Resource);
+        assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), request);
+        check_diagnostic(
+            &error,
+            Some(if decode {
+                "Decoded string allocation failed"
+            } else {
+                "Encoded bytevector allocation failed"
+            }),
+        );
+    }
+    assert_eq!(
+        vm.eval("(list (char->integer (string-ref s 4098)) (bytevector-u8-ref b 4098))")
+            .unwrap()
+            .values,
+        ["(97 97)"]
+    );
+    assert_eq!(vm.eval(expression).unwrap().values, ["4099"]);
+}

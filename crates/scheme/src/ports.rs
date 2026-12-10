@@ -490,21 +490,23 @@ pub(crate) fn io_failure(
     vm: &mut Vm,
     p: Value,
     kind: &str,
-    fields: Vec<Value>,
+    mut fields: Vec<Value>,
     lexical: bool,
 ) -> Result<Action> {
     if lexical {
         return lexical_failure(vm, p, "Invalid datum in input port");
     }
     let parts = if matches!(kind, "&i/o-decoding" | "&i/o-encoding") {
-        let mut all = vec![p];
-        all.extend(fields);
-        vec![vm.condition(kind, all)?]
+        fields
+            .try_reserve(1)
+            .map_err(|_| Error::allocation_failed("I/O condition fields allocation failed"))?;
+        fields.insert(0, p);
+        crate::vm::return_bundle([vm.condition(kind, fields)?])?
     } else {
-        vec![
-            vm.condition("&i/o-port", vec![p])?,
+        crate::vm::return_bundle([
+            vm.condition("&i/o-port", crate::vm::return_bundle([p])?)?,
             vm.condition(kind, fields)?,
-        ]
+        ])?
     };
     let c = vm.heap.alloc(Object::Condition(parts))?;
     Ok(Action::RaiseCoded(c, ErrorKind::Io))

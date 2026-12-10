@@ -144,14 +144,15 @@ fn mode_name(e: Mode) -> &'static str {
         Mode::Replace => "replace",
     }
 }
-fn raw(
+fn raw<T: Copy + Into<u32>>(
     vm: &Vm,
-    bytes: &[u32],
+    bytes: &[T],
     at: &mut usize,
     tx: &Transcoder,
     d: &mut Decoder,
     eof: bool,
 ) -> Result<Step> {
+    let byte = |index: usize| -> u32 { bytes[index].into() };
     loop {
         vm.charge_work(1)?;
         if *at >= bytes.len() {
@@ -160,14 +161,14 @@ fn raw(
         let first = !d.started;
         let cp = match tx.kind {
             Codec::Latin1 => {
-                let c = bytes[*at];
+                let c = byte(*at);
                 *at += 1;
                 c
             }
             Codec::Utf16 => {
                 if first && bytes.len() - *at >= 2 {
-                    let a = bytes[*at];
-                    let b = bytes[*at + 1];
+                    let a = byte(*at);
+                    let b = byte(*at + 1);
                     if (a == 0xfe && b == 0xff) || (a == 0xff && b == 0xfe) {
                         d.little = a == 0xff;
                         *at += 2;
@@ -186,9 +187,9 @@ fn raw(
                 } else {
                     let unit = |i: usize| {
                         if d.little {
-                            bytes[i] | bytes[i + 1] << 8
+                            byte(i) | byte(i + 1) << 8
                         } else {
-                            bytes[i] << 8 | bytes[i + 1]
+                            byte(i) << 8 | byte(i + 1)
                         }
                     };
                     let a = unit(*at);
@@ -218,7 +219,7 @@ fn raw(
             }
             Codec::Utf8 => {
                 let start = *at;
-                let a = bytes[start];
+                let a = byte(start);
                 *at += 1;
                 let width = match a {
                     0..=0x7f => 1,
@@ -243,6 +244,7 @@ fn raw(
                             valid = false;
                             break;
                         };
+                        let b: u32 = b.into();
                         if !(0x80..=0xbf).contains(&b)
                             || i == 1
                                 && ((a == 0xe0 && b < 0xa0)
@@ -280,7 +282,7 @@ fn raw(
 }
 pub(crate) fn next(
     vm: &Vm,
-    bytes: &[u32],
+    bytes: &[u8],
     at: &mut usize,
     tx: &Transcoder,
     d: &mut Decoder,
@@ -291,9 +293,9 @@ pub(crate) fn next(
         Step::Need => unreachable!("complete byte source"),
     })
 }
-pub(crate) fn next_stream(
+pub(crate) fn next_stream<T: Copy + Into<u32>>(
     vm: &Vm,
-    bytes: &[u32],
+    bytes: &[T],
     at: &mut usize,
     tx: &Transcoder,
     d: &mut Decoder,
@@ -466,14 +468,14 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         "transcoder-error-handling-mode" => Value::symbol(mode_name(transcoder(vm, &a[0])?.mode))?,
         "bytevector->string" => {
             let bytes = match vm.heap.get(&a[0]) {
-                Ok(Object::Bytevector(b, _)) => b.iter().map(|b| u32::from(*b)).collect::<Vec<_>>(),
+                Ok(Object::Bytevector(bytes, _)) => bytes.as_slice(),
                 _ => return Err(fail("Expected bytevector")),
             };
             let tx = transcoder(vm, &a[1])?;
             let mut at = 0;
             let mut d = Decoder::default();
             let mut out = Vec::new();
-            while let Some(cp) = next(vm, &bytes, &mut at, &tx, &mut d)? {
+            while let Some(cp) = next(vm, bytes, &mut at, &tx, &mut d)? {
                 if cp == BAD {
                     return crate::ports::io_failure(
                         vm,
@@ -489,19 +491,21 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                         "Decoded text exceeds heap limit",
                     ));
                 }
+                out.try_reserve(1)
+                    .map_err(|_| Error::allocation_failed("Decoded string allocation failed"))?;
                 out.push(char::from_u32(cp).expect("decoder scalar"));
             }
             vm.heap.alloc(Object::String(out, true))?
         }
         "string->bytevector" => {
             let text = match vm.heap.get(&a[0]) {
-                Ok(Object::String(s, _)) => s.clone(),
+                Ok(Object::String(text, _)) => text.as_slice(),
                 _ => return Err(fail("Expected string")),
             };
             let tx = transcoder(vm, &a[1])?;
             let mut first = true;
             let mut out = Vec::new();
-            for c in text {
+            for &c in text {
                 vm.charge_work(1)?;
                 match encode(c as u32, &tx, &mut first, &mut [0; 6]) {
                     Ok(b) => {
@@ -521,7 +525,7 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                             vm,
                             Value::Boolean(false),
                             "&i/o-encoding",
-                            vec![Value::Character(c)],
+                            crate::vm::return_bundle([Value::Character(c)])?,
                             false,
                         );
                     }
