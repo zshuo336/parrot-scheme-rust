@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-10T00:56:33.563777+00:00",
-  "scope_change": "新增小步 T06-04.1464。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "绑定端口合批修订的工作区原件 std",
-  "current_task_id": "T06-04",
-  "current_detail": "3606 项测试逐名通过，零失败、零忽略、零过滤。",
+  "updated": "2026-12-10T01:04:10.095572+00:00",
+  "scope_change": "新增小步 T04-04.1109、T04-04.1110。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "定位批量转码读取的状态复制并验证内存端口重试",
+  "current_task_id": "T04-04",
+  "current_detail": "隔离修订在提交底层读取位置前申请解码状态副本。双配置的 4 个拒绝与 2 个对照均正常结束。故障后在同一 VM 完整重读 4099 个字符，结尾的四个字符仍在。永久回归、宿主流和候选的合批验收待执行。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,71 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-bulk-refill-retry",
+      "title": "验证内存转码读取分配失败后的原 VM 重试",
+      "detail": "隔离修订在提交底层读取位置前申请解码状态副本。双配置的 4 个拒绝与 2 个对照均正常结束。故障后在同一 VM 完整重读 4099 个字符，结尾的四个字符仍在。永久回归、宿主流和候选的合批验收待执行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-bulk-refill-retry/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0dc4db5dd09893b687b869ead22ade688f62f53a076fcfaebfae6ce684490d45"
+    },
+    {
+      "id": "power-strict-e97107c-r01-bulk-refill-before",
+      "title": "定位内存转码端口批量读取时的内存拒绝",
+      "detail": "读取内存转码端口的 4099 个字符时，旧实现因复制解码状态申请 16396 字节。std 和无默认特性的单次与持续拒绝均使进程中止，两个对照均正常。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-bulk-refill-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a1d320d6682fa26e8e803baba35c8b59a9a6030e73a0519a460dbd64d155d44c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-port-output-queue-replacement",
+      "title": "已移除的四项单独合批排期",
+      "detail": "原 T06-04.1436 的四项合批排期已移除，改由 T06-04.1466 在相同四包中纳入端口写入分配恢复。旧等待进程在制包前结束，前轮流式版的两小时长稳继续执行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-port-output-queue-replacement/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "145499b0232d38fb07b5c541d9089e3820f6bb3fdd0708a465031892f63f59cb"
+    },
+    {
+      "id": "power-strict-e97107c-r01-port-output-kit-queue",
+      "title": "合并字符读取、转码、小堆、游标与写入恢复的正式发行排期",
+      "detail": "字符读取、转码、小堆、游标及写入恢复复用一次正式四包和两小时长稳。前一轮流式版仍独立完成 19 项验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-port-output-kit-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f2af7cf0a1f41c867b416cdc2298c4acb52cfab622f044c163f2ee7bafc8510a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-port-output-workspace-core",
+      "title": "绑定端口合批修订的工作区原件 core",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-port-output-workspace-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "62a338031166f20b2ab4136f331168a0e621de1cb49db207cda093ebad957f86"
+    },
     {
       "id": "power-strict-e97107c-r01-port-output-workspace-std",
       "title": "绑定端口合批修订的工作区原件 std",
