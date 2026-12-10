@@ -181,15 +181,17 @@ impl LibrarySet {
                 }
             }
         }
-        let mut source = String::new();
+        let mut forms = Vec::new();
+        forms
+            .try_reserve_exact(order.len())
+            .map_err(|_| Error::allocation_failed("Bootstrap definition list allocation failed"))?;
         for name in order {
             if needed.contains(&name) {
-                source.push_str(&definitions[&name].write());
-                source.push('\n');
+                forms.push(definitions[&name].write());
             }
         }
         Ok(Bootstrap {
-            source,
+            forms,
             needed,
             exports,
         })
@@ -197,7 +199,7 @@ impl LibrarySet {
 }
 
 pub(crate) struct Bootstrap {
-    pub source: String,
+    pub forms: Vec<String>,
     pub needed: BTreeSet<String>,
     pub exports: BTreeSet<String>,
 }

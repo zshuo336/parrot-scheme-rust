@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "power-strict-e97107c-r01-streamslice-linux-repeat",
+  "revision": "power-strict-e97107c-r01-selected-port-accepted",
   "active_task_ids": [
     "T00-01",
     "T00-02",

@@ -1368,9 +1368,9 @@ impl Vm {
             Some(libraries.bootstrap()?)
         };
         if let Some(bootstrap) = &bootstrap {
-            vm.limits.source_bytes = vm.limits.source_bytes.max(bootstrap.source.len());
-            if !bootstrap.source.is_empty() {
-                vm.eval(&bootstrap.source)?;
+            for definition in &bootstrap.forms {
+                vm.limits.source_bytes = vm.limits.source_bytes.max(definition.len());
+                vm.eval(definition)?;
             }
             let Object::Env { parent, bindings } = vm.heap.get(&vm.standard)? else {
                 unreachable!()

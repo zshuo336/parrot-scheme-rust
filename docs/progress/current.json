@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-10T00:05:02.826256+00:00",
-  "scope_change": "新增小步 T06-02.627。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "核验0.3.0 交互快照与流式分片版 Linux 双构建",
-  "current_task_id": "T06-02",
-  "current_detail": "在独立目录构建两次 Linux release，核对二进制和库字节一致，并在工程外运行 CLI。",
+  "updated": "2026-12-10T00:29:45.823705+00:00",
+  "scope_change": "新增小步 T06-04.1416。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "验收选库小堆启动与回调修订",
+  "current_task_id": "T06-04",
+  "current_detail": "端口小堆修订已通过 std 3604 项、无默认特性 3024 项、1380 个共享程序、4637 个迁移断言、493 项规范义务及五项工程检查。Cortex-M7 的 1 MiB 选库和 16 MiB 全库各通过 9 项。保留启动耗时、回调指令成本及失败复验记录。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,422 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-selected-port-accepted",
+      "title": "验收选库小堆启动与回调修订",
+      "detail": "端口小堆修订已通过 std 3604 项、无默认特性 3024 项、1380 个共享程序、4637 个迁移断言、493 项规范义务及五项工程检查。Cortex-M7 的 1 MiB 选库和 16 MiB 全库各通过 9 项。保留启动耗时、回调指令成本及失败复验记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-selected-port-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ef23ccdb9d0137fd8f38bb2e14af3de85893b78b9a74eaa2ffc947b811cc7e67"
+    },
+    {
+      "id": "power-strict-e97107c-r01-selected-port-standard",
+      "title": "复核端口小堆修订的 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-selected-port-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "051e4b4a7acf2523fe92b5ba801ee6a78214c50ca6ed144d1d5495810ad09694"
+    },
+    {
+      "id": "power-strict-e97107c-r01-selected-port-migration",
+      "title": "按端口小堆修订核对全部 JVM 测试断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-selected-port-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0169616e7742b9305f9833df5832a862f7f1a8d572664661f634852d76d2b4ce"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-gates-18",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 交互快照与流式分片版已有 18/19 道发行检查取得同源码通过证据。待验收项目为两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-gates-18/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "170f3d9d42c472ae368f6da7ad35a7b9ae94da7315c1f7f74a123783fd0c0e57"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-checksums",
+      "title": "绑定四份归档及独立校验清单",
+      "detail": "同一保存点绑定 Linux CLI、源码 SDK、M7 仿真固件和 RK3576 板测包。四份归档均通过 SHA-256 回读，等待发布方生产签名。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-checksums/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "47629fb061c8e0c1cf52752dd8641b3c45f2f6788bf9852e847d27069f1b04ef"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-gates-17",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 交互快照与流式分片版已有 17/19 道发行检查取得同源码通过证据。待验收项目为四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-gates-17/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "0e2a832f11035e644746c9511a6484e2cd85977545e3d9118826ac00d5ea52e5"
+    },
+    {
+      "id": "power-strict-e97107c-r01-selected-port-replay",
+      "title": "复核端口小堆修订的全部 JVM 共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-selected-port-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9b01492fc4c41ee75f0736fec7da6019760e0f7ba0807429751c25d13edd4ba8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-rk3576",
+      "title": "生成可独立执行的0.3.0 交互快照与流式分片版 RK3576 板测包",
+      "detail": "从交付归档解压后离线运行 AArch64 CLI 和全量 JVM 对照语料，环境为 QEMU 用户态。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-rk3576/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "cb146777bf0081da12965f421d231d05ef41d61ff837f3415bdf83e0048654b8"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-arm",
+      "title": "0.3.0 交互快照与流式分片版 AArch64 仿真全部共享语料",
+      "detail": "QEMU用户态执行ARM64 musl的五类标准语言测试，std/no_std分别执行，并与固定JVM共享语料逐例比较。分配失败复用正式回归fixture，由宿主显式启动三个ARM子进程；未运行CLI多进程套件，未注册系统binfmt。不代表RK3576整机、MCU固件、板级内存或真实时延验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-arm/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "449a3ba226b5073c533e9af12cd4cfc31b87e8519b0c41e6c026b9bae89a866a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-gates-15",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 交互快照与流式分片版已有 15/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-gates-15/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4aaf4f298df2b10503f41f590d3fc16730fa8c73a461f7554f2bf6cea43a5502"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-mcu-full-internal",
+      "title": "0.3.0 交互快照与流式分片版 M7 内部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-mcu-full-internal/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "94f1c0b4f1cae6ada29944225be0965d0495c49b2bcd471119c59a23d8713d91"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-mcu-full",
+      "title": "0.3.0 交互快照与流式分片版 M7 外部堆运行完整语料",
+      "detail": "QEMU MPS2 AN500 Cortex-M7的thumbv7em-none-eabihf无OS固件，16MiB外部RAM堆；internal_heap_enabled为true时额外借用片内空余SRAM约3MiB并保留1MiB栈，不能称为原16MiB配置通过。固件验证完整库预期、Reader深度及分配故障恢复、字节向量分片；可选固定共享语料逐项新建VM，比对JVM输出、值束、错误与退出状态，并检查销毁增量0。启动汇编在首个Rust帧前填充栈，结束扫描连续未触碰前缀并要求底部256字节保护区完整；启动自测实际破坏/恢复首字并检查检测有效。哨兵只能测本次执行观察量，不能证明任意输入最坏栈深、无栈溢出、ISR安全或MPU隔离。唯一缺文件场景注入只接受原固定文件名的夹具，不注入OS文件系统。semihosting仅做日志/退出。不是小RAM、真机、设备时延、全部R6RS输入或全域OOM验收。启动和allocator的必要unsafe限于独立示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-mcu-full/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ab73ca5e123743cdc9021f665eff73aed03bab9606c73e3058e534694de5565f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-cortex-m7-qemu",
+      "title": "0.3.0 交互快照与流式分片版 Cortex-M7 离线固件包重放",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-cortex-m7-qemu/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f8e27cf2e98a708e049892be9603327454599998dbef9a6655fc150bcce9f412"
+    },
+    {
+      "id": "power-strict-e97107c-r01-selected-port-cost",
+      "title": "量化端口小堆启动与回调执行开销",
+      "detail": "84 次交错测量：端口选库的启动时间中位数在两颗 CPU 上分别由 13.01/9.82 ms 变为 14.90/11.62 ms。读取 64 个复合值的 VM 指令由 177134 增至 188846。Cortex-M7 同一选库转码的峰值由 2782302 降至 929229 字节。合批进入工作区回归，保留启动成本与指令开销。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-selected-port-cost/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b657cad20041b501ce9f0910777bd909fc345894275f73ca8b7bfd2b033c4da3"
+    },
+    {
+      "id": "power-strict-e97107c-r01-selected-port-shadow-recovered",
+      "title": "验证小堆端口读取和完整回调兼容性",
+      "detail": "修复 token 状态遮蔽后，601 项 std 与 326 项无默认特性的受影响测试全部通过。24 个回调边界逐项对比原版 Rust、修正版和 JVM，1380 个共享程序均与 JVM 对齐。Cortex-M7 的 1 MiB 选库和 16 MiB 全库在同一 ELF 重放中各通过六个转码、三个直接读取用例；两种配置销毁后均无活跃分配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-selected-port-shadow-recovered/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f93164c19eb6230e5528a4c07bfe4f3d2dbe87ee08d2d8f6724b7e3209d8ea0a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-selected-port-shadow-before",
+      "title": "复现端口读取状态名称遮蔽",
+      "detail": "首个拆分候选中 token 状态遮蔽了读取上下文。std / 无默认特性受影响套件分别出现 43 / 38 个失败，共享程序有 20 个不匹配。失败的固件日志记录在两个堆配置的第一个回调读取处。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-selected-port-shadow-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c077bbef272405cc702620b507651dc5137899c9c38276759d2a08c2dffe3206"
+    },
+    {
+      "id": "power-strict-e97107c-r01-selected-port-heap",
+      "title": "在 1 MiB 堆验证端口及字节向量选库启动",
+      "detail": "将端口 Reader 的私有过程拆开后，隔离候选在 Cortex-M7 仿真的 1 MiB 与 3 MiB 堆上各完成 6 个转码用例，峰值 929229 字节，栈使用 36672 字节，销毁后活跃堆归零。选库导出检查通过，正在核对回调读取、错误位置及 JVM 行为。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-selected-port-heap/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7edce0c1be02653eb69a770f846e348b4b9e69a6dbc0a2225f98199a429d6a3c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-selected-bootstrap-profile",
+      "title": "定位小堆启动受限的内置定义",
+      "detail": "隔离试验逐个求值内置定义。3 MiB 仿真的六个转码样本通过，峰值由 2782302 降至 1543881 字节（下降 44.5%）。1 MiB 仍在启动阶段返回 Resource，释放后活跃堆为零。保留试验，正式发行沿用已通过语言验收版本。 逐定义记录定位到 5520 字节的 %port-datum。进入前活跃 547565 字节，1 MiB 堆在其求值期间拒绝分配。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-selected-bootstrap-profile/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "196cb6c6d7580cd63ddd9582cf6169fda58db4aad0ec32fde295dbdedb00a5a5"
+    },
+    {
+      "id": "power-strict-e97107c-r01-closed-sdk-and-reader-cache-r02",
+      "title": "回收已结项 SDK 及弃用实验的调试缓存",
+      "detail": "回收 26 个历史 SDK 和已弃用双缓冲实验的 Cargo 调试缓存目录，清理前累计占用 6.76 GiB。已回读校验 20 个发行归档、5 个 SDK 重建记录与实验原件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-closed-sdk-and-reader-cache-r02/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9c87b388114a95893ebf69765b361c857ea6fb29d81c8aac86a52b243b6d53ac"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-gates-12",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 交互快照与流式分片版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-gates-12/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "bdfbe4becc1a4a469ab105f26b4a51e562dec2b54bdd947ce50c792c7a3236f7"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-host",
+      "title": "复验当前 SDK 的独立宿主消费者",
+      "detail": "当前 JVM 4 个公开嵌入程序与空缓存 Rust 包外消费者。另执行 37 项 Rust 宿主合同。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-host/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T05-01"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c4910763033d8e8cf0243c73329958ed65523780f785a07dbffc2c8c895eb59c"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-gates-11",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 交互快照与流式分片版已有 11/19 道发行检查取得同源码通过证据。待验收项目为包外宿主、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-gates-11/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8adb69792fbc59a3e45ea23c1bc7bc073f1426cd681ce13a597046a60009ead1"
+    },
+    {
+      "id": "power-strict-e97107c-r01-closed-sdk-and-reader-cache",
+      "title": "回收已结项 SDK 及弃用实验的调试缓存",
+      "detail": "回收 0 个历史 SDK 和已弃用双缓冲实验的 Cargo 调试缓存目录，清理前累计占用 0.00 GiB。已回读校验 20 个发行归档、5 个 SDK 重建记录与实验原件。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-closed-sdk-and-reader-cache/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1082738fc92780aabe3213cf8237a3d79445e675597fbd7d3d7da71ae4c72791"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-allocation-map",
+      "title": "逐源码位置复核当前 SDK 分配入口",
+      "detail": "当前 SDK 的 std / no_std 索引分别含 37,734 / 34,675 条 MIR 调用。130 项源码位置检查通过，另对 49 个来源元数据、Reader 预留、宏历史、语法判环表、十进制、精确取整与角度分片分配入口逐配置核对实际被调用函数。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-allocation-map/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e8c784e7976340ab467700febec84f55986bce2bf31d6c00870ea4339bfb7708"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-sdk",
+      "title": "交付0.3.0 交互快照与流式分片版的可复建源码 SDK",
+      "detail": "两次独立归档逐字节相同。空缓存解包后完成 release 构建，std 与 no_std 的测试名和通过次数与正式报告一致。包外 README 示例打印 42，归档内许可文件摘要与原清单一致。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-sdk/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c0e02dafd7fc6adf96461a8225bac0a6be541dcbe38ba408d00aaf5b5859d1a3"
+    },
+    {
+      "id": "power-strict-e97107c-r01-codec-storage-kit-queue",
+      "title": "合并字符读取与转码的正式发行排期",
+      "detail": "字符 Reader 与转码合并为一轮独占源码接入及正式四包，等待前一轮流式版本的 19 项检查。两轮均保留各自的源码、归档和两小时长稳记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-codec-storage-kit-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "f6d5e827b80ce8a2b5dda62482fb3f19a86c309273c0d71f996b521418a7ca7e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-codec-storage-workspace-core",
+      "title": "绑定转码修订的工作区原件 core",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-codec-storage-workspace-core/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c751552aa82740a4680737c7fa8c146eb88e3a5b832eb44cdc5fc9b6f9e9ec4a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-codec-storage-workspace-std",
+      "title": "绑定转码修订的工作区原件 std",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-codec-storage-workspace-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "75c7a6b6fe75655623ff92658417806819899f50465dcd4590f7f5ecaa22c265"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-gates-9",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 交互快照与流式分片版已有 9/19 道发行检查取得同源码通过证据。待验收项目为源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-gates-9/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "94f66aefce0dd726b1914b3333ddb83e4f3c93299511a6ad7940b67882705989"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-cli-archive",
+      "title": "发布 Linux CLI 离线包并从归档复验",
+      "detail": "解包后运行 105 个语言和端口场景，再对照当前 JVM 的 20 个共享示例。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-cli-archive/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "16a4e3250296222cd3b5c8b0e3be3a8323ec4e9974559b00804930c632374e39"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-install",
+      "title": "0.3.0 交互快照与流式分片版 Linux CLI 安装升级与回滚",
+      "detail": "指定远端隔离前缀中的真实CLI打包、确定性归档、升级回滚、完整性、权限、非法输入、并发和中止恢复；不证明物理掉电可靠性、受信签名、跨设备兼容或正式发布。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-install/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-02"
+      ],
+      "verified_task_ids": [],
+      "sha256": "62ddcd9ea5a3a9568894c3cac4f6364704f8862cbb0c5a1f3bbe770a73815c66"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-gates-7",
+      "title": "核对该源码版本的 19 道软件发行检查",
+      "detail": "0.3.0 交互快照与流式分片版已有 7/19 道发行检查取得同源码通过证据。待验收项目为安装与回滚、源码 SDK、包外宿主、分配清单、AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、CLI 归档、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-gates-7/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e60f2d080646a15f16e65ed94c82608b296a568a6a52c546191765b456995fae"
+    },
     {
       "id": "power-strict-e97107c-r01-streamslice-linux-repeat",
       "title": "核验0.3.0 交互快照与流式分片版 Linux 双构建",
