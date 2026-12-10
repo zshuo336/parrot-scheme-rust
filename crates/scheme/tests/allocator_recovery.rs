@@ -6858,3 +6858,54 @@ fn transcoding_uses_borrowed_input_and_recovers_from_output_growth_failure() {
     );
     assert_eq!(vm.eval(expression).unwrap().values, ["4099"]);
 }
+
+#[test]
+fn scalar_port_reads_and_position_queries_use_existing_storage() {
+    const TEST: &str = "scalar_port_reads_and_position_queries_use_existing_storage";
+    const CHILD: &str = "PARROT_SCHEME_PORT_CURSOR_CHILD";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["text", "binary"]);
+        return;
+    };
+    const UNITS: usize = 8209;
+    let mut vm = Vm::default();
+    let (create, read, peek) = match allocation_mode(&mode) {
+        "text" => (
+            r"(open-string-input-port (make-string 8209 #\x))",
+            "(char->integer (read-char p))",
+            "(char->integer (peek-char p))",
+        ),
+        "binary" => (
+            "(open-bytevector-input-port (make-bytevector 8209 120))",
+            "(get-u8 p)",
+            "(lookahead-u8 p)",
+        ),
+        _ => unreachable!(),
+    };
+    vm.eval(&format!("(define p {create})")).unwrap();
+    let source = format!(
+        "(begin (set-port-position! p 8207)
+          (let* ((a {peek}) (first {read}) (middle (port-position p)) (last {read})
+                 (eof (port-eof? p)))
+            (list a first middle last eof (port-position p)
+                  (port-has-port-position? p) (port-has-set-port-position!? p) (port-transcoder p))))"
+    );
+    vm.start(&source).unwrap();
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(UNITS * size_of::<u32>(), Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(align_of::<u32>(), Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = loop {
+        match vm.run_slice(64) {
+            Ok(parrot_scheme_rust::RunState::Yielded) => continue,
+            value => break value,
+        }
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), 0);
+    let parrot_scheme_rust::RunState::Complete(output) = result.unwrap() else {
+        panic!("incomplete port read")
+    };
+    assert_eq!(output.values, ["(120 120 8208 120 #t 8209 #t #t #f)"]);
+    assert_eq!(vm.eval("(port-position p)").unwrap().values, ["8209"]);
+}

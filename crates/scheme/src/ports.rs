@@ -721,6 +721,59 @@ fn fill(vm: &mut Vm, value: &Value, p: &mut Port, count: usize) -> Result<()> {
     store(vm, &backing, raw)?;
     store(vm, value, p.clone())
 }
+fn read_unit(vm: &mut Vm, value: Value, name: &str) -> Result<Action> {
+    let p = port_ref(vm, &value)?;
+    let eof_query = name == "port-eof?";
+    let consume = matches!(name, "read-char" | "get-char" | "get-u8");
+    let textual = if eof_query {
+        p.textual
+    } else {
+        !matches!(name, "get-u8" | "lookahead-u8")
+    };
+    check(p, true, textual)?;
+    if callbacks(vm, p)? {
+        return if eof_query {
+            crate::custom_ports::scheme(vm, "%custom-eof", crate::vm::return_bundle([value])?)
+        } else {
+            crate::custom_ports::scheme(
+                vm,
+                "%stream-unit",
+                crate::vm::return_bundle([value, Value::Boolean(consume)])?,
+            )
+        };
+    }
+    if p.host.is_some() || p.backing.is_some() {
+        let mut pending = p.snapshot()?;
+        fill(vm, &value, &mut pending, 1)?;
+    }
+    let p = port_ref(vm, &value)?;
+    let unit = p.data.get(p.position).copied();
+    if unit == Some(crate::codecs::BAD) {
+        vm.heap
+            .set_port_cursor(&value, p.position + 1, p.exhausted)?;
+        return io_failure(vm, value, "&i/o-decoding", vec![], false);
+    }
+    if eof_query {
+        return ret(Value::Boolean(unit.is_none()));
+    }
+    let Some(c) = unit else {
+        if consume && p.exhausted {
+            vm.heap.set_port_cursor(&value, p.position, false)?;
+        }
+        return ret(vm.eof.clone());
+    };
+    if consume {
+        vm.heap
+            .set_port_cursor(&value, p.position + 1, p.exhausted)?;
+    }
+    let result = if textual {
+        Value::Character(char::from_u32(c).expect("port scalar"))
+    } else {
+        number(vm, c as usize)?
+    };
+    ret(result)
+}
+
 fn read_line(vm: &mut Vm, value: Value, mut p: Port) -> Result<Action> {
     let mut data = Vec::new();
     loop {
@@ -1459,12 +1512,120 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
         }
         return ret(vm.heap.extract_port_output(&value)?);
     }
-    let mut p = port(vm, &value)?;
+    let p = port_ref(vm, &value)?;
     match name {
+        "set-port-position!" => {
+            arity(&a, 2, 2)?;
+            if p.custom.is_some() {
+                check(p, p.input, p.textual)?;
+                return crate::custom_ports::scheme(
+                    vm,
+                    "%custom-set-position",
+                    vec![value, a[1].clone()],
+                );
+            }
+            if p.closed || p.standard || p.backing.is_some() {
+                return Err(fail("Port has no settable position"));
+            }
+            if vm.number(&a[1])?.as_integer()? < 0.into() {
+                return Err(fail("Port position must be nonnegative"));
+            }
+            match integer(vm, &a[1], p.data.len()) {
+                Ok(pos) => {
+                    vm.heap.set_port_cursor(&value, pos, p.exhausted)?;
+                    return ret(Value::Unspecified);
+                }
+                Err(_) => {
+                    return io_failure(
+                        vm,
+                        value,
+                        "&i/o-invalid-position",
+                        vec![a[1].clone()],
+                        false,
+                    );
+                }
+            }
+        }
+        "flush-output-port" | "output-port-buffer-mode" => {
+            arity(&a, 1, 1)?;
+            check(p, false, p.textual)?;
+            if name == "flush-output-port" {
+                let host_index = p.host.or_else(|| {
+                    p.backing
+                        .as_ref()
+                        .and_then(|backing| port_ref(vm, backing).ok()?.host)
+                });
+                if let (Some(index), Some(host)) = (host_index, vm.host_io.clone()) {
+                    if let Err(cause) = host.flush(if index == 2 {
+                        crate::HostStream::Error
+                    } else {
+                        crate::HostStream::Output
+                    }) {
+                        return Err(vm.host_failure(value.clone(), false, cause));
+                    }
+                }
+                if let Some(backing) = &p.backing {
+                    if port_ref(vm, backing)?.custom.is_some() {
+                        return Ok(Action::Apply(
+                            Value::Primitive("flush-output-port"),
+                            vec![backing.clone()],
+                        ));
+                    }
+                }
+            }
+            return ret(if name == "output-port-buffer-mode" {
+                Value::symbol(p.buffer_mode.as_deref().unwrap_or("none"))?
+            } else {
+                Value::Unspecified
+            });
+        }
         "port-transcoder" => {
             arity(&a, 1, 1)?;
-            return ret(p.transcoder.unwrap_or(Value::Boolean(false)));
+            return ret(p.transcoder.clone().unwrap_or(Value::Boolean(false)));
         }
+        "port-has-port-position?" | "port-has-set-port-position!?" => {
+            arity(&a, 1, 1)?;
+            return ret(Value::Boolean(if let Some(handlers) = &p.custom {
+                handlers[if name == "port-has-port-position?" {
+                    2
+                } else {
+                    3
+                }] != Value::Boolean(false)
+            } else {
+                !p.standard && p.backing.is_none()
+            }));
+        }
+        "port-position" => {
+            arity(&a, 1, 1)?;
+            if p.custom.is_some() {
+                check(p, p.input, p.textual)?;
+                if let Some(cookie) = p.first_text_mark() {
+                    return ret(vm.heap.alloc(Object::PortPosition {
+                        owner: value,
+                        cookie: cookie.clone(),
+                        ahead: Vec::new(),
+                        eof: false,
+                    })?);
+                }
+                return crate::custom_ports::scheme(vm, "%custom-position", vec![value]);
+            }
+            if p.closed || p.standard || p.backing.is_some() {
+                return Err(fail("Port has no position"));
+            }
+            let n = number(vm, p.position)?;
+            return ret(n);
+        }
+        "port-eof?" | "get-char" | "lookahead-char" | "read-char" | "peek-char" | "get-u8"
+        | "lookahead-u8" => {
+            if !optional {
+                arity(&a, 1, 1)?;
+            }
+            return read_unit(vm, value, name);
+        }
+        _ => {}
+    }
+    let mut p = p.snapshot()?;
+    match name {
         "close-port" | "close-input-port" | "close-output-port" => {
             arity(&a, 1, 1)?;
             if name == "close-input-port" && !p.input || name == "close-output-port" && !p.output {
@@ -1509,157 +1670,6 @@ pub(crate) fn call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                     return ret(Value::Unspecified);
                 }
             }
-        }
-        "port-has-port-position?" | "port-has-set-port-position!?" => {
-            arity(&a, 1, 1)?;
-            return ret(Value::Boolean(if let Some(handlers) = &p.custom {
-                handlers[if name == "port-has-port-position?" {
-                    2
-                } else {
-                    3
-                }] != Value::Boolean(false)
-            } else {
-                !p.standard && p.backing.is_none()
-            }));
-        }
-        "port-position" => {
-            arity(&a, 1, 1)?;
-            if p.custom.is_some() {
-                check(&p, p.input, p.textual)?;
-                if let Some(cookie) = p.first_text_mark() {
-                    return ret(vm.heap.alloc(Object::PortPosition {
-                        owner: value,
-                        cookie: cookie.clone(),
-                        ahead: Vec::new(),
-                        eof: false,
-                    })?);
-                }
-                return crate::custom_ports::scheme(vm, "%custom-position", vec![value]);
-            }
-            if p.closed || p.standard || p.backing.is_some() {
-                return Err(fail("Port has no position"));
-            }
-            let n = number(vm, p.position)?;
-            return ret(n);
-        }
-        "set-port-position!" => {
-            arity(&a, 2, 2)?;
-            if p.custom.is_some() {
-                check(&p, p.input, p.textual)?;
-                return crate::custom_ports::scheme(
-                    vm,
-                    "%custom-set-position",
-                    vec![value, a[1].clone()],
-                );
-            }
-            if p.closed || p.standard || p.backing.is_some() {
-                return Err(fail("Port has no settable position"));
-            }
-            if vm.number(&a[1])?.as_integer()? < 0.into() {
-                return Err(fail("Port position must be nonnegative"));
-            }
-            match integer(vm, &a[1], p.data.len()) {
-                Ok(pos) => p.position = pos,
-                Err(_) => {
-                    return io_failure(
-                        vm,
-                        value,
-                        "&i/o-invalid-position",
-                        vec![a[1].clone()],
-                        false,
-                    );
-                }
-            }
-        }
-        "flush-output-port" | "output-port-buffer-mode" => {
-            arity(&a, 1, 1)?;
-            check(&p, false, p.textual)?;
-            if name == "flush-output-port" {
-                let host_index = p.host.or_else(|| {
-                    p.backing
-                        .as_ref()
-                        .and_then(|backing| port_ref(vm, backing).ok()?.host)
-                });
-                if let (Some(index), Some(host)) = (host_index, vm.host_io.clone()) {
-                    if let Err(cause) = host.flush(if index == 2 {
-                        crate::HostStream::Error
-                    } else {
-                        crate::HostStream::Output
-                    }) {
-                        return Err(vm.host_failure(value.clone(), false, cause));
-                    }
-                }
-                if let Some(backing) = &p.backing {
-                    if port_ref(vm, backing)?.custom.is_some() {
-                        return Ok(Action::Apply(
-                            Value::Primitive("flush-output-port"),
-                            vec![backing.clone()],
-                        ));
-                    }
-                }
-            }
-            return ret(if name == "output-port-buffer-mode" {
-                Value::symbol(p.buffer_mode.as_deref().unwrap_or("none"))?
-            } else {
-                Value::Unspecified
-            });
-        }
-        "port-eof?" => {
-            arity(&a, 1, 1)?;
-            check(&p, true, p.textual)?;
-            if callbacks(vm, &p)? {
-                return crate::custom_ports::scheme(vm, "%custom-eof", vec![value]);
-            }
-            fill(vm, &value, &mut p, 1)?;
-            if p.data.get(p.position) == Some(&crate::codecs::BAD) {
-                p.position += 1;
-                store(vm, &value, p)?;
-                return io_failure(vm, value, "&i/o-decoding", vec![], false);
-            }
-            return ret(Value::Boolean(p.position >= p.data.len()));
-        }
-        "get-char" | "lookahead-char" | "read-char" | "peek-char" | "get-u8" | "lookahead-u8" => {
-            if !optional {
-                arity(&a, 1, 1)?;
-            }
-            let textual = !matches!(name, "get-u8" | "lookahead-u8");
-            check(&p, true, textual)?;
-            if callbacks(vm, &p)? {
-                return crate::custom_ports::scheme(
-                    vm,
-                    "%stream-unit",
-                    vec![
-                        value,
-                        Value::Boolean(!matches!(
-                            name,
-                            "lookahead-char" | "peek-char" | "lookahead-u8"
-                        )),
-                    ],
-                );
-            }
-            fill(vm, &value, &mut p, 1)?;
-            let Some(c) = p.data.get(p.position).copied() else {
-                if p.exhausted && !matches!(name, "lookahead-char" | "peek-char" | "lookahead-u8") {
-                    p.exhausted = false;
-                    store(vm, &value, p)?;
-                }
-                return ret(vm.eof.clone());
-            };
-            if c == crate::codecs::BAD {
-                p.position += 1;
-                store(vm, &value, p)?;
-                return io_failure(vm, value, "&i/o-decoding", vec![], false);
-            }
-            if !matches!(name, "lookahead-char" | "peek-char" | "lookahead-u8") {
-                p.position += 1;
-                store(vm, &value, p)?;
-            }
-            let result = if textual {
-                Value::Character(char::from_u32(c).expect("port scalar"))
-            } else {
-                number(vm, c as usize)?
-            };
-            return ret(result);
         }
         "get-datum" | "read" => {
             if !optional {

@@ -632,6 +632,27 @@ impl Heap {
         Ok(result)
     }
 
+    /// 只更新读取位置。缓冲容量、已分配字节和 GC 引用保持不变。
+    pub(crate) fn set_port_cursor(
+        &mut self,
+        value: &Value,
+        position: usize,
+        exhausted: bool,
+    ) -> Result<()> {
+        let Some(Object::Port(port)) = self.object_for_update(value) else {
+            return Err(Error::try_message(
+                ErrorKind::State,
+                "Invalid port reference",
+            ));
+        };
+        port.revision = port.revision.checked_add(1).ok_or_else(|| {
+            Error::try_message(ErrorKind::Resource, "Port revision limit exceeded")
+        })?;
+        port.position = position;
+        port.exhausted = exhausted;
+        Ok(())
+    }
+
     pub(crate) fn start_port_encoder(&mut self, value: &Value) -> Result<()> {
         let Value::Object(id) = value else {
             return Err(Error::try_message(

@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-10T00:29:45.823705+00:00",
-  "scope_change": "新增小步 T06-04.1416。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "验收选库小堆启动与回调修订",
+  "updated": "2026-12-10T00:39:42.944454+00:00",
+  "scope_change": "新增小步 T06-04.1433。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "验收内存端口游标修订",
   "current_task_id": "T06-04",
-  "current_detail": "端口小堆修订已通过 std 3604 项、无默认特性 3024 项、1380 个共享程序、4637 个迁移断言、493 项规范义务及五项工程检查。Cortex-M7 的 1 MiB 选库和 16 MiB 全库各通过 9 项。保留启动耗时、回调指令成本及失败复验记录。",
+  "current_detail": "内存端口游标在 std 的 3605 项及无默认特性的 3025 项测试中逐名通过。1380 个 JVM 共享程序、4637 个迁移断言及 493 项 R6RS 义务通过。Cortex-M7 仿真在 1 MiB 和 16 MiB 堆上各通过 8 项，退出时活跃堆归零。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,110 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-memory-cursor-accepted",
+      "title": "验收内存端口游标修订",
+      "detail": "内存端口游标在 std 的 3605 项及无默认特性的 3025 项测试中逐名通过。1380 个 JVM 共享程序、4637 个迁移断言及 493 项 R6RS 义务通过。Cortex-M7 仿真在 1 MiB 和 16 MiB 堆上各通过 8 项，退出时活跃堆归零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-cursor-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "65a3d71fb6e81d49f3e2a6c9a599417c428e22d3fbcbe096f98fdd9ddcaa059b"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-cursor-standard",
+      "title": "复核内存端口游标修订的 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-cursor-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "9ebd0092932df35b4ea16126082a821d9381b505f6d93cb16cde146502326ebc"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-cursor-migration",
+      "title": "按内存端口游标修订核对全部 JVM 测试断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-cursor-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "95069e44854fa169f4b02bebe4f0cd7ef92532ff0622a81e889c22c59bccac12"
+    },
+    {
+      "id": "power-strict-e97107c-r01-streamslice-copy-reconciliation",
+      "title": "按源行核对两版 SDK 的复制调用清单",
+      "detail": "逐条重对旧清单 2451 个复制或格式化调用。流式 SDK 共 2373 个对应类别调用，其中 2245 个能按文件、源行及被调用函数配对，旧清单中 206 个需要复核，本版 128 个尚无配对。历史类型试验和当前源码位置分别登记；低内存恢复以单次和持续注入另行验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-streamslice-copy-reconciliation/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1604af74b3e04a88892c8ea4b0ba79661f4b3d0a663469f848c4d30ffb699c9d"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-cursor-replay",
+      "title": "复核内存端口游标修订的全部 JVM 共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-cursor-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "6c5423b4d45f21a02fcceed62257e8e4d80c50661e0db84ec67dfaca4023d102"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-cursor-language",
+      "title": "核对端口游标变更的标准语言行为",
+      "detail": "49 个端口边界逐项对比指定 JVM、前版 Rust 和游标修订，覆盖错误后继续读取、回调、UTF-8 解码、EOF、读写方向与定位。1380 个共享程序全部对齐 JVM。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-cursor-language/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "e2431993481114de907a38eb02b6b7f21d4a2303945192dd786887742fb59d9a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-cursor-alloc",
+      "title": "验证端口游标访问的分配边界",
+      "detail": "文本与字节端口分别在单次和持续限制源缓冲区尺寸的分配时核对读取、前瞻、EOF、位置和查询。std 及无默认特性共 8 个子进程均正常结束，数据和最终位置正确。批量读取所需快照仍由既有拒绝测试覆盖。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-cursor-alloc/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d95c789cd06bf0f1685be00f4404ae0d3f85aeca0a3c0db835136140f152ae49"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-cursor-cost",
+      "title": "测量内存端口逐单元读取的缓冲区复制",
+      "detail": "两颗 CPU 上做 320 次对照。32771 项文本或字节输入上连续读 128 个单元，旧版每次都复制整个缓冲区，累计申请 16778752 字节。当前版本在读取、前瞻、位置和属性查询四种负载上均未再申请同尺寸的缓冲区。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-cursor-cost/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "a245025b482ed5fe1b2dec0843463d9313d9b9150ecde8bf5f0e074657290cfd"
+    },
     {
       "id": "power-strict-e97107c-r01-selected-port-accepted",
       "title": "验收选库小堆启动与回调修订",
