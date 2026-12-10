@@ -6,7 +6,7 @@
 
 宿主输入修订在远端工作区通过 std 的 3,610 项和无默认特性的 3,030 项。文本与字节端口发生分配错误后，原 VM 能重读完整的 4,099 字节前缀和最后 4 字节。宿主在读到 UTF-8 多字节字符中间或 EOF 时取消，本轮 96 次观测均在重试时完整恢复。归档、长稳及板测各自按原任务验收。[候选验收](evidence/power-strict-e97107c-r01-host-input-accepted/report.json) · [取消复验](evidence/power-strict-e97107c-r01-host-input-cancel-boundaries/report.json)
 
-前轮流式版和本轮宿主输入版依次制包。本轮 T06-04.1486 接替 T06-04.1466，收录两次修订的输入输出恢复。远端隔离区 `.runtime/host-input-refill-e97107c-r01/kit.log` 保存本轮制包日志，最终结果按 `inputkit-gates-19` 批次登记。MCU、RK3576 和正式发布签名分别等待对应的设备和发布方。[合批排期](evidence/power-strict-e97107c-r01-host-input-kit-queue/report.json) · [移除记录](evidence/power-strict-e97107c-r01-host-input-queue-replacement/report.json)
+宿主输入、端口输出和字符串端口按行读取并入 T06-04.1507 制包。T06-04.1486 的单独排期已移除。远端隔离目录 `.runtime/memory-line-e97107c-r03/` 的 `kit.log` 保存制包记录，最终 19 项结果归入 `linekit-gates-19`。在 1 步预算和 32,768 字符输入下，两颗 CPU 上每次运行的最长片耗时中位数由 599.6–624.7 微秒降到 35.2–54.6 微秒。MCU、RK3576 和正式签名分别等待设备与发布方。[行读取验收](evidence/power-strict-e97107c-r01-memory-line-accepted/report.json) · [合批排期](evidence/power-strict-e97107c-r01-memory-line-kit-queue/report.json) · [移除记录](evidence/power-strict-e97107c-r01-memory-line-queue-replacement/report.json)
 
 ## 当前 JVM 来源与差分复验
 

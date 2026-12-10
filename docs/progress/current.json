@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-10T01:56:54.807605+00:00",
-  "scope_change": "新增小步 T06-04.1506。更新小步 0。移除 0，父任务新增及移除均为 0。",
-  "headline": "绑定端口合批修订的工作区原件 core",
+  "updated": "2026-12-10T01:58:38.935903+00:00",
+  "scope_change": "新增小步 T06-04.1531。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "回收 11 月隔离候选的测试编译缓存",
   "current_task_id": "T06-04",
-  "current_detail": "3033 项测试逐名通过，零失败、零忽略、零过滤。",
+  "current_detail": "清理 11 月历史候选内 134 个可重建的 Cargo 调试测试程序，共回收 6.58 GiB。均核对测试源码、依赖清单、ELF 头与链接数，避开在用构建目录。结束时可用 27.19 GiB。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,84 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-historic-november-cargo-tests",
+      "title": "回收 11 月隔离候选的测试编译缓存",
+      "detail": "清理 11 月历史候选内 134 个可重建的 Cargo 调试测试程序，共回收 6.58 GiB。均核对测试源码、依赖清单、ELF 头与链接数，避开在用构建目录。结束时可用 27.19 GiB。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-historic-november-cargo-tests/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "ea2ddcc7b58da12dfe5a1b29fc23d46e55490446044c0edc42b45401490aba5a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-open-latency",
+      "title": "其余原语及长操作交叉核对",
+      "detail": "在两颗 CPU 上交错采集 252 个进程样本。32,768 字符长行，固定 1 步预算下的最长片耗时中位数范围从 599.6–624.7 微秒降到 35.2–54.6 微秒。相同长度后缀前读取两字符短行时，少申请 131100 字节。设备实测待板测。 该结果覆盖字符串输入端口。另有解码条件、GC、取消与错误后游标的复验。其余原语及设备时延继续核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-open-latency/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-03"
+      ],
+      "verified_task_ids": [],
+      "sha256": "786a6faf2e22e70ce6667f0ead96dcfe0418ab2effb1d128c2953fb40854eb46"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-persistent",
+      "title": "每个未覆盖入口持续拒绝",
+      "detail": "新增字符串端口行结果申请的持续拒绝。旧版的重试从 4100 开始，新版在同一 VM 从 0 恢复并读回完整 4099 个字符。std 与无默认特性永久回归均通过。历史端口输出证据由本批次的 previous 摘要关联，剩余分配入口继续按清单核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-persistent/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1aed03078c80cb640eb2710c5a16015d052b45c7e9555b48bd8588bf0833adbe"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-once",
+      "title": "每个未覆盖入口单次拒绝",
+      "detail": "新增字符串端口行结果申请的单次拒绝。旧版的重试从 4100 开始，新版在同一 VM 从 0 恢复并读回完整 4099 个字符。std 与无默认特性永久回归均通过。历史端口输出证据由本批次的 previous 摘要关联，剩余分配入口继续按清单核对。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-once/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "c988a1f5549aa9615e1ef2ce86aa41d731dafa1394ac5451ee68691ae9eaf859"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-queue-replacement",
+      "title": "已移除的宿主输入单独制包排期",
+      "detail": "原 T06-04.1486 的单独排期已移除。T06-04.1507 在同一轮四包、19 项软件验收和两小时长稳中合并宿主输入恢复与字符串端口逐行分片。前一轮流式版长稳继续执行。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-queue-replacement/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "b3b3a4903cfc461f73c27845893c922a68b501b9a7a3c07d5ddf97a321aa23dd"
+    },
+    {
+      "id": "power-strict-e97107c-r01-memory-line-kit-queue",
+      "title": "合并字符读取、转码、小堆、游标、宿主读写恢复与按行读取的正式发行排期",
+      "detail": "字符读取、转码、小堆、游标、宿主读写恢复及按行读取复用一次正式四包和两小时长稳。前一轮流式版仍独立完成 19 项验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-memory-line-kit-queue/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "d1c1db54d092aeae0d01da9e8f11d5ec9efe6549c06ecf91546f37125473a357"
+    },
     {
       "id": "power-strict-e97107c-r01-memory-line-workspace-core",
       "title": "绑定端口合批修订的工作区原件 core",
