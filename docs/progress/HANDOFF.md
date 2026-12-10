@@ -1,5 +1,13 @@
 # JVM 对标与 Rust 验收交接
 
+## 2026-12-10 宿主输入与发行续接
+
+从 Rust 仓库根目录解析 `../languages/parrot-scheme-jvm`，重新采集的 602 个文件对应提交 `e97107c7`，归档 SHA-256 为 `865816071bda33acc2c4ca99e86cd8ff198eed9950edba9485598537db4f646d`。下一次上游更新仍由 `tools/current_jvm.py` 从该工作区采集。语言运行入口位于上游 `core/src/main/java/parrot/lang/scheme/Engine.java`。[当前来源](../../compat/current-jvm-source.json)
+
+宿主输入修订在远端工作区通过 std 的 3,610 项和无默认特性的 3,030 项。文本与字节端口发生分配错误后，原 VM 能重读完整的 4,099 字节前缀和最后 4 字节。宿主在读到 UTF-8 多字节字符中间或 EOF 时取消，本轮 96 次观测均在重试时完整恢复。归档、长稳及板测各自按原任务验收。[候选验收](evidence/power-strict-e97107c-r01-host-input-accepted/report.json) · [取消复验](evidence/power-strict-e97107c-r01-host-input-cancel-boundaries/report.json)
+
+前轮流式版和本轮宿主输入版依次制包。本轮 T06-04.1486 接替 T06-04.1466，收录两次修订的输入输出恢复。远端隔离区 `.runtime/host-input-refill-e97107c-r01/kit.log` 保存本轮制包日志，最终结果按 `inputkit-gates-19` 批次登记。MCU、RK3576 和正式发布签名分别等待对应的设备和发布方。[合批排期](evidence/power-strict-e97107c-r01-host-input-kit-queue/report.json) · [移除记录](evidence/power-strict-e97107c-r01-host-input-queue-replacement/report.json)
+
 ## 当前 JVM 来源与差分复验
 
 当前上游目录为 `../languages/parrot-scheme-jvm`，本次验收使用提交 `e97107c7` 的全部 602 个文件。普通 JUnit 构建会按顺序应用确定性数学和交互记录补丁。原版和修正版分别通过 1,450 个同名测试，修正后的 JAR 通过 9 组交互会话的 34 次求值。[构建说明](../REMOTE_BUILD.md) · [JAR 复验](evidence/power-strict-e97107c-r01-reference-record-consumer/report.json)
