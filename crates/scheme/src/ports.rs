@@ -623,11 +623,8 @@ fn write_data(vm: &mut Vm, value: &Value, data: &[u32], textual: bool) -> Result
             }
         }
     } else if let Some(index) = p.host {
-        vm.host_write(
-            value.clone(),
-            output_stream(index),
-            &data.iter().map(|b| *b as u8).collect::<Vec<_>>(),
-        )?;
+        let bytes = collect_port_buffer(data.iter().map(|b| *b as u8))?;
+        vm.host_write(value.clone(), output_stream(index), &bytes)?;
     } else {
         vm.heap
             .write_port_units(value, data, vm.limits.heap_bytes / 4)?;
@@ -947,7 +944,7 @@ fn transcoded_call(vm: &mut Vm, name: &str, a: Bundle) -> Result<Action> {
                         );
                     }
                 };
-            let mut bytes = bytes.to_vec();
+            let mut bytes = snapshot_slice(bytes)?;
             if tx.kind == crate::codecs::Codec::Utf16
                 && p.duplex.is_some()
                 && p.decoder.little_endian()

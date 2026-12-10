@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "power-strict-e97107c-r01-streamslice-copy-changes",
+  "revision": "power-strict-e97107c-r01-port-output-workspace-std",
   "active_task_ids": [
     "T00-01",
     "T00-02",

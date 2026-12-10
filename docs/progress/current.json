@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-10T00:46:17.096241+00:00",
-  "scope_change": "新增小步 T04-04.1098。更新小步 T04-04.22。移除 0，父任务新增及移除均为 0。",
-  "headline": "重对旧版复制调用的移除或迁移情况",
-  "current_task_id": "T04-04",
-  "current_detail": "对 206 个无法按源行配对的旧 SDK 调用重查全部 MIR。68 个位置使用的原 callee 在对应构建已消失，100 个在原文件或原函数中已消失，38 个在原函数中仍有同类调用，保留人工重对。另有 128 个本版未配对调用。此进展只核对调用变化，继续逐项验证分配拒绝及恢复。",
+  "updated": "2026-12-10T00:56:33.563777+00:00",
+  "scope_change": "新增小步 T06-04.1464。更新小步 0。移除 0，父任务新增及移除均为 0。",
+  "headline": "绑定端口合批修订的工作区原件 std",
+  "current_task_id": "T06-04",
+  "current_detail": "3606 项测试逐名通过，零失败、零忽略、零过滤。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -67,6 +67,136 @@
     }
   ],
   "batches": [
+    {
+      "id": "power-strict-e97107c-r01-port-output-workspace-std",
+      "title": "绑定端口合批修订的工作区原件 std",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-port-output-workspace-std/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "01b061145422bf52976ae6ace9218ee9115f4e9a96f5b668e4b1f3ae4746ea15"
+    },
+    {
+      "id": "power-strict-e97107c-r01-port-output-accepted",
+      "title": "验收回调端口及宿主输出的低内存恢复",
+      "detail": "端口输出修订在 std 的 3606 项及无默认特性的 3026 项测试中逐名通过。1380 个 JVM 共享程序、4637 个迁移断言及 493 项 R6RS 义务通过。Cortex-M7 仿真在 1 MiB 和 16 MiB 堆上各通过 10 项，退出时活跃堆归零。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-port-output-accepted/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "8472939ddd4a30bd86fe0911a7c9976d96a87d80db55be22ade005cff8e2af2f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-port-output-standard",
+      "title": "复核端口输出修订的 R6RS 规范义务",
+      "detail": "项目结构或环境限定验证。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-port-output-standard/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "4c497dcb89ddb0d393b301f0fd0a945de64ac27b5092bdcd7847a277312cb7b2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-port-output-migration",
+      "title": "按端口输出修订核对全部 JVM 测试断言",
+      "detail": "逐断言审计：未迁移0项；执行完整性True。登记与真实通过分别记录。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-port-output-migration/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "5ac23815a62e037481bbc3cf42985ce7544250dd8f73049de9c8a9ad9728855e"
+    },
+    {
+      "id": "power-strict-e97107c-r01-port-output-replay",
+      "title": "复核端口输出修订的全部 JVM 共享程序",
+      "detail": "差分 1380/1380 通过，0 失败；源码不变性True。非不变候选报告只作诊断。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-port-output-replay/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "1d5f17fb73b3edb32a94329ba747af9a2e689aa4e2eee48bf7bd6c536b7d421f"
+    },
+    {
+      "id": "power-strict-e97107c-r01-idle-december-test-cache",
+      "title": "回收 12 月 1 至 3 日隔离候选的测试编译缓存",
+      "detail": "清理 12 月 1 至 3 日历史候选内 38 个可重建的 Cargo 调试测试程序，共回收 1.53 GiB。均核对测试源码、依赖清单、ELF 头与链接数，避开在用构建目录。结束时可用 25.96 GiB。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-idle-december-test-cache/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T06-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "88cebd4e168eca97732a0efe42e17413e7dab883390529a489c87632ef39af1a"
+    },
+    {
+      "id": "power-strict-e97107c-r01-port-output-recovered",
+      "title": "修复回调编码及宿主输出在内存不足时中止的问题",
+      "detail": "两种配置的正常对照、单次和持续分配拒绝共 12 个进程全部通过，另将两种端口原语的 8 个故障子进程加入永久回归。继续执行工作区、JVM 语料及 M7 软件验收。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-port-output-recovered/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "08ee5bfab9b64fab98afad177d3939505679d0a24a9cb4691dcf5d22a58cf4bf"
+    },
+    {
+      "id": "power-strict-e97107c-r01-port-output-persistent",
+      "title": "每个未覆盖入口持续拒绝",
+      "detail": "回调 UTF-16 首字符的 6 字节申请及标准输出的 4129 字节申请，在持续拒绝时按原 VM 返回 Resource，写入前内容为空。解除限制后分别重试得到含 BOM 的 6 个正确字节和完整宿主输出。双配置 4 个进程通过，历史游标与转码证据继续保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-port-output-persistent/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "55abece4c4259d6d3282a53f9d39585cb687c5cf9cd8f88165295929b23f89f0"
+    },
+    {
+      "id": "power-strict-e97107c-r01-port-output-once",
+      "title": "每个未覆盖入口单次拒绝",
+      "detail": "回调 UTF-16 首字符的 6 字节申请及标准输出的 4129 字节申请，在单次拒绝时按原 VM 返回 Resource，写入前内容为空。解除限制后分别重试得到含 BOM 的 6 个正确字节和完整宿主输出。双配置 4 个进程通过，历史游标与转码证据继续保留。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-port-output-once/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "7b00643e3c44b2db71918165a087541c7b4d4e31c797f6ff48dbeabc9ca448d2"
+    },
+    {
+      "id": "power-strict-e97107c-r01-port-output-copy-before",
+      "title": "保留回调编码与宿主输出请求的分配失败",
+      "detail": "在旧游标源码上分别写入一个 UTF-16 补充字符及 4129 个标准输出字节，双配置的单次与持续分配拒绝均使宿主中止，共 8 次。相同用例在修订源码上变为可恢复资源错误。",
+      "repository": "main",
+      "report": "docs/progress/evidence/power-strict-e97107c-r01-port-output-copy-before/report.json",
+      "document": "tasks",
+      "task_ids": [
+        "T04-04"
+      ],
+      "verified_task_ids": [],
+      "sha256": "61e4e97df98dd33795e8381a636073cd50566b52ffea164bc91fe29f5511d1e1"
+    },
     {
       "id": "power-strict-e97107c-r01-streamslice-copy-ledger-current",
       "title": "逐行复核历史与流式 SDK 的复制调用清单",

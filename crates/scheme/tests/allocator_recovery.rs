@@ -6909,3 +6909,68 @@ fn scalar_port_reads_and_position_queries_use_existing_storage() {
     assert_eq!(output.values, ["(120 120 8208 120 #t 8209 #t #t #f)"]);
     assert_eq!(vm.eval("(port-position p)").unwrap().values, ["8209"]);
 }
+
+#[test]
+fn output_port_copy_failure_precedes_callback_and_host_output() {
+    const TEST: &str = "output_port_copy_failure_precedes_callback_and_host_output";
+    const CHILD: &str = "PARROT_SCHEME_PORT_OUTPUT_COPY";
+    let Ok(mode) = std::env::var(CHILD) else {
+        run_allocation_children(TEST, CHILD, &["utf16", "host"]);
+        return;
+    };
+    let utf16 = allocation_mode(&mode) == "utf16";
+    let mut vm = Vm::default();
+    let (expression, bytes) = if utf16 {
+        vm.eval(
+            r#"
+            (define received '())
+            (define destination
+              (transcoded-port
+                (make-custom-binary-output-port "sink"
+                  (lambda (b i n)
+                    (set! received (cons (bytevector-u8-ref b i) received))
+                    n)
+                  #f #f #f)
+                (make-transcoder (utf-16-codec) 'none 'raise)))
+            (define supplementary (integer->char 65536))
+        "#,
+        )
+        .unwrap();
+        ("(put-char destination supplementary)", 6)
+    } else {
+        vm.eval(
+            "(define destination (standard-output-port))
+                 (define payload (make-bytevector 4129 120))",
+        )
+        .unwrap();
+        ("(put-bytevector destination payload)", 4129)
+    };
+    vm.start(expression).unwrap();
+    limit_injection_to_current_thread();
+    EXACT_BYTES.store(bytes, Ordering::Relaxed);
+    PAYLOAD_ALIGNMENT.store(1, Ordering::Relaxed);
+    ACTIVE.store(true, Ordering::Relaxed);
+    let result = loop {
+        match vm.run_slice(64) {
+            Ok(parrot_scheme_rust::RunState::Yielded) => continue,
+            result => break result,
+        }
+    };
+    ACTIVE.store(false, Ordering::Relaxed);
+    assert_eq!(result.unwrap_err().kind, ErrorKind::Resource);
+    assert_eq!(FAILED_BYTES.load(Ordering::Relaxed), bytes);
+    assert!(vm.captured_output().is_empty());
+    if utf16 {
+        assert_eq!(vm.eval("received").unwrap().values, ["()"]);
+    }
+    vm.try_collect_garbage().unwrap();
+    let retry = vm.eval(expression).unwrap();
+    if utf16 {
+        assert_eq!(
+            vm.eval("(reverse received)").unwrap().values,
+            ["(254 255 216 0 220 0)"]
+        );
+    } else {
+        assert_eq!(retry.output, "x".repeat(bytes));
+    }
+}
