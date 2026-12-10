@@ -1,5 +1,16 @@
 # JVM 对标与 Rust 验收交接
 
+## 2026-12-10 指定来源切换与远端缓存清理
+
+本轮已确认当前仓库就是 Rust 项目，真实 JVM 实现在 `../languages/parrot-scheme-jvm`，当前提交 `be9e30c`、602 个文件、归档 `33f82e7b…`。相对 `e97107c` 只有 `cli/pom.xml`、`LanguageServer.java`、`LanguageToolsIT.java` 和 `docs/JAVA-SDK.md` 4 个变化，核心语法、语义、R7RS/R6RS 语料不变，Rust 语言实现无需新增迁移。[逐文件证据](evidence/jvm-current-be9e30c-r01-inventory/report.json)
+
+最新原版 JUnit 执行 1,450 项，1,449 项通过、0 失败、1 错误。唯一失败为 `LanguageToolsIT` 读取 shaded CLI 中不存在的 `pom.properties`，上游修复前保留为外部等待项；Rust std 与 no_std 各 3,614 项、失败与过滤均为 0。[原版结果](evidence/jvm-current-be9e30c-r01-original/report.json) · [std](evidence/jvm-current-be9e30c-r01-workspace-std/report.json) · [no_std](evidence/jvm-current-be9e30c-r01-workspace-core/report.json)
+
+远端清理 2,542 个闲置 Cargo `incremental` 目录，释放约 9.15 GiB，根分区可用 56.19 → 65.32 GiB。`.runtime` 输入、源码、`dist` 发行包、证据日志及已校验归档保留。三份历史报告中残留的本机绝对路径和 7 处文档路径已统一为仓库相对路径，三份受影响报告及其两张引用报告的摘要已递推更新；追踪 check 无告警。进度页为 `http://127.0.0.1:8783/PROJECT_TODO.html`。
+
+下一动作：提交推送后，继续 T04-04 的分配入口恢复，按批积累下一轮工作区、迁移、共享程序和发行证据；两种真机与发布方签名保持外部阻塞。
+
+
 ## 2026-12-10 JVM 来源、发行和内存复验续接
 
 Rust 从项目根目录按 `../languages/parrot-scheme-jvm` 解析唯一 JVM 工作区。其 `main`、上游 `main` 和远端使用的清单对应最新提交 `be9e30cb6215fd127c0574f809f44c35e2348ec9`。602 个文件的归档 SHA-256 为 `33f82e7b112288ecffa2f0d0a14239d9ae4644c3a2e3903d682e67751da71d3b`。[来源配置](../../compat/current-jvm-source.json) · [逐文件证据](evidence/power-strict-e97107c-r01-designated-language-source-confirmed/report.json)

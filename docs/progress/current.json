@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "updated": "2026-12-10T02:21:13.200356+00:00",
-  "scope_change": "新增小步 0。更新小步 T06-04.1510。移除 0，父任务新增及移除均为 0。",
-  "headline": "逐项核对当前发行包的 19 道软件检查",
+  "updated": "2026-12-10T10:34:00.352547+00:00",
+  "scope_change": "新增小步 6。更新 T04-03、T04-04、T05-04、T05-05、T06-02、T06-04。移除 0，父任务新增及移除均为 0，父任务状态变化 0。",
+  "headline": "固定 be9e30c JVM 来源并清理远端构建缓存",
   "current_task_id": "T06-04",
-  "current_detail": "0.3.0 字符读取、转码及端口输入输出版已有 12/19 道发行检查取得同源码通过证据。待验收项目为AArch64 仿真、RK3576 板测包、M7 外部堆、M7 内部堆、M7 离线包、四包摘要、两小时长稳。两种真机、板上性能及生产签名另按父任务跟踪。",
+  "current_detail": "唯一 JVM 来源已切换到 ../languages/parrot-scheme-jvm 的 be9e30c，602 个文件逐项核对，4 个变化均属 CLI 与文档，语言和 R6RS 语料未变。最新原版 JUnit 1,450 项中 1,449 项通过，唯一 CLI 打包失败保留待上游修复。远端清理 2,542 个闲置增量缓存，释放 9.15 GiB，可用 65.32 GiB。两种真机、签名及全量发行验收仍按各自任务跟踪。",
   "boundary": "所有数字对应各自固定候选及限定范围，不相加为语言完成度。有限样本、测试迁移与仿真通过不替代全域失败恢复、设备及工业交付验收。",
   "queue": [
     "T04-04",
@@ -137282,7 +137282,7 @@
         "T06-04"
       ],
       "verified_task_ids": [],
-      "sha256": "df1e085b099fda646a402d2996c3b977e51980d1941a252abb707819a3676169"
+      "sha256": "bcda6708eff020b7564fbe65156d001d73129b6450e25d9d239ec1e27653655b"
     },
     {
       "id": "power-strict-e97107c-r01-linekit-soak",
@@ -137295,7 +137295,7 @@
         "T06-04"
       ],
       "verified_task_ids": [],
-      "sha256": "27a050921d65fbc44e6c811a9bb3c5b3acbc0ad1bb3d90b9773f2c2c10bb70f2"
+      "sha256": "2c8541a2ea4d952862557f47f073510293ab4106dfa9ec670ff836f3c6784fa5"
     },
     {
       "id": "power-strict-e97107c-r01-plan-emit-workspace-core",
@@ -137308,7 +137308,7 @@
         "T04-04"
       ],
       "verified_task_ids": [],
-      "sha256": "dabb11c6d35eb9826a01600f5389b0856f776b096b8bde9b16a0d669ee1631ae"
+      "sha256": "f4ea19d96f4be18a4d813eda56d711f3e22b9862c401eaa23914b420d5ab0648"
     },
     {
       "id": "power-strict-e97107c-r01-plan-emit-workspace-std",
@@ -137321,7 +137321,7 @@
         "T04-04"
       ],
       "verified_task_ids": [],
-      "sha256": "8f016361a4b918d20ee3058b976576a5a259aa5c2f5da897bf010d71daaa8e5a"
+      "sha256": "90f431bf502b066976e20a90a8edc019980bdb43739a61b6fd2fca1d04e53345"
     },
     {
       "id": "power-strict-e97107c-r01-plan-emit-alloc-fixed",
@@ -137334,7 +137334,7 @@
         "T04-04"
       ],
       "verified_task_ids": [],
-      "sha256": "8f2f50663b547827c215cf1c108dac7fa37ccf6b44ad49898888bab624fd6bf9"
+      "sha256": "c7d115279a7f9bf1c6e5ee422a2bde47b4cfb10fcea31e223a05799e576c1732"
     },
     {
       "id": "power-strict-e97107c-r01-plan-emit-alloc-before",
@@ -137347,7 +137347,7 @@
         "T04-04"
       ],
       "verified_task_ids": [],
-      "sha256": "14ccc15bd1a08876052522032b50678a57751c28dddf225419f3ab964d6473b0"
+      "sha256": "2132c9ad26722190eaee6e275e191598d0836e8b03f7b8f90cd739dc5ec00f17"
     },
     {
       "id": "power-strict-e97107c-r01-linekit-gates-18",
@@ -137360,7 +137360,7 @@
         "T06-04"
       ],
       "verified_task_ids": [],
-      "sha256": "a3f081cb78ad7634237a3abbf5915ccc64bd16fcd5d471ee330eb0e90db2d768"
+      "sha256": "e7bf0789a320e23a26ef4d1418366a1642881766d1760efb47635cac12fc0e56"
     },
     {
       "id": "power-strict-e97107c-r01-linekit-checksums",
@@ -137373,7 +137373,7 @@
         "T06-04"
       ],
       "verified_task_ids": [],
-      "sha256": "44cd320ffa30d655fd67b9217c1f370dc321ae9981e8758a34fd3827cd6024be"
+      "sha256": "e9d0c02eb6a535f666ccf28160e9a17803f3784cac041c76a8816d2c4998da3a"
     },
     {
       "id": "power-strict-e97107c-r01-linekit-rk3576",
@@ -137386,7 +137386,7 @@
         "T06-04"
       ],
       "verified_task_ids": [],
-      "sha256": "45b9f3e56594cc7fd000f70139b76c9f4a4e00bc184522cac8ea5f90a8689169"
+      "sha256": "5833fb350a27f38db2f44c34e554ffc00ce4c72f27f525dc9c4e9bc669f49631"
     },
     {
       "id": "power-strict-e97107c-r01-linekit-arm",
@@ -137399,7 +137399,7 @@
         "T06-04"
       ],
       "verified_task_ids": [],
-      "sha256": "f842f9e2cb78efbe08a39ec1de61b2f83b0b9b705917e25f63e22507f68d0b1c"
+      "sha256": "6ad95a0843433e4a767c8b5f1a8a6f7a402bb43a53de88765839cf130d6f9fa6"
     },
     {
       "id": "power-strict-e97107c-r01-linekit-gates-15",
@@ -137412,7 +137412,7 @@
         "T06-04"
       ],
       "verified_task_ids": [],
-      "sha256": "b8883b10cf51b8c60fd87b8c9a48560032b37bc3b6f2c0850302baa6e053d73c"
+      "sha256": "c2ec99a62c92127ccb4a4ae5e603e518a7eb2266bdd688a66e163cbb91fe99ce"
     },
     {
       "id": "power-strict-e97107c-r01-linekit-mcu-full-internal",
@@ -137425,7 +137425,7 @@
         "T04-04"
       ],
       "verified_task_ids": [],
-      "sha256": "fa146e647dbf02f5c09bc79798f5dc87feaeedad36fe92fb9e9c14b7b2ad5486"
+      "sha256": "eff7ed6a6aa6d73744a6da3d5d31cb2c493faec1df61a80c32d6ecb7c7b3e0f3"
     },
     {
       "id": "power-strict-e97107c-r01-linekit-mcu-full",
@@ -137438,7 +137438,7 @@
         "T04-04"
       ],
       "verified_task_ids": [],
-      "sha256": "0557ac6d8757974f47ad675a74be88601eb92203383d8e6d0172735950938d54"
+      "sha256": "ffa117ba810dd8cd70259fbbeaed2c99c4e12cdcfd7e576bd4d736ca2acf2309"
     },
     {
       "id": "power-strict-e97107c-r01-linekit-cortex-m7-qemu",
@@ -137451,7 +137451,7 @@
         "T06-04"
       ],
       "verified_task_ids": [],
-      "sha256": "f6b1b91e2717db9f187480af7beb06dd7ef3bf5bad62925470a64121e60cb94f"
+      "sha256": "daa9ecf2a0da2fd865b2ef39770d0c505d73c5d7dc9303f1624b9443664d7ca3"
     },
     {
       "id": "power-strict-e97107c-r01-streamslice-copy-type-sources",
@@ -137464,7 +137464,7 @@
         "T04-04"
       ],
       "verified_task_ids": [],
-      "sha256": "4d8b9694cb2d8aa37442f32667eca8a5787125a3dd82c031fa00db64409adab2"
+      "sha256": "751ff074b13fdb96bb1bc5cb92d9e433303993768ca03f31a513c046e1c9ae4a"
     },
     {
       "id": "power-strict-e97107c-r01-streamslice-copy-ownership",
@@ -137477,7 +137477,7 @@
         "T04-04"
       ],
       "verified_task_ids": [],
-      "sha256": "759fc62be1d768e7197d76d156c3f2c3e1fa5de47457a6b127c69d306ad94262"
+      "sha256": "c8c5e22c43d7fddd9250c6ae8704f158bbc43ef370e0b43a71aaae2f4431312d"
     },
     {
       "id": "jvm-current-be9e30c-r01-inventory",
@@ -137491,7 +137491,7 @@
         "T00-04"
       ],
       "verified_task_ids": [],
-      "sha256": "a03095962e350434bf0343bb84349e5fc7f5e026c7db459363c61e183468057c"
+      "sha256": "251299756e3478b982eeffaa635b45c9f9615d3c35f1f0f6b01c08d070d8d90c"
     },
     {
       "id": "jvm-current-be9e30c-r01-original",
@@ -137505,7 +137505,7 @@
         "T00-04"
       ],
       "verified_task_ids": [],
-      "sha256": "0a33747d797b671f2cab4fec95e6cae2da632fd7ca6277a54d5c3b89013a6571"
+      "sha256": "f7027e04c6c1ff4198e65a2ece162d49c818a630fd15b63376b0ca087f5d30fe"
     },
     {
       "id": "jvm-current-be9e30c-r01-workspace-std",
@@ -137518,7 +137518,7 @@
         "T00-04"
       ],
       "verified_task_ids": [],
-      "sha256": "b8a9ba76b7a54bde6e66abd0e3e2d6459e7ccb2593fd38acd41abde87052d930"
+      "sha256": "644c63b6a06add7d4a82ad2d57bdae9d500608423c5d46fca48ab02e0cf33bfe"
     },
     {
       "id": "jvm-current-be9e30c-r01-workspace-core",
@@ -137531,11 +137531,12 @@
         "T00-04"
       ],
       "verified_task_ids": [],
-      "sha256": "0cedcb8e54e38a087751fbdb72173147af021d6077435194aa784302e8f6c01a"
+      "sha256": "32ad4a267bcfd7de7f095215542d715777d6cc78c440bae896c28444b30cd6cb"
     }
   ],
   "limits": [
     "任务范围和本次增减见页面的范围修订，历次数量见对应保存点。",
+    "当前 JVM 唯一来源为 ../languages/parrot-scheme-jvm 的 be9e30c。该来源的 602 个文件已核对，4 个变化为 CLI POM、LanguageServer、LanguageToolsIT 和 SDK 文档；最新原版 JUnit 的 1 项 shaded CLI 元数据失败明确保留，不能当作参考实现全部通过。",
     "2026-11-23用户确认暂无MCU和RK3576真机，两项板测受外部条件阻塞；继续远端软件和仿真，保留真实设备验收范围。",
     "历史固定批次：构造协议候选ARM r05的5074/5074已通过：std2179、no_std1900、共享992、分配失败3；不继承给后续身份及浮点候选。仿真不代替固件或整机验收。",
     "所有编译、测试、依赖安装仅在指定远端隔离目录进行；本机用于编辑、同步和只读页面展示。",

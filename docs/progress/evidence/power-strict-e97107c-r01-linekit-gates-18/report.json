@@ -71,27 +71,27 @@
       },
       "arm": {
         "batch": "power-strict-e97107c-r01-linekit-arm",
-        "receipt_sha256": "f842f9e2cb78efbe08a39ec1de61b2f83b0b9b705917e25f63e22507f68d0b1c",
+        "receipt_sha256": "6ad95a0843433e4a767c8b5f1a8a6f7a402bb43a53de88765839cf130d6f9fa6",
         "raw_sha256": "fc105f76798a4cefe09565b2346c1c7f566833553165f86337c01688aa53d86a"
       },
       "rk3576": {
         "batch": "power-strict-e97107c-r01-linekit-rk3576",
-        "receipt_sha256": "45b9f3e56594cc7fd000f70139b76c9f4a4e00bc184522cac8ea5f90a8689169",
+        "receipt_sha256": "5833fb350a27f38db2f44c34e554ffc00ce4c72f27f525dc9c4e9bc669f49631",
         "raw_sha256": "1310d78fa2e12b594d0aec332ea6b3db0a4388942de298607dd2662d0958ad94"
       },
       "mcu-full": {
         "batch": "power-strict-e97107c-r01-linekit-mcu-full",
-        "receipt_sha256": "0557ac6d8757974f47ad675a74be88601eb92203383d8e6d0172735950938d54",
+        "receipt_sha256": "ffa117ba810dd8cd70259fbbeaed2c99c4e12cdcfd7e576bd4d736ca2acf2309",
         "raw_sha256": "9705503160bfc3b8f0215b9583aaae47123199d17560872b910c9f27310da4b4"
       },
       "mcu-full-internal": {
         "batch": "power-strict-e97107c-r01-linekit-mcu-full-internal",
-        "receipt_sha256": "fa146e647dbf02f5c09bc79798f5dc87feaeedad36fe92fb9e9c14b7b2ad5486",
+        "receipt_sha256": "eff7ed6a6aa6d73744a6da3d5d31cb2c493faec1df61a80c32d6ecb7c7b3e0f3",
         "raw_sha256": "e04b15986c60ae20c805a243a68538edf3a1e0f09cbbe0fb4ad2820c10e2a919"
       },
       "cortex-m7-qemu": {
         "batch": "power-strict-e97107c-r01-linekit-cortex-m7-qemu",
-        "receipt_sha256": "f6b1b91e2717db9f187480af7beb06dd7ef3bf5bad62925470a64121e60cb94f",
+        "receipt_sha256": "daa9ecf2a0da2fd865b2ef39770d0c505d73c5d7dc9303f1624b9443664d7ca3",
         "raw_sha256": "efbbdcdba0237531c5ff9d35e5df3b7e177589103dc56886d377f144ba07c1bb"
       },
       "cli-archive": {
@@ -101,7 +101,7 @@
       },
       "checksums": {
         "batch": "power-strict-e97107c-r01-linekit-checksums",
-        "receipt_sha256": "44cd320ffa30d655fd67b9217c1f370dc321ae9981e8758a34fd3827cd6024be",
+        "receipt_sha256": "e9d0c02eb6a535f666ccf28160e9a17803f3784cac041c76a8816d2c4998da3a",
         "raw_sha256": "208420a6c8c250cdebabaad1db09e664e408ad66ab55180a37baa46d0b67ccc2"
       }
     },
