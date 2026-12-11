@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "checks": 3444,
+  "stages": [
+    {
+      "name": "限定范围裁定",
+      "exit_code": 0
+    }
+  ],
+  "kind": "regression",
+  "metrics": {
+    "passed": 3444,
+    "failed": 0,
+    "ignored": 0,
+    "filtered": 0,
+    "source_unchanged": true,
+    "development_exclusions": null
+  },
+  "scope": "自动测试 3444/3444 通过，0 失败，0 未执行。仅本批次自动语料，不裁定完整语言交付。",
+  "source_report": "docs/progress/evidence/workspace-20261211-r03-std-input.json",
+  "source_sha256": "f5e38371a669672ddb10566a80c64d4e2c535fbbea98937cf0a9357a3c8d9aa9",
+  "raw_report": "raw.json",
+  "execution": {
+    "timestamp": "2026-12-11T10:49:12.116822+00:00",
+    "hostname": "error-d-EVO-X3",
+    "system": "Linux",
+    "machine": "x86_64",
+    "project_root": "/home/error-d/parrot/lang/scheme",
+    "isolated_paths": {
+      "RUSTUP_HOME": "/home/error-d/parrot/lang/scheme/.env/rustup",
+      "CARGO_HOME": "/home/error-d/parrot/lang/scheme/.env/cargo",
+      "CARGO_TARGET_DIR": "/home/error-d/parrot/lang/scheme/.env/target",
+      "JAVA_HOME": "/home/error-d/parrot/lang/scheme/.env/jdk",
+      "TMPDIR": "/home/error-d/parrot/lang/scheme/.env/tmp"
+    },
+    "versions": {
+      "rustc": "rustc 1.93.0 (254b59607 2026-01-19)",
+      "cargo": "cargo 1.93.0 (083ac5135 2025-12-15)",
+      "java": "openjdk version \"21.0.13\" 2026-10-20 LTS\nOpenJDK Runtime Environment Temurin-21.0.13+9 (build 21.0.13+9-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13+9 (build 21.0.13+9-LTS, mixed mode, sharing)",
+      "python": "Python 3.12.3"
+    }
+  },
+  "verified_task_ids": []
+}
